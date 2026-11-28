@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { PhotoLibraryButton } from './PhotoLibrary';
 import { CameraButton } from './CameraCapture';
 import { ImagePlus, Trash2, Loader2, Link2, AlertTriangle } from 'lucide-react';
 import { uploadMedia, removeMedia, mediaPathFromUrl, type MediaKind } from '../../lib/api/media';
@@ -159,8 +160,12 @@ export default function ImageField({
         className="hidden"
         onChange={(e) => void pick(e.target.files?.[0])}
       />
-      <CameraButton onFile={(f) => void pick(f)} disabled={busy}
-        className="mt-1.5 text-[12.5px] font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--a-p300, #C4B5FD)' }} />
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <CameraButton onFile={(f) => void pick(f)} disabled={busy}
+          className="text-[12.5px] font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--a-p300, #C4B5FD)' }} />
+        <PhotoLibraryButton onPick={(u) => onChange(u)} disabled={busy}
+          className="text-[12.5px] font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--a-p300, #C4B5FD)' }} />
+      </div>
 
       {showUrl && (
         <input

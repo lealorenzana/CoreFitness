@@ -20,6 +20,7 @@ import {
 import { bytesWords, gymStorage, type GymStorage } from '../lib/api/reels';
 import SkelRows from '../components/ui/SkelRows';
 import { TopUps } from '../components/yourapp/CoachTab';
+import { freeUp, storageParts, unusedFiles, type StorageParts, type UnusedFile } from '../lib/api/storageTidy';
 
 const peso = (n: string | number) => '₱' + Number(n).toLocaleString('en-PH', { maximumFractionDigits: 2 });
 const day = (d: string) => new Date(d + 'T00:00:00+08:00').toLocaleDateString('en-PH', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -68,6 +69,23 @@ export default function Subscription() {
   const [loaded, setLoaded] = useState(false);
   /** 0247: uploads used against the plan's storage. Null before the migration, or unreadable — the card is then left out. */
   const [store, setStore] = useState<GymStorage | null>(null);
+  const [parts, setParts] = useState<StorageParts | null>(null);
+  const [unused, setUnused] = useState<UnusedFile[]>([]);
+  const [freeing, setFreeing] = useState(false);
+  const loadTidy = useCallback(async () => {
+    const [p, u] = await Promise.all([storageParts(), unusedFiles()]);
+    setParts(p); setUnused(u);
+  }, []);
+  useEffect(() => { void (async () => { await loadTidy(); })(); }, [loadTidy]);
+  const free = async () => {
+    setFreeing(true);
+    try {
+      const n = await freeUp(unused);
+      showToast(`${n} unused photo${n === 1 ? '' : 's'} removed`, 'success');
+      setStore(await gymStorage().catch(() => null)); await loadTidy();
+    } catch (e) { showToast(e instanceof Error ? e.message : 'The photos could not be removed', 'error'); }
+    finally { setFreeing(false); }
+  };
   const [receipt, setReceipt] = useState<GymReceipt | null>(null);
   /** The application that made this gym (0187) — its business documents, renewed from here. */
   const [application, setApplication] = useState<GymApplication | null>(null);
@@ -183,6 +201,13 @@ export default function Subscription() {
               <small className="a-sub">{store.limitBytes === null ? 'this plan has no ceiling'
                 : store.usedBytes >= store.limitBytes ? 'full: remove a video, or ask Core Fitness for a bigger plan'
                 : 'reel videos, chat photos and your gym’s pictures: links use none'}</small>
+              {parts && <small className="a-sub" data-storage-parts>Photos {bytesWords(parts.photos)} · Reels {bytesWords(parts.reels)} · Chat {bytesWords(parts.chat)}</small>}
+              {unused.length > 0 && (
+                <span className="flex flex-wrap items-center gap-2" style={{ marginTop: 6 }} data-storage-unused>
+                  <small className="a-sub">{unused.length} photo{unused.length === 1 ? '' : 's'} no longer used ({bytesWords(unused.reduce((t, f) => t + f.bytes, 0))})</small>
+                  <button type="button" className="a-btn ghost sm" disabled={freeing} onClick={() => void free()}>{freeing ? 'Freeing…' : 'Free up space'}</button>
+                </span>
+              )}
             </div>
           )}
         </section>
