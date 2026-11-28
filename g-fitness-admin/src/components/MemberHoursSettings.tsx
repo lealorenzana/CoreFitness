@@ -72,7 +72,10 @@ export default function MemberHoursSettings() {
       who: draft.who, plan_ids: draft.plan_ids, group_id: draft.group_id || null, gender: draft.gender, active: true }), 'Window saved.');
     if (ok) setDraft(null);
   };
-  const chipStyle = (on: boolean) => `a-chip${on ? ' v' : ''}`;
+  // These chips sit in the window's portal, outside the page's stylesheet, so they carry their own look.
+  const chipStyle = (on: boolean) => ({ height: 34, padding: '0 14px', borderRadius: 999, fontSize: 13, fontWeight: 600,
+    ...(on ? { background: 'color-mix(in srgb, var(--color-primary) 22%, transparent)', color: 'var(--color-text-primary)', border: '1px solid color-mix(in srgb, var(--color-primary) 70%, transparent)' }
+      : { color: 'var(--color-text-secondary)', border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.12)' }) });
 
   return (
     <div data-member-hours-settings>
@@ -141,7 +144,7 @@ export default function MemberHoursSettings() {
             <RdField label="Name members see"><input value={draft.label} maxLength={60} placeholder="Ladies only" aria-label="Name members see"
               onChange={(e) => setDraft({ ...draft, label: e.target.value })} className={RD_INPUT} style={RD_INPUT_STYLE} /></RdField>
             <RdField label="Days"><div className="flex flex-wrap gap-1.5">
-              {WEEK.map((d) => <button key={d} type="button" className={chipStyle(draft.days.includes(d))} aria-pressed={draft.days.includes(d)}
+              {WEEK.map((d) => <button key={d} type="button" style={chipStyle(draft.days.includes(d))} aria-pressed={draft.days.includes(d)}
                 onClick={() => setDraft({ ...draft, days: draft.days.includes(d) ? draft.days.filter((x) => x !== d) : [...draft.days, d] })}>{DAYS[d]}</button>)}
             </div></RdField>
             <div className="grid grid-cols-2 gap-3">
@@ -150,21 +153,21 @@ export default function MemberHoursSettings() {
             </div>
             <RdField label="Who it is for"><div className="flex flex-wrap gap-1.5">
               {([['gender', 'A gender'], ['plans', 'Plans'], ['group', 'A group']] as const).map(([k, l]) =>
-                <button key={k} type="button" className={chipStyle(draft.who === k)} aria-pressed={draft.who === k} data-who={k} onClick={() => setDraft({ ...draft, who: k })}>{l}</button>)}
+                <button key={k} type="button" style={chipStyle(draft.who === k)} aria-pressed={draft.who === k} data-who={k} onClick={() => setDraft({ ...draft, who: k })}>{l}</button>)}
             </div></RdField>
             {draft.who === 'gender' && (<>
               <div className="flex gap-1.5">
                 {([['female', 'Women'], ['male', 'Men']] as const).map(([k, l]) =>
-                  <button key={k} type="button" className={chipStyle(draft.gender === k)} aria-pressed={draft.gender === k} onClick={() => setDraft({ ...draft, gender: k })}>{l}</button>)}
+                  <button key={k} type="button" style={chipStyle(draft.gender === k)} aria-pressed={draft.gender === k} onClick={() => setDraft({ ...draft, gender: k })}>{l}</button>)}
               </div>
               <p className="text-[12.5px]" style={{ color: MUTED }}>Read from the gender on each member&rsquo;s profile. A member who left it blank is not let in during this window.</p>
             </>)}
             {draft.who === 'plans' && <div className="flex flex-wrap gap-1.5">
-              {plans.map((p) => <button key={p.id} type="button" className={chipStyle(draft.plan_ids.includes(p.id))} aria-pressed={draft.plan_ids.includes(p.id)}
+              {plans.map((p) => <button key={p.id} type="button" style={chipStyle(draft.plan_ids.includes(p.id))} aria-pressed={draft.plan_ids.includes(p.id)}
                 onClick={() => setDraft({ ...draft, plan_ids: draft.plan_ids.includes(p.id) ? draft.plan_ids.filter((x) => x !== p.id) : [...draft.plan_ids, p.id] })}>{p.name}</button>)}
             </div>}
             {draft.who === 'group' && (groups.length === 0 ? <p className="text-[12.5px]" style={{ color: MUTED }}>Add a group below first.</p> : <div className="flex flex-wrap gap-1.5">
-              {groups.map((g) => <button key={g.id} type="button" className={chipStyle(draft.group_id === g.id)} aria-pressed={draft.group_id === g.id}
+              {groups.map((g) => <button key={g.id} type="button" style={chipStyle(draft.group_id === g.id)} aria-pressed={draft.group_id === g.id}
                 onClick={() => setDraft({ ...draft, group_id: g.id })}>{g.name}</button>)}
             </div>)}
             <div className="flex justify-end gap-2 mt-1">

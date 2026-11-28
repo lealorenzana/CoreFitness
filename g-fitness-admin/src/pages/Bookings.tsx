@@ -26,6 +26,8 @@ import { getBookingRules, markAttendance, runBookingSweeps, type BookingRules } 
 import RepeatDialog from '../components/bookings/RepeatDialog';
 import type { BookingStatus } from '../types/db';
 import SkelRows from '../components/ui/SkelRows';
+import SmallGroupDialog from '../components/bookings/SmallGroupDialog';
+import { groupRules, type GroupRules } from '../lib/api/smallGroups';
 
 /**
  * One approval queue for both booking kinds.
@@ -199,6 +201,10 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
   const [marking, setMarking] = useState(false);
   const [bookingRules, setBookingRules] = useState<BookingRules | null>(null);
   const [repeatRow, setRepeatRow] = useState<QueueRow | null>(null);
+  /** 0296: small groups, when the owner runs them; null hides the control. */
+  const [smallGroups, setSmallGroups] = useState<GroupRules | null>(null);
+  const [groupRow, setGroupRow] = useState<QueueRow | null>(null);
+  useEffect(() => { void groupRules().then((r) => setSmallGroups(r?.on ? r : null), () => undefined); }, []);
   useEffect(() => { void (async () => { const r = await getBookingRules(); setBookingRules(r); setMarking(!!r && r.noshowsOn && r.noshowMode !== 'off'); })(); }, []);
   /** The desk sets a repeat only where the owner lets it (0260): a booking that is still ahead and not already weekly. */
   const canRepeat = (r: QueueRow) => !!bookingRules?.repeatsOn && bookingRules.repeatWho.includes('desk') && !r.repeating
@@ -480,10 +486,13 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
                                 <button type="button" className="a-btn violet sm" disabled={busyId === row.id} onClick={() => void decide(row, 'approved')}>{row.coachOkName ? 'Confirm' : 'Approve'}</button>
                                 {gymMayReject(row) && <button type="button" className="a-btn ghost sm" aria-label="Reject" data-tip="Reject: the member is told" disabled={busyId === row.id} onClick={() => void decide(row, 'rejected')}><XCircle size={14} /></button>}
                               </span>
-                            ) : canRepeat(row) ? (
+                            ) : canRepeat(row) || (smallGroups && row.kind === 'pt' && row.status === 'approved' && !!row.when && new Date(row.when).getTime() > nowMs) ? (
                               <span className="inline-flex gap-1">
-                                <button type="button" className="a-btn ghost sm" disabled={busyId === row.id} onClick={() => setRepeatRow(row)} data-desk-repeat-btn
-                                  data-tip="Book the same time every week">Repeat</button>
+                                {smallGroups && row.kind === 'pt' && (
+                                  <button type="button" className="a-btn ghost sm" onClick={() => setGroupRow(row)} data-desk-group-btn data-tip="Make it a small group, add people, mark who paid">Group</button>
+                                )}
+                                {canRepeat(row) && <button type="button" className="a-btn ghost sm" disabled={busyId === row.id} onClick={() => setRepeatRow(row)} data-desk-repeat-btn
+                                  data-tip="Book the same time every week">Repeat</button>}
                                 {gymMayReverse(row) && (
                                   <button type="button" className="a-btn ghost sm" aria-label="Change decision" disabled={busyId === row.id} onClick={() => setToReverse(row)}
                                     data-tip="Change decision: make it rejected"><RotateCcw size={14} /></button>
@@ -541,6 +550,8 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
         type={bulk === 'approved' ? 'info' : 'warning'}
       />
 
+      {smallGroups && <SmallGroupDialog sessionId={groupRow?.id ?? null} rules={smallGroups} onClose={() => { setGroupRow(null); void load(); }}
+        title={groupRow ? `${groupRow.memberName} · ${groupRow.trainerName ?? 'Coach'}` : ''} />}
       <RepeatDialog rules={bookingRules} onClose={() => setRepeatRow(null)} onDone={() => { setRepeatRow(null); void load(); }}
         booking={repeatRow ? { kind: repeatRow.kind, id: repeatRow.id, title: `${repeatRow.memberName} · ${repeatRow.title}` } : null} />
 

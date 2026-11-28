@@ -822,6 +822,18 @@
     {
       "file": "member-dropin-hours-check.js",
       "app": "member"
+    },
+    {
+      "file": "admin-small-groups-check.js",
+      "app": "admin"
+    },
+    {
+      "file": "member-small-groups-check.js",
+      "app": "member"
+    },
+    {
+      "file": "trainer-small-groups-check.js",
+      "app": "member"
     }
   ]
 }

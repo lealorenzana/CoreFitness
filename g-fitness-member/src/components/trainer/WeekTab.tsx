@@ -15,6 +15,8 @@ import {
 import { errorMessage } from '../../utils/errorMessage';
 import { getBookingRules, markAttendance, runBookingSweeps, type BookingRules } from '../../lib/api/bookingRules';
 import RepeatDialog from '../booking/RepeatDialog';
+import SmallGroupSheet from '../booking/SmallGroupSheet';
+import { groupRules, type GroupRules } from '../../lib/api/smallGroups';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -50,6 +52,10 @@ export default function WeekTab({ trainerId, classesOn }: { trainerId: string | 
   const [marking, setMarking] = useState(false);
   const [rules, setRules] = useState<BookingRules | null>(null);
   const [repeating, setRepeating] = useState<WeekItem | null>(null);
+  /** 0296: small groups, when the owner runs them; null hides the control. */
+  const [groups, setGroups] = useState<GroupRules | null>(null);
+  const [grouping, setGrouping] = useState<WeekItem | null>(null);
+  useEffect(() => { void groupRules().then((r) => setGroups(r?.on ? r : null), () => undefined); }, []);
   const load = useCallback(async () => {
     if (!trainerId) return;
     await runBookingSweeps();   // judge ended sessions first, so what is shown is already marked (pg_cron is optional)
@@ -179,6 +185,9 @@ export default function WeekTab({ trainerId, classesOn }: { trainerId: string | 
                   {ahead && rules?.repeatsOn && rules.repeatWho.includes('coach') && (
                     <button type="button" onClick={() => setRepeating(s)} data-coach-repeat style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-primary-300)' }}>Repeat</button>
                   )}
+                  {ahead && groups && s.kind === 'pt' && (
+                    <button type="button" onClick={() => setGrouping(s)} data-coach-group style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-primary-300)' }}>Group</button>
+                  )}
                   {ahead && <button type="button" onClick={() => setCancelling(s)} style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-secondary)' }}>Cancel</button>}
                   {/* 0260: once it has started, the coach says who came; a no-show can be undone the same way. */}
                   {!ahead && marking && (
@@ -203,6 +212,8 @@ export default function WeekTab({ trainerId, classesOn }: { trainerId: string | 
       <RepeatDialog rules={rules} onClose={() => setRepeating(null)} onDone={() => { setRepeating(null); void load(); }}
         booking={repeating ? { kind: repeating.kind, id: repeating.id, startsAt: repeating.startsAt,
           title: `${names.get(repeating.memberId)?.name ?? 'Member'} · ${repeating.kind === 'class' ? repeating.title : 'Session'}` } : null} />
+      {groups && <SmallGroupSheet sessionId={grouping?.id ?? null} rules={groups} onClose={() => setGrouping(null)}
+        title={grouping ? `${names.get(grouping.memberId)?.name ?? 'Member'} · ${shortDay(grouping.startsAt)}, ${time(grouping.startsAt)}` : ''} />}
       <CancelBookingDialog open={cancelling !== null} kind={cancelling?.kind ?? 'pt'} id={cancelling?.id ?? null} actor="trainer"
         title={cancelling ? `${names.get(cancelling.memberId)?.name ?? 'Member'} · ${cancelling.kind === 'class' ? `${cancelling.title} · ` : ''}${shortDay(cancelling.startsAt)}, ${time(cancelling.startsAt)}` : ''}
         onClose={() => setCancelling(null)} onCancelled={() => { setCancelling(null); void load(); }} />

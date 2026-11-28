@@ -19,6 +19,7 @@ import TransferSettings from '../components/TransferSettings';
 import AnnouncementSettings from '../components/AnnouncementSettings';
 import DropInSettings from '../components/DropInSettings';
 import MemberHoursSettings from '../components/MemberHoursSettings';
+import SmallGroupSettings from '../components/SmallGroupSettings';
 import DoorSettings from '../components/DoorSettings';
 import WalkInGuide from '../components/WalkInGuide';
 import Button from '../components/ui/Button';
@@ -592,7 +593,7 @@ export default function Settings() {
                 {head('Repeats, late cancels and no-shows', 'Your rules for weekly bookings, cancelling close to the start, and members who do not come')}<BookingRulesSettings />
               </>
               }</SectionGuard></section>
-              <section className="st-sec" data-ya-sec="coaching" id="st-coaching" hidden={activeTab !== 'coaching'}><SectionGuard>{<>{head('Personal training', 'How members get a coach, for how long, and who is paid')}<CoachingSettings /></>
+              <section className="st-sec" data-ya-sec="coaching" id="st-coaching" hidden={activeTab !== 'coaching'}><SectionGuard>{<>{head('Personal training', 'How members get a coach, for how long, and who is paid')}<CoachingSettings /><div style={{ height: 22 }} /><SmallGroupSettings /></>
               }</SectionGuard></section>
               <section className="st-sec" data-ya-sec="walk-ins" id="st-walk-ins" hidden={activeTab !== 'walk-ins'}><SectionGuard>{(
                 <>

@@ -31,6 +31,7 @@ import CancelBookingDialog from '../components/ui/CancelBookingDialog';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
 import { useBookingModes } from '../hooks/useBookingModes';
+import MySmallGroups from '../components/booking/MySmallGroups';
 
 /**
  * Your sessions — See all from Train → Coach (it was My bookings; simplify,
@@ -347,6 +348,7 @@ export default function BookingHistory() {
 
       {loading ? <SkeletonList /> : (
         <>
+          {tab === 'upcoming' && <MySmallGroups />}
           {rules?.myPause && (
             <Panel glow="action">
               <div className="flex items-start" data-my-pause style={{ gap: 10 }}>
