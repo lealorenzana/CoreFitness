@@ -193,7 +193,7 @@ export async function hasUsedFreemiumTrial(memberId: string): Promise<boolean> {
  */
 export interface MyMembershipEvent {
   id: string;
-  kind: 'freeze' | 'unfreeze' | 'cancel';
+  kind: 'freeze' | 'unfreeze' | 'cancel' | 'transfer';
   /** Required for freeze and cancel; an unfreeze needs no justification. */
   reason: string | null;
   created_at: string;

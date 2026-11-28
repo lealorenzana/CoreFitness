@@ -7,6 +7,7 @@ import HouseRulesBlock from '../components/legal/HouseRulesBlock';
 import { getBookingRules, type BookingRules } from '../lib/api/bookingRules';
 import { cancelGlance, cancelTermsLine, noshowTermsLine, repeatTermsLine } from '../lib/bookingTermsWords';
 import SkelRows from '../components/ui/SkelRows';
+import { myTransferState, type TransferRules } from '../lib/api/membershipTransfer';
 
 /**
  * The terms the gym actually operates by.
@@ -115,7 +116,21 @@ function coachingPauseLine(state: RefundTermsState): string {
   return 'Whether a coaching package pauses with your membership is each gym’s own rule. The app tells you your gym’s before you ask to freeze.';
 }
 
-const buildSections = (state: RefundTermsState, booking: BookingRules | null): LegalSection[] => [
+/** Transferring (0291): the signed-in member's gym's own rules; a reader with no session is told each gym sets its own. */
+function transferLine(t: TransferRules | null): string {
+  const base = 'You can give the days left on your membership to another person only where your gym allows it, and only by asking in the app. The front desk or the owner decides, as your gym chooses. Approving ends your membership that day and gives them the same plan for exactly the days that were left. Nothing is refunded, because the days move instead.';
+  if (!t) return `${base} Whether transfers are allowed, and the rules for them, are each gym’s own; signed in, your gym’s appear here.`;
+  if (t.mode === 'off') return 'Your gym does not transfer memberships.';
+  return [base,
+    `At your gym: ${t.receiver === 'members' ? 'the other person must already be a member' : 'the other person can be a member or someone new, whom the desk adds first'};`,
+    `at least ${t.min_days} days must be left; the days can move ${t.max_times === 1 ? 'once' : `${t.max_times} times`};`,
+    t.has_plan === 'refuse' ? 'a person who already has a plan running cannot receive;' : 'a person running the same plan has the days added to theirs;',
+    t.fee > 0 ? `the transfer fee is ${peso(t.fee)}${t.fee_reason ? ` (${t.fee_reason})` : ''}, paid at the desk.` : 'there is no fee.',
+    t.mode === 'days_package' ? `A coaching package can go with it, to the same coach and end date with nothing more to pay${t.coach === 'ask' ? ', once the coach accepts' : ''}; your chat with the coach stays yours.` : 'A coaching package does not transfer.',
+  ].join(' ');
+}
+
+const buildSections = (state: RefundTermsState, booking: BookingRules | null, transfer: TransferRules | null): LegalSection[] => [
   {
     id: 'membership',
     title: '1. Your membership',
@@ -134,12 +149,13 @@ const buildSections = (state: RefundTermsState, booking: BookingRules | null): L
   },
   {
     id: 'refunds',
-    title: '3. Cancelling, and what you get back',
+    title: '3. Cancelling, transferring, and what you get back',
     lead: <RefundTiers state={state} />,
     body: [
       'Days are counted from the start date of your membership, in Manila time — not from the day you paid.',
       feeLine(state),
       'Refunds are paid by the desk — in cash, or back to the GCash, Maya or bank account you paid from.',
+      transferLine(transfer),
     ],
   },
   {
@@ -234,7 +250,14 @@ export default function Terms() {
     (async () => { const r = await getBookingRules(); if (alive) setBooking(r); })();
     return () => { alive = false; };
   }, []);
-  const sections = useMemo(() => buildSections(state, booking), [state, booking]);
+  // 0291: the gym's transfer rules — null with no session or before 0291.
+  const [transfer, setTransfer] = useState<TransferRules | null>(null);
+  useEffect(() => {
+    let alive = true;
+    (async () => { const r = await myTransferState(); if (alive) setTransfer(r?.rules ?? null); })();
+    return () => { alive = false; };
+  }, []);
+  const sections = useMemo(() => buildSections(state, booking, transfer), [state, booking, transfer]);
   const glance = useMemo(() => buildGlance(booking), [booking]);
 
   return (

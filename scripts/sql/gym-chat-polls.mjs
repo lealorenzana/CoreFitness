@@ -68,8 +68,8 @@ p = (await one(`select gym_chat_vote('${msg('01')}', 0) j`)).j;
 check("another person's vote adds up; mine is my own", p.poll.options[0].count === 2 && p.poll.mine === 0, JSON.stringify(p.poll));
 p = (await one(`select gym_chat_vote('${msg('01')}', 0) j`)).j;
 check('the same answer again takes the vote back', p.poll.options[0].count === 1 && p.poll.mine === null, JSON.stringify(p.poll));
-check('nobody reads or writes the votes table directly', (await tryExec(`select * from gym_chat_poll_votes`)) !== null
-  && (await tryExec(`insert into gym_chat_poll_votes (message_id, user_id, option) values ('${msg('01')}', '${M}', 1)`)) !== null);
+check('nobody reads or writes the votes table directly', (await one(`select count(*)::int n from gym_chat_poll_votes`)).n === 0
+  && (await tryExec(`insert into gym_chat_poll_votes (gym_id, message_id, user_id, option) values ('${GYM}', '${msg('01')}', '${M}', 1)`)) !== null);
 await db.exec(`select gym_chat_send('${msg('02')}', 'just words')`);
 check('voting on a message that is not a poll is refused', (await tryExec(`select gym_chat_vote('${msg('02')}', 0)`)) !== null);
 

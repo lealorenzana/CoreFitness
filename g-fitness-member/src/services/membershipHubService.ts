@@ -199,7 +199,7 @@ function buildActivity(
     })),
     ...events.map((e): ActivityRow => ({
       kind: 'membership', at: e.created_at,
-      title: e.kind === 'freeze' ? 'Membership frozen' : e.kind === 'unfreeze' ? 'Membership restarted' : 'Membership cancelled',
+      title: e.kind === 'freeze' ? 'Membership frozen' : e.kind === 'unfreeze' ? 'Membership restarted' : e.kind === 'transfer' ? 'Membership transferred' : 'Membership cancelled',
       note: e.reason,
     })),
   ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());

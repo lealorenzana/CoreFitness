@@ -171,7 +171,7 @@ function numberOrNull(value: unknown): number | null {
 /** The freeze/cancel history the drawer shows, newest first. */
 export interface MembershipEventRow {
   id: string;
-  kind: 'freeze' | 'unfreeze' | 'cancel';
+  kind: 'freeze' | 'unfreeze' | 'cancel' | 'transfer';
   reason: string | null;
   refund_requested: boolean;
   refund_note: string | null;

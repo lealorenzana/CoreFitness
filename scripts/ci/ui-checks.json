@@ -752,6 +752,14 @@
       "app": "admin"
     },
     {
+      "file": "member-transfer-check.js",
+      "app": "member"
+    },
+    {
+      "file": "admin-transfer-check.js",
+      "app": "admin"
+    },
+    {
       "file": "member-color-mode-ask-check.js",
       "app": "member"
     },

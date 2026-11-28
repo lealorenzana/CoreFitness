@@ -1,4 +1,5 @@
-import { CaretRight, PauseCircle, XCircle } from '@phosphor-icons/react';
+import { ArrowsLeftRight, CaretRight, PauseCircle, XCircle } from '@phosphor-icons/react';
+import { useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import { Page, PageTitle } from '../components/ui/page';
 import { PageHero } from '../components/ui/PageHero';
@@ -14,6 +15,7 @@ import {
 } from '../lib/api/membershipRequests';
 import { myCoachings } from '../lib/api/coaching';
 import { freezeNoteFor, getHouseRules } from '../lib/api/coachingRules';
+import { myTransferState } from '../lib/api/membershipTransfer';
 
 const peso = (n: number) => '₱' + n.toLocaleString('en-PH', { maximumFractionDigits: 2 });
 
@@ -61,6 +63,9 @@ export default function PauseOrCancel() {
   const [busy, setBusy] = useState(false);
   /** What a pause does to their coaching, in the gym's own rule (0235). Null without an active coaching. */
   const [coachNote, setCoachNote] = useState<string | null>(null);
+  /** 0291: the gym transfers memberships (shown only then). */
+  const [canTransfer, setCanTransfer] = useState(false);
+  const navigate = useNavigate();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -83,6 +88,8 @@ export default function PauseOrCancel() {
       const [rules, mineCoaching] = await Promise.all([getHouseRules(), myCoachings()]);
       const active = (mineCoaching ?? []).find((c) => c.iAm === 'member' && c.status === 'active');
       setCoachNote(rules && active ? freezeNoteFor(rules.pause, active) : null);
+      const transfer = await myTransferState().catch(() => null);
+      setCanTransfer(!!transfer?.rules && transfer.rules.mode !== 'off');
     } catch (e) {
       toast.error(errorMessage(e, 'Could not load your membership'));
     } finally {
@@ -218,8 +225,17 @@ export default function PauseOrCancel() {
                 title="Cancel my membership"
                 meta="Stop it for good. You may be owed part of this term back."
                 onClick={() => { setKind('cancel'); setReason(''); }}
-                last
+                last={!canTransfer}
               />
+              {canTransfer && (
+                <LineRow
+                  icon={ArrowsLeftRight} tone="info" action={<CaretRight size={14} />} actionTone="muted"
+                  title="Transfer to someone"
+                  meta="Give your remaining days to another person"
+                  onClick={() => navigate('/member/transfer')}
+                  last
+                />
+              )}
             </>
           )}
 

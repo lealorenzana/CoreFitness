@@ -46,14 +46,25 @@ alter table gym_chat_messages add column if not exists poll_options text[]
   check (poll_options is null or array_length(poll_options, 1) between 2 and 6);
 
 create table if not exists gym_chat_poll_votes (
-  message_id uuid not null references gym_chat_messages (id) on delete cascade,
+  gym_id uuid not null references gyms (id) on delete cascade,
+  message_id uuid not null,
   user_id uuid not null references profiles (id) on delete cascade,
   option smallint not null check (option between 0 and 5),
   created_at timestamptz not null default now(),
-  primary key (message_id, user_id)
+  primary key (message_id, user_id),
+  foreign key (gym_id, message_id) references gym_chat_messages (gym_id, id) on delete cascade
 );
+-- RLS on and no policy (definer functions only); Supabase's default grants stay, as on every gym table.
 alter table gym_chat_poll_votes enable row level security;
-revoke all on gym_chat_poll_votes from anon, authenticated;
+
+do $$
+declare l text[] := tenancy_gym_tables();
+begin
+  if not ('gym_chat_poll_votes' = any (l)) then
+    l := array_append(l, 'gym_chat_poll_votes');
+    execute format('create or replace function tenancy_gym_tables() returns text[] language sql immutable as $f$ select %L::text[] $f$', l);
+  end if;
+end $$;
 
 -- One message as the caller sees it: 0289's, plus the poll.
 create or replace function gym_chat_message_json(m gym_chat_messages) returns jsonb
@@ -143,7 +154,7 @@ begin
   if p_option is null or exists (select 1 from gym_chat_poll_votes where message_id = p_message and user_id = auth.uid() and option = p_option) then
     delete from gym_chat_poll_votes where message_id = p_message and user_id = auth.uid();
   else
-    insert into gym_chat_poll_votes (message_id, user_id, option) values (p_message, auth.uid(), p_option)
+    insert into gym_chat_poll_votes (gym_id, message_id, user_id, option) values (v_row.gym_id, p_message, auth.uid(), p_option)
     on conflict (message_id, user_id) do update set option = excluded.option, created_at = now();
   end if;
   update gym_chat_messages set updated_at = clock_timestamp() where id = p_message returning * into v_row;

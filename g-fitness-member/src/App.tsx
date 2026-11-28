@@ -62,6 +62,7 @@ const Events = lazyPage(() => import('./pages/Events'));
 const PaymentHistory = lazyPage(() => import('./pages/PaymentHistory'));
 const RenewMembership = lazyPage(() => import('./pages/RenewMembership'));
 const PauseOrCancel = lazyPage(() => import('./pages/PauseOrCancel'));
+const TransferMembership = lazyPage(() => import('./pages/TransferMembership'));
 const Waiver = lazyPage(() => import('./pages/Waiver'));
 const EditProfile = lazyPage(() => import('./pages/EditProfile'));
 const AttendanceHistory = lazyPage(() => import('./pages/AttendanceHistory'));
@@ -468,6 +469,7 @@ function App() {
           {/* Asking the desk to pause or stop (0118). The screen asks; the desk
               still makes the change. */}
           <Route path="pause-or-cancel" element={<PauseOrCancel />} />
+          <Route path="transfer" element={<TransferMembership />} />
           {/* The gym's waiver and the PAR-Q (0119). */}
           <Route path="waiver" element={<Waiver />} />
           <Route path="attendance-history" element={<AttendanceHistory />} />

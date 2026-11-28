@@ -1,4 +1,5 @@
 import AddMemberWizard from '../components/members/AddMemberWizard';
+import TransferRequests from '../components/members/TransferRequests';
 import { platformSuspendedIds } from '../lib/api/platformSuspensions';
 import { gymSwitchMarks } from '../lib/api/gymSwitches';
 import { setAccountStatus } from '../lib/api/accountEvents';
@@ -708,6 +709,10 @@ export default function Members() {
         <div className="flex flex-col gap-2 flex-none" id="ms-requests" data-ms-requests>
           {msRequests.slice(0, 1).map((r) => requestOf(r, msRequests.length - 1))}
         </div>
+      )}
+      {/* 0291: members asking to transfer their days to someone else. */}
+      {!showArchived && (
+        <TransferRequests people={members.map((m) => ({ id: m.id, name: m.fullName }))} onOpenMember={setViewingId} onChanged={() => void load()} />
       )}
       {/* 0237: members moving between gyms — who is switching in, who switched out, what to do. */}
       {switchesOpen && (

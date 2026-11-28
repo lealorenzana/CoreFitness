@@ -424,6 +424,15 @@ export default function Dashboard() {
         detail="the refund quote is ready to check"
         action="Decide" onClick={() => navigate('/members')} />) });
   }
+  // Membership transfer (0291): the same queue the Members page shows above the roster.
+  if (needs?.transfers && needs.transfers.count > 0) {
+    const t = needs.transfers;
+    tasks.push({ key: 'transfers', count: t.count, node: (
+      <TaskRow key="transfers" testId="transfers"
+        title={plural(t.count, 'transfer request')}
+        detail="a member asks to give their days to someone"
+        action="Decide" onClick={() => navigate('/members')} />) });
+  }
   if (needs?.expiring && needs.expiring.length > 0) {
     const e = needs.expiring;
     const first = e[0];

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, ArrowRight, Banknote, Building2, CalendarDays, Check, Clock, DoorOpen, Dumbbell, FileSignature, Gift, Globe, KeyRound,
+  ArrowLeft, ArrowLeftRight, ArrowRight, Banknote, Building2, CalendarDays, Check, Clock, DoorOpen, Dumbbell, FileSignature, Gift, Globe, KeyRound,
   LayoutGrid, LogOut, Palette, Rocket, ScanLine, ScrollText, ShieldCheck, Sparkles, Tags, Trash2, Type, UserPlus, Users, Volume2, VolumeX, Wallet, Workflow,
 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
@@ -14,6 +14,7 @@ import BookingApproval from '../components/BookingApproval';
 import CoachingSettings from '../components/CoachingSettings';
 import GymLocationPicker from '../components/GymLocationPicker';
 import DayPassSettings from '../components/DayPassSettings';
+import TransferSettings from '../components/TransferSettings';
 import DoorSettings from '../components/DoorSettings';
 import { clearGymContext, getGymContext } from '../lib/gymContext';
 import {
@@ -65,7 +66,7 @@ import GymStyles from '../components/GymStyles';
 
 type Step = 'gym' | 'hours' | 'look' | 'words'
   | 'style' | 'runs' | 'bookings' | 'coaching' | 'checkin' | 'coach'
-  | 'plans' | 'walkins' | 'refunds' | 'payments'
+  | 'plans' | 'walkins' | 'refunds' | 'transfers' | 'payments'
   | 'waiver' | 'rules'
   | 'team' | 'equipment' | 'rewards'
   | 'door' | 'members' | 'password' | 'ready';
@@ -94,6 +95,7 @@ const STEPS: { key: Step; chapter: Chapter; title: string; blurb: string; icon: 
   { key: 'plans', chapter: 'money', title: 'Your plans', blurb: 'These came from a working gym. Make them yours before anyone pays.', icon: Tags, optional: true },
   { key: 'walkins', chapter: 'money', title: 'Day passes and walk-ins', blurb: 'Whether guests can pay for a day, and the packs you sell.', icon: Banknote, optional: true },
   { key: 'refunds', chapter: 'money', title: 'Refunds', blurb: 'What a member gets back when they cancel, and the fee you keep.', icon: Banknote, optional: true },
+  { key: 'transfers', chapter: 'money', title: 'Transfers', blurb: 'Whether a member can give their remaining days to another person, and your rules for it.', icon: ArrowLeftRight, optional: true },
   { key: 'payments', chapter: 'money', title: 'How members pay you', blurb: 'Cash at the desk, GCash, Maya or bank details, and paying in the app.', icon: Wallet, optional: true },
   { key: 'waiver', chapter: 'safety', title: 'Your waiver', blurb: 'What members sign before they book, and the health questions with it.', icon: FileSignature, optional: true },
   { key: 'rules', chapter: 'safety', title: 'House rules', blurb: 'Your gym’s own rules: shown to members in your Terms.', icon: ScrollText, optional: true },
@@ -435,7 +437,7 @@ export default function Setup() {
   }
 
   const monogram = (gym.short_name || gym.gym_name || '?').slice(0, 2).toUpperCase();
-  const selfSaving: Step[] = ['style', 'runs', 'bookings', 'coaching', 'walkins', 'checkin', 'coach', 'refunds', 'payments', 'waiver', 'rules', 'team', 'equipment', 'members'];
+  const selfSaving: Step[] = ['style', 'runs', 'bookings', 'coaching', 'walkins', 'checkin', 'coach', 'refunds', 'transfers', 'payments', 'waiver', 'rules', 'team', 'equipment', 'members'];
   const chapters = CHAPTERS.map((ch) => {
     const list = steps.filter((s) => s.chapter === ch.key);
     return { ...ch, list, done: list.filter((s) => done.includes(s.key)).length };
@@ -656,6 +658,7 @@ export default function Setup() {
                 {step === 'coach' && <div className="ob-hosted"><AiCoachCard switchedOff={!coach?.enabled} /></div>}
                 {step === 'walkins' && <div className="ob-hosted"><DayPassSettings /></div>}
                 {step === 'refunds' && <div className="ob-hosted att"><RefundPolicyTab /></div>}
+                {step === 'transfers' && <div className="ob-hosted att"><TransferSettings /></div>}
                 {step === 'payments' && <div className="ob-hosted att"><OnlinePaymentsTab /></div>}
                 {step === 'waiver' && <div className="ob-hosted att"><WaiverTab /></div>}
                 {step === 'rules' && <div className="ob-hosted att"><HouseRulesTab /></div>}

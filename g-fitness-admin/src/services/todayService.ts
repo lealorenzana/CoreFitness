@@ -9,6 +9,7 @@ import { retentionRadar, type AtRisk } from '../lib/api/retention';
 import { dashboardService, type ExpiringMember } from './dashboardService';
 import { behindOnDues, coachDues, getHouseRules } from '../lib/api/coachingRules';
 import { openChatReports } from '../lib/api/gymChat';
+import { openTransfers } from '../lib/api/membershipTransfer';
 
 /**
  * The owner's morning (dashboard A1, 2026-10-18): what needs them, what is
@@ -48,6 +49,8 @@ export interface NeedsYou {
   coachDues: { count: number; names: string[] } | null;
   /** Messages members reported in the gym chat (0246) — null when the chat is off, or the read failed. */
   chatReports: { count: number } | null;
+  /** Members asking to transfer their days (0291) — null before 0291, or when the read failed. */
+  transfers: { count: number } | null;
 }
 
 const daysAgo = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
@@ -103,8 +106,10 @@ export async function loadNeedsYou(): Promise<NeedsYou> {
     return { count: new Set(open.map((x) => x.message_id)).size };
   })().catch(() => null);
 
-  const [b, s, p, r, e, d, c] = await Promise.all([bookings, signups, payments, requests, expiring, coachDuesBehind, chatReports]);
-  return { bookings: b, signups: s, payments: p, requests: r, expiring: e, coachDues: d, chatReports: c };
+  const transfers = openTransfers().then((rows) => (rows === null ? null : { count: rows.length })).catch(() => null);
+
+  const [b, s, p, r, e, d, c, t] = await Promise.all([bookings, signups, payments, requests, expiring, coachDuesBehind, chatReports, transfers]);
+  return { bookings: b, signups: s, payments: p, requests: r, expiring: e, coachDues: d, chatReports: c, transfers: t };
 }
 
 // ── Today ─────────────────────────────────────────────────────────────────────

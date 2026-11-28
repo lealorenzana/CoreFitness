@@ -366,7 +366,7 @@ export default function MembershipHub() {
             {hub.events.map((e, i) => (
               <div key={e.id} style={{ padding: '10px 0', borderBottom: i === hub.events.length - 1 ? 'none' : '1px solid var(--color-separator)' }}>
                 <p style={{ fontSize: 14, color: 'var(--color-text-primary)' }}>
-                  {e.kind === 'freeze' ? 'Membership frozen' : e.kind === 'unfreeze' ? 'Membership restarted' : 'Membership cancelled'}
+                  {e.kind === 'freeze' ? 'Membership frozen' : e.kind === 'unfreeze' ? 'Membership restarted' : e.kind === 'transfer' ? 'Membership transferred' : 'Membership cancelled'}
                 </p>
                 <p style={{ fontSize: 12, marginTop: 2, color: 'var(--color-text-muted)' }}>
                   {new Date(e.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
