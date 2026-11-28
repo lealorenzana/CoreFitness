@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  syncChat, chatHistory, sendChatMessage, reactToMessage, uploadChatPhoto, discardChatPhoto, newMessageId,
+  syncChat, chatHistory, sendChatMessage, reactToMessage, uploadChatPhoto, discardChatPhoto, newMessageId, askLinkPreview,
   type ChatMessage, type ChatState,
 } from '../lib/api/gymChat';
 
@@ -150,6 +150,8 @@ export function useGymChat(active: boolean) {
       const sent = await sendChatMessage({ id: p.id, body: p.body, photoPath: path, replyTo: p.replyTo?.id ?? null, mentions: p.mentions });
       typingUntil.current = 0;
       merge([sent]);
+      // A link's title and picture are read once on the server (0289); the next poll brings them.
+      if (/https?:\/\//i.test(p.body)) askLinkPreview(sent.id);
       if (p.photoPreview) URL.revokeObjectURL(p.photoPreview);
     } catch (e) {
       const message = e instanceof Error ? e.message : 'That did not send.';

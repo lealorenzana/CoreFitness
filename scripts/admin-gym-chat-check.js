@@ -7,6 +7,11 @@
  *   with a reason and switch announcements-only; the dashboard's Needs you row
  *   counts reported messages and opens the reports; a front-desk account
  *   moderates but has no announcements switch; light mode; switched off, a note.
+ *   0289 (task 5): the chat's name and photo, an Announcement post, a link card,
+ *   the one-tap emoji, a person's box (View profile, Send a message directly,
+ *   Mention) from a photo and from an @name, the timed mute, Chat settings,
+ *   nicknames, and an announcement sent to the gym chat only. Before 0289 (the
+ *   fields absent) the screen above still works.
  * Setup copied from admin-reels-check.js. Admin dev server on :5174.
  */
 async (page) => {
@@ -44,6 +49,14 @@ async (page) => {
     M('m3', 'c1', 'Mia Santos', 'trainer', 'Leg day tomorrow', 10),
   ];
   let ROLE = 'admin';
+  let V289 = false;
+  const LOOK = { chat_name: 'Lab crew', chat_photo: 'https://example.com/crew.jpg', quick_emoji: '🔥', my_nickname: null, muted_until: null };
+  const MORE = [
+    M('m2b', 'mem1', 'Lea Lorenzana', 'member', 'Thanks @Mia for the program', 15, { mentions: ['c1'] }),
+    M('m3b', 'c1', 'Mia Santos', 'trainer', 'Read this https://example.com/legs', 8,
+      { link: { url: 'https://example.com/legs', title: 'Leg day guide', site: 'Example', image: 'https://example.com/legs.jpg' } }),
+    M('m4', 'u1', 'Gabrielle Facalarin', 'admin', 'Closed on Sunday for cleaning', 5, { kind: 'announcement', title: 'Closed this Sunday' }),
+  ];
   let modules = { gym_chat: true };
   let REPORTS = [{ report_id: 'rp1', message_id: 'm2', reported_at: ago(5), reason: 'This is an ad', reporter: 'Mia Santos',
     sender_id: 'mem1', sender: 'Lea Lorenzana', body: 'Anyone selling protein?', has_photo: false, sent_at: ago(20), reports: 1 }];
@@ -69,14 +82,18 @@ async (page) => {
       if (fn === 'gym_chat_sync') return json({
         open: true, now: new Date().toISOString(), me: 'u1', role: ROLE, can_post: true, why_not: null, can_moderate: true,
         announce_only: false, muted: false, emojis: ['👍', '❤️', '😂', '😮', '😢', '🔥', '💪'],
-        messages: body.p_since ? [] : MESSAGES, pinned: [], typing: [],
-        seen: { message_id: 'm3', count: 0, people: [] }, unread: 0 });
+        messages: body.p_since ? [] : (V289 ? [...MESSAGES, ...MORE] : MESSAGES), pinned: [], typing: [],
+        seen: { message_id: 'm3', count: 0, people: [] }, unread: 0, ...(V289 ? LOOK : {}) });
+      if (fn === 'migration_0289_applied') return json(V289);
+      if (fn === 'gym_chat_send') return json(M(body.p_id, 'u1', 'Gabrielle Facalarin', 'admin', body.p_body, 0));
+      if (fn === 'gym_chat_announce') return json(M(body.p_id, 'u1', 'Gabrielle Facalarin', 'admin', body.p_body, 0, { kind: 'announcement', title: body.p_title }));
+      if (['gym_chat_mute_until', 'set_gym_chat_look', 'gym_chat_set_nickname'].includes(fn)) return json(null);
       if (fn === 'gym_chat_open_reports') return json(REPORTS);
       if (fn === 'gym_chat_dismiss_report') { REPORTS = []; return json(null); }
       if (fn === 'gym_chat_members') return json([
         { user_id: 'u1', name: 'Gabrielle Facalarin', photo: null, role: 'admin', silenced: false, silenced_reason: null },
         { user_id: 'c1', name: 'Mia Santos', photo: null, role: 'trainer', silenced: false, silenced_reason: null },
-        { user_id: 'mem1', name: 'Lea Lorenzana', photo: null, role: 'member', silenced: false, silenced_reason: null }]);
+        { user_id: 'mem1', name: 'Lea Lorenzana', photo: null, role: 'member', silenced: false, silenced_reason: null, nickname: null, full_name: 'Lea Lorenzana' }]);
       if (['gym_chat_remove', 'gym_chat_pin', 'gym_chat_silence', 'set_gym_chat_announce_only', 'gym_chat_history'].includes(fn)) return json(fn === 'gym_chat_history' ? [] : null);
       return json([]);
     }
@@ -204,6 +221,91 @@ async (page) => {
   say('light: my bubble is white words on a solid, dark-enough fill', lum(light.mine.c) > 0.9 && lum(light.mine.b) < 0.6, JSON.stringify(light.mine));
   say('light: the page does not scroll', (await noScroll()) <= 0);
   await page.screenshot({ path: 'shots/admin-gym-chat-light.png' });
+
+  // ── 0289: the look, announcements, links, a person's box, mute, settings, nicknames ──
+  V289 = true;
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await go('/gym-chat');
+  say('0289: the bar shows the chat name and photo', (await page.locator('[data-chat-name]').innerText()) === 'Lab crew' && (await page.locator('[data-chat-photo]').count()) === 1);
+  const ann = page.locator('[data-mid="m4"]');
+  say('0289: an announcement is a marked post with its title', (await ann.getAttribute('data-kind')) === 'announcement'
+    && /Announcement[\s\S]*Closed this Sunday[\s\S]*Closed on Sunday/i.test(await ann.innerText()));
+  const lc = page.locator('[data-mid="m3b"] ~ * [data-chat-link], [data-mid="m3b"] [data-chat-link]');
+  say('0289: a link shows its title and site, opening in a new tab', (await lc.count()) === 1 && /Leg day guide/.test(await lc.innerText())
+    && (await lc.getAttribute('href')) === 'https://example.com/legs' && (await lc.getAttribute('target')) === '_blank');
+  await page.locator('[data-chat-quick-send]').click();
+  await page.waitForTimeout(600);
+  say('0289: with nothing typed, one tap sends the quick emoji', calls('gym_chat_send').some((c) => c[1].p_body === '🔥'), JSON.stringify(calls('gym_chat_send').map((c) => c[1].p_body)));
+  await page.locator('[data-mid="m2b"] [data-chat-avatar]').click();
+  await page.waitForTimeout(300);
+  const pb = page.locator('[data-chat-person]');
+  const pbItems = (await pb.locator('.gc-menu button').allInnerTexts()).map((x) => x.trim()).join('|');
+  say("0289: a member's photo opens View profile, Send a message directly, Mention", pbItems === 'View profile|Send a message directly|Mention', pbItems);
+  await pb.getByRole('button', { name: 'Mention' }).click();
+  await page.waitForTimeout(200);
+  say('0289: Mention puts @Lea in the message box', /@Lea $/.test(await page.locator('.gc-input').inputValue()));
+  await page.locator('.gc-input').fill('');
+  await page.locator('[data-mid="m2b"] [data-chat-avatar]').click();
+  await page.locator('[data-chat-person]').getByRole('button', { name: 'View profile' }).click();
+  await page.waitForTimeout(800);
+  say("0289: View profile opens the member's details", /\/members\?open=mem1$/.test(page.url()), page.url());
+  await go('/gym-chat');
+  await page.locator('[data-mid="m2b"] [data-chat-at]').click();
+  await page.waitForTimeout(700);
+  say('0289: an @name opens that person (the coach), with View profile', /Mia Santos/.test(await page.locator('[data-chat-person]').innerText().catch(() => ''))
+    && (await page.locator('[data-chat-person] [data-chat-view-profile]').count()) === 1);
+  await page.locator('[data-chat-person] [data-chat-message-directly]').click();
+  await page.waitForTimeout(2500);
+  const modal = page.getByRole('dialog', { name: 'Send an announcement' });
+  say('0289: Send a message directly opens Send an announcement, Pick people preset', /\/notifications/.test(page.url()) && (await modal.count()) === 1
+    && (await modal.getByRole('button', { name: /Pick people/ }).getAttribute('aria-pressed')) === 'true' && /1 selected/.test(await modal.innerText()), `${page.url()} dialogs=${await modal.count()} ${(await page.locator('[role=dialog]').allInnerTexts()).join('/').slice(0, 300)}`);
+  await go('/gym-chat');
+  await page.locator('[data-chat-mute]').click();
+  await page.waitForTimeout(250);
+  say('0289: the bell offers 1 hour, 8 hours, tomorrow and until turned back on', (await page.locator('[data-chat-mute-sheet] [data-mute]').count()) === 4);
+  await page.locator('[data-chat-mute-sheet] [data-mute="1h"]').click();
+  await page.waitForTimeout(600);
+  const mu = calls('gym_chat_mute_until').at(-1)?.[1].p_until;
+  say('0289: For 1 hour sends a time about an hour away', !!mu && Math.abs(new Date(mu).getTime() - Date.now() - 3600_000) < 120_000, String(mu));
+  await page.locator('[data-chat-settings]').click();
+  await page.waitForTimeout(250);
+  const ss = page.locator('[data-chat-settings-sheet]');
+  say('0289: Chat settings has the name, a photo field and the emoji', (await ss.locator('[data-chat-name-input]').inputValue()) === 'Lab crew' && (await ss.locator('[data-chat-emoji-input]').inputValue()) === '🔥');
+  await ss.locator('[data-chat-name-input]').fill('Lab family');
+  await ss.locator('[data-chat-settings-save]').click();
+  await page.waitForTimeout(600);
+  const lk = calls('set_gym_chat_look').at(-1)?.[1];
+  say('0289: Save sends the name, photo and emoji', lk?.p_name === 'Lab family' && lk?.p_photo === 'https://example.com/crew.jpg' && lk?.p_emoji === '🔥', JSON.stringify(lk));
+  await page.locator('[data-chat-people]').click();
+  await page.waitForTimeout(600);
+  say('0289: People has my own nickname row', (await page.locator('[data-chat-my-nickname]').count()) === 1);
+  await page.locator('[data-chat-people-sheet] .gc-person', { hasText: 'Lea Lorenzana' }).locator('[data-chat-nickname]').click();
+  await page.locator('[data-chat-nick-sheet] input').fill('Lea L');
+  await page.locator('[data-chat-nick-sheet]').getByRole('button', { name: 'Save' }).click();
+  await page.waitForTimeout(600);
+  const nk = calls('gym_chat_set_nickname').at(-1)?.[1];
+  say("0289: the owner sets a member's nickname", nk?.p_user === 'mem1' && nk?.p_nickname === 'Lea L', JSON.stringify(nk));
+  // An announcement for everyone, to the gym chat only.
+  const inboxPosts = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && /\/rest\/v1\/(notifications|rpc\/broadcast)/.test(r.url())) inboxPosts.push(r.url()); });
+  await go('/notifications');
+  await page.getByRole('button', { name: 'Send announcement' }).first().click();
+  await page.waitForTimeout(400);
+  const dlg = page.getByRole('dialog', { name: 'Send an announcement' });
+  await dlg.getByRole('button', { name: /^Everyone/ }).click();
+  await dlg.getByRole('button', { name: 'Next' }).click();
+  await dlg.getByRole('textbox', { name: 'Title' }).fill('Open late Friday');
+  await dlg.getByRole('textbox', { name: 'Message' }).fill('We close at 11 PM this Friday.');
+  await dlg.getByRole('button', { name: 'Next' }).click();
+  await page.waitForTimeout(300);
+  say('0289: an announcement for everyone offers Inbox only, Gym chat only, Both', (await dlg.locator('[data-where]').count()) === 3);
+  await dlg.locator('[data-where="chat"]').click();
+  await dlg.getByRole('button', { name: 'Post in the gym chat', exact: true }).click();
+  await page.waitForTimeout(900);
+  const an = calls('gym_chat_announce').at(-1)?.[1];
+  say('0289: Gym chat only posts one Announcement and sends no inbox rows', an?.p_title === 'Open late Friday' && an?.p_body === 'We close at 11 PM this Friday.'
+    && inboxPosts.length === 0, JSON.stringify(an) + inboxPosts.join(' '));
+  V289 = false;
 
   // ── Off ──
   modules = { gym_chat: false };

@@ -128,7 +128,8 @@ export default function Trainers() {
   const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState('');
 
-  const [viewingId, setViewingId] = useState<string | null>(null);
+  // The gym chat opens a coach's profile here (?coach=<id>).
+  const [viewingId, setViewingId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('coach'));
   const [showAddModal, setShowAddModal] = useState(false);
   /** The coach being edited — EditTrainerModal, the same sections as Add (2026-10-20). */
   const [editing, setEditing] = useState<TrainerDisplay | null>(null);

@@ -22,9 +22,16 @@ export interface ChatMessage {
   id: string;
   sender_id: string;
   name: string;
+  /** 0289: the real name behind a nickname. */
+  full_name?: string;
   photo: string | null;
   role: ChatRole;
+  /** 0289: a marked Announcement post, with its title. */
+  kind?: 'message' | 'announcement';
+  title?: string | null;
   body: string | null;
+  /** 0289: the first link's title and picture, read once on the server. */
+  link?: { url: string; title?: string; description?: string; image?: string; site?: string } | null;
   photo_path: string | null;
   mentions: string[];
   created_at: string;
@@ -50,6 +57,12 @@ export interface ChatState {
   can_moderate: boolean;
   announce_only: boolean;
   muted: boolean;
+  /** 0289: muted until then (null while muted until turned back on, or not muted). */
+  muted_until?: string | null;
+  chat_name?: string | null;
+  chat_photo?: string | null;
+  quick_emoji?: string;
+  my_nickname?: string | null;
   emojis: string[];
   messages: ChatMessage[];
   pinned: ChatMessage[];
@@ -63,6 +76,8 @@ export interface ChatClosed { open: false; why: string }
 export interface ChatPerson {
   user_id: string; name: string; photo: string | null; role: ChatRole;
   silenced: boolean; silenced_reason: string | null;
+  /** 0289 */
+  nickname?: string | null; full_name?: string;
 }
 
 export interface ChatReport {
@@ -135,6 +150,33 @@ export async function setChatMuted(muted: boolean): Promise<void> {
   fail((await supabase.rpc('gym_chat_set_muted', { p_muted: muted })).error);
 }
 
+/** 0289: alerts off until a time; 'forever' = until turned back on; null = back on. */
+export async function muteChatUntil(until: Date | 'forever' | null): Promise<void> {
+  fail((await supabase.rpc('gym_chat_mute_until', { p_until: until === 'forever' ? 'infinity' : until ? until.toISOString() : null })).error);
+}
+
+/** 0289: your own nickname, or (owner and desk) anyone's; null clears it. */
+export async function setChatNickname(userId: string, nickname: string | null): Promise<void> {
+  fail((await supabase.rpc('gym_chat_set_nickname', { p_user: userId, p_nickname: nickname })).error);
+}
+
+/** 0289, owner and desk: the chat's name, photo and one-tap emoji. */
+export async function setChatLook(name: string | null, photoUrl: string | null, emoji: string): Promise<void> {
+  fail((await supabase.rpc('set_gym_chat_look', { p_name: name, p_photo: photoUrl, p_emoji: emoji })).error);
+}
+
+/** 0289, owner and desk: a marked Announcement post in the chat. */
+export async function announceInChat(title: string, body: string): Promise<ChatMessage> {
+  const { data, error } = await supabase.rpc('gym_chat_announce', { p_id: newMessageId(), p_title: title, p_body: body });
+  fail(error);
+  return data as ChatMessage;
+}
+
+/** Ask the server to read the first link's title and picture, once. Never throws. */
+export function askLinkPreview(messageId: string): void {
+  void supabase.functions.invoke('chat-link-preview', { body: { messageId } }).catch(() => undefined);
+}
+
 export async function reportChatMessage(id: string, reason: string): Promise<void> {
   fail((await supabase.rpc('gym_chat_report', { p_message: id, p_reason: reason })).error);
 }
@@ -162,16 +204,18 @@ export async function dismissChatReport(reportId: string): Promise<void> {
 // ---- photos ---------------------------------------------------------------------------------
 
 const BUCKET = 'chat';
-const MAX_EDGE = 1280;
+const LIMIT = 3 * 1024 * 1024;
+/** Each try smaller than the last, until the photo fits: a chat photo is never refused for its size. */
+const STEPS: [number, number][] = [[1280, 0.82], [1024, 0.72], [800, 0.62], [600, 0.5]];
 
-async function shrink(file: Blob): Promise<Blob> {
+async function shrink(file: Blob, edge: number, quality: number): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, edge / Math.max(bitmap.width, bitmap.height));
     const c = document.createElement('canvas');
     c.width = Math.round(bitmap.width * scale); c.height = Math.round(bitmap.height * scale);
     c.getContext('2d')?.drawImage(bitmap, 0, 0, c.width, c.height);
-    const out = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.82));
+    const out = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', quality));
     return out ?? file;
   } catch { return file; }
 }
@@ -181,8 +225,13 @@ export async function uploadChatPhoto(file: File, userId: string): Promise<strin
   if (!file.type.startsWith('image/')) throw new Error('Choose a photo.');
   const gym = await currentGymId();
   if (!gym) throw new Error('You are not in a gym.');
-  const small = await shrink(file);
-  if (small.size > 3 * 1024 * 1024) throw new Error('That photo is too large, even shrunk. Try another.');
+  let small: Blob = file;
+  for (const [edge, quality] of STEPS) {
+    small = await shrink(file, edge, quality);
+    if (small.size <= LIMIT) break;
+  }
+  // Only a photo this phone cannot open at all stays too big.
+  if (small.size > LIMIT) throw new Error('That photo could not be opened. Try another.');
   const path = `gyms/${gym}/chat/${userId}/${newMessageId()}.jpg`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, small, { contentType: 'image/jpeg', cacheControl: '3600' });
   // The file rules refuse a photo when the person may not post, or when the gym is at its plan's storage (0247).

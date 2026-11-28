@@ -1,8 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Bell, Send, Users, User, Dumbbell, Plus, Eye, Smartphone, Info, CalendarDays, Megaphone, Banknote, Trophy,
-  Sparkles, CheckSquare, Undo2, UserMinus, CreditCard, Layers,
+  Sparkles, CheckSquare, Undo2, UserMinus, CreditCard, Layers, Inbox, MessagesSquare,
 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { useGymModules, moduleOn } from '../hooks/useGymModules';
+import { announceInChat, askLinkPreview } from '../lib/api/gymChat';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import BulkBar from '../components/ui/BulkBar';
@@ -68,6 +71,8 @@ interface NotificationForm {
   actionUrl?: string;
   /** Optional picture, copied onto every recipient's row (0065). */
   imageUrl?: string;
+  /** Task 5: an announcement for everyone may also, or only, go to the gym chat (0289). */
+  where: 'inbox' | 'chat' | 'both';
 }
 
 const EMPTY_FORM: NotificationForm = {
@@ -79,7 +84,14 @@ const EMPTY_FORM: NotificationForm = {
   message: '',
   actionUrl: '',
   imageUrl: '',
+  where: 'inbox',
 };
+
+const WHERE: { key: NotificationForm['where']; label: string; hint: string }[] = [
+  { key: 'inbox', label: 'Inbox only', hint: 'Each person’s inbox, and an alert on their phone.' },
+  { key: 'chat', label: 'Gym chat only', hint: 'A marked Announcement post in the gym chat.' },
+  { key: 'both', label: 'Both', hint: 'The inbox and the gym chat.' },
+];
 
 /**
  * Where an announcement can send someone.
@@ -156,11 +168,28 @@ function whoLine(b: BroadcastSummary, names: Record<string, { name: string }>): 
 }
 
 export default function Notifications() {
-  const [showSendModal, setShowSendModal] = useState(false);
-  const [form, setForm] = useState<NotificationForm>(EMPTY_FORM);
+  // The gym chat's "Send a message directly" lands here with ?to=<person>: Pick people, that one person.
+  // The address keeps ?to= on purpose: the page can mount twice while the app loads.
+  const [params] = useSearchParams();
+  const [presetTo] = useState(() => params.get('to'));
+  const [showSendModal, setShowSendModal] = useState(!!presetTo);
+  const [form, setForm] = useState<NotificationForm>(() => (presetTo ? { ...EMPTY_FORM, recipientType: 'specific', specificUsers: [presetTo] } : EMPTY_FORM));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const [step, setStep] = useState(0);
+  const modules = useGymModules();
+  /** The chat may carry an announcement once 0289 is live and the gym runs the chat. */
+  const [chatReady, setChatReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const { data } = await supabase.rpc('migration_0289_applied');
+      if (alive) setChatReady(data === true);
+    })();
+    return () => { alive = false; };
+  }, []);
+  const chatOffered = chatReady && moduleOn(modules, 'gym_chat') && form.recipientType === 'everyone';
+  const where = chatOffered ? form.where : 'inbox';
 
   const [recent, setRecent] = useState<BroadcastSummary[]>([]);
   const [people, setPeople] = useState<Recipient[]>([]);
@@ -239,6 +268,18 @@ export default function Notifications() {
   const handleSendNotification = async () => {
     setSending(true);
     try {
+      if (where !== 'inbox') {
+        // The chat first: if it refuses, nothing has gone out yet and the owner can try again.
+        const posted = await announceInChat(form.title.trim(), form.message.trim());
+        if (/https?:\/\//i.test(form.message)) askLinkPreview(posted.id);
+      }
+      if (where === 'chat') {
+        showSuccessToast('Posted in the gym chat.');
+        setShowSendModal(false);
+        setForm(EMPTY_FORM);
+        setErrors({});
+        return;
+      }
       const { recipients, recipientIds } = await broadcastNotification({
         audience: form.recipientType,
         userIds: form.specificUsers,
@@ -264,7 +305,7 @@ export default function Notifications() {
         actionUrl: form.actionUrl?.trim() || undefined,
       });
 
-      showSuccessToast(`Sent to ${recipients} ${recipients === 1 ? 'person' : 'people'}.`);
+      showSuccessToast(`Sent to ${recipients} ${recipients === 1 ? 'person' : 'people'}${where === 'both' ? ' and posted in the gym chat' : ''}.`);
       setShowSendModal(false);
       setForm(EMPTY_FORM);
       setErrors({});
@@ -555,7 +596,7 @@ export default function Notifications() {
             <RdButton variant="primary" onClick={() => { if (validate(step)) setStep(step + 1); }}>Next</RdButton>
           ) : (
             <RdButton variant="amber" icon={Send} disabled={sending} onClick={() => { if (validate()) void handleSendNotification(); }}>
-              {sending ? 'Sending…' : `Send to ${plannedRecipients} ${plannedRecipients === 1 ? 'person' : 'people'}`}
+              {sending ? 'Sending…' : where === 'chat' ? 'Post in the gym chat' : `Send to ${plannedRecipients} ${plannedRecipients === 1 ? 'person' : 'people'}`}
             </RdButton>
           )}
         </>}>
@@ -685,12 +726,41 @@ export default function Notifications() {
             {/* The last step is the confirmation: a push cannot be taken back. */}
             {step === 2 && (
               <div className="space-y-3">
+                {chatOffered && (
+                  <div data-announce-where>
+                    <span className="block text-[13px] font-semibold text-white mb-1.5">Where it goes</span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {WHERE.map((w) => {
+                        const on = form.where === w.key;
+                        const Icon = w.key === 'inbox' ? Inbox : w.key === 'chat' ? MessagesSquare : Bell;
+                        return (
+                          <button key={w.key} type="button" aria-pressed={on} onClick={() => setForm({ ...form, where: w.key })} data-where={w.key}
+                            className="p-3 rounded-xl text-left transition-colors flex flex-col gap-1"
+                            style={on ? { background: 'rgba(124,58,237,0.22)', border: '1px solid rgba(139,92,246,0.7)', color: '#EDE9FE' }
+                              : { background: 'rgba(255,255,255,0.02)', border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)', color: SECOND }}>
+                            <Icon size={17} />
+                            <span className="text-[13px] font-semibold">{w.label}</span>
+                            <span className="text-[12px]" style={{ color: MUTED }}>{w.hint}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {where !== 'inbox' && form.imageUrl && <p className="text-[12.5px] mt-1.5" style={{ color: MUTED }}>The picture shows in the inbox only, not in the chat.</p>}
+                  </div>
+                )}
+                {where === 'chat' ? (
+                  <div className="rounded-xl p-3.5 text-[13.5px] leading-relaxed" style={{ background: TONE.violet.bg, border: `1px solid ${TONE.violet.line}`, color: '#DDD6FE' }}>
+                    Posted in the gym chat as a marked Announcement for everyone in it. Nothing goes to inboxes.
+                  </div>
+                ) : (
                 <div className="rounded-xl p-3.5 text-[13.5px] leading-relaxed" style={{ background: TONE.violet.bg, border: `1px solid ${TONE.violet.line}`, color: '#DDD6FE' }}>
                   Goes to <b className="text-white">{plannedRecipients} {plannedRecipients === 1 ? 'person' : 'people'}</b>
                   {form.recipientType !== 'specific' ? ` (${AUDIENCE_LABEL[form.recipientType].toLowerCase()})` : ''}.
                   {' '}It lands in each one&rsquo;s in-app inbox and stays there. It also buzzes the phones of people who installed the app and left
-                  &ldquo;{form.notificationType}&rdquo; notifications on — a buzz cannot be taken back once it arrives.
+                  &ldquo;{form.notificationType}&rdquo; notifications on. A buzz cannot be taken back once it arrives.
+                  {where === 'both' ? ' It is also posted in the gym chat.' : ''}
                 </div>
+                )}
                 <p className="text-[13px]" style={{ color: SECOND }}>The phone on the right is exactly what they will see.</p>
               </div>
             )}

@@ -1,6 +1,7 @@
 import PageGuide from '../components/guides/PageGuide';
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import ImageField from '../components/ui/ImageField';
 import GymChatView from '../components/gymchat/GymChatView';
 import { useGymChat } from '../hooks/useGymChat';
 import { useGymModules, moduleOn } from '../hooks/useGymModules';
@@ -56,9 +57,19 @@ export default function GymChat() {
 function Chat({ title }: { title: string }) {
   const chat = useGymChat(true);
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   return (
     <div className="a-card" style={{ flex: 1, minHeight: 0, padding: 0, overflow: 'hidden', maxWidth: 860, width: '100%', alignSelf: 'center' }}>
-      <GymChatView chat={chat} toast={showToast} title={title} startOnReports={params.get('reports') === '1'} />
+      <GymChatView chat={chat} toast={showToast} title={title} startOnReports={params.get('reports') === '1'}
+        links={{
+          // A member's page is open to the owner and desk; a coach's is the owner's (Trainers is owner only).
+          profile: (id, role, mine) => (role === 'member' ? `/members?open=${id}` : role === 'trainer' && mine === 'admin' ? `/trainers?coach=${id}` : null),
+          message: (id) => `/notifications?to=${id}`,
+          go: (to) => navigate(to),
+        }}
+        photoField={(value, onChange) => (
+          <ImageField value={value} onChange={onChange} kind="logos" aspect={1} label="Group photo" hint="Shown beside the chat's name." />
+        )} />
     </div>
   );
 }
