@@ -95,11 +95,11 @@ export async function photoUsage(): Promise<{ used: number; cap: number | null }
   return { used: r.used, cap: r.cap };
 }
 
-/** Shrink on the device: a phone photo is 3–8 MB, the bucket takes 3. */
-async function shrink(file: File): Promise<Blob> {
+/** Shrink on the device: a phone photo is 3 to 8 MB, the bucket takes 3. */
+export async function shrink(file: File, maxEdge = MAX_EDGE): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
@@ -115,22 +115,56 @@ async function shrink(file: File): Promise<Blob> {
 }
 
 /**
+ * A photo made small before it goes anywhere (task 4): a JPEG, PNG or WebP is
+ * redrawn at most `maxEdge` px as a JPEG; anything else (a PDF) is left alone.
+ */
+export async function smallerFile(file: File, maxEdge: number): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  const body = await shrink(file, maxEdge);
+  if (body === file || body.size >= file.size) return file;
+  return new File([body], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+}
+
+/** The SHA-256 of a file's bytes, as hex: the same photo always has the same name (0288). */
+export async function fingerprint(body: Blob): Promise<string> {
+  const d = await crypto.subtle.digest('SHA-256', await body.arrayBuffer());
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** True when Postgres has no such function yet (a migration not pasted). */
+const missing = (e: { code?: string; message?: string } | null) => !!e && (e.code === 'PGRST202' || /could not find the function/i.test(e.message ?? ''));
+
+/**
  * Reserve a slot, upload into it, return the public URL. If the upload fails
  * the slot is handed back, so a failed upload never costs the gym a photo.
+ * Since 0288 the slot is named by the photo's fingerprint: a photo the gym
+ * already has is not uploaded again and spends no slot.
  */
 export async function uploadContentPhoto(file: File): Promise<string> {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Please choose a JPEG, PNG or WebP image.');
   const body = await shrink(file);
   if (body.size > MAX_BYTES) throw new Error('That image is still too large after resizing. Please choose another.');
 
-  const { data: path, error } = await supabase.rpc('reserve_gym_photo');
-  if (error || typeof path !== 'string') {
-    throw new Error(error?.message.replace(/^.*?: /, '') || 'No photo slot was available.');
+  let path: string | null;
+  const hashed = await supabase.rpc('reserve_gym_photo_for', { p_sha256: await fingerprint(body) });
+  if (!hashed.error) {
+    const row = (hashed.data as { path: string; existing: boolean }[] | null)?.[0];
+    if (row?.existing) return supabase.storage.from(BUCKET).getPublicUrl(row.path).data.publicUrl;
+    path = row?.path ?? null;
+  } else if (!missing(hashed.error)) {
+    throw new Error(hashed.error.message.replace(/^.*?: /, '') || 'No photo slot was available.');
+  } else {
+    const { data, error } = await supabase.rpc('reserve_gym_photo');
+    if (error) throw new Error(error.message.replace(/^.*?: /, '') || 'No photo slot was available.');
+    path = typeof data === 'string' ? data : null;
   }
+  if (!path) throw new Error('No photo slot was available.');
   const up = await supabase.storage.from(BUCKET).upload(path, body, { contentType: 'image/jpeg', upsert: false });
   if (up.error) {
     await supabase.rpc('release_gym_photo', { p_path: path });
-    throw new Error('The photo could not be uploaded. Please try again.');
+    throw new Error(/row-level security|policy/i.test(up.error.message)
+      ? 'The photo could not be added. Your gym may be out of storage: see Your plan.'
+      : 'The photo could not be uploaded. Please try again.');
   }
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
@@ -145,12 +179,17 @@ function contentPathFromUrl(url: string | null | undefined): string | null {
 }
 
 /**
- * Delete a content photo and give its slot back. The file goes first: a slot
- * released with its file still there would be storage nobody counts.
+ * Delete a content photo and give its slot back, unless something still shows
+ * it (0288: one file can be shared by two products, or picked again from the
+ * gym's photos). The file goes first: a slot released with its file still
+ * there would be storage nobody counts.
  */
 export async function removeContentPhoto(publicUrl: string | null | undefined): Promise<void> {
   const path = contentPathFromUrl(publicUrl);
   if (!path) return;
+  const inUse = await supabase.rpc('gym_file_in_use', { p_path: path });
+  if (!inUse.error && inUse.data === true) return;
+  if (inUse.error && !missing(inUse.error)) return; // unsure: keep the file; the owner's clean-up finds it later
   await supabase.storage.from(BUCKET).remove([path]);
   const { error } = await supabase.rpc('release_gym_photo', { p_path: path });
   if (error) throw new Error(error.message.replace(/^.*?: /, ''));

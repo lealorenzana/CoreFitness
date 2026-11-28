@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient';
+import { smallerFile } from './exerciseMedia';
 
 /**
  * What a gym tells Core Fitness (0188): a rating, ideas, bug reports (support
@@ -31,8 +32,9 @@ export const sendTestimonial = (quote: string, name: string, role: string) =>
 export const withdrawTestimonial = (id: string) => rpc<void>('withdraw_testimonial', { p_id: id });
 
 /** A bug: the screenshot goes to support/<gym>/…, then the ticket is opened with it. */
-export async function reportBug(gymId: string, title: string, body: string, shot: File | null): Promise<string> {
+export async function reportBug(gymId: string, title: string, body: string, original: File | null): Promise<string> {
   let path: string | null = null;
+  const shot = original ? await smallerFile(original, 1600) : null;
   if (shot) {
     const ext = (shot.name.split('.').pop() ?? 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
     path = `${gymId}/bug-${Date.now()}.${ext}`;

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { smallerFile } from '../../lib/api/exerciseMedia';
 import { supabase } from '../../lib/supabaseClient';
 
 /**
@@ -55,10 +56,11 @@ export default function SuspensionAppeal({ appeal }: { appeal: Appeal | undefine
     try {
       let path: string | null = null;
       if (file) {
+        const small = await smallerFile(file, 2400);
         const { data: me } = await supabase.auth.getUser();
         if (!me.user) throw new Error('Sign in again to send your appeal.');
-        path = `${me.user.id}/${Date.now()}-${file.name.replace(/[^A-Za-z0-9._-]/g, '_').slice(-80)}`;
-        const up = await supabase.storage.from('appeals').upload(path, file, { contentType: file.type, upsert: false });
+        path = `${me.user.id}/${Date.now()}-${small.name.replace(/[^A-Za-z0-9._-]/g, '_').slice(-80)}`;
+        const up = await supabase.storage.from('appeals').upload(path, small, { contentType: small.type, upsert: false });
         if (up.error) throw new Error('The file could not be uploaded. Try again, or send the appeal without it.');
       }
       const { error: e } = await supabase.rpc('appeal_my_suspension', { p_statement: statement, p_attachment: path });

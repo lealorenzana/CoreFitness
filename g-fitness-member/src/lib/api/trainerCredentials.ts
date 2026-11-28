@@ -1,4 +1,5 @@
 import { assertWrote } from './mutate';
+import { smallerFile } from './exerciseMedia';
 import { supabase } from '../supabaseClient';
 
 /**
@@ -85,8 +86,9 @@ export async function listMyCredentials(trainerId: string): Promise<Credential[]
  * owner and the admin could ever reach it anyway.
  */
 export async function uploadCredential(
-  trainerId: string, title: string, file: File, details: CredentialDetails = {},
+  trainerId: string, title: string, original: File, details: CredentialDetails = {},
 ): Promise<Credential> {
+  const file = await smallerFile(original, 2400); // a photo of a certificate, still readable
   const ext = file.name.split('.').pop()?.toLowerCase() ?? 'pdf';
   // Random filename, not the original: a document called
   // "juan-dela-cruz-nasm-2019.pdf" leaks its contents from the path alone.

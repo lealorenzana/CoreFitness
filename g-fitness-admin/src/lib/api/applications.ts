@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient';
+import { smallerFile } from './exerciseMedia';
 
 /**
  * A gym's application to Core Fitness, from the applicant's side (0187): the
@@ -50,7 +51,9 @@ export async function documentKinds(): Promise<DocumentKind[]> {
 }
 
 /** Upload into the application's own folder, then file it — the database decides who may do either. */
-export async function sendDocument(applicationId: string, kind: string, file: File, expiresOn: string | null): Promise<void> {
+export async function sendDocument(applicationId: string, kind: string, original: File, expiresOn: string | null): Promise<void> {
+  // A phone photo of a permit is made smaller, still sharp enough to read (0280 reads it).
+  const file = await smallerFile(original, 2400);
   const ext = (file.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const path = `${applicationId}/${kind}-${Date.now()}.${ext}`;
   const up = await supabase.storage.from('applications').upload(path, file, { contentType: file.type || undefined });

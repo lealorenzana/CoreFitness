@@ -115,8 +115,9 @@ function DocRow({ applicationId, kind, doc, draft, open, onChanged }: {
   };
 
   // Choosing a file uploads it and has it read (0280); the reading only suggests the date.
-  const choose = async (file: File | undefined) => {
-    if (!supabase || !file) return;
+  const choose = async (original: File | undefined) => {
+    if (!supabase || !original) return;
+    const file = await smallerFile(original);
     if (file.size > 10 * 1024 * 1024) { setError('That file is over 10 MB. A photo of the page is fine.'); return; }
     setBusy(true); setError(null); setReading(null);
     const ext = (file.name.split('.').pop() ?? 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
@@ -223,4 +224,18 @@ function ExpiryField({ label, value, onChange }: { label: string; value: string;
       {parts.y > 0 && parts.m > 0 && parts.d > 0 && !value && <span className="note bad">That date has passed.</span>}
     </span>
   );
+}
+
+/** A phone photo of a document, redrawn at most 2400 px as a JPEG: smaller, still readable (task 4). PDFs pass through. */
+async function smallerFile(file: File): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d')?.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.85));
+    return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  } catch { return file; }
 }

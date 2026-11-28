@@ -1,5 +1,6 @@
 import { supabase } from '../supabaseClient';
 import { currentGymId } from '../gymContext';
+import { fingerprint } from './exerciseMedia';
 
 /**
  * Picture attachments for events, challenges, announcements and resources
@@ -102,14 +103,16 @@ export async function uploadMedia(file: File, kind: MediaKind): Promise<string> 
   // guessing a folder would put the file where the database refuses it anyway.
   const gymId = await currentGymId();
   if (!gymId) throw new Error('Could not tell which gym this picture belongs to. Reload and try again.');
-  const path = `gyms/${gymId}/${kind}/${crypto.randomUUID()}.jpg`;
+  // Named by its bytes (0288): the same picture uploaded twice is one file.
+  const path = `gyms/${gymId}/${kind}/${await fingerprint(body)}.jpg`;
   const { error } = await supabase.storage
     .from(BUCKET)
     .upload(path, body, { contentType: 'image/jpeg', upsert: false });
+  if (error && /already exists|duplicate/i.test(error.message)) return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   if (error) {
     // The most likely cause by far, and the one the message should name.
     if (/row-level security|not authorized/i.test(error.message)) {
-      throw new Error('You do not have permission to upload pictures. Ask an admin.');
+      throw new Error('The picture could not be added. You may not have permission, or your gym is out of storage: see Your plan.');
     }
     throw error;
   }
@@ -128,6 +131,9 @@ export async function uploadMedia(file: File, kind: MediaKind): Promise<string> 
 export async function removeMedia(publicUrl: string | null | undefined): Promise<void> {
   const path = mediaPathFromUrl(publicUrl);
   if (!path) return;
+  // Another row may show the same file (0288); unsure means keep it for the owner's clean-up.
+  const inUse = await supabase.rpc('gym_file_in_use', { p_path: path });
+  if (inUse.data === true || (inUse.error && inUse.error.code !== 'PGRST202')) return;
   await supabase.storage.from(BUCKET).remove([path]).catch(() => {});
 }
 
