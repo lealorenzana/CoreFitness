@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AtSign, Camera, X } from 'lucide-react';
 import { Field, TextInput } from '../ui/Field';
 import { cropPhoto } from '../ui/PhotoCropper';
+import { CameraButton } from '../ui/CameraCapture';
 import { usernameAvailable, usernameShape, USERNAME_HINT } from '../../lib/api/logins';
 
 /**
@@ -60,6 +61,8 @@ export function PhotoPick({ file, onChange, name }: { file: File | null; onChang
         <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
           The desk and your coach see it, so they know you at the door. You can change it any time in Profile.
         </p>
+        <CameraButton facing="user" title="Frame your photo" onFile={(f) => void pick(f)}
+          className="mt-1.5 mr-3 text-xs font-semibold inline-flex items-center gap-1" style={{ color: 'var(--color-secondary)' }} />
         {file && (
           <button type="button" onClick={() => onChange(null)} className="mt-1.5 text-xs font-semibold inline-flex items-center gap-1" style={{ color: 'var(--color-text-secondary)' }}>
             <X size={12} /> Remove

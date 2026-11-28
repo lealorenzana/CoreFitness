@@ -16,7 +16,7 @@ interface Item {
   id: string; name: string; category: string; photo_url: string | null; quantity: number; location_note: string | null;
   status: Status; notes: string | null; sort_order: number; exercise_ids: string[];
 }
-interface Report { id: string; equipment_id: string; equipment_name: string; location_note: string | null; status: Status; note: string; member_name: string; created_at: string }
+interface Report { id: string; equipment_id: string; equipment_name: string; location_note: string | null; status: Status; note: string; member_name: string; created_at: string; photo_path?: string | null }
 
 const CATEGORIES: { key: string; label: string }[] = [
   { key: 'cardio', label: 'Cardio' }, { key: 'machines', label: 'Machines' }, { key: 'free_weights', label: 'Free weights' },
@@ -42,6 +42,8 @@ export default function Equipment() {
   const [today] = useState(() => todayKey());
   const [items, setItems] = useState<Item[] | null | undefined>(undefined);
   const [reports, setReports] = useState<Report[]>([]);
+  /** Signed addresses for report photos (0287), private to the desk. */
+  const [photos, setPhotos] = useState<Record<string, string>>({});
   const [exercises, setExercises] = useState<{ id: string; name: string }[]>([]);
   const [isOwner, setIsOwner] = useState(false);
   const [edit, setEdit] = useState<{ id: string | null; f: typeof blank } | null>(null);
@@ -63,7 +65,13 @@ export default function Equipment() {
     if (list.error) { setItems(null); return; }
     setItems(((list.data ?? []) as unknown as (Omit<Item, 'exercise_ids'> & { equipment_exercises: { exercise_id: string }[] | null })[])
       .map((r) => ({ ...r, exercise_ids: (r.equipment_exercises ?? []).map((x) => x.exercise_id) })));
-    setReports(rep.error ? [] : (rep.data as Report[]));
+    const reps = rep.error ? [] : (rep.data as Report[]);
+    setReports(reps);
+    const paths = reps.map((r) => r.photo_path).filter((p): p is string => !!p);
+    if (paths.length) {
+      const { data } = await supabase.storage.from('chat').createSignedUrls(paths, 3600);
+      setPhotos(Object.fromEntries((data ?? []).filter((d) => d.path && d.signedUrl).map((d) => [d.path!, d.signedUrl as string])));
+    }
     setExercises((ex.data ?? []) as { id: string; name: string }[]);
   }, []);
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
@@ -200,6 +208,11 @@ export default function Equipment() {
               <div key={r.id} className="a-post" data-report={r.equipment_name}>
                 <b>{r.equipment_name}{r.location_note ? ` · ${r.location_note}` : ''}</b>
                 <div className="a-sub">“{r.note}” · {r.member_name} · {when(r.created_at, today)}{r.status !== 'available' ? ` · ${STATUS[r.status].toLowerCase()}` : ''}</div>
+                {r.photo_path && photos[r.photo_path] && (
+                  <a href={photos[r.photo_path]} target="_blank" rel="noreferrer" aria-label={`Photo of the problem with ${r.equipment_name}`} data-report-photo>
+                    <img src={photos[r.photo_path]} alt="" style={{ width: 72, height: 54, objectFit: 'cover', borderRadius: 8, marginTop: 6 }} />
+                  </a>
+                )}
                 {dismiss?.id === r.id ? (
                   <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
                     <input className="a-in" style={{ padding: '6px 9px', fontSize: 12 }} autoFocus value={dismiss.reason} maxLength={200} onChange={(e) => setDismiss({ id: r.id, reason: e.target.value })}

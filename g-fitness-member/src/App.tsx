@@ -7,6 +7,7 @@ import { getGymContext, homeFor, myGyms, usableGyms } from './lib/gymContext';
 import { PhotoViewerHost } from './components/ui/PhotoViewer';
 import SelectEnhancer from './components/ui/SelectEnhancer';
 import { PhotoCropperHost } from './components/ui/PhotoCropper';
+import { CameraHost } from './components/ui/CameraCapture';
 import { lazyPage } from './lib/lazyPage';
 import { Suspense } from 'react';
 import Layout from './components/layout/Layout';
@@ -257,6 +258,7 @@ function App() {
       {/* Every dropdown opens a designed sheet, not the phone's plain list (2026-11-07). */}
       <SelectEnhancer />
       <PhotoCropperHost />
+      <CameraHost />
       {/* The first-visit tours (guides G4). */}
       <TourHost />
       {/* Screens load when opened (lib/lazyPage.ts). The shells have their own

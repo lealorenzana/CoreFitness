@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { CameraButton } from './CameraCapture';
 import { ImagePlus, RefreshCw, Trash2 } from 'lucide-react';
 import { uploadContentPhoto } from '../../lib/api/exerciseMedia';
 import { cropPhoto } from './PhotoCropper';
@@ -58,11 +59,13 @@ export default function PhotoPicker({ value, onChange, label = 'Photo', aspect =
             className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center px-4">
             <ImagePlus size={28} style={{ color: '#C4B5FD' }} />
             <span className="text-[14px] font-semibold text-white">{busy ? 'Uploading…' : 'Add a photo'}</span>
-            <span className="text-[12px]" style={{ color: 'var(--color-text-muted)' }}>Drop it here or click — JPEG, PNG or WebP</span>
+            <span className="text-[12px]" style={{ color: 'var(--color-text-muted)' }}>Drop it here or click. JPEG, PNG or WebP</span>
           </button>
         )}
       </div>
       <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => void take(e.target.files?.[0])} />
+      <CameraButton onFile={(f) => void take(f)} disabled={busy}
+        className="mt-1.5 text-[12.5px] font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--a-p300, #C4B5FD)' }} />
       {error && <p className="text-[12.5px] mt-1.5" style={{ color: '#FBBF24' }}>{error}</p>}
     </div>
   );

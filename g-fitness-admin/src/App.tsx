@@ -53,6 +53,7 @@ import LobbyTv from './pages/LobbyTv';
 import { Toaster } from './components/ui/sonner';
 import { PhotoViewerHost } from './components/ui/PhotoViewer';
 import { PhotoCropperHost } from './components/ui/PhotoCropper';
+import { CameraHost } from './components/ui/CameraCapture';
 import { TourHost } from './components/tour/Tour';
 
 function App() {
@@ -66,6 +67,7 @@ function App() {
         {/* Click a photo to see it big; frame a photo before it uploads (guides G1). */}
         <PhotoViewerHost />
         <PhotoCropperHost />
+      <CameraHost />
         {/* The first-visit tours (guides G4). */}
         <TourHost />
         <Routes>

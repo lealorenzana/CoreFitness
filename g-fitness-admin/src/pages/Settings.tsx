@@ -1,4 +1,5 @@
 import PageGuide from '../components/guides/PageGuide';
+import { CameraButton } from '../components/ui/CameraCapture';
 import StaffAccounts from '../components/staff/StaffAccounts';
 import DeleteAccount from '../components/DeleteAccount';
 import { setAccountStatus } from '../lib/api/accountEvents';
@@ -618,6 +619,7 @@ export default function Settings() {
                         <input type="file" accept="image/*" className="hidden" disabled={uploadingPhoto} onChange={(e) => handlePhoto(e.target.files?.[0])} />
                       </label>
                     </div>
+                    <CameraButton facing="user" title="Your profile photo" className="a-btn ghost sm" disabled={uploadingPhoto} onFile={(f) => void handlePhoto(f)} />
                     {me?.photo_url && (
                       <button type="button" className="a-btn ghost sm" onClick={handleRemovePhoto} disabled={uploadingPhoto}><Trash2 size={12} />Remove photo</button>
                     )}

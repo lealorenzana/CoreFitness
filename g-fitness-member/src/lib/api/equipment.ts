@@ -1,4 +1,6 @@
 import { supabase } from '../supabaseClient';
+import { currentGymId } from '../gymContext';
+import { shrinkImage } from '../image';
 
 /** The gym's equipment (0184). */
 export type EquipmentStatus = 'available' | 'repair' | 'soon';
@@ -46,7 +48,26 @@ export async function myOpenReports(): Promise<Set<string>> {
   return new Set(((data ?? []) as { equipment_id: string }[]).map((r) => r.equipment_id));
 }
 
-export async function reportEquipment(itemId: string, note: string): Promise<void> {
-  const { error } = await supabase.rpc('report_equipment', { p_item: itemId, p_note: note });
-  if (error) throw new Error(error.message);
+/**
+ * Report a problem, with an optional photo (0287): shrunk to a phone-sized JPEG,
+ * put in the caller's own private folder, then attached. A refused report takes
+ * its photo back out.
+ */
+export async function reportEquipment(itemId: string, note: string, photo?: File | null): Promise<void> {
+  let path: string | null = null;
+  if (photo) {
+    const [gym, { data: u }] = await Promise.all([currentGymId(), supabase.auth.getUser()]);
+    if (!gym || !u.user) throw new Error('Sign in at this gym first.');
+    const blob = await (await fetch(await shrinkImage(photo, 1400, 'photo'))).blob();
+    path = `gyms/${gym}/equipment/${u.user.id}/${crypto.randomUUID()}.jpg`;
+    const up = await supabase.storage.from('chat').upload(path, blob, { contentType: 'image/jpeg' });
+    if (up.error) throw new Error(/row-level security|policy/i.test(up.error.message)
+      ? 'The photo could not be added. Your gym may be out of storage. Send the report without it.' : up.error.message);
+  }
+  const { error } = await supabase.rpc('report_equipment', path
+    ? { p_item: itemId, p_note: note, p_photo: path } : { p_item: itemId, p_note: note });
+  if (error) {
+    if (path) void supabase.storage.from('chat').remove([path]);
+    throw new Error(error.message);
+  }
 }

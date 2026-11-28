@@ -13,6 +13,7 @@ import { getCurrentTrainerId } from '../../services/trainerService';
 import { Page, PageTitle } from '../../components/ui/page';
 import { LineRow, NocButton, SectionHead } from '../../components/ui/noc';
 import { goalsFor } from '../../lib/coachGoals';
+import { CameraButton } from '../../components/ui/CameraCapture';
 import { cropPhoto } from '../../components/ui/PhotoCropper';
 
 /**
@@ -99,9 +100,12 @@ export default function TrainerEditProfile() {
     return () => { cancelled = true; };
   }, []);
 
-  const handlePhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
+    void applyPhotoFile(file);
+  };
+  const applyPhotoFile = async (file: File | undefined) => {
     const picked = file ? await cropPhoto(file, { aspect: 1, shape: 'round', title: 'Your profile photo' }) : null;
     if (!picked) return;
     setPhotoBusy(true);
@@ -196,6 +200,8 @@ export default function TrainerEditProfile() {
             <label htmlFor="trainer-photo" className="cursor-pointer" style={{ color: 'var(--color-secondary)' }}>
               {photoBusy ? 'Uploading…' : photoUrl ? 'Change photo' : 'Choose photo'}
             </label>
+            {!photoBusy && <CameraButton facing="user" title="Your profile photo" onFile={(f) => void applyPhotoFile(f)}
+              className="inline-flex items-center gap-1" style={{ color: 'var(--color-secondary)' }} />}
             {photoUrl && !photoBusy && (
               <button type="button" onClick={handleRemovePhoto} style={{ color: 'var(--color-text-secondary)' }}>
                 Remove

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { CameraButton } from '../ui/CameraCapture';
 import { Bolt, Bot, Coins, Smartphone } from 'lucide-react';
 import { YaStage } from './stage';
 import { useYaSave } from './stageCtx';
@@ -298,6 +299,8 @@ export function TopUps({ returnPath = '/gym-app?tab=coach' }: { returnPath?: str
           placeholder="Reference number" aria-label="Reference number" />
         <input type="file" accept="image/*" aria-label="Receipt screenshot" className="a-sub" style={{ maxWidth: 190 }}
           onChange={(e) => { const f = e.target.files?.[0]; if (f) void shrinkImage(f).then(setProof).catch((err) => showToast(err.message, 'error')); }} />
+        <CameraButton title="Receipt screenshot" className="a-btn ghost sm" label={proof ? 'Retake receipt' : 'Use camera'}
+          onFile={(f) => void shrinkImage(f).then(setProof).catch((err) => showToast(err.message, 'error'))} />
         <button type="button" className="a-btn" disabled={busy || reference.trim().length < 4 || opts.length === 0} onClick={() => void send()}>{busy ? 'Sending…' : 'Send'}</button>
       </div>
       <p className="a-sub" style={{ marginTop: 6 }}>Top-ups are paid to Core Fitness.</p>

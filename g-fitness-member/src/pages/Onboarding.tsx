@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { CameraButton } from '../components/ui/CameraCapture';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Target, Dumbbell, Heart, Flame, Clock, Users, Camera } from 'lucide-react';
@@ -97,9 +98,12 @@ export default function Onboarding() {
     return () => { cancelled = true; };
   }, []);
 
-  const handlePhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
+    void applyPhotoFile(file);
+  };
+  const applyPhotoFile = async (file: File | undefined) => {
     const picked = file ? await cropPhoto(file, { aspect: 1, shape: 'round', title: 'Your profile photo' }) : null;
     if (!picked) return;
     setPhotoBusy(true);
@@ -386,6 +390,9 @@ export default function Onboarding() {
                     <Camera size={14} />
                     {photoBusy ? 'Uploading…' : photoUrl ? 'Choose a different photo' : 'Choose a photo'}
                   </label>
+                  {!photoBusy && <CameraButton facing="user" title="Your profile photo" onFile={(f) => void applyPhotoFile(f)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 ml-2 rounded-full text-xs font-semibold"
+                    style={{ border: '1px solid var(--color-hairline)', color: 'var(--color-text-primary)' }} />}
                   <input id="onboarding-photo" type="file" accept="image/jpeg,image/png,image/webp"
                     onChange={handlePhotoPick} disabled={photoBusy} className="hidden" />
 

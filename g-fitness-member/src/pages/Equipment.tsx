@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { ImagePlus } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { Barbell, Bicycle, Armchair, Gear, PersonSimpleRun, type Icon } from '@phosphor-icons/react';
 
@@ -21,6 +22,7 @@ import {
   CATEGORY_WORDS, listEquipment, myOpenReports, reportEquipment, STATUS_WORDS, type EquipmentItem,
 } from '../lib/api/equipment';
 import { ZoomImg } from '../components/ui/PhotoViewer';
+import { CameraButton } from '../components/ui/CameraCapture';
 
 /**
  * The gym's equipment (0184): what there is, how many, where in the gym, and
@@ -34,6 +36,9 @@ export default function Equipment() {
   const [reported, setReported] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<EquipmentItem | null>(null);
   const [note, setNote] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
+  useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl); }, [photoUrl]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -48,10 +53,10 @@ export default function Equipment() {
     if (!open) return;
     setBusy(true);
     try {
-      await reportEquipment(open.id, note);
+      await reportEquipment(open.id, note, photo);
       setReported((s) => new Set(s).add(open.id));
-      setNote('');
-      toast.success('Thanks — the front desk has it.');
+      setNote(''); setPhoto(null);
+      toast.success('Thanks. The front desk has it.');
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -92,7 +97,7 @@ export default function Equipment() {
           </div>
         ))}
 
-      <GlassSheet open={open !== null} onClose={() => { setOpen(null); setNote(''); }}
+      <GlassSheet open={open !== null} onClose={() => { setOpen(null); setNote(''); setPhoto(null); }}
         title={open?.name ?? ''} subtitle={open ? [STATUS_WORDS[open.status], open.locationNote, open.quantity > 1 ? `${open.quantity} of them` : null].filter(Boolean).join(' · ') : undefined}
         footer={open && !reported.has(open.id) ? (
           <NocButton className="w-full" disabled={busy || note.trim().length < 3} onClick={() => void send()}>Report a problem</NocButton>
@@ -110,9 +115,22 @@ export default function Equipment() {
             {reported.has(open.id) ? (
               <p data-reported style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>You reported a problem with this — the desk has it, and you will be told when it is fixed.</p>
             ) : (
-              <Field label="Something wrong with it?">
-                <TextInput aria-label="What is wrong" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="The seat pin is stuck, a cable is frayed…" />
-              </Field>
+              <>
+                <Field label="Something wrong with it?">
+                  <TextInput aria-label="What is wrong" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="The seat pin is stuck, a cable is frayed…" />
+                </Field>
+                <div className="flex items-center" style={{ gap: 12 }} data-report-photo>
+                  {photoUrl && <img src={photoUrl} alt="The photo you added" style={{ width: 52, height: 52, borderRadius: 10, objectFit: 'cover' }} />}
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer" style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-secondary)' }}>
+                    <ImagePlus size={15} aria-hidden="true" />{photo ? 'Change photo' : 'Upload a photo'}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="Photo of the problem"
+                      onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPhoto(f); }} />
+                  </label>
+                  <CameraButton title="Photo of the problem" onFile={setPhoto}
+                    className="inline-flex items-center gap-1.5" style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-secondary)' }} />
+                  {photo && <button type="button" onClick={() => setPhoto(null)} style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>Remove</button>}
+                </div>
+              </>
             )}
           </div>
         )}

@@ -14,6 +14,7 @@ import { Page, PageTitle } from '../components/ui/page';
 import { Chip, NocButton, Panel, ProgressBar, SectionHead } from '../components/ui/noc';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { cropPhoto } from '../components/ui/PhotoCropper';
+import { CameraButton } from '../components/ui/CameraCapture';
 import PlacePicker from '../components/ui/PlacePicker';
 
 /**
@@ -106,9 +107,12 @@ export default function EditProfile() {
     return { fraction: done / (checks.length + 1), missing: checks.filter(([, ok]) => !ok).map(([k]) => k) };
   }, [form, photo]);
 
-  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
+    void applyPhotoFile(file);
+  };
+  const applyPhotoFile = async (file: File | undefined) => {
     const picked = file ? await cropPhoto(file, { aspect: 1, shape: 'round', title: 'Your profile photo' }) : null;
     if (!picked) return;
     setPhotoBusy(true);
@@ -231,6 +235,8 @@ export default function EditProfile() {
               <label htmlFor="photo-upload" className="cursor-pointer" style={{ color: 'var(--color-secondary)', fontWeight: 600 }}>
                 {photoBusy ? 'Uploading…' : photo ? 'Change photo' : 'Add a photo'}
               </label>
+              {!photoBusy && <CameraButton facing="user" title="Your profile photo" onFile={(f) => void applyPhotoFile(f)}
+                className="inline-flex items-center gap-1" style={{ color: 'var(--color-secondary)', fontWeight: 600 }} />}
               {photo && !photoBusy && (
                 <button type="button" onClick={() => void handleRemovePhoto()} style={{ color: 'var(--color-text-secondary)' }}>Remove</button>
               )}

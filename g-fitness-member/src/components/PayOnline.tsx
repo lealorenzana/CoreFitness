@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CameraButton } from './ui/CameraCapture';
 import { createPortal } from 'react-dom';
 import { Camera, Copy, Check } from '@phosphor-icons/react';
 import { Chip } from './ui/noc';
@@ -82,6 +83,9 @@ export default function PayOnline({ methods, amount, value, onChange, allowProof
             if (f) void shrinkImage(f, 1100, 'photo').then((url) => onChange({ ...value, methodId: m.id, proof: url })).catch(() => undefined);
           }} />
       </label>}
+      {allowProof && <CameraButton title={t('Receipt screenshot')} label={t('Use camera')}
+        onFile={(f) => void shrinkImage(f, 1100, 'photo').then((url) => onChange({ ...value, methodId: m.id, proof: url })).catch(() => undefined)}
+        className="inline-flex items-center gap-1.5 self-start" style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-secondary)' }} />}
 
       {big && m.qr_image && createPortal(
         <div role="dialog" aria-label={`${m.label} QR code`} onClick={() => setBig(false)}
