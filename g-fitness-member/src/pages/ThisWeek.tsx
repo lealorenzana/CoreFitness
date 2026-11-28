@@ -6,6 +6,7 @@ import { LineRow, SectionHead, StatusPill } from '../components/ui/noc';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { loadThisWeek, type ThisWeek as Week } from '../services/thisWeek';
 import { useT } from '../lib/i18n';
+import MemberHoursCard from '../components/home/MemberHoursCard';
 
 const dayName = (ymd: string) => {
   const [y, m, d] = ymd.split('-').map(Number);
@@ -32,6 +33,7 @@ export default function ThisWeek() {
     <Page>
       <PageTitle back fallback="/member/home" title={t('This week')}
         subtitle={week?.hours ? `${t('Open')} ${week.hours}` : t('Your classes and coach sessions, day by day')} />
+      <MemberHoursCard />
       {week === undefined ? <SkeletonList count={4} />
         : week === null ? <p style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{t('This week could not be loaded. Pull to try again.')}</p>
         : week.days.map((d) => (

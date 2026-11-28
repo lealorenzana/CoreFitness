@@ -230,8 +230,11 @@ export async function performCheckIn(
     // only `instanceof Error` hid the database's reason behind "Check-in failed".
     const message = err && typeof err === 'object' && 'message' in err && typeof (err as { message: unknown }).message === 'string'
       ? (err as { message: string }).message : 'Check-in failed';
-    // The gym's time slots said no (0259): the desk may be allowed to let them in anyway; the kiosk never is.
-    if (/ slot is (full|for members who booked)/.test(message)) return { ok: false, reason: 'slot', message };
+    // The gym's time slots (0259), members-only hours or a full drop-in class (0295) said no: the desk may be
+    // allowed to let them in anyway (the database decides); the kiosk never is.
+    if (/ slot is (full|for members who booked)/.test(message) || / is not in it\.$/.test(message) || / is full \(\d+ of \d+\)\.$/.test(message)) {
+      return { ok: false, reason: 'slot', message };
+    }
     return { ok: false, reason: 'failed', message };
   }
   // The balance, at the one moment the desk can act on it. Points are awarded

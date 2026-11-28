@@ -47,6 +47,8 @@ export interface BookableClass {
   capacity: number;
   booked: number;
   spotsLeft: number;
+  /** 0295: nothing to book, just come (the database refuses a booking). */
+  dropIn: boolean;
   /** Matches the member's stated experience level. Never used to block a booking. */
   recommended: boolean;
   /** Names one of the activities the member picked in onboarding (0036). */
@@ -392,6 +394,7 @@ export async function listBookableClasses(memberId: string): Promise<BookableCla
     // is a surprising error message, not a double booking.
     listMemberCommitments(memberId).catch(() => [] as Commitment[]),
   ]);
+  const everyDropIn = await supabase.rpc('gym_class_dropin').then(({ data }) => data === 'all', () => false);
 
   const capacityById = new Map(availability.map((a) => [a.class_id, a]));
   const nameById = new Map(trainers.map((t) => [t.id, trainerName(t)]));
@@ -424,6 +427,7 @@ export async function listBookableClasses(memberId: string): Promise<BookableCla
         capacity,
         booked,
         spotsLeft: Math.max(0, capacity - booked),
+        dropIn: everyDropIn || !!c.drop_in,
         recommended: isRecommended(c.level, level),
         matchesInterest: matchesInterests(`${c.name} ${c.class_type ?? ''}`, interests),
         myStatus: mineByClass.get(c.id) ?? null,

@@ -245,6 +245,8 @@ function Legend() {
  * that implies a waitlist that does not exist is a control that does nothing.
  */
 function classAction(c: BookableClass, blocked: boolean) {
+  // 0295: nothing to book. A booking made before the class became drop-in still shows as theirs.
+  if (c.dropIn && c.myStatus == null) return { word: 'Drop in', tone: 'structure' as const, bookable: false, mine: false };
   if (c.myStatus != null) {
     return { word: c.myStatus === 'approved' ? 'Confirmed' : 'Pending', tone: 'structure' as const, bookable: false, mine: true };
   }
@@ -261,7 +263,8 @@ function classAction(c: BookableClass, blocked: boolean) {
 }
 
 function classMeta(c: BookableClass) {
-  const seats = c.spotsLeft === 0
+  const seats = c.dropIn ? 'Drop in, no booking needed'
+    : c.spotsLeft === 0
     ? `Full · ${c.booked}/${c.capacity}${c.waiting > 0 ? ` · ${c.waiting} waiting` : ''}`
     : `${c.spotsLeft} of ${c.capacity} left`;
   const facts = [LEVEL_LABEL[c.level], c.trainerName, c.location, seats].filter(Boolean).join(' · ');
@@ -801,7 +804,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
                           key={c.id}
                           gutter={timeLabel(c.scheduledAt)}
                           title={c.name}
-                          dim={c.spotsLeft === 0 && !a.mine}
+                          dim={c.spotsLeft === 0 && !a.mine && !c.dropIn}
                           meta={classMeta(c)}
                           action={a.word}
                           actionTone={a.tone}

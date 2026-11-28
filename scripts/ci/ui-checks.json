@@ -814,6 +814,14 @@
     {
       "file": "member-pinned-announcement-check.js",
       "app": "member"
+    },
+    {
+      "file": "admin-dropin-hours-check.js",
+      "app": "admin"
+    },
+    {
+      "file": "member-dropin-hours-check.js",
+      "app": "member"
     }
   ]
 }

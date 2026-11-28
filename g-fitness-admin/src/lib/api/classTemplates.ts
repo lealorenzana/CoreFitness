@@ -17,6 +17,8 @@ export interface ClassTemplateRow {
   duration_minutes: number;
   active: boolean;
   created_at: string;
+  /** 0295: its classes are drop-in. */
+  drop_in?: boolean;
 }
 
 export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

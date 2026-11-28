@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Check, DoorOpen, CalendarDays, CalendarClock, HeartHandshake, Timer, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Check, DoorOpen, CalendarDays, CalendarClock, HeartHandshake, Timer, Footprints, type LucideIcon } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { showToast } from '../utils/toast';
 import { refreshGymModules } from '../hooks/useGymModules';
 import { RdButton } from './ui/rd';
 
-export type GymStyle = 'open_gym' | 'classes' | 'pt_appointments' | 'coaching_packages' | 'time_slots';
+export type GymStyle = 'open_gym' | 'classes' | 'pt_appointments' | 'coaching_packages' | 'time_slots' | 'drop_in';
 
 const STYLES: { key: GymStyle; title: string; blurb: string; icon: LucideIcon }[] = [
   { key: 'open_gym', title: 'Open gym', icon: DoorOpen,
@@ -18,6 +18,8 @@ const STYLES: { key: GymStyle; title: string; blurb: string; icon: LucideIcon }[
     blurb: 'A member picks one coach for a package of months. Sessions are arranged with the coach, not booked in the app.' },
   { key: 'time_slots', title: 'Time slots and a crowd limit', icon: Timer,
     blurb: 'Members book a time to come in, and you cap how many train at once. You set the slots and the rules.' },
+  { key: 'drop_in', title: 'Drop-in classes', icon: Footprints,
+    blurb: 'Classes on a timetable that members just come to. Nothing to book; a check-in near the class counts for it.' },
 ];
 
 type Change = { setting: string; label: string; now_value: string; next_value: string };
@@ -33,6 +35,9 @@ export default function GymStyles({ onApplied }: { onApplied?: () => void }) {
   const [picked, setPicked] = useState<GymStyle[]>([]);
   const [changes, setChanges] = useState<Change[] | null>(null);
   const [busy, setBusy] = useState(false);
+  /** 0295 lists Drop-in classes; before it the database would refuse the style. */
+  const [ready295, setReady295] = useState(false);
+  useEffect(() => { void supabase.rpc('migration_0295_applied').then(({ data }) => setReady295(data === true), () => undefined); }, []);
   /** 0293: the ticks came from Core Fitness's reading of the application. */
   const [suggested, setSuggested] = useState(false);
 
@@ -90,7 +95,7 @@ export default function GymStyles({ onApplied }: { onApplied?: () => void }) {
         Tick every way your gym works. Your booking and coaching settings follow — and you can still change each one afterwards.
       </p>
       <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="How your gym works">
-        {STYLES.map((s) => {
+        {STYLES.filter((s) => s.key !== 'drop_in' || ready295).map((s) => {
           const on = picked.includes(s.key);
           return (
             <button key={s.key} type="button" role="checkbox" aria-checked={on} data-style={s.key} disabled={busy}

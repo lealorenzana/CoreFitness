@@ -184,6 +184,8 @@ export interface ClassRow {
   scheduled_at: string | null;
   duration_minutes: number;
   created_at: string;
+  /** 0295: nothing to book, people just come. */
+  drop_in?: boolean;
 }
 
 export interface BookingRow {

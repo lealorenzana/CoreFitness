@@ -90,7 +90,10 @@ function ClassLine({
   editable,
   onEdit,
   waiting = 0,
+  came,
 }: {
+  /** 0295: a drop-in class shows who came (null when the count could not be read), not seats. */
+  came?: number | null;
   cls: ClassRow;
   booked: number | null;
   /** Members on the waitlist (0096) — told automatically when a seat frees. */
@@ -158,7 +161,8 @@ function ClassLine({
               gap: 5, fontSize: 12.5, color: full ? 'var(--color-secondary)' : 'var(--color-text-secondary)',
             }}>
               <Users size={13} />
-              {booked == null ? `${cls.capacity} places` : full ? `Full · ${booked} of ${cls.capacity}` : `${booked} booked · ${left} of ${cls.capacity} left`}
+              {came !== undefined ? `Drop-in${came == null ? '' : ` · ${came} came`}`
+                : booked == null ? `${cls.capacity} places` : full ? `Full · ${booked} of ${cls.capacity}` : `${booked} booked · ${left} of ${cls.capacity} left`}
               {waiting > 0 ? ` · ${waiting} waiting` : ''}
             </span>
           </div>
@@ -406,6 +410,8 @@ function ClassesTab() {
   const [availability, setAvailability] = useState<TrainerAvailabilityRow[]>(cached?.availability ?? []);
   /** classId → live bookings. Null means the query failed, which is not zero. */
   const [bookedByClass, setBookedByClass] = useState<Map<string, number> | null>(cached?.bookedByClass ?? null);
+  /** 0295: whether every class is drop-in, and who came to each drop-in class (null: not read). */
+  const [dropIn, setDropIn] = useState<{ every: boolean; counts: Map<string, number> | null }>({ every: false, counts: null });
   /** Waitlist sizes for this coach's classes (0096; RLS shows a coach their own). Empty before 0096. */
   /** Taken once per visit (a lazy initialiser keeps render pure); the page reloads its list on return. */
   const [now] = useState(() => Date.now());
@@ -450,6 +456,14 @@ function ClassesTab() {
           }
           setBookedByClass(counts);
         }
+        void (async () => {
+          const every = await supabase.rpc('gym_class_dropin').then(({ data }) => data === 'all', () => false);
+          const ids = rows.filter((r) => every || r.drop_in).map((r) => r.id);
+          if (ids.length === 0) { if (!cancelled) setDropIn({ every, counts: new Map() }); return; }
+          const { data, error } = await supabase.rpc('dropin_counts', { p_classes: ids });
+          if (cancelled) return;
+          setDropIn({ every, counts: error ? null : new Map(((data ?? []) as { class_id: string; came: number }[]).map((r) => [r.class_id, r.came])) });
+        })();
         writeCache<ScheduleSnapshot>(CACHE_KEY, {
           classes: rows, availability: hours, bookedByClass: counts,
         });
@@ -640,6 +654,7 @@ function ClassesTab() {
                     key={cls.id}
                     cls={cls}
                     booked={bookedByClass ? bookedByClass.get(cls.id) ?? 0 : null}
+                    came={dropIn.every || cls.drop_in ? (dropIn.counts ? dropIn.counts.get(cls.id) ?? 0 : null) : undefined}
                     waiting={waitingByClass.get(cls.id) ?? 0}
                     isNext={tab === 'upcoming' && cls.id === upcoming[0]?.id}
                     last={i === items.length - 1}

@@ -4,6 +4,7 @@ import {
 } from '../utils/exportSchedule';
 import { useBranding } from '../hooks/useBranding';
 import { supabase } from '../lib/supabaseClient';
+import { updateClass } from '../lib/api/classes';
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -73,7 +74,7 @@ const CC = ['var(--color-primary-400, #a78bfa)', '#2dd4bf', '#fbbf24', '#f472b6'
 
 const emptyTemplate = {
   name: '', trainerId: '', level: 'all_levels' as ClassLevel, capacity: '20',
-  location: '', dayOfWeek: '1', startTime: '06:00', duration: '60',
+  location: '', dayOfWeek: '1', startTime: '06:00', duration: '60', dropIn: false,
 };
 const emptyHours = { trainerId: '', days: [] as number[], start: '09:00', end: '17:00', slot: '60' };
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -155,6 +156,22 @@ export default function Schedule() {
   const [weekStart, setWeekStart] = useState(() => weekStartOf(todayKey()));
   const [day, setDay] = useState(() => todayKey());
   const [sessions, setSessions] = useState<CalendarSession[]>([]);
+  /** 0295: 'per_class' (each class says), 'all' (every class drop-in), or null before 0295. */
+  const [classMode, setClassMode] = useState<'per_class' | 'all' | null>(null);
+  useEffect(() => {
+    void supabase.rpc('gym_class_dropin').then(({ data, error }) => { if (!error && (data === 'all' || data === 'per_class')) setClassMode(data); }, () => undefined);
+  }, []);
+  /** A block's seat line: a drop-in class has nothing to book, so it shows who came. */
+  const seatText = (s: CalendarSession, short: boolean) => s.dropIn
+    ? `drop-in${s.came != null && s.came > 0 ? ` · ${s.came} came` : ''}`
+    : s.capacity > 0 && s.booked >= s.capacity ? 'full' : short ? `${s.booked}/${s.capacity}` : `${s.booked} of ${s.capacity}`;
+  const toggleDropIn = async (s: CalendarSession) => {
+    try {
+      await updateClass(s.id, { drop_in: !s.dropIn });
+      showToast(s.dropIn ? 'This class is booked again.' : 'This class is drop-in: nothing to book.', 'success');
+      await load();
+    } catch (err) { showToast(err instanceof Error ? err.message : 'Could not change that', 'error'); }
+  };
   const [daySessions, setDaySessions] = useState<CalendarSession[]>([]);
   const [pts, setPts] = useState<PtSessionRow[]>([]);
   const [monthHas, setMonthHas] = useState<Set<string>>(new Set());
@@ -287,7 +304,7 @@ export default function Schedule() {
     setEditingTemplate(t);
     setTemplateForm({
       name: t.name, trainerId: t.trainer_id ?? '', level: t.level, capacity: String(t.capacity), location: t.location ?? '',
-      dayOfWeek: String(t.day_of_week), startTime: t.start_time.slice(0, 5), duration: String(t.duration_minutes),
+      dayOfWeek: String(t.day_of_week), startTime: t.start_time.slice(0, 5), duration: String(t.duration_minutes), dropIn: !!t.drop_in,
     });
     setShowTemplateModal(true);
   };
@@ -299,6 +316,7 @@ export default function Schedule() {
         name: templateForm.name.trim(), trainer_id: templateForm.trainerId || null, level: templateForm.level,
         capacity: Number(templateForm.capacity) || 20, location: templateForm.location.trim() || null,
         day_of_week: Number(templateForm.dayOfWeek), start_time: `${templateForm.startTime}:00`, duration_minutes: Number(templateForm.duration) || 60,
+        ...(classMode ? { drop_in: templateForm.dropIn } : {}),
       };
       if (editingTemplate) {
         await updateClassTemplate(editingTemplate.id, payload);
@@ -470,7 +488,8 @@ export default function Schedule() {
     const wait = waiting.get(selected.id) ?? 0;
     const past = new Date(selected.startsAt).getTime() + selected.durationMinutes * 60000 < nowMs;
     const bookable = new Date(selected.startsAt).getTime() > Date.parse(`${today}T00:00:00`);
-    const say = past ? 'This class is over. The list shows who booked it.'
+    const say = selected.dropIn ? (past ? `Drop-in. ${selected.came ?? 0} came.` : `Drop-in: nothing to book. ${selected.came ?? 0} came so far.`)
+      : past ? 'This class is over. The list shows who booked it.'
       : left === 0 ? `Full.${wait ? ` ${wait} waiting for a seat.` : ''}`
       : selected.booked === 0 ? `Nobody yet. ${left} seats open.` : `${selected.booked} booked, ${left} seat${left === 1 ? '' : 's'} still open.`;
     return createPortal((
@@ -486,7 +505,9 @@ export default function Schedule() {
             <dl className="cw-facts">
               <div><dt>Coach</dt><dd>{trainerName(selected.trainerId)}</dd></div>
               <div><dt>Room</dt><dd>{selected.location ?? 'Not set'}</dd></div>
-              <div><dt>Seats</dt><dd>{selected.booked} of {selected.capacity}{wait ? ` · ${wait} waiting` : ''}</dd></div>
+              {selected.dropIn
+                ? <div data-dropin-facts><dt>Drop-in</dt><dd>{selected.came == null ? 'Count not read' : `${selected.came} came`} · room for {selected.capacity}</dd></div>
+                : <div><dt>Seats</dt><dd>{selected.booked} of {selected.capacity}{wait ? ` · ${wait} waiting` : ''}</dd></div>}
             </dl>
             <div className="am-buddy" aria-hidden>
               <p key={say} className="am-say">{say}</p>
@@ -501,7 +522,7 @@ export default function Schedule() {
                 <b>{selected.booked}<em> of {selected.capacity}</em></b>
               </div>
               <i className="cw-bar"><i style={{ width: `${selected.capacity ? Math.min(100, (selected.booked / selected.capacity) * 100) : 0}%` }} /></i>
-              {bookable && !past && (
+              {bookable && !past && !selected.dropIn && (
                 <div className="bk-find cw-find">
                   <label className="bk-search"><UserPlus size={16} />
                     <input value={bookQ} onChange={(e) => setBookQ(e.target.value)} placeholder="Book a member: type a name" aria-label="Book a member" disabled={booking} /></label>
@@ -527,6 +548,10 @@ export default function Schedule() {
             <footer className="am-foot">
               <span className="am-sum">{trainerName(selected.trainerId)}{selected.location ? ` · ${selected.location}` : ''}</span>
               {roster && roster.some((r) => r.status === 'approved') && <button type="button" className="am-btn" onClick={() => setMsgOpen(true)} data-message-booked><MessageSquare size={14} />Message booked</button>}
+              {classMode === 'per_class' && !past && (
+                <button type="button" className="am-btn" onClick={() => void toggleDropIn(selected)} data-toggle-dropin>
+                  {selected.dropIn ? 'Make it booked' : 'Make it drop-in'}</button>
+              )}
               {tpl && <button type="button" className="am-btn go" onClick={() => { const t = tpl; setSelId(null); openEdit(t); }}><Pencil size={14} />Edit class</button>}
             </footer>
           </section>
@@ -697,7 +722,7 @@ export default function Schedule() {
                           style={{ top, height, left: `calc(${(l.lane / l.of) * 100}% + 3px)`, width: `calc(${100 / l.of}% - 6px)`, right: 'auto' }}
                           onClick={(e) => { e.stopPropagation(); setSelId(s.id); }}>
                           <b>{s.name}</b>
-                          <small>{timeOf(s.startsAt)}{s.location ? ` · ${s.location}` : ''} · {full ? 'full' : `${s.booked}/${s.capacity}`}</small>
+                          <small>{timeOf(s.startsAt)}{s.location ? ` · ${s.location}` : ''} · {full && !s.dropIn ? 'full' : seatText(s, true)}</small>
                           {height > 40 && s.capacity > 0 && <div className="fill"><i style={{ width: `${Math.min(100, (s.booked / s.capacity) * 100)}%` }} /></div>}
                         </button>
                       );
@@ -767,7 +792,7 @@ export default function Schedule() {
                   <button key={r.x.id} type="button" className={`mc-item ${selId === r.x.id ? 'on' : ''}`} onClick={() => setSelId(r.x.id)} style={{ ['--cc' as string]: CC[colourOf(r.x.trainerId)] }} data-month-item>
                     <i />
                     <span className="min-w-0 flex-1"><small>{timeOf(r.x.startsAt)} · {r.x.durationMinutes} min</small><b>{r.x.name}</b>
-                      <small>{trainerName(r.x.trainerId)}{r.x.location ? ` · ${r.x.location}` : ''} · {r.x.capacity > 0 && r.x.booked >= r.x.capacity ? 'full' : `${r.x.booked} of ${r.x.capacity}`}</small></span>
+                      <small>{trainerName(r.x.trainerId)}{r.x.location ? ` · ${r.x.location}` : ''} · {seatText(r.x, false)}</small></span>
                   </button>
                 ) : (
                   <div key={r.x.id} className="mc-item pt" style={{ ['--cc' as string]: CC[colourOf(r.x.trainer_id)] }} data-month-item>
@@ -836,7 +861,7 @@ export default function Schedule() {
                               style={{ top, height: h, left: `calc(${(l.lane / l.of) * 100}% + 4px)`, width: `calc(${100 / l.of}% - 8px)`, right: 'auto' }}
                               onClick={() => setSelId(x.id)}>
                               <b>{x.name}</b>
-                              <small>{timeOf(x.startsAt)}{x.location ? ` · ${x.location}` : ''} · {full ? 'full' : `${x.booked}/${x.capacity}`}</small>
+                              <small>{timeOf(x.startsAt)}{x.location ? ` · ${x.location}` : ''} · {full && !x.dropIn ? 'full' : seatText(x, true)}</small>
                               {h > 48 && x.capacity > 0 && <div className="fill"><i style={{ width: `${Math.min(100, (x.booked / x.capacity) * 100)}%` }} /></div>}
                             </button>
                           );
@@ -1049,6 +1074,19 @@ export default function Schedule() {
             <RdField label="Minutes"><input type="number" min="15" step="15" value={templateForm.duration} onChange={(e) => setTemplateForm({ ...templateForm, duration: e.target.value })} className={RD_INPUT} style={RD_INPUT_STYLE} /></RdField>
             <RdField label="Capacity"><input type="number" min="1" value={templateForm.capacity} onChange={(e) => setTemplateForm({ ...templateForm, capacity: e.target.value })} className={RD_INPUT} style={RD_INPUT_STYLE} /></RdField>
           </div>
+          {classMode === 'per_class' && (
+            <RdField group label="How members join" hint="Drop-in: nothing to book, a check-in near the class counts for it">
+              <div className="flex gap-2" data-template-dropin>
+                {([[false, 'Booked'], [true, 'Drop-in']] as const).map(([v, label]) => (
+                  <button key={label} type="button" aria-pressed={templateForm.dropIn === v} onClick={() => setTemplateForm({ ...templateForm, dropIn: v })}
+                    className="h-10 px-4 rounded-xl text-[13.5px] font-semibold"
+                    style={templateForm.dropIn === v ? { background: 'rgba(124,58,237,0.22)', color: '#EDE9FE', border: '1px solid rgba(139,92,246,0.7)' }
+                      : { color: 'var(--color-text-secondary)', border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)' }}>{label}</button>
+                ))}
+              </div>
+            </RdField>
+          )}
+          {classMode === 'all' && <p className="text-[12.5px]" style={{ color: 'var(--color-text-muted)' }}>Every class at this gym is drop-in (Settings, Bookings).</p>}
           <div className="grid grid-cols-2 gap-3">
             <RdField label="Level" hint="Members see a “For you” badge on a match">
               <RdSelect label="Level" value={templateForm.level} onChange={(v) => setTemplateForm({ ...templateForm, level: v as ClassLevel })} className="w-full">

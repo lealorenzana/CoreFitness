@@ -1,4 +1,5 @@
 import type { ClassTemplateRow } from '../lib/api/classTemplates';
+import { supabase } from '../lib/supabaseClient';
 import type { TrainerAvailabilityRow } from '../lib/api/trainerAvailability';
 import { listClasses } from '../lib/api/classes';
 import { listClassAvailability } from '../lib/api/directory';
@@ -202,6 +203,9 @@ export interface CalendarSession extends UpcomingSession {
   /** The timetable class it came from, or null for a one-off a coach made (0085). */
   templateId: string | null;
   level: string;
+  /** 0295: nothing to book; `came` counts the check-ins counted for it (null when it could not be read). */
+  dropIn: boolean;
+  came: number | null;
 }
 
 /**
@@ -209,12 +213,23 @@ export interface CalendarSession extends UpcomingSession {
  * the calendar's week or day, past weeks included. `from`/`to` are YYYY-MM-DD.
  */
 export async function loadSessionsBetween(from: string, to: string): Promise<CalendarSession[]> {
-  const [classes, availability] = await Promise.all([
+  const [classes, availability, mode] = await Promise.all([
     listClasses().catch(() => [] as ClassRow[]),
     listClassAvailability().catch(() => []),
+    supabase.rpc('gym_class_dropin').then(({ data }) => (data as string | null) ?? 'per_class', () => 'per_class'),
   ]);
   const bookedById = new Map<string, number>();
   for (const a of availability) bookedById.set(a.class_id, a.booked_count);
+  const isDrop = (c: ClassRow) => mode === 'all' || !!c.drop_in;
+  const dropIds = classes.filter(isDrop).map((c) => c.id);
+  const cameById = new Map<string, number>();
+  const counted = dropIds.length
+    ? await supabase.rpc('dropin_counts', { p_classes: dropIds }).then(({ data, error }) => {
+        if (error) return false;
+        for (const r of (data ?? []) as { class_id: string; came: number }[]) cameById.set(r.class_id, r.came);
+        return true;
+      }, () => false)
+    : true;
   const [fy, fm, fd] = from.split('-').map(Number);
   const [ty, tm, td] = to.split('-').map(Number);
   const start = new Date(fy, fm - 1, fd).getTime();
@@ -236,6 +251,8 @@ export async function loadSessionsBetween(from: string, to: string): Promise<Cal
       booked: bookedById.get(c.id) ?? 0,
       templateId: (c as ClassRow & { template_id?: string | null }).template_id ?? null,
       level: c.level,
+      dropIn: isDrop(c),
+      came: isDrop(c) && counted ? cameById.get(c.id) ?? 0 : null,
     }))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }

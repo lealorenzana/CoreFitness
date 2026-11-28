@@ -42,6 +42,7 @@ import { useBookingModes } from '../hooks/useBookingModes';
 import BookTimeRow from '../components/home/BookTimeRow';
 import TodayStory, { TodayHero } from '../components/home/TodayStory';
 import PinnedAnnouncementCard from '../components/home/PinnedAnnouncementCard';
+import MemberHoursCard from '../components/home/MemberHoursCard';
 
 /** Cache slots for this screen — see lib/pageCache.ts. */
 const CACHE_KEY = 'member:home';
@@ -323,6 +324,7 @@ export default function Home() {
       <TodayStory>
 
       <PinnedAnnouncementCard />
+      <MemberHoursCard today />
       <TodayHero checkedIn={liveCheckedIn ?? home.checkedInToday} unavailable={home.frozen || home.expired}
         onContinue={() => {
           dayHeadingRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });

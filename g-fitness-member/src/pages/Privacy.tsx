@@ -28,6 +28,7 @@ const sections: LegalSection[] = [
     title: '1. What the gym holds about you',
     body: [
       'Your name, email, phone, address and date of birth, and an emergency contact.',
+      'Your gender, if you give it on your profile. If your gym sets members-only hours by gender (a Ladies only hour, say), it is read at the door to decide whether you come in during that hour; the door says only the name of the hour, never your gender. If your gym puts you in a group for such hours, the group is held too. Leave it blank and you are simply not let in during an hour set by gender.',
       'Your login: the email and, if you choose one, a username you sign in with. The front desk may make your login for you — with an email or, if you have none, a username — and hand you a one-time password on a printed slip; you choose your own password the first time you sign in, and only then does the slip stop working. The password you choose is never shown to the gym: only a scrambled form of it is kept.',
       'Your profile photo, if you add one — at sign-up or later. The desk and your coach see it, so they know you at the door. You can change or remove it in Profile.',
       'Your check-in code, and every check-in made with it.',

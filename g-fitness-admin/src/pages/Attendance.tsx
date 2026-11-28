@@ -263,12 +263,16 @@ export default function Attendance() {
 Let ${member.profile.first_name} in anyway?`)) return;
       const { error } = await supabase.rpc('desk_let_in', { p_member: member.profile.id });
       if (error) { showToast(error.message, 'error'); return; }
-      showToast(`${member.profile.first_name} let in past the time slot`, 'success');
+      showToast(`${member.profile.first_name} let in anyway`, 'success');
       setQuery('');
       await loadData();
       return;
     }
     if (!result.ok) { showToast(result.message, 'error'); return; }
+    // 0295: the owner lets people in during members-only hours and only warns the desk.
+    void supabase.rpc('checkin_warning', { p_member: member.profile.id }).then(({ data }) => {
+      if (typeof data === 'string' && data) showToast(`Let in, but note: ${data}`, 'info');
+    }, () => undefined);
     showToast(result.points === null
       ? `${member.profile.first_name} checked in successfully!`
       : `${member.profile.first_name} checked in · ${result.points.toLocaleString('en-PH')} CORE Points`, 'success');

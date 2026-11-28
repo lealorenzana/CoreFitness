@@ -184,6 +184,8 @@ export interface ClassRow {
   /** Set when the gym's weekly timetable generated this class (0015); null for a one-off. */
   template_id?: string | null;
   created_at: string;
+  /** 0295: nothing to book, people just come. */
+  drop_in?: boolean;
 }
 
 export interface BookingRow {

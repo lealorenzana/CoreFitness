@@ -17,6 +17,8 @@ import DayPassSettings from '../components/DayPassSettings';
 import StreakSettings from '../components/StreakSettings';
 import TransferSettings from '../components/TransferSettings';
 import AnnouncementSettings from '../components/AnnouncementSettings';
+import DropInSettings from '../components/DropInSettings';
+import MemberHoursSettings from '../components/MemberHoursSettings';
 import DoorSettings from '../components/DoorSettings';
 import WalkInGuide from '../components/WalkInGuide';
 import Button from '../components/ui/Button';
@@ -24,7 +26,7 @@ import { getGymContext } from '../lib/gymContext';
 import Avatar from '../components/ui/Avatar';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import TimePicker from '../components/ui/TimePicker';
-import { Download, User, Shield, Building2, UserPlus, Eye, EyeOff, Camera, Trash2, Check, Banknote, FileSignature, ScrollText, Smartphone, CalendarCheck, Handshake, Footprints, Clock, DoorOpen, Tag, Tags, ArrowUpRight, Flame, ArrowLeftRight, Palette, Phone, ListChecks, Megaphone, CircleCheck, CircleDashed, type LucideIcon } from 'lucide-react';
+import { Download, User, Shield, Building2, UserPlus, Eye, EyeOff, Camera, Trash2, Check, Banknote, FileSignature, ScrollText, Smartphone, CalendarCheck, Handshake, Footprints, Clock, DoorOpen, Tag, Tags, ArrowUpRight, Flame, ArrowLeftRight, Palette, Phone, ListChecks, Megaphone, UserCheck, CircleCheck, CircleDashed, type LucideIcon } from 'lucide-react';
 import OnlinePaymentsTab from '../components/OnlinePaymentsTab';
 import { showToast } from '../utils/toast';
 import {
@@ -73,7 +75,7 @@ import SkelRows from '../components/ui/SkelRows';
  * nothing. They are gone rather than left as buttons that appear to work.
  */
 
-type TabId = 'export' | 'profile' | 'gym' | 'hours' | 'checkin' | 'bookings' | 'slots' | 'coaching' | 'walk-ins' | 'refunds' | 'transfers' | 'announcements' | 'streaks' | 'payments' | 'waiver' | 'house-rules' | 'security' | 'staff';
+type TabId = 'export' | 'profile' | 'gym' | 'hours' | 'checkin' | 'bookings' | 'slots' | 'member-hours' | 'coaching' | 'walk-ins' | 'refunds' | 'transfers' | 'announcements' | 'streaks' | 'payments' | 'waiver' | 'house-rules' | 'security' | 'staff';
 
 const VIOLET = 'var(--color-primary)';
 const TEXT_MUTED = 'var(--color-text-muted)';
@@ -95,6 +97,7 @@ const SECTIONS: Section[] = [
   { group: 'Members and money', label: '', icon: Building2, words: [] },
   { id: 'bookings', label: 'Bookings', icon: CalendarCheck, words: ['approve', 'class', 'booking', 'repeat', 'weekly', 'no-show', 'late', 'cancel', 'pause'] },
   { id: 'slots', label: 'Time slots', icon: Clock, words: ['slot', 'crowd', 'limit', 'capacity', 'reserve', 'floor'] },
+  { id: 'member-hours', label: 'Members-only hours', icon: UserCheck, words: ['ladies', 'women', 'men', 'seniors', 'group', 'members only', 'hours', 'window'] },
   { id: 'coaching', label: 'Personal training', icon: Handshake, words: ['coach', 'trainer', '1-on-1', 'price'] },
   { id: 'walk-ins', label: 'Walk-ins', icon: Footprints, words: ['day pass', 'guest', 'visit pack'] },
   { id: 'refunds', label: 'Refunds', icon: Banknote, words: ['refund', 'cancel', 'fee'] },
@@ -584,6 +587,8 @@ export default function Settings() {
                 <div style={{ height: 22 }} />
                 {head('Bookings', 'Who approves bookings: for group classes and 1-on-1 sessions separately')}<div data-focus="booking-approval"><BookingApproval key={styleTick} /></div>
                 <div style={{ height: 22 }} />
+                <DropInSettings key={`d${styleTick}`} />
+                <div style={{ height: 22 }} />
                 {head('Repeats, late cancels and no-shows', 'Your rules for weekly bookings, cancelling close to the start, and members who do not come')}<BookingRulesSettings />
               </>
               }</SectionGuard></section>
@@ -601,6 +606,7 @@ export default function Settings() {
               <section className="st-sec" data-ya-sec="refunds" id="st-refunds" hidden={activeTab !== 'refunds'}><SectionGuard>{<>{head('Refunds', 'Set the minimum refund and any documented processing fee.')}<RefundPolicyTab /></>
               }</SectionGuard></section>
               <section className="st-sec" data-ya-sec="transfers" id="st-transfers" hidden={activeTab !== 'transfers'}><SectionGuard>{<>{head('Transfers', 'Whether a member can give their remaining days to another person, and your rules for it')}<TransferSettings /></>}</SectionGuard></section>
+              <section className="st-sec" data-ya-sec="member-hours" id="st-member-hours" hidden={activeTab !== 'member-hours'}><SectionGuard>{<>{head('Members-only hours', 'Times when only certain members come in: by plan, by a group you make, or by gender')}<MemberHoursSettings /></>}</SectionGuard></section>
               <section className="st-sec" data-ya-sec="announcements" id="st-announcements" hidden={activeTab !== 'announcements'}><SectionGuard>{<>{head('Announcements', 'What is announced for you when your schedule changes, and how pins and repeats work')}<AnnouncementSettings /></>}</SectionGuard></section>
               <section className="st-sec" data-ya-sec="streaks" id="st-streaks" hidden={activeTab !== 'streaks'}><SectionGuard>{<>{head('Streaks', 'Weeks in a row a member reaches their own target')}<StreakSettings /></>}</SectionGuard></section>
               <section className="st-sec" data-ya-sec="payments" id="st-payments" hidden={activeTab !== 'payments'}><SectionGuard>{<>{head('Online payments', 'Manage how members pay your gym online.')}<OnlinePaymentsTab /></>
