@@ -18,9 +18,11 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
 const requireFromCwd = createRequire(pathToFileURL(process.cwd() + '/'));
-let PGlite;
+let PGlite, vector;
 try {
   ({ PGlite } = await import(pathToFileURL(requireFromCwd.resolve('@electric-sql/pglite')).href));
+  // pgvector (0282's knowledge search), installed beside pglite, as lib/live-db.mjs loads it.
+  ({ vector } = await import(pathToFileURL(requireFromCwd.resolve('@electric-sql/pglite-pgvector')).href));
 } catch {
   console.error('Could not load @electric-sql/pglite from ' + process.cwd() +
     '\n  npm install @electric-sql/pglite   # then run this again from that directory');
@@ -29,7 +31,7 @@ try {
 
 const REPO = process.argv[2];
 const MIG = `${REPO}/supabase/migrations`;
-const db = await PGlite.create();
+const db = await PGlite.create({ extensions: { vector } });
 const describe = (e) => [e.message, e.detail && `detail: ${e.detail}`, e.hint && `hint: ${e.hint}`]
   .filter(Boolean).join(' | ');
 
@@ -65,7 +67,7 @@ create schema extensions;
 create publication supabase_realtime;
 `);
 
-const prep = (sql) => sql.replace(/create\s+extension[^;]*;/gi, 'select 1;');
+const prep = (sql) => sql.replace(/create\s+extension(?![^;]*\bvector\b)[^;]*;/gi, 'select 1;');
 const files = readdirSync(MIG).filter((f) => /^\d{4}_.*\.sql$/.test(f)).sort();
 for (const f of files) {
   try { await db.exec(prep(readFileSync(`${MIG}/${f}`, 'utf8'))); }
