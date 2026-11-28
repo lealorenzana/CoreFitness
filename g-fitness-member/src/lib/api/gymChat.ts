@@ -26,8 +26,10 @@ export interface ChatMessage {
   full_name?: string;
   photo: string | null;
   role: ChatRole;
-  /** 0289: a marked Announcement post, with its title. */
-  kind?: 'message' | 'announcement';
+  /** 0289: a marked Announcement post, with its title. 0290: a poll (the body is its question). */
+  kind?: 'message' | 'announcement' | 'poll';
+  /** 0290: the answers with their counts, and the caller's pick (an index). */
+  poll?: { options: { text: string; count: number }[]; mine: number | null; total: number } | null;
   title?: string | null;
   body: string | null;
   /** 0289: the first link's title and picture, read once on the server. */
@@ -168,6 +170,30 @@ export async function setChatLook(name: string | null, photoUrl: string | null, 
 /** 0289, owner and desk: a marked Announcement post in the chat. */
 export async function announceInChat(title: string, body: string): Promise<ChatMessage> {
   const { data, error } = await supabase.rpc('gym_chat_announce', { p_id: newMessageId(), p_title: title, p_body: body });
+  fail(error);
+  return data as ChatMessage;
+}
+
+/** 0290: the quick emoji is one of these (the same list as gym_chat_quick_emojis()). */
+export const QUICK_EMOJIS = ['👍', '❤️', '😂', '🔥', '💪', '🙌', '👏', '🎉', '😮', '😢', '💯', '⚡', '🥇', '😎', '🤝', '🏋️'];
+
+let polls: Promise<boolean> | null = null;
+/** 0290 is live: polls can be asked. Asked once per page load. */
+export function pollsReady(): Promise<boolean> {
+  polls ??= Promise.resolve(supabase.rpc('migration_0290_applied')).then(({ data }) => data === true, () => false);
+  return polls;
+}
+
+/** 0290: a question with 2 to 6 answers, posted like any message. */
+export async function sendPoll(question: string, options: string[]): Promise<ChatMessage> {
+  const { data, error } = await supabase.rpc('gym_chat_send_poll', { p_id: newMessageId(), p_question: question, p_options: options });
+  fail(error);
+  return data as ChatMessage;
+}
+
+/** 0290: pick an answer, change it, or (the same one again) take it back. */
+export async function voteInPoll(id: string, option: number): Promise<ChatMessage> {
+  const { data, error } = await supabase.rpc('gym_chat_vote', { p_message: id, p_option: option });
   fail(error);
   return data as ChatMessage;
 }

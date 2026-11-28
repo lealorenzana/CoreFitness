@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, AtSign, Bell, BellOff, Camera, Copy, CornerUpLeft, Flag, Megaphone, MoreHorizontal, Pin, PinOff, Send, Settings2, Smile, Trash2, UserRound, Users, X } from 'lucide-react';
+import { ArrowDown, AtSign, Bell, BellOff, Camera, Check, Copy, CornerUpLeft, Flag, ImagePlus, ListChecks, Megaphone, MoreHorizontal, Pin, PinOff, Plus, Send, Settings2, Smile, Trash2, UserRound, Users, X } from 'lucide-react';
+import { takePhoto } from '../ui/CameraCapture';
 import type { GymChat, PendingMessage } from '../../hooks/useGymChat';
 import {
   chatPeople, chatPhotoUrls, dismissChatReport, openChatReports, pinChatMessage, removeChatMessage, reportChatMessage,
   setChatAnnounceOnly, setChatMuted, silenceChatPerson, muteChatUntil, setChatNickname, setChatLook,
+  QUICK_EMOJIS, pollsReady, sendPoll, voteInPoll,
   type ChatMessage, type ChatPerson, type ChatReport, type ChatRole,
 } from '../../lib/api/gymChat';
 import './gymchat.css';
@@ -140,6 +142,15 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
   const [person, setPerson] = useState<PersonCard | null>(null);
   const [nick, setNick] = useState<{ userId: string; name: string; value: string; had: boolean } | null>(null);
   const [look, setLook] = useState<{ name: string; photo: string; emoji: string }>({ name: '', photo: '', emoji: '' });
+  /** The + beside the box: take a photo, choose one, or ask a poll. */
+  const [adding, setAdding] = useState(false);
+  const [poll, setPoll] = useState<{ question: string; options: string[] } | null>(null);
+  const [canPoll, setCanPoll] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void pollsReady().then((ok) => { if (alive) setCanPoll(ok); });
+    return () => { alive = false; };
+  }, []);
   const [reports, setReports] = useState<ChatReport[] | null>(null);
   const [reason, setReason] = useState<Reason | null>(null);
   const [why, setWhy] = useState('');
@@ -321,12 +332,12 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
   };
   const openSettings = () => {
     if (!meta) return;
-    setLook({ name: meta.chat_name ?? '', photo: meta.chat_photo ?? '', emoji: meta.quick_emoji ?? '👍' });
+    setLook({ name: meta.chat_name ?? '', photo: meta.chat_photo ?? '', emoji: QUICK_EMOJIS.includes(meta.quick_emoji ?? '') ? meta.quick_emoji! : '👍' });
     setSheet('settings');
   };
   const saveLook = () => {
-    const emoji = look.emoji.trim();
-    if (!emoji) { toast(t('Choose one emoji.'), 'error'); return; }
+    const emoji = look.emoji;
+    if (!QUICK_EMOJIS.includes(emoji)) { toast(t('Choose one emoji.'), 'error'); return; }
     void act(async () => { await setChatLook(look.name.trim() || null, look.photo.trim() || null, emoji); setSheet(null); }, t('Chat settings saved'));
   };
   const saveNick = (value: string | null) => {
@@ -379,6 +390,15 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
   const v289 = meta.quick_emoji !== undefined;
   const isDesk = meta.role === 'admin' || meta.role === 'staff';
   const chatTitle = meta.chat_name || title;
+  // A typed value saved before 0290 is never sent as the one-tap emoji.
+  const quickEmoji = meta.quick_emoji && QUICK_EMOJIS.includes(meta.quick_emoji) ? meta.quick_emoji : '👍';
+  const pollOptions = poll ? poll.options.map((o) => o.trim()).filter(Boolean) : [];
+  const sendThePoll = () => {
+    if (!poll) return;
+    const p = poll;
+    void act(async () => { await sendPoll(p.question.trim(), p.options.map((o) => o.trim()).filter(Boolean)); setPoll(null); atBottom.current = true; }, t('Poll sent'));
+  };
+  const vote = (m: ChatMessage, i: number) => { void act(async () => { await voteInPoll(m.id, i); }); };
   const muteLine = !meta.muted ? '' : meta.muted_until ? `${t('Muted until')} ${until(meta.muted_until)}` : t('Muted until you turn alerts back on');
 
   return (
@@ -433,7 +453,8 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
               onReact={(emoji) => { setQuick(null); chat.react(m, emoji).catch(say); }}
               picked={tapped === m.id} onPick={() => { setQuick(null); setTapped((p) => (p === m.id ? null : m.id)); }}
               quick={quick === m.id} onQuick={() => setQuick((q) => (q === m.id ? null : m.id))} emojis={meta.emojis}
-              onReply={meta.can_post ? () => { setQuick(null); setReplyTo(m); inputRef.current?.focus(); } : undefined} />
+              onReply={meta.can_post ? () => { setQuick(null); setReplyTo(m); inputRef.current?.focus(); } : undefined}
+              onVote={(i) => vote(m, i)} voting={working} />
           );
         })}
         {pending.map((p) => <PendingRow key={p.id} p={p} t={t} onRetry={chat.retry} onDiscard={chat.discard} />)}
@@ -478,14 +499,32 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
           )}
           <div className="gc-compose-row">
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
-            <button type="button" className="gc-icon" aria-label={t('Add a photo')} onClick={() => fileRef.current?.click()}><Camera size={20} /></button>
+            <div className="gc-add">
+              <button type="button" className="gc-icon" aria-label={t('Add a photo or a poll')} aria-expanded={adding} data-chat-add onClick={() => setAdding((a) => !a)}><Plus size={20} /></button>
+              {adding && (
+                <div className="gc-add-menu" role="menu" data-chat-add-menu>
+                  <button type="button" role="menuitem" data-chat-take-photo
+                    onClick={() => { setAdding(false); void takePhoto({ facing: 'environment', title: t('Take a photo') }).then((f) => { if (f) onFile(f); }); }}>
+                    <Camera size={18} />{t('Take a photo')}
+                  </button>
+                  <button type="button" role="menuitem" data-chat-choose-photo onClick={() => { setAdding(false); fileRef.current?.click(); }}>
+                    <ImagePlus size={18} />{t('Choose a photo')}
+                  </button>
+                  {canPoll && (
+                    <button type="button" role="menuitem" data-chat-new-poll onClick={() => { setAdding(false); setPoll({ question: '', options: ['', ''] }); }}>
+                      <ListChecks size={18} />{t('Poll')}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
             <textarea ref={inputRef} className="gc-input" rows={1} value={text} maxLength={2000} placeholder={t('Message your gym')} aria-label={t('Message')}
               onChange={(e) => { onType(e.target.value); grow(e.target); }}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); submit(); } }} />
-            {!text.trim() && !file && v289 && meta.quick_emoji ? (
+            {!text.trim() && !file && v289 ? (
               // Messenger style: nothing typed, one tap sends the gym's emoji.
-              <button type="button" className="gc-quick-send" aria-label={`${t('Send')} ${meta.quick_emoji}`} data-chat-quick-send
-                onClick={() => { chat.send(meta.quick_emoji!, { replyTo }); setReplyTo(null); atBottom.current = true; }}>{meta.quick_emoji}</button>
+              <button type="button" className="gc-quick-send" aria-label={`${t('Send')} ${quickEmoji}`} data-chat-quick-send
+                onClick={() => { chat.send(quickEmoji, { replyTo }); setReplyTo(null); atBottom.current = true; }}>{quickEmoji}</button>
             ) : (
               <button type="button" className="gc-send on-fill" aria-label={t('Send')} data-chat-send disabled={!text.trim() && !file} onClick={submit}><Send size={18} /></button>
             )}
@@ -631,16 +670,43 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
             <input id="gc-name" className="gc-field" maxLength={40} value={look.name} placeholder={title}
               onChange={(e) => setLook((l) => ({ ...l, name: e.target.value }))} data-chat-name-input />
             {photoField && <div style={{ marginBottom: 10 }}>{photoField(look.photo, (url) => setLook((l) => ({ ...l, photo: url })))}</div>}
-            <label className="gc-label" htmlFor="gc-emoji">{t('Quick emoji')}</label>
+            <span className="gc-label">{t('Quick emoji')}</span>
             <p>{t('Sent with one tap when nothing is typed.')}</p>
-            <div className="gc-emojis" style={{ justifyContent: 'flex-start', flexWrap: 'wrap' }}>
-              {[...new Set([look.emoji, ...meta.emojis].filter(Boolean))].map((e) => (
-                <button key={e} type="button" data-mine={look.emoji === e} aria-label={e} onClick={() => setLook((l) => ({ ...l, emoji: e }))}>{e}</button>
+            <div className="gc-emojis gc-emoji-grid" role="radiogroup" aria-label={t('Quick emoji')} data-chat-emoji-grid>
+              {QUICK_EMOJIS.map((e) => (
+                <button key={e} type="button" role="radio" aria-checked={look.emoji === e} data-mine={look.emoji === e} aria-label={e}
+                  onClick={() => setLook((l) => ({ ...l, emoji: e }))}>{e}</button>
               ))}
             </div>
-            <input id="gc-emoji" className="gc-field" maxLength={16} value={look.emoji}
-              onChange={(e) => setLook((l) => ({ ...l, emoji: e.target.value }))} data-chat-emoji-input />
             <button type="button" className="gc-btn fill wide on-fill" disabled={working} onClick={saveLook} data-chat-settings-save>{t('Save')}</button>
+          </div>
+        </div>
+      )}
+
+      {poll && (
+        <div className="gc-layer" onClick={() => !working && setPoll(null)} data-chat-poll-sheet>
+          <div className="gc-sheet" role="dialog" aria-label={t('New poll')} onClick={(e) => e.stopPropagation()}>
+            <h3>{t('New poll')}</h3>
+            <p>{t('Everyone in the chat can pick one answer.')}</p>
+            <input className="gc-field" maxLength={200} autoFocus value={poll.question} placeholder={t('Ask a question')} aria-label={t('Question')}
+              onChange={(e) => setPoll((p) => (p ? { ...p, question: e.target.value } : p))} data-poll-question />
+            {poll.options.map((o, i) => (
+              <div className="gc-poll-edit" key={i}>
+                <input className="gc-field" maxLength={80} value={o} placeholder={`${t('Answer')} ${i + 1}`} aria-label={`${t('Answer')} ${i + 1}`} data-poll-option
+                  onChange={(e) => setPoll((p) => (p ? { ...p, options: p.options.map((x, j) => (j === i ? e.target.value : x)) } : p))} />
+                {poll.options.length > 2 && (
+                  <button type="button" className="gc-icon" aria-label={`${t('Remove answer')} ${i + 1}`}
+                    onClick={() => setPoll((p) => (p ? { ...p, options: p.options.filter((_, j) => j !== i) } : p))}><X size={16} /></button>
+                )}
+              </div>
+            ))}
+            {poll.options.length < 6 && (
+              <button type="button" className="gc-btn" style={{ marginBottom: 10 }} data-poll-add-option
+                onClick={() => setPoll((p) => (p ? { ...p, options: [...p.options, ''] } : p))}>{t('Add an answer')}</button>
+            )}
+            <button type="button" className="gc-btn fill wide on-fill" data-poll-send
+              disabled={working || !poll.question.trim() || pollOptions.length < 2 || new Set(pollOptions.map((o) => o.toLowerCase())).size !== pollOptions.length}
+              onClick={sendThePoll}>{t('Send the poll')}</button>
           </div>
         </div>
       )}
@@ -693,6 +759,7 @@ interface RowProps {
   onMenu: (m: ChatMessage) => void; onJump: (id: string) => void; onOpenPhoto: (url: string) => void; onReact: (emoji: string) => void;
   /** A tap on the sender's photo, and on an @name in the words. */
   onPerson: () => void; onMention: (token: string) => void;
+  onVote: (option: number) => void; voting: boolean;
   picked: boolean; onPick: () => void; quick: boolean; onQuick: () => void; emojis: string[];
   /** Absent when the person may not post (announcements-only, stopped from posting). */
   onReply?: () => void;
@@ -701,7 +768,7 @@ interface RowProps {
 /** How long a press must last to count as a hold (Messenger's is about half a second). */
 const HOLD_MS = 450;
 
-function MessageRow({ m, newDay, firstOfRun, lastOfRun, urls, t, onMenu, onJump, onOpenPhoto, onReact, picked, onPick, quick, onQuick, emojis, onReply, onPerson, onMention }: RowProps) {
+function MessageRow({ m, newDay, firstOfRun, lastOfRun, urls, t, onMenu, onJump, onOpenPhoto, onReact, picked, onPick, quick, onQuick, emojis, onReply, onPerson, onMention, onVote, voting }: RowProps) {
   const role = ROLE_WORDS[m.role];
   const ann = m.kind === 'announcement' && !m.removed;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -773,6 +840,7 @@ function MessageRow({ m, newDay, firstOfRun, lastOfRun, urls, t, onMenu, onJump,
               )}
               {ann && <span className="gc-ann-tag" data-chat-announcement><Megaphone size={13} />{t('Announcement')}</span>}
               {ann && m.title && <b className="gc-ann-title">{m.title}</b>}
+              {m.kind === 'poll' && !m.removed && <span className="gc-ann-tag"><ListChecks size={13} />{t('Poll')}</span>}
               {m.photo_path && <Photo path={m.photo_path} urls={urls} onOpen={onOpenPhoto} />}
               {m.body && <Body text={m.body} marked={m.mentions.length > 0} onMention={onMention} />}
             </button>
@@ -780,6 +848,22 @@ function MessageRow({ m, newDay, firstOfRun, lastOfRun, urls, t, onMenu, onJump,
             </div>
           )}
           {!m.removed && m.link && <LinkCard link={m.link} />}
+          {!m.removed && m.poll && (
+            <div className="gc-poll" role="group" aria-label={m.body ?? t('Poll')} data-chat-poll>
+              {m.poll.options.map((o, i) => {
+                const pct = m.poll!.total ? Math.round((o.count / m.poll!.total) * 100) : 0;
+                return (
+                  <button key={i} type="button" className="gc-poll-opt" aria-pressed={m.poll!.mine === i} disabled={voting} data-poll-pick={i}
+                    style={{ '--gc-pct': `${pct}%` } as React.CSSProperties} onClick={() => onVote(i)}>
+                    <span className="gc-poll-check">{m.poll!.mine === i && <Check size={13} />}</span>
+                    <span className="gc-poll-text">{o.text}</span>
+                    <b>{o.count}</b>
+                  </button>
+                );
+              })}
+              <small>{m.poll.total === 1 ? t('1 vote') : `${m.poll.total} ${t('votes')}`}{m.poll.mine !== null ? ` · ${t('Tap your answer again to take it back')}` : ''}</small>
+            </div>
+          )}
           {m.reactions.length > 0 && (
             <div className="gc-reacts">
               {m.reactions.map((r) => (

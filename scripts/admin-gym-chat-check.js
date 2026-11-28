@@ -84,7 +84,10 @@ async (page) => {
         announce_only: false, muted: false, emojis: ['👍', '❤️', '😂', '😮', '😢', '🔥', '💪'],
         messages: body.p_since ? [] : (V289 ? [...MESSAGES, ...MORE] : MESSAGES), pinned: [], typing: [],
         seen: { message_id: 'm3', count: 0, people: [] }, unread: 0, ...(V289 ? LOOK : {}) });
-      if (fn === 'migration_0289_applied') return json(V289);
+      if (fn === 'migration_0289_applied' || fn === 'migration_0290_applied') return json(V289);
+      if (fn === 'gym_chat_send_poll') { const pm = M(body.p_id, 'u1', 'Gabrielle Facalarin', 'admin', body.p_question, 0,
+        { kind: 'poll', poll: { options: body.p_options.map((t) => ({ text: t, count: 0 })), mine: null, total: 0 } }); MORE.push(pm); return json(pm); }
+      if (fn === 'gym_chat_vote') return json(null);
       if (fn === 'gym_chat_send') return json(M(body.p_id, 'u1', 'Gabrielle Facalarin', 'admin', body.p_body, 0));
       if (fn === 'gym_chat_announce') return json(M(body.p_id, 'u1', 'Gabrielle Facalarin', 'admin', body.p_body, 0, { kind: 'announcement', title: body.p_title }));
       if (['gym_chat_mute_until', 'set_gym_chat_look', 'gym_chat_set_nickname'].includes(fn)) return json(null);
@@ -270,12 +273,37 @@ async (page) => {
   await page.locator('[data-chat-settings]').click();
   await page.waitForTimeout(250);
   const ss = page.locator('[data-chat-settings-sheet]');
-  say('0289: Chat settings has the name, a photo field and the emoji', (await ss.locator('[data-chat-name-input]').inputValue()) === 'Lab crew' && (await ss.locator('[data-chat-emoji-input]').inputValue()) === '🔥');
+  say('0289: Chat settings has the name, a photo field and the emoji', (await ss.locator('[data-chat-name-input]').inputValue()) === 'Lab crew'
+    && (await ss.locator('[data-chat-emoji-grid] [aria-checked="true"]').innerText()) === '🔥');
+  say('0290: the quick emoji is picked from a list, never typed', (await ss.locator('[data-chat-emoji-grid] button').count()) === 16
+    && (await ss.locator('input[data-chat-emoji-input]').count()) === 0);
   await ss.locator('[data-chat-name-input]').fill('Lab family');
   await ss.locator('[data-chat-settings-save]').click();
   await page.waitForTimeout(600);
   const lk = calls('set_gym_chat_look').at(-1)?.[1];
   say('0289: Save sends the name, photo and emoji', lk?.p_name === 'Lab family' && lk?.p_photo === 'https://example.com/crew.jpg' && lk?.p_emoji === '🔥', JSON.stringify(lk));
+  // ── 0290: the + menu and polls ──
+  await page.locator('[data-chat-add]').click();
+  const addItems = (await page.locator('[data-chat-add-menu] button').allInnerTexts()).map((x) => x.trim()).join('|');
+  say('0290: + offers Take a photo, Choose a photo, Poll', addItems === 'Take a photo|Choose a photo|Poll', addItems);
+  await page.locator('[data-chat-new-poll]').click();
+  const ps2 = page.locator('[data-chat-poll-sheet]');
+  await ps2.locator('[data-poll-question]').fill('Which day for the run?');
+  await ps2.locator('[data-poll-option]').nth(0).fill('Saturday');
+  say('0290: a poll needs two answers before it sends', await ps2.locator('[data-poll-send]').isDisabled());
+  await ps2.locator('[data-poll-option]').nth(1).fill('Sunday');
+  await ps2.locator('[data-poll-send]').click();
+  await page.waitForTimeout(900);
+  const sp = calls('gym_chat_send_poll').at(-1)?.[1];
+  say('0290: Send the poll sends the question and the answers', sp?.p_question === 'Which day for the run?' && sp?.p_options.join('|') === 'Saturday|Sunday', JSON.stringify(sp));
+  await go('/gym-chat');
+  const pollRow = page.locator('[data-chat-poll]').last();
+  say('0290: the poll shows its answers', (await pollRow.locator('[data-poll-pick]').count()) === 2);
+  await pollRow.locator('[data-poll-pick="1"]').click();
+  await page.waitForTimeout(600);
+  const vt = calls('gym_chat_vote').at(-1)?.[1];
+  say('0290: a tap votes for that answer', vt?.p_option === 1, JSON.stringify(vt));
+
   await page.locator('[data-chat-people]').click();
   await page.waitForTimeout(600);
   say('0289: People has my own nickname row', (await page.locator('[data-chat-my-nickname]').count()) === 1);
