@@ -508,3 +508,23 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 
 /* 0261: a section the platform hid (Website page). Some sections set their own display, so this one wins. */
 section[hidden] { display: none !important; }
+
+/* Set-up questions (0293): ten questions, ticks and an Other box each. */
+.sq { margin-top: 26px; }
+.sq-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sq-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
+.sq-q { border: 1px solid var(--hairline); border-radius: 14px; padding: 14px 16px; background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.sq-q.is-done { border-color: color-mix(in srgb, var(--violet-2) 45%, transparent); }
+.sq-q fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.sq-q legend { display: flex; align-items: baseline; gap: 10px; font-weight: 600; font-size: 15px; padding: 0; margin-bottom: 10px; }
+.sq-q legend em { font-style: normal; font-weight: 400; color: var(--text-3); font-size: 13px; }
+.sq-n { flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; background: var(--surface); border: 1px solid var(--hairline-strong); color: var(--text-2); }
+.sq-q.is-done .sq-n { background: var(--violet-2); border-color: transparent; color: #fff; }
+.sq-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sq-opt { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--hairline-strong); font-size: 13.5px; color: var(--text-2); cursor: pointer; }
+.sq-opt.on { border-color: var(--violet-2); color: var(--text); background: color-mix(in srgb, var(--violet-2) 14%, transparent); }
+.sq-opt input { accent-color: var(--violet-2); margin: 0; flex: none; width: 18px; height: 18px; min-height: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+.sq-opt span { flex: 1; min-width: 0; text-align: left; }
+.sq-other, .sq-q textarea { width: 100%; margin-top: 10px; border-radius: 10px; border: 1px solid var(--hairline-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; padding: 9px 12px; }
+.sq-q textarea { resize: vertical; margin-top: 0; }
+@media (max-width: 560px) { .sq-opt { width: 100%; } }

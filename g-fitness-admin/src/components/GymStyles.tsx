@@ -33,6 +33,8 @@ export default function GymStyles({ onApplied }: { onApplied?: () => void }) {
   const [picked, setPicked] = useState<GymStyle[]>([]);
   const [changes, setChanges] = useState<Change[] | null>(null);
   const [busy, setBusy] = useState(false);
+  /** 0293: the ticks came from Core Fitness's reading of the application. */
+  const [suggested, setSuggested] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -41,6 +43,11 @@ export default function GymStyles({ onApplied }: { onApplied?: () => void }) {
       const s = ((data as { gym_styles: GymStyle[] | null } | null)?.gym_styles ?? []) as GymStyle[];
       setSaved(s);
       setPicked(s);
+      // 0293: nothing chosen yet, and Core Fitness picked a starting set from the application: shown ticked, not applied.
+      if (s.length === 0) {
+        const { data: preset } = await supabase.rpc('my_gym_setup_preset');
+        if (Array.isArray(preset) && preset.length) { setPicked(preset as GymStyle[]); setSuggested(true); }
+      }
     })();
   }, []);
 
@@ -74,6 +81,11 @@ export default function GymStyles({ onApplied }: { onApplied?: () => void }) {
 
   return (
     <div className="space-y-3" data-gym-styles>
+      {suggested && (
+        <p className="text-[13px]" style={{ color: 'var(--color-text-primary)' }} data-styles-suggested>
+          Core Fitness ticked these from your set-up answers. Check them, then apply.
+        </p>
+      )}
       <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
         Tick every way your gym works. Your booking and coaching settings follow — and you can still change each one afterwards.
       </p>

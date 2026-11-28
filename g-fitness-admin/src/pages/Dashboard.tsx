@@ -30,6 +30,7 @@ import {
 import { useTour } from '../components/tour/Tour';
 import { tourFor } from '../lib/tours';
 import SkelRows from '../components/ui/SkelRows';
+import SetupQuestionsModal, { setupAsked } from '../components/SetupQuestionsModal';
 
 // The gym's own colour, never a fixed violet (Design V2).
 const VIOLET     = 'var(--color-primary)';
@@ -374,6 +375,14 @@ export default function Dashboard() {
   const [panel, setPanel] = useState<
     null | 'members' | 'attendance' | 'heatmap' | 'trainers' | 'expiring'
   >(null);
+  // 0293: Core Fitness asked this gym the set-up questions (switched on from the platform, never by itself).
+  const [setupAsk, setSetupAsk] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void (async () => { const on = await setupAsked(); if (alive) setSetupAsk(on); })();
+    return () => { alive = false; };
+  }, []);
   const PANEL_TITLE: Record<string, string> = {
     members: 'New members', attendance: 'Attendance', heatmap: 'Busy hours',
     trainers: 'Coach ranking', expiring: 'Memberships ending this week',
@@ -460,6 +469,13 @@ export default function Dashboard() {
         title={`${plural(c.count, 'chat message')} reported`}
         detail="members flagged them in the gym chat"
         action="Review" onClick={() => navigate('/gym-chat?reports=1')} />) });
+  }
+  if (setupAsk) {
+    tasks.push({ key: 'setup', count: 1, node: (
+      <TaskRow key="setup" testId="setup"
+        title="Tell Core Fitness how your gym works"
+        detail="ten questions, saved as you go"
+        action="Answer" onClick={() => setSetupOpen(true)} />) });
   }
   const todo = tasks.reduce((s, t) => s + t.count, 0);
   const needsFailed = needs !== null && [needs.bookings, needs.signups, needs.payments, needs.requests, needs.expiring].some((x) => x === null);
@@ -869,6 +885,7 @@ export default function Dashboard() {
           </div>
         )}
       </DetailSheet>
+      <SetupQuestionsModal open={setupOpen} onClose={() => setSetupOpen(false)} onSent={() => setSetupAsk(false)} />
     </div>
   );
 }

@@ -127,7 +127,7 @@ export default function PayPlan({ applicationId, onChanged }: { applicationId: s
         </p>
       ) : !st.ready ? (
         <p className="status-sub" data-pay-state="waiting">
-          {st.plan_name} is {peso(amount)} for {term}. You pay here once all six documents are verified. Then we let you in.
+          {st.plan_name} is {peso(amount)} for {term}. You pay here once all six documents are verified and your set-up answers are sent. Then we let you in.
           The free trial needs no payment.
         </p>
       ) : st.last?.status === 'pending' ? (

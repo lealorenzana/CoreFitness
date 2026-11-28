@@ -572,6 +572,10 @@
       "app": "site"
     },
     {
+      "file": "site-setup-check.js",
+      "app": "site"
+    },
+    {
       "file": "site-account-check.js",
       "app": "site"
     },

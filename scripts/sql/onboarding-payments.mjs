@@ -19,6 +19,11 @@ const P = {
 };
 
 let failures = 0;
+// 0293: approval and payment wait for set-up answers; this suite tests what comes before them.
+const markAnswered = async () => {
+  const r = (await db.query('select current_user u')).rows[0].u;
+  await db.exec(`reset role; update gym_applications set setup_submitted_at = coalesce(setup_submitted_at, now()); set role ${r}`);
+};
 const check = (label, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'}  ${label}${ok ? '' : '  — ' + detail}`);
   if (!ok) failures++;
@@ -180,6 +185,7 @@ await db.exec(`reset role; insert into auth.users (id, email, email_confirmed_at
 await db.exec(`reset role; insert into application_payments (application_id, plan_key, months, amount, method, method_label, reference, status)
   select '${app.id}', d.plan_key, d.months, d.amount, 'gcash', 'GCash', 'PAID-BEFORE-1', 'paid' from application_plan_due('${app.id}') d`);
 await as(P.pa);
+await markAnswered();
 await db.exec(`select create_gym('Iron Den', 'iron-den', '${app.id}')`);
 await asAnon();
 const st2 = (await one(`select application_status('${token}') as s`)).s;

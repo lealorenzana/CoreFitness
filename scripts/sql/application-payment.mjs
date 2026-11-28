@@ -17,6 +17,11 @@ const db = await liveDb(REPO, { before: '0224' });
 const id = (n) => `a2240000-0000-4000-8000-0000000000${n}`;
 const PA = id('01'), ANA = id('02'), TIM = id('03'), EVE = id('04'), CARL = id('05');
 let failures = 0;
+// 0293: approval and payment wait for set-up answers; this suite tests what comes before them.
+const markAnswered = async () => {
+  const r = (await db.query('select current_user u')).rows[0].u;
+  await db.exec(`reset role; update gym_applications set setup_submitted_at = coalesce(setup_submitted_at, now()); set role ${r}`);
+};
 const check = (label, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'}  ${label}${ok ? '' : '  — ' + detail}`);
   if (!ok) failures++;
@@ -71,6 +76,7 @@ await fileAll(ANA, A.app, false);
 await as(ANA);
 let st = (await one(`select application_payment_state('${A.app}') s`)).s;
 check('a paid plan is due, and says its price', st.due === true && Number(st.amount) === 1299 && st.months === 1 && st.ready === false, JSON.stringify(st));
+await markAnswered();
 check('paying waits for the six documents', /once all six documents are verified/.test(await tryExec(`select claim_application_payment('${A.app}', '${id('90')}', 'REF-1001')`) ?? ''));
 await as(PA);
 check('approval waits too (documents first)', /Verify every document|documents/i.test(await tryExec(`select create_gym('Iron Den', 'iron-den', '${A.app}')`) ?? ''));

@@ -1,3 +1,4 @@
+import GymSetupBox from './GymSetupBox';
 import { useEffect, useState } from 'react';
 import {
   explain, gymDetail, gymPeople, renameGym, resetGymPassword,
@@ -129,6 +130,8 @@ export default function GymDetail({ gym, onChanged, onClose }: {
           </div>
         </>
       )}
+
+      <GymSetupBox gymId={gym.id} />
 
       <div style={{ marginTop: 14 }}>
         <div className="name" style={{ fontSize: 13 }}>Who runs it</div>

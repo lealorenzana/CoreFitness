@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabaseClient';
 import ApplicationDocs from '../components/ApplicationDocs';
 import DocViewer from '../components/DocViewer';
 import ApplicationThread from '../components/ApplicationThread';
+import ApplicationSetup, { SetupOthers } from '../components/ApplicationSetup';
 import InviteOwner from '../components/InviteOwner';
 import Ask from '../components/Ask';
 import GymMark from '../components/GymMark';
@@ -28,7 +29,7 @@ const daysSince = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date
 const VIEWS: [string, string][] = [['list', 'List'], ['details', 'Details'], ['tiles', 'Tiles']];
 const VIEW_KEY = 'cf-platform-applications-view';
 type Show = 'pending' | 'approved' | 'rejected' | 'withdrawn' | 'all';
-type Dialog = { kind: 'in' | 'down' | 'talk' | 'docs' | 'delete' | 'pay'; app: Application } | { kind: 'owner'; gymId: string; app: Application };
+type Dialog = { kind: 'in' | 'down' | 'talk' | 'docs' | 'delete' | 'pay' | 'setup'; app: Application } | { kind: 'owner'; gymId: string; app: Application } | { kind: 'others' };
 
 /**
  * Gyms asking to join, from the website — in the admin app's layout
@@ -132,6 +133,11 @@ export default function Applications() {
                   ) : <span className="app-line muted">Loading…</span>}
                 </div>
                 <div className="app-box">
+                  <span className="app-lbl"><Settings2 size={12} /> How the gym works</span>
+                  <b>Set-up answers</b>
+                  <button type="button" className="app-link" onClick={() => setDialog({ kind: 'setup', app })} data-setup-chip>Read them, set up this gym</button>
+                </div>
+                <div className="app-box">
                   <span className="app-lbl"><ShieldCheck size={12} /> Sign-in and terms</span>
                   <b>{accounts.has(app.id) ? 'Has an account' : 'No account, status link only'}</b>
                   {/* 0154: which version of the gym documents they agreed to. Before 0154 the field is absent — say nothing. */}
@@ -182,6 +188,7 @@ export default function Applications() {
         <section className="card ap-queue">
           <header className="ap-qhead">
             <span className="ap-qtop"><h2 className="section-title"><ClipboardList size={14} /> {show === 'pending' ? 'Waiting for an answer' : show === 'approved' ? 'Let in' : show === 'rejected' ? 'Turned down' : show === 'withdrawn' ? 'Called off' : 'Every application'}</h2>
+              <button type="button" className="btn ghost" onClick={() => setDialog({ kind: 'others' })} data-setup-others-open>Unsupported set-ups</button>
               <ViewMenu views={VIEWS} look={look} onChange={saveLook} /></span>
             <div className="filters ap-filters" role="group" aria-label="Show">
               {([['pending', 'Waiting'], ['approved', 'Let in'], ['rejected', 'Turned down'], ['withdrawn', 'Called off'], ['all', 'All']] as [Show, string][]).map(([s, label]) => (
@@ -335,6 +342,17 @@ export default function Applications() {
         title={dialog?.kind === 'docs' ? `${dialog.app.gym_name}'s documents` : ''}
         subtitle={dialog?.kind === 'docs' ? `${dialog.app.owner_name} · ${dialog.app.email}` : undefined}>
         {dialog?.kind === 'docs' && <ApplicationDocs app={dialog.app} onChanged={() => void load()} />}
+      </Modal>
+
+      <Modal open={dialog?.kind === 'setup'} onClose={close} size="md"
+        title={dialog?.kind === 'setup' ? `How ${dialog.app.gym_name} works` : ''}
+        subtitle={dialog?.kind === 'setup' ? `${dialog.app.owner_name} · their set-up answers` : undefined}>
+        {dialog?.kind === 'setup' && <ApplicationSetup applicationId={dialog.app.id} />}
+      </Modal>
+
+      <Modal open={dialog?.kind === 'others'} onClose={close} size="md" title="Unsupported set-ups"
+        subtitle="Every Other answer from applicants and gyms: what Core Fitness does not do yet">
+        {dialog?.kind === 'others' && <SetupOthers />}
       </Modal>
 
       <Modal open={dialog?.kind === 'pay'} onClose={close} size="sm" label="Their payment">

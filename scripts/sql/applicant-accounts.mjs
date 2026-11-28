@@ -13,6 +13,11 @@ const db = await liveDb(REPO);
 const id = (n) => `a1870000-0000-4000-8000-0000000000${n}`;
 const PA = id('01'), ANA = id('02'), EVE = id('03'), OLD = id('04'), BEN = id('05');
 let failures = 0;
+// 0293: approval and payment wait for set-up answers; this suite tests what comes before them.
+const markAnswered = async () => {
+  const r = (await db.query('select current_user u')).rows[0].u;
+  await db.exec(`reset role; update gym_applications set setup_submitted_at = coalesce(setup_submitted_at, now()); set role ${r}`);
+};
 const check = (label, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'}  ${label}${ok ? '' : '  — ' + detail}`);
   if (!ok) failures++;
@@ -99,6 +104,7 @@ check('…and the table itself is closed', (await all(`select * from application
 await as(ANA);
 check('an applicant cannot verify their own', !!(await tryExec(`select platform_review_document('${docs.permit}', true)`)));
 await as(PA);
+await markAnswered();
 check('approving now is refused: nothing verified', /Verify every document/.test(await tryExec(`select create_gym('Iron Den', 'iron-den', '${app.id}')`) ?? ''));
 check('a rejection needs a reason', !!(await tryExec(`select platform_review_document('${docs.owner_id}', false, '')`)));
 for (const k of KINDS) await db.exec(`select platform_review_document('${docs[k]}', ${k !== 'owner_id'}, ${k === 'owner_id' ? `'The photo is blurred.'` : 'null'})`);

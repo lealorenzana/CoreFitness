@@ -17,6 +17,11 @@ const db = await liveDb(REPO, { before: '0222' });
 const id = (n) => `a2220000-0000-4000-8000-0000000000${n}`;
 const PA = id('01'), ANA = id('02'), BEN = id('03');
 let failures = 0;
+// 0293: approval and payment wait for set-up answers; this suite tests what comes before them.
+const markAnswered = async () => {
+  const r = (await db.query('select current_user u')).rows[0].u;
+  await db.exec(`reset role; update gym_applications set setup_submitted_at = coalesce(setup_submitted_at, now()); set role ${r}`);
+};
 const check = (label, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'}  ${label}${ok ? '' : '  — ' + detail}`);
   if (!ok) failures++;
@@ -73,6 +78,7 @@ await owner();
 await db.exec(`update auth.users set email_confirmed_at = null where id = '${ANA}'`);
 
 await as(PA);
+await markAnswered();
 const unconfirmed = await tryExec(`select create_gym('Iron Den', 'iron-den', '${app.id}')`);
 check('an unconfirmed applicant is not let in, and the platform is told why', /email is not confirmed/.test(unconfirmed ?? ''), unconfirmed);
 check('…no gym was made', Number((await one(`select count(*)::int n from gyms where slug = 'iron-den'`)).n) === 0);
@@ -89,6 +95,7 @@ check('…one account: nobody else was made owner', Number((await one(`select co
 check('…and the application is approved', (await one(`select status from gym_applications where id = '${app.id}'`)).status === 'approved');
 
 await as(PA);
+await markAnswered();
 const gymBen = (await one(`select create_gym('Ben Gym', 'ben-gym', '${appBen.id}') id`)).id;
 await owner();
 check('an application from before accounts: the confirmed account with its address is the owner',

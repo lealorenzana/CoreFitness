@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import Documents, { type AppDocument } from './Documents';
+import SetupQuestions from './SetupQuestions';
 import SignInMethods from './SignInMethods';
 import PayPlan from './PayPlan';
 import DeleteAccount from './DeleteAccount';
@@ -99,7 +100,9 @@ export default function StatusPage({ token, accountId, onSignOut, onDeleted }: {
   const [paid, setPaid] = useState<{ method: string; amount: string; reference: string } | null>(null);
   const end = useRef<HTMLDivElement>(null);
   /** Which part of the page is open: one at a time, so it never becomes one long scroll. */
-  const [tab, setTab] = useState<'overview' | 'documents' | 'messages' | 'account'>('overview');
+  const [tab, setTab] = useState<'overview' | 'documents' | 'setup' | 'messages' | 'account'>('overview');
+  /** 0293, signed in: whether the set-up answers were sent. Null before 0293, or not signed in. */
+  const [setupSent, setSetupSent] = useState<boolean | null>(null);
   /** 0224/0228, signed in: whether a payment is due, and whether one was sent (which locks the plan). */
   const [payState, setPayState] = useState<{ due: boolean; ready: boolean; paid: boolean; last: { status: string } | null } | null>(null);
 
@@ -111,6 +114,8 @@ export default function StatusPage({ token, accountId, onSignOut, onDeleted }: {
       setS(((data ?? []) as Status[]).find((a) => a.id === accountId) ?? null);
       const { data: ps } = await supabase.rpc('application_payment_state', { p_application: accountId });
       setPayState((ps as typeof payState) ?? null);
+      const { data: su, error: se } = await supabase.rpc('my_application_setup', { p_application: accountId });
+      setSetupSent(se ? null : !!(su as { submitted_at: string | null } | null)?.submitted_at);
       return;
     }
     const { data, error: e } = await supabase.rpc('application_status', { p_token: token });
@@ -177,9 +182,10 @@ export default function StatusPage({ token, accountId, onSignOut, onDeleted }: {
   const verifiedCount = 6 - (s.missing?.length ?? 6);
   const toSend = docs.length === 0 || docs.some((d) => d.status === 'rejected' || d.status === 'requested') || (s.missing?.length ?? 0) > docs.filter((d) => d.status === 'pending' || d.status === 'verified').length;
   const checking = !toSend && docs.some((d) => d.status === 'pending');
-  const tabs: { id: 'overview' | 'documents' | 'messages' | 'account'; label: string; badge?: string; warn?: boolean }[] = [
+  const tabs: { id: 'overview' | 'documents' | 'setup' | 'messages' | 'account'; label: string; badge?: string; warn?: boolean }[] = [
     { id: 'overview', label: 'Overview' },
     ...(s.id && s.documents ? [{ id: 'documents' as const, label: 'Documents', badge: `${verifiedCount}/6`, warn: s.status === 'pending' && toSend }] : []),
+    ...(s.id && setupSent !== null ? [{ id: 'setup' as const, label: 'Set-up questions', badge: setupSent ? '✓' : '10', warn: s.status === 'pending' && !setupSent }] : []),
     { id: 'messages', label: 'Messages', badge: s.messages.length ? String(s.messages.length) : undefined },
     ...(accountId ? [{ id: 'account' as const, label: 'Account' }] : []),
   ];
@@ -189,11 +195,12 @@ export default function StatusPage({ token, accountId, onSignOut, onDeleted }: {
     : s.status !== 'pending' ? null
     : !accountId ? { title: 'Sign in to send your documents', text: 'Your six business documents are sent from your account.', go: { label: 'Sign in', href: '#account' } }
     : toSend ? { title: verifiedCount === 0 && docs.length === 0 ? 'Attach your six documents' : 'Send the documents we asked for', text: `${verifiedCount} of 6 verified. Attach each one, then press Submit. They go together.`, go: { label: 'Open Documents', tab: 'documents' } }
+    : setupSent === false ? { title: 'Answer the set-up questions', text: 'Ten questions about how your gym works, so we set Core Fitness up the way you run it. Your answers save as you go.', go: { label: 'Open Set-up questions', tab: 'setup' } }
     : checking ? { title: 'We are checking your documents', text: 'Nothing to do for now. We tell you here and by email. Ask us anything in Messages.', go: { label: 'Open Messages', tab: 'messages' } }
     : payState?.due && !payState.paid ? { title: payState.last?.status === 'pending' ? 'We are checking your payment' : 'Pay for your plan', text: payState.last?.status === 'pending' ? 'We match it to the transfer and tell you here.' : 'All six documents are verified. Pay below, online or by GCash, Maya or bank.' }
     : { good: true, title: 'Ready for us', text: 'Everything is in. We let you in shortly. You will hear from us here and by email.' };
   /** Paying is the next step: the payment itself opens Overview, with nothing above it saying the same thing. */
-  const payIsNext = !!accountId && s.status === 'pending' && !!payState?.due && payState.ready && !payState.paid && payState.last?.status !== 'pending';
+  const payIsNext = !!accountId && s.status === 'pending' && setupSent !== false && !!payState?.due && payState.ready && !payState.paid && payState.last?.status !== 'pending';
 
   /** The track follows the real process: documents (counted), payment (a paid plan only), then setting up. */
   const approved = s.status === 'approved';
@@ -204,7 +211,8 @@ export default function StatusPage({ token, accountId, onSignOut, onDeleted }: {
   const steps: Step[] = [
     { label: 'Applied', sub: day(s.created_at), state: 'done' },
     { label: 'Documents', sub: docsKnown || approved ? (docsDone ? 'all six verified' : `${verifiedCount} of 6 verified`) : 'six to send', state: docsDone ? 'done' : 'now' },
-    ...(price ? [{ label: 'Payment', sub: payDone ? 'paid' : payState?.last?.status === 'pending' ? 'being checked' : `${peso(price)} a month`, state: payDone ? 'done' : docsDone ? 'now' : '' } as Step] : []),
+    ...(setupSent !== null || approved ? [{ label: 'Set-up questions', sub: approved || setupSent ? 'sent' : 'ten questions', state: approved || setupSent ? 'done' : docsDone ? 'now' : '' } as Step] : []),
+    ...(price ? [{ label: 'Payment', sub: payDone ? 'paid' : payState?.last?.status === 'pending' ? 'being checked' : `${peso(price)} a month`, state: payDone ? 'done' : docsDone && setupSent !== false ? 'now' : '' } as Step] : []),
     { label: 'Set up', sub: approved ? 'your turn' : 'once we let you in', state: approved ? 'now' : '' },
   ];
   const closed = s.status === 'rejected' || s.status === 'withdrawn';
@@ -259,7 +267,7 @@ export default function StatusPage({ token, accountId, onSignOut, onDeleted }: {
               )}
               {accountId && s.id && s.status === 'pending' && !payIsNext && <PayPlan key={`${s.plan?.key}-${s.billing}`} applicationId={s.id} onChanged={load} />}
               {s.status === 'pending' && !price && (
-                <p className="status-aside">The free trial needs no payment. We let you in once your six documents are verified.</p>
+                <p className="status-aside">The free trial needs no payment. We let you in once your six documents are verified and your set-up answers are in.</p>
               )}
               {s.status === 'withdrawn' && (
                 <div className="status-callout"><p>You called this application off. You can still write to us in Messages, or apply again whenever you like.</p></div>
@@ -298,6 +306,12 @@ export default function StatusPage({ token, accountId, onSignOut, onDeleted }: {
           {tab === 'documents' && s.id && s.documents && (
             <div className="app-panel" role="tabpanel" data-panel="documents">
               <Documents applicationId={s.id} documents={s.documents} onChanged={load} locked={s.status !== 'pending'} />
+            </div>
+          )}
+
+          {tab === 'setup' && s.id && (
+            <div className="app-panel" role="tabpanel" data-panel="setup">
+              <SetupQuestions applicationId={s.id} locked={s.status !== 'pending'} onSent={() => void load()} />
             </div>
           )}
 

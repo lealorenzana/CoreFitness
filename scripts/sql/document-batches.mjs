@@ -18,6 +18,11 @@ const db = await liveDb(REPO, { before: '0223' });
 const id = (n) => `a2230000-0000-4000-8000-0000000000${n}`;
 const PA = id('01'), ANA = id('02'), EVE = id('03');
 let failures = 0;
+// 0293: approval and payment wait for set-up answers; this suite tests what comes before them.
+const markAnswered = async () => {
+  const r = (await db.query('select current_user u')).rows[0].u;
+  await db.exec(`reset role; update gym_applications set setup_submitted_at = coalesce(setup_submitted_at, now()); set role ${r}`);
+};
 const check = (label, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'}  ${label}${ok ? '' : '  — ' + detail}`);
   if (!ok) failures++;
@@ -86,6 +91,7 @@ await db.exec(`select request_document_again('${docs.permit}', 'This permit is l
 const st = Object.fromEntries((await all(`select kind, status, reason from application_documents_of('${app}') where status <> 'replaced'`)).map((r) => [r.kind, r]));
 check('a pending one sent back, and a verified one asked for again', st.owner_id.status === 'rejected' && st.permit.status === 'requested'
   && st.permit.reason === "This permit is last year's.", JSON.stringify(st));
+await markAnswered();
 check('approval waits for the requested one', /Verify every document/.test(await tryExec(`select create_gym('Iron Den', 'iron-den', '${app}')`) ?? ''));
 check('a draft cannot be asked for again', !!(await tryExec(`select request_document_again('${PA}', 'x')`)));
 
