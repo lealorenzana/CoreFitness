@@ -15,6 +15,8 @@ export interface TransferRules {
   fee: number; fee_reason: string | null;
   approver: 'desk' | 'owner';
   coach: 'ask' | 'direct';
+  /** 0292: the receiver accepts first, or is told after. Absent before 0292. */
+  consent?: 'ask' | 'none';
 }
 
 export interface OpenTransfer {
@@ -22,6 +24,8 @@ export interface OpenTransfer {
   receiver_id: string | null; receiver_name: string | null; receiver_label: string | null;
   reason: string; with_package: boolean; created_at: string;
   plan_name: string | null; expiry_date: string | null; days_left: number; block: string | null; coach_name: string | null;
+  /** 0292: the receiver has not accepted yet. */
+  waiting?: boolean;
 }
 
 /** Null before 0291 is live: the settings section and the queue then show nothing. */
@@ -48,10 +52,11 @@ export async function mayDecideTransfers(): Promise<boolean> {
 }
 
 /** `receiverId` only when the member named someone who had no account here. */
-export async function approveTransfer(id: string, receiverId?: string | null): Promise<{ days: number }> {
+/** Done: `days`. 0292, a new person just picked: `waiting`, they were asked to accept first. */
+export async function approveTransfer(id: string, receiverId?: string | null): Promise<{ days?: number; waiting?: boolean }> {
   const { data, error } = await supabase.rpc('approve_membership_transfer', { p_id: id, p_receiver: receiverId ?? null });
   if (error) throw new Error(error.message);
-  return data as { days: number };
+  return data as { days?: number; waiting?: boolean };
 }
 
 export async function declineTransfer(id: string, reason: string): Promise<void> {

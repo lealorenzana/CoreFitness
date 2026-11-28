@@ -82,6 +82,12 @@ export default function TransferSettings() {
         <Row title="Times the days can move" hint="from one person to the next">
           {[1, 2, 3].map((n) => <span key={n}>{chip('max_times', n, n === 1 ? 'Once' : `${n} times`, 'Saved')}</span>)}
         </Row>
+        {rules.consent && (
+          <Row title="The person receiving" hint="whether they say yes in the app before anyone approves">
+            {chip('consent', 'ask', 'Accepts first', 'The person receiving accepts first')}
+            {chip('consent', 'none', 'Is told after', 'The person receiving is told after')}
+          </Row>
+        )}
         <Row title="Who approves" hint="a declined member is told your reason">
           {chip('approver', 'desk', 'Owner or front desk', 'The owner or front desk approves')}
           {chip('approver', 'owner', 'Owner only', 'Only you approve transfers')}

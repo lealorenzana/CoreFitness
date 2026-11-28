@@ -46,14 +46,18 @@ export default function TransferRequests({ people, onOpenMember, onChanged }: {
               <ArrowLeftRight size={18} style={{ color: 'var(--a-a300)' }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <b style={{ fontSize: 13 }}>{t.member_name} asks to transfer {t.days_left} days to {to}{t.with_package && t.coach_name ? `, with coaching by ${t.coach_name}` : ''}{t.plan_name ? ` (${t.plan_name})` : ''}</b>
-                <div className="a-sub truncate">&ldquo;{t.reason}&rdquo;{t.receiver_id ? '' : ' · not a member here yet: add them, then pick them'}{t.block ? ` · cannot move now: ${t.block}` : ''}</div>
+                <div className="a-sub truncate">&ldquo;{t.reason}&rdquo;{t.receiver_id ? '' : ' · not a member here yet: add them, then pick them'}{t.waiting ? ` · waiting for ${to} to accept in the app` : ''}{t.block ? ` · cannot move now: ${t.block}` : ''}</div>
               </div>
               {more > 0 && <button type="button" className="a-btn ghost sm" style={{ color: 'var(--a-a300)' }} onClick={() => setAll(true)} data-see-all-transfers>See all {more + 1}</button>}
               <button type="button" className="a-btn soft sm" onClick={() => { setAll(false); onOpenMember(t.member_id); }}>Open</button>
               {mayDecide && <button type="button" className="a-btn ghost sm" onClick={() => { setDeclining(t.id); setWhy(''); }}>Turn down</button>}
               {mayDecide && (
-                <button type="button" className="a-btn amber sm" disabled={busy || !!t.block || (!t.receiver_id && !pick[t.id])} data-transfer-approve
-                  onClick={() => void run(async () => { const r = await approveTransfer(t.id, t.receiver_id ? null : pick[t.id]); return `${r.days} days moved to ${t.receiver_id ? to : people.find((p) => p.id === pick[t.id])?.name ?? 'them'}.`; })}>
+                <button type="button" className="a-btn amber sm" disabled={busy || !!t.block || !!t.waiting || (!t.receiver_id && !pick[t.id])} data-transfer-approve
+                  onClick={() => void run(async () => {
+                    const r = await approveTransfer(t.id, t.receiver_id ? null : pick[t.id]);
+                    const name = t.receiver_id ? to : people.find((p) => p.id === pick[t.id])?.name ?? 'them';
+                    return r.waiting ? `Sent to ${name} to accept first.` : `${r.days} days moved to ${name}.`;
+                  })}>
                   Approve
                 </button>
               )}

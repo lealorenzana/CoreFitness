@@ -5,7 +5,7 @@ import { Field, TextInput } from '../components/ui/Field';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
 import { errorMessage } from '../utils/errorMessage';
-import { myTransferState, requestTransfer, withdrawTransfer, type TransferState } from '../lib/api/membershipTransfer';
+import { answerTransfer, myTransferState, requestTransfer, withdrawTransfer, type TransferState } from '../lib/api/membershipTransfer';
 
 const peso = (n: number) => '₱' + n.toLocaleString('en-PH', { maximumFractionDigits: 2 });
 const stamp = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -43,6 +43,12 @@ export default function TransferMembership() {
       toast.error(errorMessage(e, 'That could not be sent'));
     } finally { setBusy(false); }
   };
+  const answer = async (id: string, accept: boolean) => {
+    setBusy(true);
+    try { await answerTransfer(id, accept); await load(); toast.success(accept ? 'Accepted. The desk decides next.' : 'Declined. They have been told.'); }
+    catch (e) { toast.error(errorMessage(e, 'That could not be sent')); }
+    finally { setBusy(false); }
+  };
   const withdraw = async () => {
     setBusy(true);
     try { await withdrawTransfer(); await load(); toast.success('Withdrawn.'); }
@@ -54,8 +60,20 @@ export default function TransferMembership() {
     <Page className="cf-panels">
       <PageTitle back fallback="/member/pause-or-cancel" title="Transfer my membership" />
       <div data-transfer-page>
+      {/* 0292: someone wants to give you their days; the gym asks you first. */}
+      {(state?.incoming ?? []).map((o) => (
+        <section key={o.id} data-transfer-incoming>
+          <SectionHead title="Someone wants to give you their membership" />
+          <LineRow title={`${o.from} offers you ${o.days_left} days${o.plan ? ` of ${o.plan}` : ''}`}
+            meta={o.with_package && o.coach ? `With their coaching by ${o.coach}. You start a fresh chat with the coach.` : 'After you accept, the desk decides.'} last />
+          <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+            <NocButton variant="action" className="flex-1" onClick={() => void answer(o.id, true)} disabled={busy}>Accept</NocButton>
+            <NocButton variant="ghost" className="flex-1" onClick={() => void answer(o.id, false)} disabled={busy}>Decline</NocButton>
+          </div>
+        </section>
+      ))}
 
-      {!rules || rules.mode === 'off' ? (
+      {!rules || rules.mode === 'off' ? (state?.incoming?.length ? null :
         <p style={{ fontSize: 13, color: 'var(--color-text-secondary)' }} data-transfer-off>This gym does not transfer memberships.</p>
       ) : (
         <>
@@ -65,6 +83,7 @@ export default function TransferMembership() {
             <LineRow title={rules.fee > 0 ? `A ${peso(rules.fee)} fee, paid at the desk` : 'No fee'} meta={rules.fee > 0 ? rules.fee_reason ?? 'The gym’s transfer fee.' : undefined} />
             <LineRow title={rules.receiver === 'members' ? 'They must already be a member here' : 'They can be a member here, or someone new'}
               meta={rules.has_plan === 'refuse' ? 'If they already have a plan running, the desk cannot move the days.' : 'If they run the same plan, the days are added to theirs.'} />
+            {rules.consent === 'ask' && <LineRow title="They accept first" meta="They get a message in the app and say yes or no before the desk decides." />}
             <LineRow title={`At least ${rules.min_days} days must be left`}
               meta={`Days can move ${rules.max_times === 1 ? 'once' : `${rules.max_times} times`}. ${rules.approver === 'owner' ? 'The owner decides.' : 'The front desk decides.'}`} last />
           </section>
@@ -73,7 +92,8 @@ export default function TransferMembership() {
             <section>
               <SectionHead title="You asked" />
               <LineRow title={`To ${open.receiver}${open.with_package ? ', with your coaching' : ''}`} meta={`${open.reason} · sent ${stamp(open.created_at)}`}
-                action={<StatusPill label="With the desk" tone="action" />} last />
+                action={<StatusPill label={open.receiver_ok === false ? 'Waiting for them' : 'With the desk'} tone="action" />} last />
+              {open.receiver_ok === false && <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 8 }} data-transfer-waiting>Waiting for {open.receiver} to accept in the app. Then the desk decides.</p>}
               <NocButton variant="ghost" className="w-full" style={{ marginTop: 10 }} onClick={() => void withdraw()} disabled={busy}>Withdraw this</NocButton>
             </section>
           )}

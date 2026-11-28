@@ -3,6 +3,8 @@
  * the desk (or only the owner) declines with a reason or approves; approving moves exactly the days
  * left, ends the giver's membership with a 'transfer' event, records the fee once as cash with no
  * points, and moves a coaching package to the same coach and end date at ₱0.
+ * 0292: with consent 'ask' (the default) the receiver accepts in the app before anyone can approve; their
+ * no closes the request; a new person the desk picks is asked then. The sections above run with 'none'.
  *
  *   node <repo>/scripts/sql/membership-transfer.mjs "<repo>"   (from a dir with pglite installed)
  */
@@ -13,6 +15,7 @@ const db = await liveDb(REPO);
 const GYM = 'c0f1e55e-0000-4000-8000-000000000001';
 const id = (n) => `a2910000-0000-4000-8000-0000000000${n}`;
 const OWN = id('0a'), DESK = id('0b'), GIVER = id('0c'), TAKER = id('0d'), COACH = id('0e'), OTHER = id('0f');
+const G2 = id('1a'), R2 = id('1b'), G3 = id('1c'), R3 = id('1d'), G4 = id('1e'), R4 = id('2a');
 const PAID = id('f1'), PAID2 = id('f2'), FREE = id('f3');
 let failures = 0;
 const check = (label, ok, detail = '') => {
@@ -30,7 +33,9 @@ const membership = (who, plan, days, extra = '') => db.exec(`
 
 await owner();
 const people = [['own', OWN, 'admin', 'own_u'], ['desk', DESK, 'staff', 'desk_u'], ['gia', GIVER, 'member', 'gia_u'],
-  ['tom', TAKER, 'member', 'tom_u'], ['coa', COACH, 'trainer', 'coa_u'], ['oli', OTHER, 'member', 'oli_u']];
+  ['tom', TAKER, 'member', 'tom_u'], ['coa', COACH, 'trainer', 'coa_u'], ['oli', OTHER, 'member', 'oli_u'],
+  ['gb', G2, 'member', 'gb_u'], ['rb', R2, 'member', 'rb_u'], ['gc', G3, 'member', 'gc_u'], ['rc', R3, 'member', 'rc_u'],
+  ['gd', G4, 'member', 'gd_u'], ['rd', R4, 'member', 'rd_u']];
 await db.exec(`
   ${people.map(([k, u, role, un], i) => `
     insert into auth.users (id, email, raw_user_meta_data) values ('${u}', '${k}@transfer-test.com', '{}');
@@ -39,7 +44,8 @@ await db.exec(`
     update profiles set username = '${un}', phone = '+63 917 000 12${i}0' where id = '${u}';
     delete from gym_roles where user_id = '${u}';
     insert into gym_roles (gym_id, user_id, role, status) values ('${GYM}', '${u}', '${role}', 'active') on conflict do nothing;`).join('\n')}
-  insert into member_profiles (profile_id, gym_id, qr_code) values ('${GIVER}', '${GYM}', 'QR-TR1'), ('${TAKER}', '${GYM}', 'QR-TR2'), ('${OTHER}', '${GYM}', 'QR-TR3') on conflict do nothing;
+  insert into member_profiles (profile_id, gym_id, qr_code) values ('${GIVER}', '${GYM}', 'QR-TR1'), ('${TAKER}', '${GYM}', 'QR-TR2'), ('${OTHER}', '${GYM}', 'QR-TR3'),
+    ${[G2, R2, G3, R3, G4, R4].map((u, i) => `('${u}', '${GYM}', 'QR-TRC${i}')`).join(', ')} on conflict do nothing;
   insert into membership_plans (id, gym_id, name, price, duration_days, tier, can_book_classes, can_book_pt, is_active) values
     ('${PAID}', '${GYM}', 'Transfer Premium', 900, 30, 'premium', true, true, true),
     ('${PAID2}', '${GYM}', 'Transfer Pro', 1500, 30, 'pro', true, true, true),
@@ -56,7 +62,8 @@ check('a member cannot set the rules', (await tryExec(`select set_membership_tra
 await as(DESK);
 check('the desk cannot set the rules', (await tryExec(`select set_membership_transfer_settings('{"mode":"days"}')`)) !== null);
 await as(OWN);
-await settings({ mode: 'days_package', fee: 200, fee_reason: 'Paperwork', approver: 'owner', min_days: 7 });
+check('0292: the receiver accepts first by default', (await one(`select membership_transfer_settings() j`)).j.consent === 'ask');
+await settings({ mode: 'days_package', fee: 200, fee_reason: 'Paperwork', approver: 'owner', min_days: 7, consent: 'none' });
 const st = (await one(`select membership_transfer_settings() j`)).j;
 check('the owner turns it on with a fee and owner-only approval', st.mode === 'days_package' && Number(st.fee) === 200 && st.approver === 'owner', JSON.stringify(st));
 
@@ -163,6 +170,52 @@ check('declined: the member reads the reason', s2.request.status === 'declined' 
 await db.exec(`select request_membership_transfer('tom_u', 'once more')`);
 check('withdraw closes the open ask', (await tryExec(`select withdraw_membership_transfer()`)) === null
   && (await one(`select my_transfer_state() j`)).j.request.status === 'withdrawn');
+
+// ---- 0292: the receiver accepts first ----
+await as(OWN);
+await settings({ consent: 'ask', mode: 'days', receiver: 'anyone', has_plan: 'refuse', approver: 'desk' });
+await owner();
+await membership(G2, PAID, 20); await membership(G3, PAID, 20); await membership(G4, PAID, 20);
+await as(G2);
+const c1 = (await one(`select request_membership_transfer('rb_u', 'For my brother') j`)).j;
+await owner();
+check('asking tells the receiver to accept or decline', (await one(`select count(*)::int n from notifications where user_id = '${R2}' and title = 'Someone wants to give you their membership'`)).n === 1);
+await as(DESK);
+check('nobody can approve before the receiver accepts', /Waiting for rb/.test((await tryExec(`select approve_membership_transfer('${c1.id}')`)) ?? ''));
+check('the queue says it is waiting', (await one(`select waiting from open_membership_transfers() where id = '${c1.id}'`)).waiting === true);
+await as(R2);
+const inc = (await one(`select my_transfer_state() j`)).j.incoming;
+check('the receiver sees the offer: who, how many days, which plan', inc.length === 1 && /gb/.test(inc[0].from) && inc[0].days_left === 20 && inc[0].plan === 'Transfer Premium', JSON.stringify(inc));
+await as(OTHER);
+check('someone else cannot answer it', (await tryExec(`select answer_membership_transfer('${c1.id}', true)`)) !== null);
+await as(R2);
+await db.exec(`select answer_membership_transfer('${c1.id}', true)`);
+check('after yes the offer leaves their list', (await one(`select my_transfer_state() j`)).j.incoming.length === 0);
+await as(G2);
+check('the giver sees the receiver accepted', (await one(`select my_transfer_state() j`)).j.request.receiver_ok === true);
+await as(DESK);
+check('…and then the desk can approve', (await one(`select approve_membership_transfer('${c1.id}') j`)).j.days === 20);
+
+await as(G3);
+const c2 = (await one(`select request_membership_transfer('rc_u', 'For my sister') j`)).j;
+await as(R3);
+await db.exec(`select answer_membership_transfer('${c2.id}', false)`);
+await as(G3);
+const s3 = (await one(`select my_transfer_state() j`)).j.request;
+check('a no closes the request, and the giver reads it', s3.status === 'declined' && /rc T said no/.test(s3.close_note), JSON.stringify(s3));
+await owner();
+check('…and is told', (await one(`select count(*)::int n from notifications where user_id = '${G3}' and title = 'Transfer request closed'`)).n === 1);
+
+await as(G4);
+const c3 = (await one(`select request_membership_transfer('Someone New 0919', 'A gift') j`)).j;
+await as(DESK);
+const linked = (await one(`select approve_membership_transfer('${c3.id}', '${R4}') j`)).j;
+check('a new person the desk picks is asked first, not given the days', linked.waiting === true
+  && (await one(`select count(*)::int n from memberships where member_id = '${R4}'`)).n === 0);
+await as(R4);
+await db.exec(`select answer_membership_transfer('${c3.id}', true)`);
+await as(DESK);
+check('after they accept, the desk approves', (await one(`select approve_membership_transfer('${c3.id}') j`)).j.days === 20);
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

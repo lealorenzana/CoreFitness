@@ -3,7 +3,8 @@
  * allows transfers; the page shows the gym's own rules (days left, fee and its reason, who can receive,
  * who decides); the package box appears with a coach; sending is one RPC with the receiver, reason and
  * package; the open ask shows with Withdraw; a block (too few days) replaces the form; with transfers off,
- * no row and the page says so. Light mode words readable. Member dev server on :5173.
+ * no row and the page says so. Light mode words readable. 0292: the open ask says it waits for the
+ * receiver; an incoming offer shows who and how many days, with Accept and Decline. Member dev server on :5173.
  */
 async (page) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -35,7 +36,7 @@ async (page) => {
     membership_plans: [PREMIUM],
     memberships: [{ id: 'ms1', member_id: MEMBER, plan_id: 'p3', status: 'active', start_date: dstr(-5), expiry_date: dstr(25), never_expires: false, frozen_at: null, created_at: now.toISOString(), membership_plans: PREMIUM }],
   };
-  const RULES = { mode: 'days_package', receiver: 'members', has_plan: 'refuse', min_days: 7, max_times: 1, fee: 200, fee_reason: 'Paperwork', approver: 'desk', coach: 'ask' };
+  const RULES = { mode: 'days_package', receiver: 'members', has_plan: 'refuse', min_days: 7, max_times: 1, fee: 200, fee_reason: 'Paperwork', approver: 'desk', coach: 'ask', consent: 'ask' };
   let state = { rules: RULES, days_left: 25, block: null, package: { coach: 'Gabby Coach', ends_on: dstr(40) }, request: null };
   const CALLS = [];
 
@@ -62,9 +63,10 @@ async (page) => {
         points_name: null, points_name_short: null, welcome_message: null, tagline: null, vocabulary: null, modules: { reels: false } }]);
       if (fn === 'my_transfer_state') return json(state);
       if (fn === 'request_membership_transfer') {
-        state = { ...state, request: { id: 'tr1', status: 'open', reason: body.p_reason, receiver: 'Tom Cruz', with_package: body.p_with_package, created_at: now.toISOString(), closed_at: null, close_note: null, days_moved: null } };
+        state = { ...state, request: { id: 'tr1', status: 'open', reason: body.p_reason, receiver: 'Tom Cruz', with_package: body.p_with_package, created_at: now.toISOString(), closed_at: null, close_note: null, days_moved: null, receiver_ok: false } };
         return json({ id: 'tr1', receiver: 'Tom Cruz', found: true });
       }
+      if (fn === 'answer_membership_transfer') { state = { ...state, incoming: [] }; return json(null); }
       if (fn === 'withdraw_membership_transfer') { state = { ...state, request: { ...state.request, status: 'withdrawn' } }; return json(null); }
       if (fn === 'my_features') return json(['workout_tracker'].map((key) => ({ key, label: key, description: key, enabled: true })));
       if (fn === 'my_membership_request' || fn === 'my_coachings') return json([]);
@@ -113,6 +115,7 @@ async (page) => {
   const sent = calls('request_membership_transfer').at(-1)?.[1];
   say('Send is one call with the person, the reason and the package', calls('request_membership_transfer').length === 1
     && sent?.p_receiver === 'tom_u' && sent?.p_reason === 'Moving to Manila' && sent?.p_with_package === true, JSON.stringify(sent));
+  say('0292: the open ask says it waits for Tom to accept', /Waiting for Tom Cruz to accept/.test(await page.locator('[data-transfer-waiting]').innerText().catch(() => '')));
   say('the open ask shows, with Withdraw', /To Tom Cruz, with your coaching/.test(await pg.innerText()) && (await page.getByRole('button', { name: 'Withdraw this' }).count()) === 1);
   await page.getByRole('button', { name: 'Withdraw this' }).click();
   await page.waitForTimeout(1200);
@@ -129,6 +132,17 @@ async (page) => {
   const c = await page.locator('[data-transfer-page]').getByText(/days left move to them/).first().evaluate((el) => getComputedStyle(el).color).catch(() => 'not found');
   say('light: the words are dark', lum(c) < 0.5, c);
   await page.screenshot({ path: 'shots/member-transfer-light.png' });
+
+  // ── 0292: an offer to me ──
+  state = { ...state, incoming: [{ id: 'in1', from: 'Ana Reyes', days_left: 18, plan: 'Premium', with_package: false, coach: null, created_at: now.toISOString() }] };
+  await go('/member/transfer');
+  const offer = page.locator('[data-transfer-incoming]');
+  say('0292: an offer shows who and how many days, with Accept and Decline', /Ana Reyes offers you 18 days of Premium/.test(await offer.innerText().catch(() => ''))
+    && (await offer.getByRole('button', { name: 'Decline' }).count()) === 1);
+  await offer.getByRole('button', { name: 'Accept' }).click();
+  await page.waitForTimeout(1200);
+  const an = calls('answer_membership_transfer').at(-1)?.[1];
+  say('0292: Accept is one call with yes', an?.p_id === 'in1' && an?.p_accept === true, JSON.stringify(an));
 
   await page.emulateMedia({ colorScheme: 'dark' });
   state = { ...state, rules: { ...RULES, mode: 'off' } };

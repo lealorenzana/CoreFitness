@@ -3,7 +3,8 @@
  * that row; turning it on shows every rule; a chip is one call with that rule; the fee saves with its reason.
  * Members shows a transfer request above the roster; Approve is one call (no account to pick when the receiver
  * is known); a request naming someone new needs an account picked first; Turn down asks why. A desk account
- * where the owner decides sees the request but no Approve. The dashboard's Needs you counts it. Admin on :5174.
+ * where the owner decides sees the request but no Approve. The dashboard's Needs you counts it. 0292: the
+ * receiver-accepts chips; a request waiting for the receiver cannot be approved and says why. Admin on :5174.
  */
 async (page) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -34,7 +35,7 @@ async (page) => {
     membership_plans: [
     { id: 'p1', name: 'Premium', tier: 'premium', price: 1500, is_active: true }, { id: 'p0', name: 'Free Plan', tier: 'free', price: 0, is_active: true }] };
   let ROLE = 'admin';
-  let rules = { mode: 'off', receiver: 'members', has_plan: 'refuse', plan_ids: null, min_days: 7, max_times: 1, fee: 0, fee_reason: null, approver: 'desk', coach: 'ask' };
+  let rules = { mode: 'off', receiver: 'members', has_plan: 'refuse', plan_ids: null, min_days: 7, max_times: 1, fee: 0, fee_reason: null, approver: 'desk', coach: 'ask', consent: 'ask' };
   const T = (id, receiver, extra = {}) => ({ id, member_id: 'mem1', member_name: 'Lea Lorenzana', receiver_id: receiver ? 'mem2' : null,
     receiver_name: receiver ? 'Tom Cruz' : null, receiver_label: receiver ? null : 'Ana Santos 0918', reason: 'Moving to Manila', with_package: false,
     created_at: iso(-1), plan_name: 'Premium', expiry_date: iso(25).slice(0, 10), days_left: 25, block: null, coach_name: null, ...extra });
@@ -93,6 +94,8 @@ async (page) => {
     && (await ts.locator('[data-transfer-rule^="min_days:"]').count()) === 4 && (await ts.locator('[data-transfer-rule^="max_times:"]').count()) === 3
     && (await ts.locator('[data-transfer-rule^="approver:"]').count()) === 2 && (await ts.locator('[data-transfer-rule^="coach:"]').count()) === 2
     && (await ts.locator('[data-transfer-fee]').count()) === 1);
+  say('0292: the person receiving: Accepts first or Is told after', (await ts.locator('[data-transfer-rule^="consent:"]').count()) === 2
+    && (await ts.locator('[data-transfer-rule="consent:ask"]').getAttribute('aria-pressed')) === 'true');
   say('plans offered are paid ones only', (await ts.getByRole('button', { name: 'Premium' }).count()) === 1 && (await ts.getByRole('button', { name: 'Free Plan' }).count()) === 0);
   await ts.locator('[data-transfer-rule="approver:owner"]').click();
   await page.waitForTimeout(500);
@@ -137,6 +140,13 @@ async (page) => {
   await send.click();
   await page.waitForTimeout(800);
   say('…then one call with it', calls('decline_membership_transfer').at(-1)?.[1].p_reason === 'Tom already has a plan');
+
+  // ── 0292: waiting for the receiver ──
+  TRANSFERS = [T('t5', true, { waiting: true })];
+  await go('/members');
+  const wr = page.locator('[data-transfer-request]').first();
+  say('0292: a request waiting for the receiver cannot be approved, and says why', await wr.locator('[data-transfer-approve]').isDisabled()
+    && /waiting for Tom Cruz to accept/.test(await wr.innerText()));
 
   // ── A desk account where the owner decides ──
   ROLE = 'staff';

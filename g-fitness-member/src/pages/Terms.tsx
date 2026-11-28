@@ -125,6 +125,7 @@ function transferLine(t: TransferRules | null): string {
     `At your gym: ${t.receiver === 'members' ? 'the other person must already be a member' : 'the other person can be a member or someone new, whom the desk adds first'};`,
     `at least ${t.min_days} days must be left; the days can move ${t.max_times === 1 ? 'once' : `${t.max_times} times`};`,
     t.has_plan === 'refuse' ? 'a person who already has a plan running cannot receive;' : 'a person running the same plan has the days added to theirs;',
+    t.consent === 'none' ? 'the other person is told once it is done;' : 'the other person accepts in the app first, and can say no;',
     t.fee > 0 ? `the transfer fee is ${peso(t.fee)}${t.fee_reason ? ` (${t.fee_reason})` : ''}, paid at the desk.` : 'there is no fee.',
     t.mode === 'days_package' ? `A coaching package can go with it, to the same coach and end date with nothing more to pay${t.coach === 'ask' ? ', once the coach accepts' : ''}; your chat with the coach stays yours.` : 'A coaching package does not transfer.',
   ].join(' ');
