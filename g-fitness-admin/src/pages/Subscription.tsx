@@ -19,6 +19,7 @@ import {
 } from '../lib/api/subscription';
 import { bytesWords, gymStorage, type GymStorage } from '../lib/api/reels';
 import SkelRows from '../components/ui/SkelRows';
+import { TopUps } from '../components/yourapp/CoachTab';
 
 const peso = (n: string | number) => '₱' + Number(n).toLocaleString('en-PH', { maximumFractionDigits: 2 });
 const day = (d: string) => new Date(d + 'T00:00:00+08:00').toLocaleDateString('en-PH', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -185,6 +186,9 @@ export default function Subscription() {
             </div>
           )}
         </section>
+
+        {/* The same AI coach top-up box as Your app → Assistant (task 2). It renders nothing before 0189. */}
+        <section className="sp-sec" data-plan-ai><TopUps returnPath="/subscription" /></section>
 
         <section className="sp-sec">
           <div className="sp-section-heading"><div><span className="sp-eyebrow">The good stuff</span><h3><ListChecks size={16} />{sub.plan_name ?? 'Your plan'} includes</h3></div><span className="sp-feature-count">{included.length > 0 ? `${included.length} included features` : 'Your plan benefits'}</span></div>

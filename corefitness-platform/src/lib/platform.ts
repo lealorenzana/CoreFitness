@@ -914,6 +914,17 @@ export const checkinsDaily = async (days = 30) =>
 export const aiOverview = async (days = 30) => toNum(await call<AiGym[]>('platform_ai_overview', { p_days: days }),
   ['coach_messages', 'coach_members', 'tokens_in', 'tokens_out', 'est_cost_usd', 'assistant_messages', 'assistant_members']);
 
+/** 0286: per gym, the coach's cost (pesos only once a rate is set), AI top-ups paid, and all paid to Core Fitness. */
+export interface AiMoney { gym_id: string; cost_usd: number; cost_php: number | null; topups_paid: number; plan_paid: number }
+export const aiMoney = async (days = 30) => (await call<AiMoney[]>('platform_ai_money', { p_days: days }) ?? []).map((r) => ({
+  ...r, cost_usd: Number(r.cost_usd), cost_php: r.cost_php == null ? null : Number(r.cost_php),
+  topups_paid: Number(r.topups_paid), plan_paid: Number(r.plan_paid),
+}));
+export interface AiRates { usd_php: number | null; usd_per_mtok_in: number; usd_per_mtok_out: number }
+export const aiRates = async () => ((await call<AiRates[]>('platform_ai_rates')) ?? [])[0] ?? null;
+export const setAiRates = (usdPhp: number | null, inUsd: number, outUsd: number) =>
+  call<void>('platform_set_ai_rates', { p_usd_php: usdPhp, p_in: inUsd, p_out: outUsd });
+
 /** The whole gym as one read-only document, while its grant is live. Logged in both logs. */
 export interface SupportSnapshot {
   grant: { reason: string | null; expires_at: string; granted_by: string | null };

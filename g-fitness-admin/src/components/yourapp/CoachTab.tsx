@@ -224,7 +224,7 @@ function DayBars({ days }: { days: { day: string; messages: number }[] }) {
  * messages left, and buying more at the platform's price — online when PayMongo
  * is on, else by transfer with a reference Core Fitness checks. The owner's only.
  */
-function TopUps() {
+export function TopUps({ returnPath = '/gym-app?tab=coach' }: { returnPath?: string }) {
   const [a, setA] = useState<AiAllowance | null | undefined>(undefined);
   const [opts, setOpts] = useState<PayOption[]>([]);
   const [packs, setPacks] = useState(1);
@@ -241,7 +241,7 @@ function TopUps() {
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
   useEffect(() => waitForPayment((state, row) => {
     if (row && row.purpose !== 'ai_topup') return;
-    if (state === 'paid') { setConfirming(null); showToast(`Payment received — ${row?.description ?? 'messages added'}`, 'success'); void load(); }
+    if (state === 'paid') { setConfirming(null); showToast(`Payment received: ${row?.description ?? 'messages added'}`, 'success'); void load(); }
     else setConfirming(state);
   }), [load]);
 
@@ -250,12 +250,12 @@ function TopUps() {
   const price = Number(a.topup_price);
   const payNow = async () => {
     setBusy(true);
-    try { await payOnline('ai_topup', { packs }, '/gym-app?tab=coach'); }
+    try { await payOnline('ai_topup', { packs }, returnPath); }
     catch (e) { setBusy(false); showToast(e instanceof Error ? e.message : 'Could not open the payment', 'error'); }
   };
   const send = async () => {
     setBusy(true);
-    try { await buyTopUp(packs, reference.trim(), proof); showToast('Sent — Core Fitness adds the messages once it sees the payment', 'success'); setReference(''); setProof(null); await load(); }
+    try { await buyTopUp(packs, reference.trim(), proof); showToast('Sent. Core Fitness adds the messages once it sees the payment', 'success'); setReference(''); setProof(null); await load(); }
     catch (e) { showToast(e instanceof Error ? e.message : 'Could not send', 'error'); }
     finally { setBusy(false); }
   };
@@ -263,13 +263,13 @@ function TopUps() {
   return (
     <div data-ai-topups style={{ marginTop: 16 }}>
       <div className="a-ct"><h3><Bolt size={16} />Need more this month?</h3></div>
-      <p className="a-sub" data-ai-used style={{ color: '#fff' }}>
+      <p className="a-sub" data-ai-used style={{ color: 'var(--a-ink)' }}>
         {used.toLocaleString('en-PH')} of {a.monthly.toLocaleString('en-PH')} used{a.plan_monthly != null ? ` (your plan includes ${a.plan_monthly.toLocaleString('en-PH')})` : ''}
         {' · '}<b>{a.credits.toLocaleString('en-PH')}</b> top-up message{a.credits === 1 ? '' : 's'} left
       </p>
       <p className="a-sub" style={{ marginTop: 2 }}>You are told at 80% and when they run out. Top-ups are used only after the month's messages and never expire. It starts again on the 1st.</p>
-      {confirming && <p className="a-sub" data-topup-confirming style={{ marginTop: 6 }}>{confirming === 'waiting' ? 'Confirming your payment with PayMongo…' : 'PayMongo has not confirmed it yet — the messages appear here once it does.'}</p>}
-      <p className="a-lbl" style={{ margin: '10px 0 6px' }}>Buy more — {a.topup_messages.toLocaleString('en-PH')} messages for {peso(price)}</p>
+      {confirming && <p className="a-sub" data-topup-confirming style={{ marginTop: 6 }}>{confirming === 'waiting' ? 'Confirming your payment with PayMongo…' : 'PayMongo has not confirmed it yet. The messages appear here once it does.'}</p>}
+      <p className="a-lbl" style={{ margin: '10px 0 6px' }}>Buy more: {a.topup_messages.toLocaleString('en-PH')} messages for {peso(price)}</p>
       <div className="a-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
         {CARDS.map((n) => (
           <button key={n} type="button" className={`a-opt ${packs === n ? 'on' : ''}`} onClick={() => setPacks(n)} aria-pressed={packs === n}>
@@ -280,7 +280,7 @@ function TopUps() {
       {online && (
         <div className="flex flex-wrap items-center gap-2" style={{ marginTop: 10 }} data-topup-online>
           <button type="button" className="a-btn amber" disabled={busy} onClick={() => void payNow()}>
-            {busy ? 'Opening PayMongo…' : `Pay ${peso(packs * price)} online — added at once`}
+            {busy ? 'Opening PayMongo…' : `Pay ${peso(packs * price)} online, added at once`}
           </button>
           <span className="a-sub">or pay by transfer and send the reference:</span>
         </div>
@@ -288,7 +288,7 @@ function TopUps() {
       <p className="a-sub" style={{ marginTop: 8 }}>
         {opts.length > 0
           ? `Pay ${peso(price * packs)} to ${opts.map((o) => `${o.label}${o.account_number ? ` ${o.account_number}` : ''}`).join(' or ')}, then send the reference.`
-          : 'Core Fitness has not published how to pay yet — ask in Help.'}
+          : 'Core Fitness has not published how to pay yet. Ask in Help.'}
       </p>
       <div className="flex flex-wrap items-center gap-2" style={{ marginTop: 6 }}>
         <select className="a-in" style={{ width: 'auto' }} value={packs} onChange={(e) => setPacks(Number(e.target.value))} aria-label="Packs">
