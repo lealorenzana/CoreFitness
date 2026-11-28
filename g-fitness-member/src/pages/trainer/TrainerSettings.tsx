@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '../../components/ui/Toast';
-import Modal from '../../components/ui/Modal';
+import LogoutChoice from '../../components/account/LogoutChoice';
 import { errorMessage } from '../../utils/errorMessage';
-import { logout } from '../../utils/auth';
 import { playNotificationSound } from '../../utils/notificationSound';
 import { getMyPrefs, updateMyPrefs, DEFAULT_PREFS, type NotificationPrefs } from '../../lib/api/notificationPrefs';
 import { getGymSettings, type GymSettingsRow } from '../../lib/api/settings';
@@ -99,8 +98,8 @@ export default function TrainerSettings() {
     }
   };
 
-  const handleLogout = async () => {
-    await logout();
+  // After LogoutChoice signed out (this device or all): the coach's own legacy keys, then the sign-in page.
+  const afterLogout = () => {
     ['isLoggedIn', 'trainerMode', 'user', 'memberId', 'memberEmail', 'memberName']
       .forEach((k) => localStorage.removeItem(k));
     navigate('/login');
@@ -200,17 +199,7 @@ export default function TrainerSettings() {
 
       <DeleteAccount who="coach" />
 
-      <Modal
-        isOpen={confirmLogout}
-        onClose={() => setConfirmLogout(false)}
-        title="Log out"
-        subtitle="You will need your email and password to get back in."
-        confirmLabel="Log out"
-        cancelLabel="Stay signed in"
-        onConfirm={() => void handleLogout()}
-      >
-        <span />
-      </Modal>
+      <LogoutChoice open={confirmLogout} onClose={() => setConfirmLogout(false)} onDone={afterLogout} />
     </Page>
   );
 }

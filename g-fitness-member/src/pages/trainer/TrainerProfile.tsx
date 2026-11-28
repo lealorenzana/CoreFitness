@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Star } from '@phosphor-icons/react';
 import Avatar from '../../components/ui/Avatar';
-import Modal from '../../components/ui/Modal';
+import LogoutChoice from '../../components/account/LogoutChoice';
 import { InlineStat, LineRow, NocButton, Panel, SectionHead, StatusPill } from '../../components/ui/noc';
 import { logout } from '../../utils/auth';
 import { listMyRatings, summarise, type AnonymousRating } from '../../lib/api/trainerFeedback';
@@ -78,9 +78,9 @@ export default function TrainerProfile() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleLogout = async () => {
+  // The error screen's one tap logs out this device only (no dialog there); the choice box calls afterLogout.
+  const afterLogout = () => {
     setShowLogoutConfirm(false);
-    await logout();
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('trainerMode');
     navigate('/login');
@@ -89,17 +89,7 @@ export default function TrainerProfile() {
   if (loading) return <SkeletonList count={3} />;
 
   const logoutModal = (
-    <Modal
-      isOpen={showLogoutConfirm}
-      onClose={() => setShowLogoutConfirm(false)}
-      title="Log out"
-      subtitle="You will need your email and password to get back in."
-      confirmLabel="Log out"
-      cancelLabel="Stay signed in"
-      onConfirm={() => void handleLogout()}
-    >
-      <span />
-    </Modal>
+    <LogoutChoice open={showLogoutConfirm} onClose={() => setShowLogoutConfirm(false)} onDone={afterLogout} />
   );
 
   if (error || !overview) {
@@ -111,7 +101,7 @@ export default function TrainerProfile() {
         </div>
         {/* Logout stays reachable — being unable to load a profile must never
             trap someone in the app with no way out. */}
-        <NocButton variant="ghost" className="w-full" onClick={() => void handleLogout()}>Log out</NocButton>
+        <NocButton variant="ghost" className="w-full" onClick={() => void logout().then(afterLogout)}>Log out</NocButton>
       </Page>
     );
   }

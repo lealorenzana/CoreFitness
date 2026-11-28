@@ -1,9 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { logout } from '../utils/auth';
 import Avatar from '../components/ui/Avatar';
 import { SkeletonList } from '../components/ui/Skeleton';
-import Modal from '../components/ui/Modal';
+import LogoutChoice from '../components/account/LogoutChoice';
 import { getCurrentMemberId } from '../services/bookingService';
 import { getMemberProfile } from '../lib/api/members';
 import { getCurrentMembership } from '../lib/api/memberships';
@@ -166,22 +165,7 @@ export default function Profile() {
         </>
       )}
 
-      <Modal
-        isOpen={showLogoutConfirm}
-        onClose={() => setShowLogoutConfirm(false)}
-        title="Log out"
-        subtitle="You will need your email and password to get back in."
-        confirmLabel="Log out"
-        cancelLabel="Stay signed in"
-        onConfirm={async () => {
-          // `logout()` clears push, the session, every per-user key and both
-          // caches — the one sign-out path.
-          await logout();
-          navigate('/');
-        }}
-      >
-        <span />
-      </Modal>
+      <LogoutChoice open={showLogoutConfirm} onClose={() => setShowLogoutConfirm(false)} onDone={() => navigate('/')} />
     </Page>
   );
 }

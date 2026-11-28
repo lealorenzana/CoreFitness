@@ -15,7 +15,7 @@ import { Page } from '../components/ui/page';
 import '../components/ui/page-hero.css';
 import { Eyebrow, InlineStat, LineRow, NocButton, Panel, ProgressBar, SectionHead, StatusPill, TextTabs } from '../components/ui/noc';
 import Disclosure from '../components/ui/Disclosure';
-import Modal from '../components/ui/Modal';
+import LogoutChoice from '../components/account/LogoutChoice';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { getCurrentMemberId } from '../services/bookingService';
 import { getMembershipHub, type MembershipHub as Hub } from '../services/membershipHubService';
@@ -26,7 +26,6 @@ import { errorMessage } from '../utils/errorMessage';
 import { useLiveData } from '../hooks/useLiveData';
 import { useSetTabHeader } from '../components/layout/tabHeaderStore';
 import { readCache, writeCache } from '../lib/pageCache';
-import { logout } from '../utils/auth';
 import { myWaiverStatus, type WaiverStatus } from '../lib/api/waiver';
 import { useTour } from '../components/tour/Tour';
 import { tourFor } from '../lib/tours';
@@ -395,22 +394,7 @@ export default function MembershipHub() {
       </div>
       </>)}
 
-      <Modal
-        isOpen={confirmLogout}
-        onClose={() => setConfirmLogout(false)}
-        title="Log out"
-        subtitle="You will need your email and password to get back in."
-        confirmLabel="Log out"
-        cancelLabel="Stay signed in"
-        onConfirm={async () => {
-          // `logout()` clears push, the session, every per-user key and both
-          // caches — the one sign-out path. Nothing to add here.
-          await logout();
-          navigate('/');
-        }}
-      >
-        <span />
-      </Modal>
+      <LogoutChoice open={confirmLogout} onClose={() => setConfirmLogout(false)} onDone={() => navigate('/')} />
     </Page>
   );
 }
