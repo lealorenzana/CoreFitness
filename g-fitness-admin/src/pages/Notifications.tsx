@@ -1,8 +1,14 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Bell, Send, Users, User, Dumbbell, Plus, Eye, Smartphone, Info, CalendarDays, Megaphone, Banknote, Trophy,
-  Sparkles, CheckSquare, Undo2, UserMinus, CreditCard, Layers, Inbox, MessagesSquare,
+  Sparkles, CheckSquare, Undo2, UserMinus, CreditCard, Layers, Inbox, MessagesSquare, Clock, Repeat, Pin,
 } from 'lucide-react';
+import WaitingAnnouncements from '../components/announcements/WaitingAnnouncements';
+import {
+  announcementsReady, listWaiting, saveAnnouncement, announcementAction, announcementSettings, type WaitingAnnouncement,
+} from '../lib/api/announcements';
+import { getGymContext } from '../lib/gymContext';
+import { todayKey, addDays } from '../utils/dates';
 import { useSearchParams } from 'react-router-dom';
 import { useGymModules, moduleOn } from '../hooks/useGymModules';
 import { announceInChat, askLinkPreview } from '../lib/api/gymChat';
@@ -73,7 +79,26 @@ interface NotificationForm {
   imageUrl?: string;
   /** Task 5: an announcement for everyone may also, or only, go to the gym chat (0289). */
   where: 'inbox' | 'chat' | 'both';
+  /** 0294: now, at a set time, or again every week or month until stopped. */
+  when: 'now' | 'later' | 'repeat';
+  /** A datetime-local value, the device's own clock. */
+  sendAt: string;
+  repeat: 'weekly' | 'monthly';
+  /** Pinned to the top of Today once it is sent, one pin per gym, until pinUntil when set. */
+  pin: boolean;
+  pinUntil: string;
+  /** Editing a waiting one (0294). */
+  editId?: string;
 }
+
+/** An ISO time as a datetime-local value on this device's clock. */
+const toLocalInput = (iso: string) => {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+/** Tomorrow at 9 in the morning, as a datetime-local value. */
+const tomorrowNine = () => `${addDays(todayKey(), 1)}T09:00`;
 
 const EMPTY_FORM: NotificationForm = {
   recipientType: 'all_members',
@@ -85,6 +110,11 @@ const EMPTY_FORM: NotificationForm = {
   actionUrl: '',
   imageUrl: '',
   where: 'inbox',
+  when: 'now',
+  sendAt: '',
+  repeat: 'weekly',
+  pin: false,
+  pinUntil: '',
 };
 
 const WHERE: { key: NotificationForm['where']; label: string; hint: string }[] = [
@@ -188,6 +218,27 @@ export default function Notifications() {
     })();
     return () => { alive = false; };
   }, []);
+  /** 0294: scheduling, repeats, pins and the waiting list. */
+  const [ready294, setReady294] = useState(false);
+  const [waiting, setWaiting] = useState<WaitingAnnouncement[]>([]);
+  const [acting, setActing] = useState(false);
+  /** The desk may be kept off repeats by the owner (0294). */
+  const [repeatAllowed, setRepeatAllowed] = useState(true);
+  const loadWaiting = useCallback(async () => {
+    try { setWaiting(await listWaiting()); } catch { setWaiting([]); }
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      if (!(await announcementsReady())) return;
+      const [rules, ctx] = await Promise.all([announcementSettings(), getGymContext()]);
+      if (!alive) return;
+      setReady294(true);
+      setRepeatAllowed(ctx?.role !== 'staff' || rules?.desk_repeat !== false);
+      await loadWaiting();
+    })();
+    return () => { alive = false; };
+  }, [loadWaiting]);
   const chatOffered = chatReady && moduleOn(modules, 'gym_chat') && form.recipientType === 'everyone';
   const where = chatOffered ? form.where : 'inbox';
 
@@ -259,15 +310,43 @@ export default function Notifications() {
       next.recipients = 'Pick at least one plan.';
     }
     // An action URL that isn't an in-app path sends the member nowhere.
+    if (upTo >= 2 && form.when !== 'now') {
+      const at = new Date(form.sendAt);
+      if (!form.sendAt || Number.isNaN(at.getTime())) next.when = 'Pick a day and time.';
+      else if (at.getTime() < Date.now() - 60000) next.when = 'Pick a time from now on.';
+    }
     const url = form.actionUrl?.trim();
     if (url && !url.startsWith('/')) next.actionUrl = 'Must be an in-app path starting with "/".';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
 
+  /** Later, repeating, pinned or an edit: the database keeps and sends it (0294). */
+  const viaDatabase = ready294 && (form.when !== 'now' || form.pin || !!form.editId);
+  const saveInDatabase = async () => {
+    const saved = await saveAnnouncement({
+      id: form.editId, title: form.title.trim(), message: form.message.trim(), type: form.notificationType,
+      image_url: form.imageUrl?.trim() || null, action_url: form.actionUrl?.trim() || null,
+      audience: form.recipientType, plan_ids: form.planIds, user_ids: form.specificUsers, channel: where,
+      send_at: form.when === 'now' ? null : new Date(form.sendAt).toISOString(),
+      repeat: form.when === 'repeat' ? form.repeat : 'once', pin: form.pin, pin_until: form.pin && form.pinUntil ? form.pinUntil : null,
+      send_now: form.when === 'now',
+    });
+    showSuccessToast(form.when === 'now' ? (form.pin ? 'Sent and pinned on Today.' : 'Sent.')
+      : saved.repeat === 'once' ? 'Scheduled. It is in Waiting to send.' : 'Repeating. It is in Waiting to send until you stop it.');
+  };
+
   const handleSendNotification = async () => {
     setSending(true);
     try {
+      if (viaDatabase) {
+        await saveInDatabase();
+        setShowSendModal(false);
+        setForm(EMPTY_FORM);
+        setErrors({});
+        await Promise.all([load(), loadWaiting()]);
+        return;
+      }
       if (where !== 'inbox') {
         // The chat first: if it refuses, nothing has gone out yet and the owner can try again.
         const posted = await announceInChat(form.title.trim(), form.message.trim());
@@ -405,6 +484,30 @@ export default function Notifications() {
     setStep(0);
     setShowSendModal(true);
   };
+  const editWaiting = (a: WaitingAnnouncement) => {
+    setForm({
+      ...EMPTY_FORM, editId: a.id, recipientType: a.audience as RecipientType, planIds: a.plan_ids ?? [], specificUsers: a.user_ids ?? [],
+      notificationType: (['info', 'event', 'system', 'payment', 'achievement'].includes(a.type) ? a.type : 'system') as NotificationType,
+      title: a.title, message: a.message, actionUrl: a.action_url ?? '', imageUrl: a.image_url ?? '', where: a.channel,
+      when: a.repeat !== 'once' ? 'repeat' : a.status === 'draft' ? 'now' : 'later', repeat: a.repeat === 'monthly' ? 'monthly' : 'weekly',
+      sendAt: a.send_at ? toLocalInput(a.send_at) : tomorrowNine(), pin: a.pin, pinUntil: a.pin_until ?? '',
+    });
+    setErrors({});
+    setStep(1);
+    setShowSendModal(true);
+  };
+  const actOn = async (a: WaitingAnnouncement, act: 'send_now' | 'stop' | 'skip' | 'unpin') => {
+    setActing(true);
+    try {
+      await announcementAction(a.id, act);
+      showSuccessToast(act === 'send_now' ? 'Sent.' : act === 'stop' ? 'Stopped. Nothing more will be sent.' : act === 'skip' ? 'Skipped. Nothing was sent.' : 'Unpinned from Today.');
+      await Promise.all([load(), loadWaiting()]);
+    } catch (err) {
+      showErrorToast(err instanceof Error ? err.message : 'Could not do that');
+    } finally {
+      setActing(false);
+    }
+  };
   const best = recent.filter((b) => b.recipients > 0).sort((a, b) => b.readCount / b.recipients - a.readCount / a.recipients)[0];
   const TYPE_ICON: Record<string, typeof Bell> = { info: Info, event: CalendarDays, system: Megaphone, payment: Banknote, achievement: Trophy };
   const audiences = (['all_members', 'all_trainers', 'everyone', 'specific', 'free_tier', 'paid', 'plans'] as RecipientType[])
@@ -444,6 +547,7 @@ export default function Notifications() {
 
   const rail = (
     <>
+      {ready294 && <WaitingAnnouncements items={waiting} busy={acting} onEdit={editWaiting} onAction={(a, act) => void actOn(a, act)} />}
       <RailCard icon={Sparkles} title="Quick send" sub="Start from a message — fill in the [brackets], check, send.">
         {TEMPLATES.map((t) => {
           const Icon = TYPE_ICON[t.type] ?? Bell;
@@ -588,7 +692,7 @@ export default function Notifications() {
       </FitBody>
 
       {/* Compose: the steps on the left, the member's phone on the right, live. */}
-      <Modal isOpen={showSendModal} onClose={() => setShowSendModal(false)} size="lg" title="Send an announcement"
+      <Modal isOpen={showSendModal} onClose={() => setShowSendModal(false)} size="lg" title={form.editId ? 'Edit a waiting announcement' : 'Send an announcement'}
         subtitle="It lands in each person's inbox, and buzzes the phones of people who left that kind on."
         footer={<>
           <RdButton variant="ghost" onClick={() => (step > 0 ? setStep(step - 1) : setShowSendModal(false))}>{step > 0 ? 'Back' : 'Cancel'}</RdButton>
@@ -596,7 +700,8 @@ export default function Notifications() {
             <RdButton variant="primary" onClick={() => { if (validate(step)) setStep(step + 1); }}>Next</RdButton>
           ) : (
             <RdButton variant="amber" icon={Send} disabled={sending} onClick={() => { if (validate()) void handleSendNotification(); }}>
-              {sending ? 'Sending…' : where === 'chat' ? 'Post in the gym chat' : `Send to ${plannedRecipients} ${plannedRecipients === 1 ? 'person' : 'people'}`}
+              {sending ? 'Sending…' : form.editId && form.when !== 'now' ? 'Save changes' : form.when === 'later' ? 'Schedule it' : form.when === 'repeat' ? 'Start repeating'
+                : where === 'chat' ? 'Post in the gym chat' : `Send to ${plannedRecipients} ${plannedRecipients === 1 ? 'person' : 'people'}`}
             </RdButton>
           )}
         </>}>
@@ -726,6 +831,65 @@ export default function Notifications() {
             {/* The last step is the confirmation: a push cannot be taken back. */}
             {step === 2 && (
               <div className="space-y-3">
+                {ready294 && (
+                  <div data-announce-when>
+                    <span className="block text-[13px] font-semibold text-white mb-1.5">When it goes</span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {([['now', 'Now', 'As soon as you press the button.', Send], ['later', 'Later', 'Once, at the day and time you pick.', Clock],
+                         ['repeat', 'Repeat', 'Every week or month until you stop it.', Repeat]] as const)
+                        .filter(([k]) => k !== 'repeat' || repeatAllowed)
+                        .map(([k, label, hint, Icon]) => {
+                          const on = form.when === k;
+                          return (
+                            <button key={k} type="button" aria-pressed={on} data-when={k}
+                              onClick={() => setForm({ ...form, when: k, sendAt: form.sendAt || tomorrowNine() })}
+                              className="p-3 rounded-xl text-left transition-colors flex flex-col gap-1"
+                              style={on ? { background: 'rgba(124,58,237,0.22)', border: '1px solid rgba(139,92,246,0.7)', color: '#EDE9FE' }
+                                : { background: 'rgba(255,255,255,0.02)', border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)', color: SECOND }}>
+                              <Icon size={17} />
+                              <span className="text-[13px] font-semibold">{label}</span>
+                              <span className="text-[12px]" style={{ color: MUTED }}>{hint}</span>
+                            </button>
+                          );
+                        })}
+                    </div>
+                    {form.when !== 'now' && (
+                      <div className="flex flex-wrap gap-3 mt-2.5 items-end">
+                        <RdField label={form.when === 'repeat' ? 'First send' : 'Send on'}>
+                          <input type="datetime-local" value={form.sendAt} min={`${todayKey()}T00:00`} aria-label="Send on"
+                            onChange={(e) => setForm({ ...form, sendAt: e.target.value })} className={RD_INPUT} style={RD_INPUT_STYLE} data-send-at />
+                        </RdField>
+                        {form.when === 'repeat' && (
+                          <RdField label="Then">
+                            <RdSelect label="Repeat" value={form.repeat} onChange={(v) => setForm({ ...form, repeat: v as 'weekly' | 'monthly' })}>
+                              <option value="weekly">Every week</option>
+                              <option value="monthly">Every month</option>
+                            </RdSelect>
+                          </RdField>
+                        )}
+                      </div>
+                    )}
+                    {errors.when && <p className="text-[12.5px] mt-1.5" style={{ color: TONE.amber.fg }}>{errors.when}</p>}
+                    {where !== 'chat' && (
+                      <div className="flex flex-wrap items-center gap-3 mt-3" data-announce-pin>
+                        <label className="flex items-center gap-2 text-[13px] text-white cursor-pointer">
+                          <input type="checkbox" className="accent-[var(--color-primary)]" checked={form.pin}
+                            onChange={(e) => setForm({ ...form, pin: e.target.checked })} />
+                          <Pin size={14} /> Pin it at the top of Today
+                        </label>
+                        {form.pin && (
+                          <label className="flex items-center gap-2 text-[12.5px]" style={{ color: SECOND }}>
+                            until
+                            <input type="date" value={form.pinUntil} min={todayKey()} aria-label="Pinned until"
+                              onChange={(e) => setForm({ ...form, pinUntil: e.target.value })} className={RD_INPUT} style={{ ...RD_INPUT_STYLE, width: 160 }} />
+                            {!form.pinUntil && <span style={{ color: MUTED }}>no end, until you unpin it</span>}
+                          </label>
+                        )}
+                        {form.pin && <p className="w-full text-[12px]" style={{ color: MUTED }}>One announcement is pinned at a time. Pinning this one unpins the one before.</p>}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {chatOffered && (
                   <div data-announce-where>
                     <span className="block text-[13px] font-semibold text-white mb-1.5">Where it goes</span>

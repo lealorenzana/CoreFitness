@@ -16,6 +16,7 @@ import { moduleOn } from '../../../lib/gymApp';
 import { errorMessage } from '../../../utils/errorMessage';
 import { loadPackageAsks, monthsLabel, peso, type Coaching } from '../../../lib/api/coaching';
 import { coachingPauses, decidePause, type CoachingPause } from '../../../lib/api/coachingRules';
+import PinnedAnnouncementCard from '../../../components/home/PinnedAnnouncementCard';
 import {
   coachDecides, decideRequest, decidedText, loadTrainerRequests, waitedLabel, type TrainerRequest,
 } from '../../../services/trainerRequests';
@@ -156,6 +157,7 @@ export default function TodayPanel({ trainerId, classes, queue, onRequests, arri
     <div data-today-panel>
       <h1 style={{ fontSize: 22, fontWeight: 800, color: 'var(--color-text-primary)' }}>Today</h1>
       <p style={{ fontSize: 12.5, marginTop: 2, color: 'var(--color-text-muted)' }}>{today}</p>
+      <div style={{ marginTop: 12 }}><PinnedAnnouncementCard openLinks={false} /></div>
 
       {/* Find a trainee: one step to their sheet, instead of Messages → Your trainees → scroll. */}
       <label className="flex items-center" style={{ gap: 10, marginTop: 12, height: 42, padding: '0 12px', borderRadius: 12,

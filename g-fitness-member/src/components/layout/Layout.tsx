@@ -29,6 +29,7 @@ import { getCurrentMemberId } from '../../services/bookingService';
 import { useEffect } from 'react';
 import ColorModeAsk from '../colormode/ColorModeAsk';
 import { useLanguage } from '../../lib/i18n';
+import { sendDueAnnouncements } from '../../lib/api/announcements';
 
 /**
  * The member shell (Nocturne redesign, 2026-09-16), top to bottom:
@@ -83,6 +84,8 @@ export default function Layout() {
   const how = useNavigationType();
   // Development only: the checks walk the app as taps do (scripts/member-navigation-check.js).
   const navigateForChecks = useNavigate();
+  // 0294: opening the app sends what is due (the timer, when the database has none).
+  useEffect(() => { sendDueAnnouncements(); }, []);
   useEffect(() => {
     if (import.meta.env.DEV) (window as unknown as { __cfNavigate?: (to: string) => void }).__cfNavigate = (to: string) => navigateForChecks(to);
   }, [navigateForChecks]);

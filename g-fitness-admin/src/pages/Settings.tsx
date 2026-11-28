@@ -16,6 +16,7 @@ import GymLocationPicker from '../components/GymLocationPicker';
 import DayPassSettings from '../components/DayPassSettings';
 import StreakSettings from '../components/StreakSettings';
 import TransferSettings from '../components/TransferSettings';
+import AnnouncementSettings from '../components/AnnouncementSettings';
 import DoorSettings from '../components/DoorSettings';
 import WalkInGuide from '../components/WalkInGuide';
 import Button from '../components/ui/Button';
@@ -23,7 +24,7 @@ import { getGymContext } from '../lib/gymContext';
 import Avatar from '../components/ui/Avatar';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import TimePicker from '../components/ui/TimePicker';
-import { Download, User, Shield, Building2, UserPlus, Eye, EyeOff, Camera, Trash2, Check, Banknote, FileSignature, ScrollText, Smartphone, CalendarCheck, Handshake, Footprints, Clock, DoorOpen, Tag, Tags, ArrowUpRight, Flame, ArrowLeftRight, Palette, Phone, ListChecks, CircleCheck, CircleDashed, type LucideIcon } from 'lucide-react';
+import { Download, User, Shield, Building2, UserPlus, Eye, EyeOff, Camera, Trash2, Check, Banknote, FileSignature, ScrollText, Smartphone, CalendarCheck, Handshake, Footprints, Clock, DoorOpen, Tag, Tags, ArrowUpRight, Flame, ArrowLeftRight, Palette, Phone, ListChecks, Megaphone, CircleCheck, CircleDashed, type LucideIcon } from 'lucide-react';
 import OnlinePaymentsTab from '../components/OnlinePaymentsTab';
 import { showToast } from '../utils/toast';
 import {
@@ -72,7 +73,7 @@ import SkelRows from '../components/ui/SkelRows';
  * nothing. They are gone rather than left as buttons that appear to work.
  */
 
-type TabId = 'export' | 'profile' | 'gym' | 'hours' | 'checkin' | 'bookings' | 'slots' | 'coaching' | 'walk-ins' | 'refunds' | 'transfers' | 'streaks' | 'payments' | 'waiver' | 'house-rules' | 'security' | 'staff';
+type TabId = 'export' | 'profile' | 'gym' | 'hours' | 'checkin' | 'bookings' | 'slots' | 'coaching' | 'walk-ins' | 'refunds' | 'transfers' | 'announcements' | 'streaks' | 'payments' | 'waiver' | 'house-rules' | 'security' | 'staff';
 
 const VIOLET = 'var(--color-primary)';
 const TEXT_MUTED = 'var(--color-text-muted)';
@@ -98,6 +99,7 @@ const SECTIONS: Section[] = [
   { id: 'walk-ins', label: 'Walk-ins', icon: Footprints, words: ['day pass', 'guest', 'visit pack'] },
   { id: 'refunds', label: 'Refunds', icon: Banknote, words: ['refund', 'cancel', 'fee'] },
   { id: 'transfers', label: 'Transfers', icon: ArrowLeftRight, words: ['transfer', 'give', 'days', 'another person', 'package'] },
+  { id: 'announcements', label: 'Announcements', icon: Megaphone, words: ['announce', 'pin', 'schedule', 'repeat', 'automatic', 'hours changed'] },
   { id: 'streaks', label: 'Streaks', icon: Flame, words: ['streak', 'restore', 'grace', 'weeks'] },
   { id: 'payments', label: 'Online payments', icon: Smartphone, words: ['gcash', 'maya', 'qr', 'bank', 'pay'] },
   { href: '/membership-plans', label: 'Plans', icon: Tag, words: ['plan', 'price', 'membership'] },
@@ -599,6 +601,7 @@ export default function Settings() {
               <section className="st-sec" data-ya-sec="refunds" id="st-refunds" hidden={activeTab !== 'refunds'}><SectionGuard>{<>{head('Refunds', 'Set the minimum refund and any documented processing fee.')}<RefundPolicyTab /></>
               }</SectionGuard></section>
               <section className="st-sec" data-ya-sec="transfers" id="st-transfers" hidden={activeTab !== 'transfers'}><SectionGuard>{<>{head('Transfers', 'Whether a member can give their remaining days to another person, and your rules for it')}<TransferSettings /></>}</SectionGuard></section>
+              <section className="st-sec" data-ya-sec="announcements" id="st-announcements" hidden={activeTab !== 'announcements'}><SectionGuard>{<>{head('Announcements', 'What is announced for you when your schedule changes, and how pins and repeats work')}<AnnouncementSettings /></>}</SectionGuard></section>
               <section className="st-sec" data-ya-sec="streaks" id="st-streaks" hidden={activeTab !== 'streaks'}><SectionGuard>{<>{head('Streaks', 'Weeks in a row a member reaches their own target')}<StreakSettings /></>}</SectionGuard></section>
               <section className="st-sec" data-ya-sec="payments" id="st-payments" hidden={activeTab !== 'payments'}><SectionGuard>{<>{head('Online payments', 'Manage how members pay your gym online.')}<OnlinePaymentsTab /></>
               }</SectionGuard></section>

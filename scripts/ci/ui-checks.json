@@ -806,6 +806,14 @@
     {
       "file": "member-calendar-assets-check.js",
       "app": "member"
+    },
+    {
+      "file": "admin-announcements-check.js",
+      "app": "admin"
+    },
+    {
+      "file": "member-pinned-announcement-check.js",
+      "app": "member"
     }
   ]
 }

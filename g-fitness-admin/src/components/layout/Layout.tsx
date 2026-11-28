@@ -15,6 +15,7 @@ import TrialEnded from '../TrialEnded';
 import { getGymContext, type GymContext } from '../../lib/gymContext';
 import ColorModeAsk from '../colormode/ColorModeAsk';
 import Spotlight from '../Spotlight';
+import { sendDueAnnouncements } from '../../lib/api/announcements';
 
 export default function Layout() {
   const location = useLocation();
@@ -24,6 +25,8 @@ export default function Layout() {
   useEffect(() => {
     let alive = true;
     void getGymContext().then((c) => { if (alive) setCtx(c); });
+    // 0294: opening the app sends what is due (the timer, when the database has none).
+    sendDueAnnouncements();
     return () => { alive = false; };
   }, []);
 
