@@ -826,3 +826,8 @@ footer a { color: var(--text-2); text-decoration: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media print { header.top, .progress, footer { display: none !important; } body { background: #fff !important; color: #111 !important; } }
+
+/* 0300: the new-customer offer in Pricing, and the applicant's code box. Amber text is --amber-text. */
+.offer-line strong { color: var(--amber-text); }
+.promo { margin: 14px 0 18px; }
+.promo input::placeholder { text-transform: none; }

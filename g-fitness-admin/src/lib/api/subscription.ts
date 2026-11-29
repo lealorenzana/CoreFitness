@@ -166,3 +166,19 @@ export async function payOptions(): Promise<PayOption[] | undefined> {
   if (error) return undefined;
   return (data ?? []) as PayOption[];
 }
+
+// ---- 0300: discounts and promo codes -----------------------------------------------------------------------------
+export interface PriceQuote { plan: string; plan_name: string | null; months: number; full: number | string; discount: number | string; amount: number | string; discounted_months: number }
+export interface GymDiscount { kind: 'percent' | 'amount'; value: number | string; months: number | null; starts_on: string; ends_on: string | null; note: string | null; source: 'platform' | 'promo' | 'new_customer'; code: string | null }
+export interface GymPrice { month: PriceQuote | null; year: PriceQuote | null; discount: GymDiscount | null }
+
+/** What this gym pays after its discount; null for anyone but the owner, or before 0300. */
+export async function myGymPrice(): Promise<GymPrice | null> {
+  const { data, error } = await supabase.rpc('my_gym_price');
+  return error ? null : (data as GymPrice | null);
+}
+export async function redeemPromoCode(code: string): Promise<GymPrice> {
+  const { data, error } = await supabase.rpc('redeem_promo_code', { p_code: code });
+  if (error) throw new Error(error.message, { cause: error });
+  return data as GymPrice;
+}

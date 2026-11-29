@@ -508,6 +508,10 @@
       "app": "admin"
     },
     {
+      "file": "admin-plan-discount-check.js",
+      "app": "admin"
+    },
+    {
       "file": "admin-receipt-check.js",
       "app": "admin"
     },
@@ -564,6 +568,10 @@
       "app": "platform"
     },
     {
+      "file": "platform-offers-check.js",
+      "app": "platform"
+    },
+    {
       "file": "platform-applicant-check.js",
       "app": "platform"
     },
@@ -593,6 +601,10 @@
     },
     {
       "file": "site-pay-check.js",
+      "app": "site"
+    },
+    {
+      "file": "site-offer-check.js",
       "app": "site"
     },
     {

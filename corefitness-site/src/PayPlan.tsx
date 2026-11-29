@@ -1,8 +1,9 @@
+import PromoCode from './PromoCode';
 import { useCallback, useEffect, useState } from 'react';
 import QrZoom from './QrZoom';
 import { supabase } from './supabase';
 
-const peso = (n: number) => '₱' + n.toLocaleString('en-PH');
+const peso = (n: number) => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-PH', { day: 'numeric', month: 'short', year: 'numeric' });
 
 interface Method { id: string; kind: string; label: string; account_name: string | null; account_number: string | null; qr_image: string | null; instructions: string | null }
@@ -126,10 +127,13 @@ export default function PayPlan({ applicationId, onChanged }: { applicationId: s
           {st.last?.method_label ? ` by ${st.last.method_label}` : ''}. Your plan starts the day we let you in.
         </p>
       ) : !st.ready ? (
+        <>
         <p className="status-sub" data-pay-state="waiting">
           {st.plan_name} is {peso(amount)} for {term}. You pay here once all six documents are verified and your set-up answers are sent. Then we let you in.
           The free trial needs no payment.
         </p>
+        <PromoCode applicationId={applicationId} onChanged={async () => { await load(); await onChanged(); }} />
+        </>
       ) : st.last?.status === 'pending' ? (
         <p className="status-sub" data-pay-state="checking">
           We are checking your {st.last.method_label} payment (ref {st.last.reference}, sent {day(st.last.created_at)}).
@@ -144,6 +148,7 @@ export default function PayPlan({ applicationId, onChanged }: { applicationId: s
           <p className="status-sub" data-pay-state="open">
             All six documents are verified. We let you in once the payment arrives, and your plan starts that day.
           </p>
+          <PromoCode applicationId={applicationId} onChanged={async () => { await load(); await onChanged(); }} />
           {st.last?.status === 'refused' && (
             <p className="note bad" data-pay-refused>We could not find your payment (ref {st.last.reference}): {st.last.reason} Send it again below.</p>
           )}

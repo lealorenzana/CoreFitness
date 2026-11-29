@@ -10,6 +10,7 @@ import './attendance/att.css';
 import './subscription.css';
 import GymReceiptSheet from '../components/GymReceiptSheet';
 import PayOnline from '../components/PayOnline';
+import PlanDiscount from '../components/PlanDiscount';
 import ApplicationDocuments from '../components/ApplicationDocuments';
 import { myGymApplication, type GymApplication } from '../lib/api/applications';
 import { showToast } from '../utils/toast';
@@ -184,7 +185,7 @@ export default function Subscription() {
           <div className="sp-pay" id="pay">
             <div className="sp-pay-heading"><span className="sp-meter-icon"><Wallet size={18} /></span><div><span className="sp-eyebrow">The billing corner</span><h3>Pay for the plan</h3></div></div>
             <BillCard />
-            {billed ? <PayOnline onPaid={reloadAfterPay} />
+            {billed ? <><PayOnline key={tick} onPaid={reloadAfterPay} /><PlanDiscount onChanged={reloadAfterPay} /></>
               : <div className="sp-pay-clear">
                 <span className="sp-clear-art" aria-hidden="true"><Receipt size={34} /><span><Check size={14} /></span></span>
                 <b>You're all clear.</b>

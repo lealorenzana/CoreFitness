@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 
-interface Bill { id: string; bill_no: string; plan_name: string | null; period: 'month' | 'year'; amount: number; due_on: string; issued_at: string; paid_at: string | null }
+interface Bill { id: string; bill_no: string; plan_name: string | null; period: 'month' | 'year'; amount: number; full_amount?: number | null; discount?: number | null; due_on: string; issued_at: string; paid_at: string | null }
 interface MyBill { state: string; paid_until: string | null; bill_only_on: string | null; paused_on: string | null; open: Bill | null; bills: Bill[] }
 
 const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-PH', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -26,6 +26,7 @@ export default function BillCard() {
       <div style={{ flex: 1, minWidth: 0 }}>
         <span className="a-lbl">Your bill {o.bill_no}</span>
         <p style={{ fontSize: 22, fontWeight: 700, color: 'var(--color-text-primary)', marginTop: 2 }}>{peso(o.amount)}</p>
+        {Number(o.discount ?? 0) > 0 && <p className="a-sub" data-bill-discount>{peso(Number(o.full_amount))} less your discount of {peso(Number(o.discount))}</p>}
         <p className="a-sub">{o.plan_name ?? 'Your plan'}, one {o.period}. Due {day(o.due_on)}.</p>
         {b.bill_only_on && b.paused_on && (
           <p className="a-sub" style={{ marginTop: 6 }}>

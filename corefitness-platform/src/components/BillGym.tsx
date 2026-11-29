@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import DatePicker from './DatePicker';
+import { OfferFields, offerWords } from './PlatformOffers';
+import { supabase } from '../lib/supabaseClient';
 import {
   billingSettings, listPlatformPlans, recordPayment, setGymBilling, setGymPlan,
   type PlatformGym, type PlatformPlan,
 } from '../lib/platform';
 
-const peso = (n: string | number) => '₱' + Number(n).toLocaleString('en-PH', { maximumFractionDigits: 2 });
+const peso = (n: string | number) => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 /** YYYY-MM-DD as "3 Dec 2026", read as a calendar date, never through the browser's clock. */
 const day = (iso: string) => {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
@@ -52,7 +54,10 @@ export function billingState(g: PlatformGym, grace: number): string[] {
   return lines;
 }
 
-type Choice = 'paid' | 'date' | 'stop';
+type Choice = 'paid' | 'date' | 'stop' | 'discount';
+type Quote = { amount: number | string; full: number | string; discount: number | string } | null;
+/** 0300: the gym's live discount and what its next month and year cost; null before 0300. */
+type GymDiscount = { discount: { kind: 'percent' | 'amount'; value: number | string; months: number | null; ends_on: string | null; note: string | null; source: string; code: string | null } | null; month: Quote; year: Quote } | null;
 
 /**
  * Bill this gym: one window for everything money does to a gym's access. It
@@ -79,20 +84,29 @@ export default function BillGym({ gym, onDone, onCancel }: { gym: PlatformGym; o
   const [moveTo, setMoveTo] = useState(gym.paid_until && gym.paid_until >= today ? gym.paid_until : plusDays(today, 30));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [disc, setDisc] = useState<GymDiscount>(null);
+  const [dKind, setDKind] = useState<'percent' | 'amount'>('percent');
+  const [dValue, setDValue] = useState('');
+  const [dMonths, setDMonths] = useState('');
 
   const payable = plans.filter((p) => (p.is_active || p.key === gym.plan) && p.key !== 'trial' && p.price_monthly !== null);
   const chosen = plans.find((p) => p.key === plan);
-  const priceFor = (p: PlatformPlan | undefined, n: number) =>
-    !p || p.price_monthly === null ? '' : String(n === 12 && p.price_yearly !== null ? Number(p.price_yearly) : Number(p.price_monthly) * n);
+  const priceFor = (p: PlatformPlan | undefined, n: number, d: GymDiscount = disc) =>
+    !p || p.price_monthly === null ? ''
+      : d?.discount && p.key === gym.plan && n === 1 && d.month ? String(Number(d.month.amount))
+      : d?.discount && p.key === gym.plan && n === 12 && d.year ? String(Number(d.year.amount))
+      : String(n === 12 && p.price_yearly !== null ? Number(p.price_yearly) : Number(p.price_monthly) * n);
 
   useEffect(() => {
     void (async () => {
-      const [p, s] = await Promise.all([listPlatformPlans(), billingSettings().catch(() => null)]);
+      const [p, s, d] = await Promise.all([listPlatformPlans(), billingSettings().catch(() => null),
+        supabase.rpc('platform_gym_discounts', { p_gym: gym.id }).then((r) => (r.error ? null : (r.data as GymDiscount)), () => null)]);
       setPlans(p);
+      setDisc(d);
       if (s) setGrace(s.grace_days);
       const start = p.find((x) => x.key === gym.plan && x.key !== 'trial' && x.price_monthly !== null)
         ?? p.find((x) => x.key === 'starter') ?? p.find((x) => x.is_active && x.key !== 'trial');
-      if (start) { setPlan(start.key); setAmount(priceFor(start, 1)); }
+      if (start) { setPlan(start.key); setAmount(priceFor(start, 1, d)); }
     })().catch((e) => setError(e instanceof Error ? e.message : 'Could not load the plans'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gym.id]);
@@ -103,6 +117,8 @@ export default function BillGym({ gym, onDone, onCancel }: { gym: PlatformGym; o
   const tooSmall = chosen?.max_members != null && gym.members > chosen.max_members;
   const review = choice === 'paid'
     ? `This records ${amount ? peso(amount) : 'a payment'} paid ${method ? `by ${method}` : ''} on ${day(paidOn)}${plan !== gym.plan && chosen ? `, moves ${gym.name} to ${chosen.name}` : ''}, and covers it until ${day(until)}. ${gym.lock_reason === 'overdue' || gym.lock_reason === 'trial_ended' ? 'It opens again at once.' : 'It stays open.'} A numbered receipt appears on its owner's Your plan.`
+    : choice === 'discount'
+    ? `${gym.name} pays ${dValue ? offerWords(dKind, dValue, dMonths ? Number(dMonths) : null) : 'less'} from its next unpaid month. Every price it is asked follows: PayMongo, its bill and Your plan. ${disc?.discount ? 'It replaces the discount it has now. ' : ''}Its owner sees it on Your plan.`
     : choice === 'date'
     ? `No money is recorded. ${gym.name} is covered until ${day(moveTo)}${isTrial(gym) ? ' (its free trial ends then)' : ''}, and its owner is told the new date.`
     : `${gym.name} will have no covered until date: nothing is ever due and it never locks. Use this for a founding or partner gym. Its owner is told.`;
@@ -117,6 +133,10 @@ export default function BillGym({ gym, onDone, onCancel }: { gym: PlatformGym; o
           gym: gym.id, amount: Number(amount || 0), coversUntil: until, paidOn, coversFrom: from,
           method: method || null, reference: reference.trim() || null, note: note.trim() || null,
         });
+      } else if (choice === 'discount') {
+        const { error: e } = await supabase.rpc('platform_set_gym_discount', { p_gym: gym.id, p_kind: dKind, p_value: Number(dValue),
+          p_months: dMonths ? Number(dMonths) : null, p_note: note.trim() || null });
+        if (e) throw new Error(e.message);
       } else {
         await setGymBilling(gym.id, choice === 'date' ? moveTo : null, note.trim() || null);
       }
@@ -131,7 +151,14 @@ export default function BillGym({ gym, onDone, onCancel }: { gym: PlatformGym; o
     ['paid', 'They paid'],
     ['date', gym.paid_until ? (isTrial(gym) ? 'Lengthen or shorten the trial' : 'Give free days or move the date') : 'Start billing'],
     ...(gym.paid_until ? [['stop', 'Stop billing this gym'] as [Choice, string]] : []),
+    ...(disc ? [['discount', disc.discount ? 'Change the discount' : 'Give a discount'] as [Choice, string]] : []),
   ];
+  const endDiscount = async () => {
+    setBusy(true); setError(null);
+    const { error: e } = await supabase.rpc('platform_end_gym_discount', { p_gym: gym.id });
+    if (e) { setError(e.message); setBusy(false); return; }
+    onDone();
+  };
 
   return (
     <div className="card ask bill-gym" data-bill-gym>
@@ -210,6 +237,27 @@ export default function BillGym({ gym, onDone, onCancel }: { gym: PlatformGym; o
         </div>
       )}
 
+      {choice === 'discount' && (
+        <div className="fields" data-bill-discount>
+          {disc?.discount && (
+            <p className="meta" style={{ gridColumn: '1 / -1' }} data-discount-now>
+              Now: <b>{offerWords(disc.discount.kind, disc.discount.value, disc.discount.months)}</b>
+              {disc.discount.ends_on ? `, until ${day(disc.discount.ends_on)}` : ''}{disc.discount.code ? ` (code ${disc.discount.code})` : ''}
+              {disc.discount.note ? `. ${disc.discount.note}` : ''}{disc.month ? `. Next month: ${peso(disc.month.amount)} instead of ${peso(disc.month.full)}` : ''}.
+              {' '}<button type="button" className="btn ghost sm" disabled={busy} onClick={() => void endDiscount()} data-end-discount>End it</button>
+            </p>
+          )}
+          <div className="set-rules" style={{ gridColumn: '1 / -1' }}>
+            <OfferFields id="bg-d" kind={dKind} value={dValue} months={dMonths}
+              onChange={(v) => { if (v.kind) setDKind(v.kind); if (v.value !== undefined) setDValue(v.value); if (v.months !== undefined) setDMonths(v.months); }} />
+          </div>
+          <div style={{ gridColumn: '1 / -1' }}>
+            <label htmlFor="bg-dnote">A note the owner sees (optional)</label>
+            <input id="bg-dnote" value={note} maxLength={300} placeholder="e.g. Thank you for the referral" onChange={(e) => setNote(e.target.value)} />
+          </div>
+        </div>
+      )}
+
       {choice === 'stop' && (
         <div className="fields">
           <div style={{ gridColumn: '1 / -1' }}>
@@ -224,7 +272,7 @@ export default function BillGym({ gym, onDone, onCancel }: { gym: PlatformGym; o
       <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
         <button className="btn ghost" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
         <button className="btn" type="button" onClick={() => void confirm()}
-          disabled={busy || (choice === 'paid' && (!amount || !until || !payable.length)) || (choice === 'date' && !moveTo)}>
+          disabled={busy || (choice === 'paid' && (!amount || !until || !payable.length)) || (choice === 'date' && !moveTo) || (choice === 'discount' && !(Number(dValue) > 0))}>
           {busy ? 'Saving…' : 'Confirm'}
         </button>
       </div>

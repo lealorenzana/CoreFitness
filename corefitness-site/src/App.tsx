@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { discountWords } from './PromoCode';
 import { supabase } from './supabase';
 import { storageWords, toTier, withStorage, type PublicPlanRow, type Tier } from './pricing';
 import StatusPage from './Status';
@@ -248,10 +249,13 @@ export default function App() {
   }, [legal, token, account]);
   /** null while loading; [] when the price list cannot be read at all. */
   const [tiers, setTiers] = useState<Tier[] | null>(null);
+  /** 0300: the new-customer offer while the platform has it on; null when off or before 0300 (the line is left out). */
+  const [offer, setOffer] = useState<{ kind: 'percent' | 'amount'; value: number | string; months: number | null; note: string | null } | null>(null);
 
   useEffect(() => {
     void (async () => {
       if (!supabase) { setGyms([]); setGymsFailed(true); setTiers([]); return; }
+      void supabase.rpc('platform_public_offer').then((r) => setOffer(r.error ? null : (r.data as typeof offer)), () => setOffer(null));
       const [gymRes, planRes, storageRes] = await Promise.all([
         supabase.rpc('list_gyms', { p_search: null }),
         // The price list, from the same rows the platform owner edits and
@@ -388,6 +392,11 @@ export default function App() {
                 </div>
               )}
             </div>
+            {offer && (
+              <p className="pay-line offer-line" data-offer-line>
+                <strong>{offer.note || `New gyms: ${discountWords(offer)}`}</strong>. Taken off automatically when we let you in.
+              </p>
+            )}
             <p className="pay-line">Pay in the gym app with QRPh, GCash, Maya or card, confirmed the moment it is paid. Or send a bank or GCash reference and we confirm it. Cancel by telling us.</p>
             {tiers?.length === 0 && (
               <p className="note bad" style={{ marginTop: 24 }}>

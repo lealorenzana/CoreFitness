@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
-import { BellRing, Building, PauseCircle, ChevronRight, FileText, KeyRound, Keyboard, Mail, Monitor, Receipt, ShieldCheck, Timer, UserMinus, UserPlus, Wallet } from 'lucide-react';
+import { BadgePercent, BellRing, Building, PauseCircle, ChevronRight, FileText, KeyRound, Keyboard, Mail, Monitor, Receipt, ShieldCheck, Timer, UserMinus, UserPlus, Wallet } from 'lucide-react';
 import {
   billingSettings, explain, listAdmins, platformOwner, removeAdmin, saveBillingSettings, sendEmail,
   type BillingSettings, type PlatformAdmin,
@@ -10,6 +10,7 @@ import PaymentMethods from '../components/PaymentMethods';
 import GymDocuments from '../components/GymDocuments';
 import GymDocsEditor from '../components/GymDocsEditor';
 import MailStatus from '../components/MailStatus';
+import PlatformOffers from '../components/PlatformOffers';
 import SkelRows from '../components/ui/SkelRows';
 
 const long = (d: Date) => d.toLocaleDateString('en-PH', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -23,11 +24,12 @@ const long = (d: Date) => d.toLocaleDateString('en-PH', { day: 'numeric', month:
  * Since 2026-11-02 one section at a time: the list on the left, the chosen one
  * in full on the right — six cramped boxes with their own scrollbars read badly.
  */
-type Part = 'business' | 'billing' | 'pay' | 'admins' | 'docs' | 'mail' | 'install';
+type Part = 'business' | 'billing' | 'pay' | 'offers' | 'admins' | 'docs' | 'mail' | 'install';
 const PARTS: [Part, string, string, typeof Building][] = [
   ['business', 'Business and receipts', 'What every receipt says', Building],
   ['billing', 'Billing rules', 'Read-only and reminders', Timer],
   ['pay', 'How gyms pay you', 'GCash, Maya, bank, online', Wallet],
+  ['offers', 'Offers', 'Promo codes and the new-customer offer', BadgePercent],
   ['admins', 'Who can run the platform', 'Platform owners', ShieldCheck],
   ['docs', 'Gym documents', 'Terms, DPA and privacy', FileText],
   ['mail', 'Email', 'Whether mail goes out, a test', Mail],
@@ -249,6 +251,7 @@ export default function Settings() {
       )}
 
       {part === 'pay' && <PaymentMethods />}
+      {part === 'offers' && <PlatformOffers />}
 
       {part === 'install' && (
       <section className="card set-6">
