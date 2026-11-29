@@ -64,6 +64,7 @@ async (page) => {
       }
       if (fn === 'void_sale') { SALES[0].voided_at = new Date().toISOString(); SALES[0].void_reason = b.p_reason; return json(null); }
       if (fn === 'save_product') return json('p9');
+      if (fn === 'gym_choice_add') return json('c-snacks');
       if (fn === 'move_stock') return json(48);
       if (fn === 'shop_report') return json([{ product_id: 'p1', name: 'Water 500ml', qty: 30, revenue: 600 }, { product_id: 'p2', name: 'Whey scoop', qty: 4, revenue: 240 }]);
       return json(fn === 'my_gym_modules' || fn === 'my_support_grant' ? [] : null);
@@ -137,14 +138,19 @@ async (page) => {
   if (ROLE === 'admin') {
     await page.getByRole('button', { name: 'Add product' }).click();
     await page.getByLabel('Product name').fill('Protein bar');
-    await page.getByLabel('Category').fill('Snacks');
+    // The category is a pick from the gym's own list since 0284; the last line adds a new one in place.
+    await page.getByRole('combobox', { name: 'Category' }).click();
+    await page.getByRole('option', { name: /Add a new shop category/ }).click();
+    await page.getByLabel('New shop category').fill('Snacks');
+    await page.getByRole('button', { name: 'Add shop category' }).click();
+    await page.waitForTimeout(300);
     await page.getByLabel('Price').fill('75');
     await page.getByLabel('How many you have now').fill('3');
     await page.screenshot({ path: 'shots/admin-shop-form.png' });
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await page.waitForTimeout(600);
     const sp = CALLS.find(([f]) => f === 'save_product');
-    out.push('the owner adds a product: ' + (sp && sp[1].p_name === 'Protein bar' && sp[1].p_price === 75 ? 'saved' : 'MISSING ' + JSON.stringify(sp)));
+    out.push('the owner adds a product: ' + (sp && sp[1].p_name === 'Protein bar' && sp[1].p_price === 75 && sp[1].p_category === 'Snacks' ? 'saved' : 'MISSING ' + JSON.stringify(sp)));
     const open = CALLS.find(([f, b]) => f === 'move_stock' && b.p_note === 'Opening stock');
     out.push('what they have now becomes the opening stock: ' + (open && open[1].p_product === 'p9' && open[1].p_qty === 3 && open[1].p_reason === 'delivery' ? '3, recorded' : 'MISSING ' + JSON.stringify(open)));
     await page.getByRole('button', { name: 'Delivery' }).first().click();
