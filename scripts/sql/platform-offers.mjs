@@ -188,6 +188,23 @@ const g = await one(`select g.id, g.paid_until, d.kind, d.value, d.months, d.sta
 check('let in: the code becomes the gym\'s discount', g && g.kind === 'amount' && n(g.value) === 300 && g.months === 6 && g.source === 'promo', (err ?? '') + JSON.stringify(g));
 check('…starting the day after the trial ends', g && String(g.starts_on) === String(new Date(new Date(g.paid_until).getTime() + 86400000)), JSON.stringify(g));
 
+// ---- 0301: a code never leaves them worse off ----
+const MO = id('08');
+await owner();
+await db.exec(`insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
+  ('${MO}', 'month@offers-test.com', now(), '{"signup_source":"gym_applicant","application_token":"${M.tok}","first_name":"Mo","last_name":"T"}')`);
+await as(PA);
+await db.exec(`select platform_save_promo(null, 'SMALL5', 'percent', 5, 1, null, null, null, true);
+  select platform_save_promo(null, 'BIG50', 'percent', 50, 3, null, null, null, true)`);
+await as(MO);
+check('0301: a code that saves less than the offer is refused, saying both', /saves you more .*779\.40.*64\.95/.test((await tryExec(`select apply_promo_to_application('${M.app}', 'SMALL5')`)) ?? ''));
+await owner();
+check('…and is not used up', (await one(`select count(*)::int c from promo_redemptions r join promo_codes c on c.id = r.promo_code_id where c.code = 'SMALL5'`)).c === 0);
+await as(MO);
+check('…a code that saves more replaces the offer', (await one(`select apply_promo_to_application('${M.app}', 'BIG50') j`)).j.discount.code === 'BIG50');
+await as(OWN2);
+check('0301: an owner code that saves less than their discount is refused', /saves you more/.test((await tryExec(`select redeem_promo_code('SMALL5')`)) ?? ''));
+
 // ---- nobody reads the tables ----
 for (const u of [OWN, TIM, PA]) {
   await as(u);
