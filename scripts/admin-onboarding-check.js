@@ -146,10 +146,10 @@ async (page) => {
     && !CALLS.some(([f, b]) => f === 'set_gym_module' && b.p_feature === 'reels'));
   // No to points (answered above): the Points and rewards step is gone from Team and floor. Yes brings it back.
   const teamSteps = async () => (await page.locator('[data-chapter="team"] .ob-chap-sub').innerText()).trim();
-  say('No to points takes the Points and rewards step out (Team and floor: 2 steps)', (await teamSteps()) === '0 of 2', await teamSteps());
+  say('No to points takes the Points and rewards step out (Team and floor: 3 steps with Announcements)', (await teamSteps()) === '0 of 3', await teamSteps());
   await page.locator('[data-run-question="points"] [data-answer="yes"]').click();
   await page.waitForTimeout(600);
-  say('Yes to points puts it back (3 steps)', (await teamSteps()) === '0 of 3', await teamSteps());
+  say('Yes to points puts it back (4 steps)', (await teamSteps()) === '0 of 4', await teamSteps());
   await page.locator('[data-run-question="points"] [data-answer="no"]').click();
   await page.waitForTimeout(600);
   await page.locator('[data-every-switch] summary').click();

@@ -66,7 +66,10 @@ async (page) => {
       day_pass_on: true, day_pass_price: 150, pack5_price: 650, pack10_price: 1200, guest_nudge_visits: 3 }],
   };
   const RPC_CALLS = [];
-  const RPC = { guest_visits_on: [], my_gym_modules: [], my_gyms: [], my_announcements: [], my_gym_features: [], list_invitations: [] };
+  const RPC = { guest_visits_on: [], my_gym_modules: [], my_gyms: [], my_announcements: [], my_gym_features: [], list_invitations: [],
+    // Settings blocks the studio hosts (2026-11-29): each reads one object, or hides on null.
+    small_group_settings: null, meal_settings: null, shop_settings: { on: true, mode: 'showcase', hold_hours: 24, cancel_paid: false, coach_picks: false, paymongo: false, transfer: false }, gym_slot_settings: null, announcement_settings: null,
+    door_extras_settings: null, gym_booking_rules: null, member_hours_list: null };
 
   await page.route(`**://${REF}.supabase.co/**`, async (route) => {
     const req = route.request();
@@ -285,6 +288,7 @@ async (page) => {
       say('…and Save and continue saves that name', RPC_CALLS.some(([f, b]) => f === 'save_gym_words' && b.p_points_name === 'Lab Coins'), JSON.stringify(RPC_CALLS.filter(([f]) => f === 'save_gym_words').map(([, b]) => b)).slice(0, 200));
       continue;
     }
+    if (s === 'shop') say('the shop step asks how members buy', (await page.locator('[data-shop-member-settings]').getByText('How members buy').count()) === 1);
     if (s === 'password') { await page.locator('input[type="password"]').first().fill('newpass123'); await page.locator('input[type="password"]').nth(1).fill('newpass123'); }
     const skip = page.getByRole('button', { name: 'Skip for now' });
     if (s !== 'door' && s !== 'password' && await skip.count()) await skip.click(); else await nextBtn().click();

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowLeftRight, ArrowRight, Banknote, Building2, CalendarDays, Check, Clock, DoorOpen, Dumbbell, FileSignature, Gift, Globe, KeyRound,
-  LayoutGrid, LogOut, Palette, Rocket, ScanLine, ScrollText, ShieldCheck, Sparkles, Tags, Trash2, Type, UserPlus, Users, Volume2, VolumeX, Wallet, Workflow,
+  LayoutGrid, LogOut, Palette, Rocket, ScanLine, ScrollText, ShieldCheck, Sparkles, Tags, Trash2, Type, UserPlus, Users, Volume2, VolumeX, Wallet, Workflow, Flame, Megaphone, ShoppingBag, UserCheck,
 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { showToast } from '../utils/toast';
@@ -15,6 +15,15 @@ import CoachingSettings from '../components/CoachingSettings';
 import GymLocationPicker from '../components/GymLocationPicker';
 import DayPassSettings from '../components/DayPassSettings';
 import TransferSettings from '../components/TransferSettings';
+import DropInSettings from '../components/DropInSettings';
+import BookingRulesSettings from '../components/BookingRulesSettings';
+import TimeSlotsSettings from '../components/TimeSlotsSettings';
+import MemberHoursSettings from '../components/MemberHoursSettings';
+import SmallGroupSettings from '../components/SmallGroupSettings';
+import MealSettings from '../components/MealSettings';
+import ShopMemberSettings from '../components/ShopMemberSettings';
+import AnnouncementSettings from '../components/AnnouncementSettings';
+import StreakSettings from '../components/StreakSettings';
 import DoorSettings from '../components/DoorSettings';
 import { clearGymContext, getGymContext } from '../lib/gymContext';
 import {
@@ -65,10 +74,10 @@ import GymStyles from '../components/GymStyles';
  */
 
 type Step = 'gym' | 'hours' | 'look' | 'words'
-  | 'style' | 'runs' | 'bookings' | 'coaching' | 'checkin' | 'coach'
-  | 'plans' | 'walkins' | 'refunds' | 'transfers' | 'payments'
+  | 'style' | 'runs' | 'bookings' | 'slots' | 'coaching' | 'checkin' | 'memberhours' | 'coach'
+  | 'plans' | 'walkins' | 'refunds' | 'transfers' | 'shop' | 'payments'
   | 'waiver' | 'rules'
-  | 'team' | 'equipment' | 'rewards'
+  | 'team' | 'equipment' | 'rewards' | 'streaks' | 'announcements'
   | 'door' | 'members' | 'password' | 'ready';
 type Chapter = 'identity' | 'run' | 'money' | 'safety' | 'team' | 'open';
 
@@ -89,24 +98,32 @@ const STEPS: { key: Step; chapter: Chapter; title: string; blurb: string; icon: 
   { key: 'style', chapter: 'run', title: 'How your gym works', blurb: 'Open floor, classes, appointments or coaching packages. Tick yours, and the booking and coaching settings follow.', icon: Workflow, optional: true },
   { key: 'runs', chapter: 'run', title: 'What you run', blurb: 'A few questions. Each answer switches that part of the app on or off. Nothing is deleted.', icon: LayoutGrid, optional: true },
   { key: 'bookings', chapter: 'run', title: 'Who approves bookings', blurb: 'Instant, your coaches, your desk, or not in the app at all.', icon: CalendarDays, optional: true },
+  { key: 'slots', chapter: 'run', title: 'Time slots', blurb: 'Whether members book a time to come in, and how many may train at once.', icon: Clock, optional: true },
   { key: 'coaching', chapter: 'run', title: 'How coaching works', blurb: 'How members get a coach, for how long, who is paid, and your house rules for coaching.', icon: Dumbbell, optional: true },
   { key: 'checkin', chapter: 'run', title: 'Checking in', blurb: 'Whether your coaches check in too, and whether members pick what they are doing.', icon: ScanLine, optional: true },
+  { key: 'memberhours', chapter: 'run', title: 'Members-only hours', blurb: 'Times when only some members come in: by plan, by a group you make, or by gender.', icon: UserCheck, optional: true },
   { key: 'coach', chapter: 'run', title: 'The AI assistant', blurb: 'How much your members may talk to it.', icon: Sparkles, optional: true },
   { key: 'plans', chapter: 'money', title: 'Your plans', blurb: 'These came from a working gym. Make them yours before anyone pays.', icon: Tags, optional: true },
   { key: 'walkins', chapter: 'money', title: 'Day passes and walk-ins', blurb: 'Whether guests can pay for a day, and the packs you sell.', icon: Banknote, optional: true },
   { key: 'refunds', chapter: 'money', title: 'Refunds', blurb: 'What a member gets back when they cancel, and the fee you keep.', icon: Banknote, optional: true },
   { key: 'transfers', chapter: 'money', title: 'Transfers', blurb: 'Whether a member can give their remaining days to another person, and your rules for it.', icon: ArrowLeftRight, optional: true },
+  { key: 'shop', chapter: 'money', title: 'Your shop in the app', blurb: 'Whether members only see your products, reserve them, or pay in the app and pick up at the desk.', icon: ShoppingBag, optional: true },
   { key: 'payments', chapter: 'money', title: 'How members pay you', blurb: 'Cash at the desk, GCash, Maya or bank details, and paying in the app.', icon: Wallet, optional: true },
   { key: 'waiver', chapter: 'safety', title: 'Your waiver', blurb: 'What members sign before they book, and the health questions with it.', icon: FileSignature, optional: true },
   { key: 'rules', chapter: 'safety', title: 'House rules', blurb: 'Your gym’s own rules: shown to members in your Terms.', icon: ScrollText, optional: true },
   { key: 'team', chapter: 'team', title: 'Your team', blurb: 'Add your coaches and your front desk. Each gets a login slip.', icon: UserPlus, optional: true },
   { key: 'equipment', chapter: 'team', title: 'Your floor', blurb: 'What you have, so members know where each machine is, and can say when one breaks.', icon: Dumbbell, optional: true },
   { key: 'rewards', chapter: 'team', title: 'Points and rewards', blurb: 'What members earn for showing up, and what they can spend it on.', icon: Gift, optional: true },
+  { key: 'streaks', chapter: 'team', title: 'Streaks', blurb: 'Weeks in a row a member reaches their own target, and how a missed week is restored.', icon: Flame, optional: true },
+  { key: 'announcements', chapter: 'team', title: 'Announcements', blurb: 'What is announced for you when your schedule changes, and how pins and repeats work.', icon: Megaphone, optional: true },
   { key: 'door', chapter: 'open', title: 'How members join', blurb: 'Who can ask to join you, and how they find you.', icon: DoorOpen },
   { key: 'members', chapter: 'open', title: 'Your members', blurb: 'Your join link to hand out, and the members you already have.', icon: Users, optional: true },
   { key: 'password', chapter: 'open', title: 'Your password', blurb: 'Replace the temporary one you were given.', icon: KeyRound },
   { key: 'ready', chapter: 'open', title: 'Open your gym', blurb: 'Your gym, built. Open it. Anything you skipped is in the menu.', icon: Rocket },
 ];
+
+/** 2026-11-29: a step for a part of the system shows only while that part is on (What you run). */
+const STEP_MODULE: Partial<Record<Step, string>> = { slots: 'slots', shop: 'member_shop', streaks: 'streaks' };
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const peso = (n: number) => '₱' + n.toLocaleString('en-PH');
@@ -208,7 +225,8 @@ export default function Setup() {
   const points = modules.find((m) => m.feature_key === 'points');
   const steps = STEPS.filter((s) =>
     (s.key !== 'password' || needsPassword) && (s.key !== 'coach' || (!!coach && coach.state !== 'not_sold'))
-    && (s.key !== 'rewards' || !points || points.enabled));
+    && (s.key !== 'rewards' || !points || points.enabled)
+    && (!(s.key in STEP_MODULE) || modules.length === 0 || modules.some((m) => m.feature_key === STEP_MODULE[s.key] && m.enabled)));
   const index = Math.max(0, steps.findIndex((s) => s.key === step));
   const isLast = index === steps.length - 1;
   const current = steps[index];
@@ -437,7 +455,8 @@ export default function Setup() {
   }
 
   const monogram = (gym.short_name || gym.gym_name || '?').slice(0, 2).toUpperCase();
-  const selfSaving: Step[] = ['style', 'runs', 'bookings', 'coaching', 'walkins', 'checkin', 'coach', 'refunds', 'transfers', 'payments', 'waiver', 'rules', 'team', 'equipment', 'members'];
+  const selfSaving: Step[] = ['style', 'runs', 'bookings', 'coaching', 'walkins', 'checkin', 'coach', 'refunds', 'transfers', 'payments', 'waiver', 'rules', 'team', 'equipment', 'members',
+    'slots', 'memberhours', 'shop', 'streaks', 'announcements'];
   const chapters = CHAPTERS.map((ch) => {
     const list = steps.filter((s) => s.chapter === ch.key);
     return { ...ch, list, done: list.filter((s) => done.includes(s.key)).length };
@@ -652,13 +671,18 @@ export default function Setup() {
                   </div>
                 )}
                 {step === 'style' && <div className="ob-hosted"><GymStyles onApplied={() => void getGymModules().then(setModules)} /></div>}
-                {step === 'bookings' && <div className="ob-hosted"><BookingApproval /></div>}
-                {step === 'coaching' && <div className="ob-hosted"><CoachingSettings /></div>}
+                {step === 'bookings' && <div className="ob-hosted"><BookingApproval /><div style={{ height: 22 }} /><DropInSettings /><div style={{ height: 22 }} /><BookingRulesSettings /></div>}
+                {step === 'slots' && <div className="ob-hosted att"><TimeSlotsSettings /></div>}
+                {step === 'memberhours' && <div className="ob-hosted att"><MemberHoursSettings /></div>}
+                {step === 'coaching' && <div className="ob-hosted"><CoachingSettings /><div style={{ height: 22 }} /><SmallGroupSettings /><div style={{ height: 22 }} /><MealSettings /></div>}
                 {step === 'checkin' && <div className="ob-hosted"><DoorSettings /></div>}
                 {step === 'coach' && <div className="ob-hosted"><AiCoachCard switchedOff={!coach?.enabled} /></div>}
                 {step === 'walkins' && <div className="ob-hosted"><DayPassSettings /></div>}
                 {step === 'refunds' && <div className="ob-hosted att"><RefundPolicyTab /></div>}
                 {step === 'transfers' && <div className="ob-hosted att"><TransferSettings /></div>}
+                {step === 'shop' && <div className="ob-hosted att"><ShopMemberSettings /></div>}
+                {step === 'streaks' && <div className="ob-hosted att"><StreakSettings /></div>}
+                {step === 'announcements' && <div className="ob-hosted att"><AnnouncementSettings /></div>}
                 {step === 'payments' && <div className="ob-hosted att"><OnlinePaymentsTab /></div>}
                 {step === 'waiver' && <div className="ob-hosted att"><WaiverTab /></div>}
                 {step === 'rules' && <div className="ob-hosted att"><HouseRulesTab /></div>}
