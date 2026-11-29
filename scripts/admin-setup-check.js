@@ -94,6 +94,10 @@ async (page) => {
   const out = [];
   const text = () => page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
   const next = async () => { await page.getByRole('button', { name: /Save and continue|^Continue$/ }).click(); await page.waitForTimeout(700); };
+  // Walk to a step by name, not by counting (2026-11-29): new optional steps between two others no longer shift the walk.
+  const goTo = async (key) => {
+    for (let i = 0; i < 8 && (await page.locator(`[data-studio-step="${key}"]`).count()) === 0; i++) await next();
+  };
   await page.setViewportSize({ width: 1400, height: 950 });
   await page.goto('http://localhost:5174/admin/setup', { waitUntil: 'domcontentloaded' });
   await page.locator('[data-studio-name]', { hasText: 'Ana Fitness' }).waitFor({ timeout: 15000 });
@@ -114,7 +118,7 @@ async (page) => {
   out.push('the look is saved: ' + (CALLS.some(([f]) => f === 'save_gym_look') ? 'yes' : 'MISSING'));
   await next();                                    // words → style (gym styles, 0256)
   await page.locator('[data-gym-styles]').waitFor({ timeout: 5000 }).catch(() => {});
-  out.push('the Run chapter opens on how your gym works: ' + ((await page.locator('[data-studio-step="style"] [data-gym-styles] [data-style]').count()) === 4 ? 'yes' : 'MISSING'));
+  out.push('the Run chapter opens on how your gym works: ' + ((await page.locator('[data-studio-step="style"] [data-gym-styles] [data-style]').count()) >= 5 ? 'yes' : 'MISSING'));
   await next();                                    // style → runs
   t = await text();
   // The switches sit under "Show every switch" since the questions came first (guides G2).
@@ -125,18 +129,18 @@ async (page) => {
   await page.getByRole('button', { name: /The shop/ }).click();
   await page.waitForTimeout(500);
   out.push('a switch saves at once: ' + (CALLS.some(([f, b]) => f === 'set_gym_module' && b.p_feature === 'shop' && b.p_enabled === false) ? 'yes' : 'MISSING'));
-  await next();                                    // runs → bookings (0180)
+  await goTo('bookings');                          // runs → bookings (0180)
   t = await text();
   out.push('the bookings step asks who approves: ' + (/Who approves bookings/.test(t) && /Coach, then desk/.test(t) ? 'yes' : 'MISSING'));
-  await next();                                    // bookings → coaching (0181)
+  await goTo('coaching');                          // bookings → (time slots when on) → coaching (0181)
   t = await text();
   out.push('the coaching step asks how members get a coach: ' + ((await page.locator('[data-coaching-settings]').count()) === 1 ? 'yes' : 'MISSING'));
-  await next();                                    // coaching → checking in (0200)
+  await goTo('checkin');                           // coaching → checking in (0200)
   out.push('the checking-in step asks about coaches and members’ picks: ' + (/Whether your coaches check in too/.test(await text()) ? 'yes' : 'MISSING'));
-  await next();                                    // checking in → coach
+  await goTo('coach');                             // checking in → members-only hours → coach
   t = await text();
   out.push('the AI assistant step: ' + (/How much your members may talk to it/.test(t) ? 'shown (the plan sells it)' : 'MISSING'));
-  await next();                                    // coach → plans
+  await goTo('plans');                             // coach → plans
   page.once('dialog', (d) => d.accept());
   await page.getByLabel('Remove Free Trial').click();
   await page.waitForTimeout(600);
@@ -148,11 +152,11 @@ async (page) => {
   await fresh.getByLabel('A new plan').fill('Student rate');
   await fresh.getByLabel('Price (₱)').fill('499');
   await page.screenshot({ path: 'shots/admin-setup-plans.png' });
-  await next();                                    // plans → walk-ins (0185)
+  await goTo('walkins');                           // plans → walk-ins (0185)
   out.push('days edited, a plan added: ' + (PATCHES.some((p) => p.duration_days === 90) && PLANS.some((p) => p.name === 'Student rate' && p.price === 499) ? 'yes' : 'MISSING ' + JSON.stringify(PATCHES)));
   out.push('the walk-ins step offers day passes: ' + ((await page.locator('[data-day-pass-settings]').count()) === 1 ? 'yes' : 'MISSING'));
   // walk-ins → refunds → payments → waiver → rules → team → equipment → rewards → door → members → open
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 25; i++) {
     if ((await page.locator('[data-studio-step="ready"]').count()) === 1) break;
     await next();
   }

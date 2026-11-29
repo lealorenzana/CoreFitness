@@ -14,7 +14,7 @@ const STYLES: { key: GymStyle; title: string; blurb: string; icon: LucideIcon }[
     blurb: 'Group classes on a weekly timetable. Members book a seat.' },
   { key: 'pt_appointments', title: 'Personal training by appointment', icon: CalendarClock,
     blurb: 'Members book a 1-on-1 session with a coach at a free time.' },
-  { key: 'coaching_packages', title: 'Coaching packages — members pick their coach', icon: HeartHandshake,
+  { key: 'coaching_packages', title: 'Coaching packages: members pick their coach', icon: HeartHandshake,
     blurb: 'A member picks one coach for a package of months. Sessions are arranged with the coach, not booked in the app.' },
   { key: 'time_slots', title: 'Time slots and a crowd limit', icon: Timer,
     blurb: 'Members book a time to come in, and you cap how many train at once. You set the slots and the rules.' },
@@ -77,7 +77,7 @@ export default function GymStyles({ onApplied }: { onApplied?: () => void }) {
     const { error } = await supabase.rpc('apply_gym_styles', { p_styles: picked });
     setBusy(false);
     if (error) { showToast(error.message, 'error'); return; }
-    showToast(changes && changes.length ? 'Applied — your settings follow your gym’s style.' : 'Saved.', 'success');
+    showToast(changes && changes.length ? 'Applied. Your settings follow your gym’s style.' : 'Saved.', 'success');
     setSaved(picked);
     setChanges([]);
     refreshGymModules();
@@ -92,7 +92,7 @@ export default function GymStyles({ onApplied }: { onApplied?: () => void }) {
         </p>
       )}
       <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-        Tick every way your gym works. Your booking and coaching settings follow — and you can still change each one afterwards.
+        Tick every way your gym works. Your booking and coaching settings follow, and you can still change each one afterwards.
       </p>
       <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="How your gym works">
         {STYLES.filter((s) => s.key !== 'drop_in' || ready295).map((s) => {
@@ -123,7 +123,7 @@ export default function GymStyles({ onApplied }: { onApplied?: () => void }) {
       ) : changes.length === 0 ? (
         <div className="flex items-center gap-3">
           <p className="text-xs flex-1" style={{ color: 'var(--color-text-muted)' }} data-style-nochange>
-            {same ? 'Your settings already match.' : 'Your settings already match — this only records your style.'}
+            {same ? 'Your settings already match.' : 'Your settings already match. This only records your style.'}
           </p>
           {!same && <RdButton size="sm" variant="soft" disabled={busy} onClick={() => void apply()}>Save</RdButton>}
         </div>
