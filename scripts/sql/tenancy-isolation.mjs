@@ -1073,11 +1073,12 @@ check('a gym that has renamed nothing still has words for its points',
   (await one('select points_name from gym_words()')).points_name === 'CORE Points');
 check('every part of the system starts switched on but the four 0220 switched off, reels and the gym chat (0245, 0246), time slots (0259), repeats and no-shows (0260)',
   (await db.query("select feature_key from my_gym_modules() where state <> 'on' order by 1")).rows.map((r) => r.feature_key).join()
-    === ['classes', 'events', 'gym_chat', 'noshows', 'reels', 'repeats', 'seasons', 'slots', 'squads']
+    === ['classes', 'events', 'gym_chat', 'meal_plans', 'noshows', 'reels', 'repeats', 'seasons', 'slots', 'squads']
       .filter((k) => k !== 'squads' || (process.env.BEFORE && process.env.BEFORE <= '0273'))
       .filter((k) => k !== 'seasons' || (process.env.BEFORE && process.env.BEFORE <= '0275'))
       .filter((k) => k !== 'slots' || !process.env.BEFORE || process.env.BEFORE > '0259')
-      .filter((k) => !['noshows', 'repeats'].includes(k) || !process.env.BEFORE || process.env.BEFORE > '0260').join());
+      .filter((k) => !['noshows', 'repeats'].includes(k) || !process.env.BEFORE || process.env.BEFORE > '0260')
+      .filter((k) => k !== 'meal_plans' || !process.env.BEFORE || process.env.BEFORE > '0298').join());
 
 check('an owner can switch a part of the system off, and their app stops drawing it',
   await (async () => {

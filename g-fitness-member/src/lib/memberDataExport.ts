@@ -37,6 +37,7 @@ const TABLES: [string, string, string?][] = [
   ['ai_coach_profiles', 'member_id'],
   ['ai_usage_days', 'member_id'],
   ['ai_meal_guides', 'member_id'],
+  ['member_meal_plans', 'member_id'],
   ['ai_proposals', 'member_id'],
   ['notification_prefs', 'user_id'],
   ['notifications', 'user_id'],

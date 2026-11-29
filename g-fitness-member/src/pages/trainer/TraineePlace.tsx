@@ -5,6 +5,8 @@ import { NocButton, TextTabs } from '../../components/ui/noc';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import { toast } from '../../components/ui/Toast';
 import TimelineTab from '../../components/rooms/TimelineTab';
+import MealPlanEditor from '../../components/meals/MealPlanEditor';
+import { traineeMealPlan } from '../../lib/api/mealPlans';
 import ClassworkTab from '../../components/rooms/ClassworkTab';
 import ProgressTab from '../../components/rooms/ProgressTab';
 import TraineeAbout from '../../components/trainer/TraineeAbout';
@@ -15,7 +17,7 @@ import { listMyTrainerMembers } from '../../lib/api/trainerRoster';
 import { errorMessage } from '../../utils/errorMessage';
 import { OPEN_STATUSES } from '../../lib/api/coaching';
 
-type Tab = 'chat' | 'classwork' | 'progress' | 'about';
+type Tab = 'chat' | 'classwork' | 'progress' | 'meals' | 'about';
 const fmt = (ymd: string | null) => (ymd ? new Date(`${ymd}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : '');
 
 /**
@@ -48,6 +50,9 @@ export default function TraineePlace() {
     setState(name ? { name, coaching, room } : null);
   }, [memberId]);
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
+  /** 0298: the Meal plan tab, for the member's package coach while meal plans are on. */
+  const [meals, setMeals] = useState(false);
+  useEffect(() => { if (memberId) void traineeMealPlan(memberId).then((m) => setMeals(!!m), () => undefined); }, [memberId]);
 
   const fallback = '/trainer/home?view=pt';
   if (state === undefined) return <Page><PageTitle back fallback={fallback} title="Personal training" /><SkeletonList /></Page>;
@@ -64,6 +69,7 @@ export default function TraineePlace() {
   const tabs: { id: Tab; label: string }[] = [
     { id: 'chat', label: 'Chat' },
     ...(room ? [{ id: 'classwork' as Tab, label: room.toReview ? `Classwork · ${room.toReview}` : 'Classwork' }, { id: 'progress' as Tab, label: 'Progress' }] : []),
+    ...(meals ? [{ id: 'meals' as Tab, label: 'Meal plan' }] : []),
     { id: 'about', label: 'About' },
   ];
   const wanted = params.get('tab') as Tab | null;
@@ -96,6 +102,7 @@ export default function TraineePlace() {
       <div className="noc-chat-scroll flex flex-col" style={{ gap: 'var(--stack)' }}>
       {tab === 'classwork' && room && <ClassworkTab room={room} mode="trainer" />}
       {tab === 'progress' && room && <ProgressTab room={room} />}
+      {tab === 'meals' && <MealPlanEditor memberId={memberId} name={name} />}
       {tab === 'about' && (
         <>
           <TraineeAbout member={{ id: memberId, name }} onChat={() => setParams({}, { replace: true })} />

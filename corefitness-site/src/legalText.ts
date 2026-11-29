@@ -156,6 +156,7 @@ export function buildDocs(f: Facts): Record<DocKey, LegalDoc> {
           'Give staff accounts only to people who should have them, and archive an account when someone leaves.',
           'Your gym\'s own legal duties stay yours: business permits, the Consumer Act towards your members, waivers, and registering with the National Privacy Commission where the law requires it.',
           'Members pay your gym, not us. We never handle your members\' money.',
+          'If you turn on meal plans, your coaches write them and the advice is your gym\'s, not ours. Plans carry no calorie or macro figures unless you allow them; if you do, that advice is your gym\'s responsibility.',
         ] },
         { id: 'use', title: '9. Fair use', body: [
           'Do not use the service for anything unlawful, or to try to reach another gym\'s data.',

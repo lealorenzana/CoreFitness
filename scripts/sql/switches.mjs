@@ -44,11 +44,12 @@ check('children listed right after their parent', keys.indexOf('chat') === keys.
 // 0220: classes and events start off (squads and seasons too, until 0273 and 0275 removed them); 0245/0246: so do reels and the gym chat. Everything else on.
 const startOff = list.filter((r) => r.state !== 'on').map((r) => r.feature_key).sort().join();
 const B = process.env.BEFORE;
-const expectOff = ['classes', 'events', 'gym_chat', 'noshows', 'reels', 'repeats', 'seasons', 'slots', 'squads']
+const expectOff = ['classes', 'events', 'gym_chat', 'meal_plans', 'noshows', 'reels', 'repeats', 'seasons', 'slots', 'squads']
   .filter((k) => k !== 'squads' || (B && B <= '0273'))
   .filter((k) => k !== 'seasons' || (B && B <= '0275'))
   .filter((k) => k !== 'slots' || !B || B > '0259')
-  .filter((k) => !['noshows', 'repeats'].includes(k) || !B || B > '0260');
+  .filter((k) => !['noshows', 'repeats'].includes(k) || !B || B > '0260')
+  .filter((k) => k !== 'meal_plans' || !B || B > '0298');
 check('everything starts on except the four 0220 switched off, reels and the gym chat, time slots (0259), repeats and no-shows (0260)', startOff === expectOff.join(), startOff);
 
 // ---- a child on its own ------------------------------------------------------------------------

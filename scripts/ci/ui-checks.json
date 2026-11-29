@@ -842,6 +842,14 @@
     {
       "file": "member-gym-paused-check.js",
       "app": "member"
+    },
+    {
+      "file": "trainer-meal-plan-check.js",
+      "app": "member"
+    },
+    {
+      "file": "member-meal-plan-check.js",
+      "app": "member"
     }
   ]
 }

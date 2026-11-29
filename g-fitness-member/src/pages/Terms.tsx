@@ -175,6 +175,7 @@ const buildSections = (state: RefundTermsState, booking: BookingRules | null, tr
       'You cannot be booked into two things at once. A class that overlaps a session you already have is refused, and the app says which booking it clashes with.',
       'Some classes may be drop-in: there is nothing to book, and your check-in near the class counts for it. Your gym may set members-only hours, for certain plans, a group or a gender; during one that is not for you, the door can turn you away and says why.',
       'If your gym runs small-group coaching (2 to 4 people in one session), what you owe for a group session is shown on it before you join, under your gym’s own rule: the price split between everyone, each person paying the full price, or the person who booked paying for all. If the person who booked cancels, the session is cancelled for everyone in it and each of you is told.',
+      'If your gym offers meal plans, only the coach you have a coaching package with can write you one. It is your coach\u2019s guidance, not medical advice: check with a doctor or a dietitian first if you have a health condition, an allergy or an injury.',
       'Coaches accept or decline their own requests, oldest request first. An admin can reverse a decision.',
       'If a request sits unanswered, the system chases it: your coach after a day, you after two, and an admin after three, so a request cannot quietly expire.',
     ],

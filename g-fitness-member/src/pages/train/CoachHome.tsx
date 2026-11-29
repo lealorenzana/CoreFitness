@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarCheck, ChatCircleText, HourglassMedium, ChalkboardTeacher } from '@phosphor-icons/react';
+import { CalendarCheck, ChatCircleText, HourglassMedium, ChalkboardTeacher, ForkKnife } from '@phosphor-icons/react';
+import { myMealPlan, type MyMealPlan } from '../../lib/api/mealPlans';
 import './coach.css';
 import { LineRow, SeeAll, SectionHead } from '../../components/ui/noc';
 import SuggestedTimes from '../../components/coaching/SuggestedTimes';
@@ -29,6 +30,9 @@ const STATE: Record<MyBooking['status'], string> = {
  * every session, with cancel, rebook and evaluate, is See all.
  */
 export default function CoachHome() {
+  /** 0298: the member's meal plan from their coach, when there is one (and meal plans are on). */
+  const [meal, setMeal] = useState<MyMealPlan | null>(null);
+  useEffect(() => { void myMealPlan().then(setMeal, () => undefined); }, []);
   const ptOff = useBookingModes()?.ptMode === 'off';
   const navigate = useNavigate();
   const t = useT();
@@ -69,6 +73,13 @@ export default function CoachHome() {
         <SectionHead title={pkg ? t('Your coach') : t('Choose how to train')} />
         <MyPackage next={pkg ? nextWords : undefined} onCurrent={setPkg} />
       </div>
+      {meal && (
+        <div className="noc-rows" data-meal-row>
+          <LineRow icon={ForkKnife} tone="mine" title={t('Your meal plan')} last
+            meta={`${t('From')} ${meal.coach ?? t('your coach')} · ${t('your coach’s guidance, not medical advice')}`}
+            action={t('Open')} onClick={() => navigate('/member/meal-plan')} />
+        </div>
+      )}
 
       {pkg && !ptOff && rows !== undefined && (
         <SuggestedTimes coaching={pkg} onAsked={() => void reload()} />
