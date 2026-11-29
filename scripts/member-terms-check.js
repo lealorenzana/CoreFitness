@@ -164,14 +164,19 @@ async (page) => {
     await page.waitForTimeout(3500);
     const url = new URL(page.url());
     notes.push(`tap: ${url.pathname}${url.hash}`);
+    if (/[—–]/.test(text)) failures.push('the strip has a dash in its words: ' + text);
     if (url.pathname !== '/terms') failures.push(`the row opened ${url.pathname}, not /terms`);
   }
 
   const block = page.locator('#agreement');
   if (!(await block.count())) failures.push('the Terms page shows no agreement block');
   else {
+    // Since 2026-11-24 the tap opens the Terms at the top, so the member reads before agreeing; the agreement
+    // waits at the end. The member scrolls to it.
+    await block.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
     const top = await block.evaluate((el) => el.getBoundingClientRect().top);
-    if (top < 0 || top > 852) failures.push(`#agreement is not on screen after the tap (top ${Math.round(top)})`);
+    if (top < 0 || top > 852) failures.push(`#agreement cannot be reached by scrolling (top ${Math.round(top)})`);
     const said = await block.innerText();
     notes.push(`before: ${said.split('\n')[0]}`);
     if (!/version of 14 September 2026/.test(said)) failures.push('the block does not name the version they agreed to');
