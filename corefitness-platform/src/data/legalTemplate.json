@@ -1,5 +1,5 @@
 {
- "from": "2026-11-28",
+ "from": "2026-11-29",
  "docs": {
   "terms": {
    "short": "Terms for gyms",
@@ -46,7 +46,7 @@
       "Your gym may connect its own PayMongo account so its members pay it in the app. That money goes to your account, never through Core Fitness; your agreement with PayMongo is your own, and Core Fitness only records what PayMongo confirms.",
       "Each plan includes a number of AI coach messages a month. More can be bought as prepaid top-ups at the price shown in your gym app; they are used only after the month's messages run out and do not expire. You are told at 80% and when they run out, and nothing is charged that you did not buy.",
       "If your plan includes a free trial and your gym has never paid, your access runs until the trial ends. After that it follows the same rule as any payment date.",
-      "Your gym's owners are reminded in the gym app {reminders} the date your current period ends."
+      "Your gym's owners are reminded in the gym app {reminders} the date your current period ends. The first reminder comes with a numbered bill for the next period, at your plan's price."
      ]
     },
     {
@@ -54,8 +54,9 @@
      "title": "5. If a payment is late",
      "body": [
       "After your paid-until date there is a grace period of {grace}. Nothing changes during it.",
-      "After the grace period the gym becomes read-only: everything can still be seen, but nothing new is recorded — no check-ins, bookings or payments — until a payment is verified.",
-      "Paying is always possible while read-only. The moment we verify it, your gym is writable again."
+      "After the grace period your gym's admin app shows only the bill until it is paid. Your front desk can still check people in, and your members and coaches keep their app {extra}.",
+      "If it is still unpaid after that, the gym becomes read-only and its app is paused for your staff, coaches and members: nothing new is recorded (no check-ins, bookings or payments) until a payment is verified. Nothing is deleted.",
+      "Paying is always possible, from the bill in your admin app. The moment we verify it, everything opens again."
      ]
     },
     {

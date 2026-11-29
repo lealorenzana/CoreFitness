@@ -32,7 +32,7 @@
  * anybody to agree: agreeing to a draft records nothing true. A site deployed
  * with newer, unpublished wording therefore calls *that wording* a draft.
  */
-export const VERSION = '2026-11-28';
+export const VERSION = '2026-11-29';
 
 export type DocKey = 'terms' | 'dpa' | 'privacy';
 
@@ -43,6 +43,8 @@ export interface Facts {
   phone: string | null;
   graceDays: number | null;
   reminderDays: number[] | null;
+  /** 0297: days members keep the app after the grace (the platform's setting), or null when not read. */
+  memberGraceDays?: number | null;
   /** The version in effect (0156), or null: drafts, not read yet, or 0156 not pasted. */
   published: string | null;
 }
@@ -75,18 +77,20 @@ export const contactLine = (f: Facts) => {
     : `Write to ${f.businessName} through the support page in your gym app, or reply on your application's status link.`;
 };
 export const gracePhrase = (f: Facts) => (f.graceDays === null ? 'the grace period shown in your gym app' : `${f.graceDays} days`);
+export const extraPhrase = (f: Facts) => (f.memberGraceDays == null ? 'for a few more days, as shown in your gym app'
+  : f.memberGraceDays === 0 ? 'only until then' : `for ${f.memberGraceDays} more day${f.memberGraceDays === 1 ? '' : 's'}`);
 export const reminderPhrase = (f: Facts) => (f.reminderDays && f.reminderDays.length
   ? `${list([...f.reminderDays].sort((a, b) => b - a))} days before`
   : 'before');
 
 /**
  * 0262: a version edited in the platform's Settings is stored with four placeholders for what Settings decides —
- * {business}, {contact}, {grace}, {reminders} — and filled here with the same words buildDocs uses.
+ * {business}, {contact}, {grace}, {reminders} (and {extra} since 0297) — and filled here with the same words buildDocs uses.
  */
 export interface StoredDoc { short: string; title: string; lede: string; law: string; sections: { id: string; title: string; body: string[] }[] }
 export function fillDocs(stored: Record<string, StoredDoc>, f: Facts): Record<DocKey, LegalDoc> {
   const fill = (s: string) => s.split('{contact}').join(contactLine(f)).split('{grace}').join(gracePhrase(f))
-    .split('{reminders}').join(reminderPhrase(f)).split('{business}').join(f.businessName);
+    .split('{reminders}').join(reminderPhrase(f)).split('{extra}').join(extraPhrase(f)).split('{business}').join(f.businessName);
   return Object.fromEntries(DOC_ORDER.map((key) => {
     const d = stored[key];
     return [key, { key, short: fill(d?.short ?? key), title: fill(d?.title ?? key), lede: fill(d?.lede ?? ''), law: d?.law ?? 'Philippine law',
@@ -97,6 +101,7 @@ export function fillDocs(stored: Record<string, StoredDoc>, f: Facts): Record<Do
 export function buildDocs(f: Facts): Record<DocKey, LegalDoc> {
   const grace = gracePhrase(f);
   const reminders = reminderPhrase(f);
+  const extra = extraPhrase(f);
 
   return {
     terms: {
@@ -127,12 +132,13 @@ export function buildDocs(f: Facts): Record<DocKey, LegalDoc> {
           'Your gym may connect its own PayMongo account so its members pay it in the app. That money goes to your account, never through Core Fitness; your agreement with PayMongo is your own, and Core Fitness only records what PayMongo confirms.',
           'Each plan includes a number of AI coach messages a month. More can be bought as prepaid top-ups at the price shown in your gym app; they are used only after the month\'s messages run out and do not expire. You are told at 80% and when they run out, and nothing is charged that you did not buy.',
           'If your plan includes a free trial and your gym has never paid, your access runs until the trial ends. After that it follows the same rule as any payment date.',
-          `Your gym's owners are reminded in the gym app ${reminders} the date your current period ends.`,
+          `Your gym's owners are reminded in the gym app ${reminders} the date your current period ends. The first reminder comes with a numbered bill for the next period, at your plan's price.`,
         ] },
         { id: 'late', title: '5. If a payment is late', body: [
           `After your paid-until date there is a grace period of ${grace}. Nothing changes during it.`,
-          'After the grace period the gym becomes read-only: everything can still be seen, but nothing new is recorded — no check-ins, bookings or payments — until a payment is verified.',
-          'Paying is always possible while read-only. The moment we verify it, your gym is writable again.',
+          `After the grace period your gym's admin app shows only the bill until it is paid. Your front desk can still check people in, and your members and coaches keep their app ${extra}.`,
+          'If it is still unpaid after that, the gym becomes read-only and its app is paused for your staff, coaches and members: nothing new is recorded (no check-ins, bookings or payments) until a payment is verified. Nothing is deleted.',
+          'Paying is always possible, from the bill in your admin app. The moment we verify it, everything opens again.',
         ] },
         { id: 'ending', title: '6. Suspension, and leaving', body: [
           'We suspend a gym only with a reason, and your owners are told what it is. A suspended gym is read-only.',

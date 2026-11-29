@@ -26,6 +26,7 @@ export function usePlatformFacts(): Facts {
         phone: text(d.business_phone),
         graceDays: typeof d.grace_days === 'number' ? d.grace_days : null,
         reminderDays: Array.isArray(d.reminder_days) ? (d.reminder_days as number[]) : null,
+        memberGraceDays: typeof d.member_grace_days === 'number' ? d.member_grace_days : null,
         published: text(d.gym_terms_published),
       });
     })();

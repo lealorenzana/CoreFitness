@@ -285,5 +285,18 @@ $$;
 revoke all on function billing_reminders_sweep() from public, anon;
 grant execute on function billing_reminders_sweep() to authenticated;
 
+-- The website's facts for the gym Terms (0156's), with the members' extra days for its new {extra} placeholder.
+create or replace function platform_public_terms() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+           'business_name', b.business_name, 'business_address', b.business_address,
+           'business_email', b.business_email, 'business_phone', b.business_phone,
+           'grace_days', b.grace_days, 'reminder_days', to_jsonb(b.reminder_days),
+           'member_grace_days', b.member_grace_days,
+           'gym_terms_published', b.gym_terms_published)
+    from platform_billing b
+   where b.id;
+$$;
+
 create or replace function migration_0297_applied() returns boolean language sql stable as $$ select true $$;
 grant execute on function migration_0297_applied() to anon, authenticated;

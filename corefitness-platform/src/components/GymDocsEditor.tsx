@@ -20,7 +20,7 @@ interface Section { id: string; title: string; body: string[] }
 interface Doc { short: string; title: string; lede: string; law: string; sections: Section[] }
 type Docs = Record<DocKey, Doc>;
 interface Row { version: string; status: 'draft' | 'published'; docs: Docs; note: string | null; updated_at: string; published_at: string | null; updated_by: string | null; in_effect: boolean }
-interface Facts { business: string; email: string | null; phone: string | null; address: string | null; grace: number | null; reminders: number[] | null }
+interface Facts { business: string; email: string | null; phone: string | null; address: string | null; grace: number | null; reminders: number[] | null; extra?: number | null }
 
 const DOCS: [DocKey, string][] = [['terms', 'Terms for gyms'], ['dpa', 'Data Processing Agreement'], ['privacy', 'Privacy Policy']];
 /** Today in Manila (UTC+8), as YYYY-MM-DD: a version cannot take effect before its date (0156). */
@@ -36,7 +36,8 @@ function filler(f: Facts) {
     : `Write to ${f.business} through the support page in your gym app, or reply on your application's status link.`;
   const grace = f.grace === null ? 'the grace period shown in your gym app' : `${f.grace} days`;
   const reminders = f.reminders && f.reminders.length ? `${list([...f.reminders].sort((a, b) => b - a))} days before` : 'before';
-  return (s: string) => s.split('{contact}').join(contact).split('{grace}').join(grace).split('{reminders}').join(reminders).split('{business}').join(f.business);
+  const extra = f.extra == null ? 'for a few more days, as shown in your gym app' : f.extra === 0 ? 'only until then' : `for ${f.extra} more day${f.extra === 1 ? '' : 's'}`;
+  return (s: string) => s.split('{contact}').join(contact).split('{grace}').join(grace).split('{reminders}').join(reminders).split('{extra}').join(extra).split('{business}').join(f.business);
 }
 
 export default function GymDocsEditor({ onPublished }: { onPublished?: () => void }) {
@@ -67,7 +68,8 @@ export default function GymDocsEditor({ onPublished }: { onPublished?: () => voi
       const t = (data ?? {}) as Record<string, unknown>;
       const s = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
       setFacts({ business: s(t.business_name) ?? 'Core Fitness', email: s(t.business_email), phone: s(t.business_phone), address: s(t.business_address),
-        grace: typeof t.grace_days === 'number' ? t.grace_days : null, reminders: Array.isArray(t.reminder_days) ? (t.reminder_days as number[]) : null });
+        grace: typeof t.grace_days === 'number' ? t.grace_days : null, reminders: Array.isArray(t.reminder_days) ? (t.reminder_days as number[]) : null,
+        extra: typeof t.member_grace_days === 'number' ? t.member_grace_days : null });
     })();
   }, [load]);
 
@@ -129,7 +131,7 @@ export default function GymDocsEditor({ onPublished }: { onPublished?: () => voi
     <section className="card gde" data-docs-editor>
       <header className="gde-head">
         <h2 className="section-title"><PenLine size={14} /> Edit the documents
-          <InfoDot tip="One draft at a time. {business}, {contact}, {grace} and {reminders} are filled on the website from Settings, so a change of phone number or grace days never needs a new version." /></h2>
+          <InfoDot tip="One draft at a time. {business}, {contact}, {grace}, {reminders} and {extra} are filled on the website from Settings, so a change of phone number or grace days never needs a new version." /></h2>
         <span className="gde-state">
           {inEffect ? <>In effect: <b>{day(inEffect.version)}</b>, written here</> : <>In effect: the website&rsquo;s own text</>}
           {published.length > 0 && <> · {published.length} version{published.length === 1 ? '' : 's'} published here</>}
@@ -165,7 +167,7 @@ export default function GymDocsEditor({ onPublished }: { onPublished?: () => voi
                 <label className="gde-field">Short name<input value={d.short} onChange={(e) => change((x) => { x[doc].short = e.target.value; })} /></label>
               </div>
               <label className="gde-field">The line under the title<textarea rows={2} value={d.lede} onChange={(e) => change((x) => { x[doc].lede = e.target.value; })} /></label>
-              <p className="gde-hint">Paragraphs are separated by an empty line. {'{business}'}, {'{contact}'}, {'{grace}'} and {'{reminders}'} are filled from Settings.</p>
+              <p className="gde-hint">Paragraphs are separated by an empty line. {'{business}'}, {'{contact}'}, {'{grace}'}, {'{reminders}'} and {'{extra}'} are filled from Settings.</p>
               <ol className="gde-secs">
                 {d.sections.map((s, i) => (
                   <li key={`${s.id}-${i}`} className="gde-sec">
