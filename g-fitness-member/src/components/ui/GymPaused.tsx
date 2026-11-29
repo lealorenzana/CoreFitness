@@ -38,7 +38,7 @@ export default function GymPaused({ ctx, role }: { ctx: GymContext; role: 'membe
             : <>The gym is renewing its Core Fitness plan. Your classes, trainees and notes are kept just as they were, and everything opens again the moment it is done.</>}
         </p>
         <p style={{ fontSize: 13, lineHeight: 1.5, marginTop: 10, color: 'var(--color-text-muted)' }}>
-          {role === 'member'
+          {role === 'member' && ctx.lockReason !== 'overdue'
             ? 'Training today? Check in at the front desk as usual.'
             : 'Ask the gym’s owner or front desk when it will be back.'}
         </p>

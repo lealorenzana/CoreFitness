@@ -43,7 +43,9 @@ await db.exec(`reset role;
   on conflict (gym_id, user_id) do update set role = excluded.role;
   update profiles set active_gym_id = '${GYM_A}' where id in ('${P.pa}', '${P.ownerA}', '${P.deskA}', '${P.memA}');
   update profiles set active_gym_id = '${GYM_B}' where id = '${P.ownerB}';
-  update gyms set onboarded_at = now();`);
+  update gyms set onboarded_at = now();
+  -- 0297: members' extra days after the grace are gym-bills.mjs's; this suite checks the grace itself.
+  update platform_billing set member_grace_days = 0 where id;`);
 
 // ---- 1. the grace period --------------------------------------------------------------------
 await setPaid(GYM_A, -8);
@@ -92,7 +94,7 @@ await setPaid(GYM_A, -12);
 await as(P.pa);
 check('the platform sweeps every gym: read-only told', (await one(`select billing_reminders_sweep() as n`)).n === 1);
 await db.exec('reset role');
-check('the read-only message', (await notes(P.ownerA)).includes('Your gym is read-only'));
+check('the locked message (0297: paused)', (await notes(P.ownerA)).includes('Your gym is paused'));
 
 // ---- 3. receipts ----------------------------------------------------------------------------
 await as(P.pa);

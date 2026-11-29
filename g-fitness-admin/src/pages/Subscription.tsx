@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import BillCard from '../components/BillCard';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle, ArrowUpRight, CalendarClock, Check, CircleHelp, Cloud, Dumbbell,
@@ -33,7 +34,7 @@ function explain(sub: GymSubscription): State {
     `It ended on ${sub.paid_until ? day(sub.paid_until) : 'its last day'}. The app is paused for everyone at the gym until a plan is paid.`,
     'Pay online below and it opens again in about a minute, or send a reference and it opens once Core Fitness confirms it. Nothing is deleted.'] };
   if (sub.lock_reason === 'suspended') return { tone: 'bad', title: 'Suspended by Core Fitness', lines: ['Everything is read-only until Core Fitness reactivates the gym. Nothing is deleted. Ask in Help why.'] };
-  if (sub.lock_reason === 'overdue') return { tone: 'bad', title: 'Read-only until it is paid', lines: [`The plan ran out on ${sub.paid_until ? day(sub.paid_until) : 'its due date'} and the ${sub.grace_days}-day grace has passed.`, 'Members and staff can still sign in and look; nothing can change until a payment is confirmed. Nothing is deleted.'] };
+  if (sub.lock_reason === 'overdue') return { tone: 'bad', title: 'Paused until it is paid', lines: [`The plan ran out on ${sub.paid_until ? day(sub.paid_until) : 'its due date'}, and the grace and your members' extra days have passed.`, 'The app is paused for your staff, coaches and members until a payment is confirmed. Nothing is deleted.'] };
   if (!sub.paid_until) {
     return { tone: 'none', title: 'No billing for this gym', lines: [
       'Core Fitness has not given this gym a covered-until date, so nothing is due and nothing locks: usually because it is a founding or partner gym.',
@@ -45,10 +46,10 @@ function explain(sub: GymSubscription): State {
       ? { tone: d <= 7 ? 'soon' : 'good', title: `Free trial: ${d} day${d === 1 ? '' : 's'} left`, lines: [`Free until ${day(sub.paid_until)}. To keep everything open after that, pay for the plan before then.`, `If no plan is paid by then, the app stops for you, your staff and your members on ${sub.read_only_on ? day(sub.read_only_on) : 'the next day'}: nothing is deleted.`] }
       : { tone: 'bad', title: `The free trial ended ${-d} day${d === -1 ? '' : 's'} ago`, lines: [`Read-only from ${sub.read_only_on ? day(sub.read_only_on) : 'the end of the grace days'} unless it is paid.`] };
   }
-  if (d < 0) return { tone: 'bad', title: `${-d} day${d === -1 ? '' : 's'} overdue`, lines: [`Covered until ${day(sub.paid_until)}; the grace runs ${sub.grace_days} days after the due date.`, `Read-only from ${sub.read_only_on ? day(sub.read_only_on) : 'the end of the grace days'} unless a payment is confirmed first.`] };
+  if (d < 0) return { tone: 'bad', title: `${-d} day${d === -1 ? '' : 's'} overdue`, lines: [`Covered until ${day(sub.paid_until)}; the grace runs ${sub.grace_days} days after the due date.`, `From ${sub.read_only_on ? day(sub.read_only_on) : 'the end of the grace days'} this app shows only the bill unless a payment is confirmed first; your members keep their app a few days more.`] };
   return { tone: d <= 7 ? 'soon' : 'good', title: d === 0 ? 'Runs out today' : `Covered for ${d} more day${d === 1 ? '' : 's'}`, lines: [
     `Paid until ${day(sub.paid_until)}. You are reminded before then.`,
-    `If it is not paid, a ${sub.grace_days}-day grace follows; read-only from ${sub.read_only_on ? day(sub.read_only_on) : 'the end of the grace days'}. Nothing is ever deleted.`] };
+    `If it is not paid, a ${sub.grace_days}-day grace follows; from ${sub.read_only_on ? day(sub.read_only_on) : 'the end of the grace days'} this app shows only the bill, and a few days later the app is paused for your members. Nothing is ever deleted.`] };
 }
 
 /**
@@ -99,7 +100,10 @@ export default function Subscription() {
       setStore(st);
       setSub(s); setPayments(p); setFeatures(f); setApplication(a); setLoaded(true);
       // 0198: paid at last — the trial's lock is gone, so the whole app comes back.
-      if (s && s.lock_reason === null && (await getGymContext())?.lockReason === 'trial_ended') {
+      const was = await getGymContext();
+      // 0297: the bill-only screen comes back to the whole app too, once the state moves on.
+      if (s && s.lock_reason === null && (was?.lockReason === 'trial_ended' || was?.lockReason === 'overdue' || was?.gymState === 'unpaid')
+        && (await getGymContext(true))?.gymState !== 'unpaid') {
         await getGymContext(true);
         window.location.assign('/');
       }
@@ -179,6 +183,7 @@ export default function Subscription() {
 
           <div className="sp-pay" id="pay">
             <div className="sp-pay-heading"><span className="sp-meter-icon"><Wallet size={18} /></span><div><span className="sp-eyebrow">The billing corner</span><h3>Pay for the plan</h3></div></div>
+            <BillCard />
             {billed ? <PayOnline onPaid={reloadAfterPay} />
               : <div className="sp-pay-clear">
                 <span className="sp-clear-art" aria-hidden="true"><Receipt size={34} /><span><Check size={14} /></span></span>

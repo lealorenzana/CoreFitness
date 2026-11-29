@@ -85,10 +85,10 @@ export function subscriptionWarning(b: GymBilling | null, graceDays = 7, onTrial
     return { tone: 'warn', text: 'Core Fitness has suspended this gym, so the system is read-only. Contact us to sort it out.' };
   }
   if (b.lock_reason === 'overdue') {
-    return { tone: 'warn', text: `This gym is read-only: its Core Fitness subscription was due ${b.days_left !== null ? Math.abs(b.days_left) + ' days ago' : 'some time ago'}. Everything is still here and comes straight back when it is settled.` };
+    return { tone: 'warn', text: `This gym is paused: its Core Fitness subscription was due ${b.days_left !== null ? Math.abs(b.days_left) + ' days ago' : 'some time ago'}. Everything is still here and comes straight back when it is settled.` };
   }
   if (b.days_left !== null && b.days_left < 0) {
-    return { tone: 'warn', text: `Your Core Fitness subscription was due ${Math.abs(b.days_left)} day${Math.abs(b.days_left) === 1 ? '' : 's'} ago. The gym goes read-only ${graceDays + 1 + b.days_left} day${graceDays + 1 + b.days_left === 1 ? '' : 's'} from now.` };
+    return { tone: 'warn', text: `Your Core Fitness subscription was due ${Math.abs(b.days_left)} day${Math.abs(b.days_left) === 1 ? '' : 's'} ago. In ${graceDays + 1 + b.days_left} day${graceDays + 1 + b.days_left === 1 ? '' : 's'} this app shows only the bill until it is paid.` };
   }
   if (b.days_left !== null && b.days_left <= 7) {
     return { tone: 'info', text: `Your Core Fitness subscription runs out ${b.days_left === 0 ? 'today' : `in ${b.days_left} day${b.days_left === 1 ? '' : 's'}`}.` };

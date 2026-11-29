@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, Building, ChevronRight, FileText, KeyRound, Keyboard, Mail, Monitor, Receipt, ShieldCheck, Timer, UserMinus, UserPlus, Wallet } from 'lucide-react';
+import { supabase } from '../lib/supabaseClient';
+import { BellRing, Building, PauseCircle, ChevronRight, FileText, KeyRound, Keyboard, Mail, Monitor, Receipt, ShieldCheck, Timer, UserMinus, UserPlus, Wallet } from 'lucide-react';
 import {
   billingSettings, explain, listAdmins, platformOwner, removeAdmin, saveBillingSettings, sendEmail,
   type BillingSettings, type PlatformAdmin,
@@ -43,6 +44,8 @@ export default function Settings() {
   const [resetting, setResetting] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ part: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  /** 0297: how many days members keep the app after a gym's grace ends; null before 0297 (the field hides). */
+  const [extra, setExtra] = useState<number | null>(null);
   // `?part=billing` opens a section directly (Money's "Change in Settings" does).
   const [part, setPart] = useState<Part>(() => {
     const q = new URLSearchParams(window.location.search).get('part');
@@ -53,6 +56,8 @@ export default function Settings() {
     try { const s = await billingSettings(); setB(s ? { ...s, reminders: s.reminder_days.join(', ') } : null); }
     catch (e) { setB(null); setMsg({ part: 'billing', text: explain(e, '0138') }); }
     try { setAdmins(await listAdmins()); } catch { setAdmins([]); }
+    const { data: d, error: de } = await supabase.rpc('billing_member_grace');
+    setExtra(de || typeof d !== 'number' ? null : d);
   }, []);
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
 
@@ -64,6 +69,10 @@ export default function Settings() {
         reminder_days: b.reminders.split(/[ ,]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0),
         business_address: b.business_address || null, business_email: b.business_email || null,
         business_phone: b.business_phone || null, receipt_note: b.receipt_note || null });
+      if (extra !== null) {
+        const { error: xe } = await supabase.rpc('set_member_grace_days', { p_days: extra });
+        if (xe) throw new Error(xe.message);
+      }
       setMsg({ part, text: 'Saved.' });
     } catch (e) { setMsg({ part, text: e instanceof Error ? e.message : 'Could not save' }); }
     finally { setBusy(false); }
@@ -86,6 +95,7 @@ export default function Settings() {
   // A worked example of the rules, so the numbers mean something.
   const due = new Date(); due.setDate(1); due.setMonth(due.getMonth() + 1);
   const locks = new Date(due); locks.setDate(due.getDate() + Number(b?.grace_days ?? 7) + 1);
+  const paused = new Date(locks); paused.setDate(locks.getDate() + Number(extra ?? 0));
   const reminders = (b?.reminders ?? '').split(/[ ,]+/).map(Number).filter((n) => n > 0).sort((x, y) => y - x);
   const ref = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/^https?:\/\//, '').split('.')[0] ?? 'not set';
 
@@ -142,23 +152,33 @@ export default function Settings() {
             {/* Two numbers, each with what it does, then the month they make (2026-11-08: "enhance the UI/UX"). */}
             <div className="set-rules">
               <div className="set-rule">
-                <label htmlFor="s-grace">Days of grace before read-only</label>
+                <label htmlFor="s-grace">{extra === null ? 'Days of grace before read-only' : 'Days of grace before the bill-only screen'}</label>
                 <div className="set-rule__in"><input id="s-grace" type="number" min={0} max={60} required value={b.grace_days}
                   onChange={(e) => setB({ ...b, grace_days: Number(e.target.value) })} /><span>days</span></div>
-                <small>After the due date an unpaid gym keeps working this long. Then its dashboard turns read-only, nothing is deleted.</small>
+                <small>{extra === null ? 'After the due date an unpaid gym keeps working this long. Then its dashboard turns read-only, nothing is deleted.'
+                  : 'After the due date an unpaid gym keeps working this long. Then the owner sees only the bill; the front desk keeps check-ins.'}</small>
               </div>
               <div className="set-rule">
                 <label htmlFor="s-rem">Remind the owner, days before</label>
                 <div className="set-rule__in"><input id="s-rem" value={b.reminders} placeholder="7, 3, 1" onChange={(e) => setB({ ...b, reminders: e.target.value })} /><span>days</span></div>
-                <small>Comma-separated. Each is an email and a notice in their dashboard before the due date.</small>
+                <small>Comma-separated. Each is an email and a notice in their dashboard before the due date. The first one also issues the bill.</small>
               </div>
+              {extra !== null && (
+                <div className="set-rule" data-member-grace>
+                  <label htmlFor="s-extra">Members keep the app, extra days</label>
+                  <div className="set-rule__in"><input id="s-extra" type="number" min={0} max={30} required value={extra}
+                    onChange={(e) => setExtra(Number(e.target.value))} /><span>days</span></div>
+                  <small>After the grace, members and coaches keep the app this long. Then the gym is paused for them too, nothing is deleted.</small>
+                </div>
+              )}
             </div>
             <p className="set-ex">For a gym due on {long(due)}:</p>
             <ol className="set-track" aria-label="What happens to a gym due on the first of next month">
               {reminders.map((d) => { const x = new Date(due); x.setDate(due.getDate() - d); return (
                 <li key={d} className="is-remind"><span className="set-track__dot"><BellRing size={13} /></span><b>{long(x)}</b><small>Reminder · {d} day{d === 1 ? '' : 's'} before</small></li>); })}
               <li className="is-due"><span className="set-track__dot"><Receipt size={13} /></span><b>{long(due)}</b><small>Due · told on the day</small></li>
-              <li className="is-lock"><span className="set-track__dot"><Timer size={13} /></span><b>{long(locks)}</b><small>Read-only if still unpaid</small></li>
+              <li className="is-lock"><span className="set-track__dot"><Timer size={13} /></span><b>{long(locks)}</b><small>{extra === null ? 'Read-only if still unpaid' : 'The owner sees only the bill if still unpaid'}</small></li>
+              {extra !== null && <li className="is-lock"><span className="set-track__dot"><PauseCircle size={13} /></span><b>{long(paused)}</b><small>Paused for members and coaches</small></li>}
             </ol>
             <div className="row set-actions"><button className="btn" type="submit" disabled={busy}>Save billing rules</button>{said('billing')}</div>
           </>

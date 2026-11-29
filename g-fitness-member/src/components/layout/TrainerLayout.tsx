@@ -60,7 +60,8 @@ export default function TrainerLayout() {
   const lang = useLanguage();
 
   // The gym's free trial has ended (0198): the app stops for coaches too.
-  if (gym?.lockReason === 'trial_ended') {
+  // 0297: an unpaid gym past the members' extra days is paused for members and coaches too.
+  if (gym?.lockReason === 'trial_ended' || gym?.lockReason === 'overdue') {
     return <PhoneChassis><GymPaused ctx={gym} role="trainer" /></PhoneChassis>;
   }
 

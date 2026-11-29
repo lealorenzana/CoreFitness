@@ -139,7 +139,7 @@ const gymTables = (await db.query('select unnest(tenancy_gym_tables()) as t')).r
 // and the checks further down assert no gym can reach it.
 const GLOBAL = [
   // 0138: the platform's billing settings and its receipt counter — no gym_id, the platform's alone.
-  'platform_billing', 'platform_receipt_counters', 'platform_capacity_snapshots',
+  'platform_billing', 'platform_receipt_counters', 'platform_bill_counters', 'platform_capacity_snapshots',
   // 0238: the register of demo gyms for the load test; 0241: the website's words — both the platform's alone.
   'demo_gyms', 'site_texts', 'push_endpoint',
   // 0262 the gym documents' versions, the maintenance switch, appeals against a platform suspension: no gym_id.
@@ -451,6 +451,8 @@ check('a suspended gym cannot edit', (await db.query(`update events set title = 
 check('the lock reason says suspended', (await one('select gym_lock_reason() as r')).r === 'suspended');
 // A gym that has paid once (0198: a never-paid trial stops with no grace).
 await asOwner(); await db.exec(`insert into gym_payments (gym_id, amount, covers_until, receipt_no) values ('${GYM_B}', 999, current_date - 8, 'CF-TEST-ISO')`);
+// 0297: members keep the app some extra days after the grace; this checks the lock itself, so none here.
+await asOwner(); await db.exec(`update platform_billing set member_grace_days = 0 where id`);
 await setGymB(`status = 'active', paid_until = current_date - 8`);
 check('8 days past paid-until is read-only', !!(await fails(`insert into events (title, starts_at) values ('x', now())`)));
 check('the lock reason says overdue', (await one('select gym_lock_reason() as r')).r === 'overdue');

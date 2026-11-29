@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Sidebar, { RAIL_W } from './Sidebar';
@@ -37,6 +37,12 @@ export default function Layout() {
   }, [location.pathname]);
 
   if (ctx?.lockReason === 'trial_ended') return <TrialEnded ctx={ctx} />;
+  // 0297: unpaid past the grace days, the owner sees only the bill; once the members' extra days end, everyone is paused.
+  if (ctx?.lockReason === 'overdue') return <TrialEnded ctx={ctx} kind="paused" />;
+  if (ctx?.gymState === 'unpaid' && ctx.role === 'admin') return <TrialEnded ctx={ctx} kind="unpaid" />;
+  // …and the front desk keeps only the Desk, so members can still be checked in.
+  const deskOnly = ctx?.gymState === 'unpaid' && ctx.role === 'staff';
+  if (deskOnly && location.pathname !== '/attendance') return <Navigate to="/attendance" replace />;
 
   return (
     <div className="flex h-screen overflow-hidden relative" style={{ background: 'var(--color-bg)', isolation: 'isolate' }}>
@@ -50,6 +56,11 @@ export default function Layout() {
             not be re-mounted by the route transition below. Renders nothing at
             all unless this gym's owner needs to know something. */}
         <SubscriptionBanner />
+        {deskOnly && (
+          <div role="status" data-desk-only className="px-6 py-2.5 text-[13px]" style={{ background: 'var(--color-secondary-light)', color: 'var(--color-text-primary)', borderBottom: '1px solid var(--color-secondary)' }}>
+            The gym&rsquo;s Core Fitness bill is unpaid, so only checking people in is open. The owner opens everything again by paying it.
+          </div>
+        )}
         {/* The plan's member limit, from 90% (0230). */}
         <MemberLimitBanner />
         {/* Core Fitness's announcements to gyms (0137). */}

@@ -834,6 +834,14 @@
     {
       "file": "trainer-small-groups-check.js",
       "app": "member"
+    },
+    {
+      "file": "admin-gym-bill-check.js",
+      "app": "admin"
+    },
+    {
+      "file": "member-gym-paused-check.js",
+      "app": "member"
     }
   ]
 }

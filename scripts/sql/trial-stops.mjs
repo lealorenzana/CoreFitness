@@ -76,8 +76,8 @@ check('a payment lifts the lock', (await lock(gym)) === null && (await state(gym
 // A gym that has paid and is late keeps the grace period.
 await db.exec(`reset role; update gyms set paid_until = ${TODAY} - 2 where id = '${gym}';`);
 check('a paid gym 2 days late is not locked (grace)', (await lock(gym)) === null, String(await lock(gym)));
-await db.exec(`reset role; update gyms set paid_until = ${TODAY} - (platform_grace_days() + 1) where id = '${gym}';`);
-check('…past the grace it is overdue, not trial_ended', (await lock(gym)) === 'overdue');
+await db.exec(`reset role; update gyms set paid_until = ${TODAY} - (platform_grace_days() + platform_member_grace_days() + 1) where id = '${gym}';`);
+check('…past the grace and the members’ extra days (0297) it is overdue, not trial_ended', (await lock(gym)) === 'overdue');
 
 // Gym #1 never locks.
 check('Gym #1 is never locked', (await lock(GYM_1)) === null);

@@ -129,7 +129,8 @@ export default function Layout() {
   }, []);
 
   // The gym's free trial has ended (0198): the app stops, said once, calmly.
-  if (gym?.lockReason === 'trial_ended') {
+  // 0297: an unpaid gym past the members' extra days is paused for members and coaches too.
+  if (gym?.lockReason === 'trial_ended' || gym?.lockReason === 'overdue') {
     return <PhoneChassis className="member-clean-shell"><GymPaused ctx={gym} role="member" /></PhoneChassis>;
   }
 
