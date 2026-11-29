@@ -240,6 +240,20 @@ await db.exec(`update gym_applications set plan_key = 'growth' where id = '${S2.
 check('…moving to Growth gives it', (await one(`select discount_source s from gym_applications where id = '${S2.app}'`)).s === 'new_customer');
 await as(OWN2);
 check('0302: an owner on Starter cannot use a Growth code', /for the Growth plan only/.test((await tryExec(`select redeem_promo_code('GROWTH70')`)) ?? ''));
+// 0303: switching the offer on reaches applications already open and unpaid
+await owner();
+check('0303: an application made before the offer has none', (await one(`select discount_kind k from gym_applications where id = '${before.app}'`)).k === null);
+await as(PA);
+await db.exec(`select platform_save_promo(null, 'EVERY60', 'percent', 60, 3, null, null, null, true)`);
+await as(MO);
+await db.exec(`select apply_promo_to_application('${M.app}', 'EVERY60')`);
+await as(PA);
+await db.exec(`select platform_set_new_offer(true, 'percent', 25, 1, 'Everyone: 25% off', null)`);
+await owner();
+check('0303: saving the offer gives it to an open application made before it', (await one(`select discount_source s, discount_value v from gym_applications where id = '${before.app}'`)).s === 'new_customer'
+  && Number((await one(`select amount from application_plan_due('${before.app}')`)).amount) === 974.25);
+check('…moves an earlier offer to the new terms', Number((await one(`select discount_value v from gym_applications where id = '${S2.app}'`)).v) === 25);
+check('…and never touches a code the applicant typed', (await one(`select discount_source s from gym_applications where id = '${M.app}'`)).s === 'promo');
 await as(PA);
 await db.exec(`select platform_set_new_offer(false, null, null, null)`);
 

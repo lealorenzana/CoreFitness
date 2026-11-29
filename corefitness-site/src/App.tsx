@@ -419,10 +419,10 @@ export default function App() {
                     {offerFor(offer, t.key, t.monthly) ? (
                       // 0302: the offer on the plans it is for, the owner's mock-up: the price struck, the offer price, a sticker.
                       <div className="price offer-price" key={showYear ? 'oy' : 'om'} data-offer-price={t.key}>
-                        <span className="offer-sticker" aria-hidden="true">{offerShort(offer)}</span>
                         <s>{peso(showYear ? t.yearly! : t.monthly!)}</s>
-                        {showYear ? <>{peso2(offYear(offer, t.yearly!))}<small> / year</small></>
-                          : <>{peso2(offMonth(offer, t.monthly!))}<small> / month</small></>}
+                        <span className="offer-amt">{peso2(showYear ? offYear(offer, t.yearly!) : offMonth(offer, t.monthly!))}
+                          <span className="offer-sticker" aria-hidden="true">{offerShort(offer)}</span></span>
+                        <small>{showYear ? ' / year' : ' / month'}</small>
                         <span className="sr-only"> with {offerShort(offer)} {offerSpan(offer)}</span>
                       </div>
                     ) : (

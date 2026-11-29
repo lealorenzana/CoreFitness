@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { offerFor, offerShort, offerSpan, offMonth, peso2, type PublicOffer } from './offer';
+import { offerFor, offerShort, offerSpan, offMonth, offYear, peso2, type PublicOffer } from './offer';
 import { supabase } from './supabase';
 import { toTier, type PublicPlanRow, type Tier } from './pricing';
 
@@ -65,7 +65,10 @@ export default function ChangePlan({ applicationId, current, billing, locked, on
                 className={`cp-opt${pick === p.key ? ' on' : ''}`} onClick={() => setPick(p.key)}>
                 <span className="cp-opt-name">{p.name}{p.key === current ? <span className="cp-opt-now">now</span> : null}</span>
                 {offerFor(offer, p.key, p.monthly)
-                  ? <span className="cp-opt-price" data-offer-opt={p.key}><s>{peso(p.monthly!)}</s> {peso2(offMonth(offer, p.monthly!))} a month, {offerShort(offer)} {offerSpan(offer)}</span>
+                  ? <span className="cp-opt-price cp-opt-offer" data-offer-opt={p.key}>
+                      <span><s>{peso(p.monthly!)}</s> {peso2(offMonth(offer, p.monthly!))} a month</span>
+                      <small>{offerShort(offer)} {offerSpan(offer)}</small>
+                    </span>
                   : <span className="cp-opt-price">{monthly(p)}</span>}
               </button>
             ))}
@@ -73,10 +76,10 @@ export default function ChangePlan({ applicationId, current, billing, locked, on
           {hasYearly && (
             <div className="cp-seg" role="radiogroup" aria-label="How you pay">
               <button type="button" role="radio" aria-checked={!wantYearly} className={`cp-seg-opt${!wantYearly ? ' on' : ''}`} onClick={() => setYearly(false)} data-billing="monthly">
-                Monthly<small>{peso(chosen!.monthly ?? 0)}</small>
+                Monthly<small>{offerFor(offer, chosen!.key, chosen!.monthly) ? <><s>{peso(chosen!.monthly!)}</s> {peso2(offMonth(offer, chosen!.monthly!))}</> : peso(chosen!.monthly ?? 0)}</small>
               </button>
               <button type="button" role="radio" aria-checked={wantYearly} className={`cp-seg-opt${wantYearly ? ' on' : ''}`} onClick={() => setYearly(true)} data-billing="yearly">
-                Yearly<small>{peso(chosen!.yearly!)}</small>
+                Yearly<small>{offerFor(offer, chosen!.key, chosen!.monthly) ? <><s>{peso(chosen!.yearly!)}</s> {peso2(offYear(offer, chosen!.yearly!))}</> : peso(chosen!.yearly!)}</small>
               </button>
             </div>
           )}

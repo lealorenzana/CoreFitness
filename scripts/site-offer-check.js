@@ -110,6 +110,13 @@ async (page) => {
   const pay = page.locator('[data-pay-plan]');
   await pay.waitFor({ timeout: 8000 });
   await page.locator('[data-promo]').waitFor({ timeout: 8000 }).catch(() => {});
+  await page.locator('[data-change-plan]').click().catch(() => {});
+  await page.locator('[data-offer-opt="growth"]').waitFor({ timeout: 8000 }).catch(() => {});
+  const opt = (await page.locator('[data-offer-opt="growth"]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  say('0302: Change plan shows the offer on Growth, the offer line under the prices', /₱3,499 ₱2,449\.30 a month 30% off your first 2 months/.test(opt), opt);
+  say('…not on Starter', (await page.locator('[data-offer-opt="starter"]').count()) === 0);
+  await page.locator('[data-change-plan-form]').screenshot({ path: 'shots/site-change-plan-offer.png' }).catch(() => {});
+  await page.locator('[data-change-plan-form]').getByRole('button', { name: 'Cancel' }).click().catch(() => {});
   let t = (await pay.innerText()).replace(/\s+/g, ' ');
   say('the discount is said and already taken off', /₱1,049\.3/.test(t) && /30% off for 2 months, our new gym offer/.test(t) && /already taken off/.test(t), t.slice(0, 300));
   say('no dash in the words', !/[\u2014\u2013]/.test(await page.locator('[data-promo]').innerText()));
