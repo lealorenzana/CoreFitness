@@ -1,11 +1,12 @@
 import PageGuide from '../components/guides/PageGuide';
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, BarChart3, Package, ShoppingCart } from 'lucide-react';
+import { AlertTriangle, BarChart3, ClipboardList, Package, ShoppingCart } from 'lucide-react';
 import { RdHeader, RdCard, PageTabs } from '../components/ui/rd';
 import ReceiptSheet from '../components/ReceiptSheet';
 import ShopSell from '../components/shop/ShopSell';
 import ShopProducts from '../components/shop/ShopProducts';
 import ShopSales from '../components/shop/ShopSales';
+import ShopOrders from '../components/shop/ShopOrders';
 import type { ProductForm, StockChange } from '../components/shop/shopForm';
 import { saleNo, saleReceipt } from '../components/shop/saleReceipt';
 import { showToast } from '../utils/toast';
@@ -16,7 +17,7 @@ import { getGymSettings, type GymSettingsRow } from '../lib/api/settings';
 import { listProducts, moveStock, recordSale, saveProduct, salesOn, voidSale, type Product, type Sale } from '../lib/api/shop';
 import SkelRows from '../components/ui/SkelRows';
 
-type Tab = 'sell' | 'products' | 'sales';
+type Tab = 'sell' | 'orders' | 'products' | 'sales';
 
 /**
  * Billing → Shop (0133), a counter till. Sell: find and tap products, say who
@@ -61,7 +62,7 @@ export default function Shop() {
     return (
       <RdCard className="p-5 flex items-start gap-3">
         <AlertTriangle size={18} style={{ color: '#FBBF24' }} />
-        <p className="text-[14px] text-white">The shop is not switched on yet — migration 0133 is not live on this database.</p>
+        <p className="text-[14px] text-white">The shop is not switched on yet: migration 0133 is not live on this database.</p>
       </RdCard>
     );
   }
@@ -74,13 +75,14 @@ export default function Shop() {
       <RdHeader
         title="Shop"
         subtitle={<>
-          Counter sales today: <b className="text-white">{formatCurrency(live.reduce((s, x) => s + x.total, 0))}</b> — {live.length} {live.length === 1 ? 'sale' : 'sales'}
-          {low.length > 0 && <> — <button type="button" className="underline" style={{ color: '#FBBF24' }} onClick={() => setTab('products')}>{low.length} running low</button></>}
+          Counter sales today: <b className="text-white">{formatCurrency(live.reduce((s, x) => s + x.total, 0))}</b>, {live.length} {live.length === 1 ? 'sale' : 'sales'}
+          {low.length > 0 && <>. <button type="button" className="underline" style={{ color: '#FBBF24' }} onClick={() => setTab('products')}>{low.length} running low</button></>}
         </>}
         actions={<>
           <PageGuide id="shop" />
           <PageTabs<Tab> label="Shop sections" value={tab} onChange={setTab} tabs={[
             { key: 'sell', label: 'Sell', icon: ShoppingCart },
+            { key: 'orders', label: 'Orders', icon: ClipboardList },
             { key: 'products', label: 'Products', icon: Package, count: low.length },
             { key: 'sales', label: 'Sales', icon: BarChart3 },
           ]} />
@@ -104,6 +106,8 @@ export default function Shop() {
           }} />
       )}
 
+      {tab === 'orders' && <ShopOrders onChanged={() => void load()} />}
+
       {tab === 'products' && (
         <ShopProducts products={products} owner={owner} busy={busy} form={form} setForm={setForm} stockFor={stockFor} setStockFor={setStockFor}
           onSave={(f) => void run(async () => {
@@ -115,7 +119,7 @@ export default function Shop() {
             setForm(null);
           }, f.id ? 'Product saved' : 'Product added')}
           onStock={(s) => void run(async () => { await moveStock(s.p.id, s.reason, Number(s.qty), s.note); setStockFor(null); }, 'Stock recorded')}
-          onToggle={(p) => void run(() => saveProduct({ ...p, active: !p.active }), p.active ? `${p.name} retired — past sales keep it` : `${p.name} is back on sale`)} />
+          onToggle={(p) => void run(() => saveProduct({ ...p, active: !p.active }), p.active ? `${p.name} retired, past sales keep it` : `${p.name} is back on sale`)} />
       )}
 
       {tab === 'sales' && <ShopSales refresh={refresh} onReceipt={(sale) => setReceipt({ sale, tendered: null })} />}

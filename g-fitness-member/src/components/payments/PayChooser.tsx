@@ -23,7 +23,8 @@ export type PayWay = 'online' | 'transfer' | 'desk';
 export default function PayChooser({ amount, online, transfer, desk }: {
   /** The amount, already formatted ("₱1,500"). */
   amount: string;
-  online?: { purpose: MemberPurpose; details: Record<string, unknown>; returnPath: string; to?: string } | null;
+  /** `details` may be made at the tap (a shop order is created first, then paid). */
+  online?: { purpose: MemberPurpose; details: Record<string, unknown> | (() => Promise<Record<string, unknown>>); returnPath: string; to?: string } | null;
   transfer?: {
     methods: GymPayMethod[];
     /** Whose account it is, for the row's words: "the gym's" or "Ana's". */
@@ -54,9 +55,9 @@ export default function PayChooser({ amount, online, transfer, desk }: {
 
   const ROW: Record<PayWay, { icon: ReactNode; title: string; next: string }> = {
     online: { icon: <CreditCard size={18} weight="fill" />, title: 'Pay online now',
-      next: `GCash, Maya, card or QRPh through PayMongo${online?.to ? `, straight to ${online.to}` : ''} — confirmed right away.` },
+      next: `GCash, Maya, card or QRPh through PayMongo${online?.to ? `, straight to ${online.to}` : ''}, confirmed right away.` },
     transfer: { icon: <PaperPlaneTilt size={18} weight="fill" />, title: `Send to ${transfer?.whose ?? 'the gym’s'} ${transfer?.methods.map((m) => m.label).join(' / ') ?? ''}`.trim(),
-      next: `Then type the reference — ${transfer?.approver ?? 'the desk'} approves it.` },
+      next: `Then type the reference, and ${transfer?.approver ?? 'the desk'} approves it.` },
     desk: { icon: <Storefront size={18} weight="fill" />, title: 'Pay at the front desk', next: desk?.next ?? '' },
   };
 
@@ -64,7 +65,7 @@ export default function PayChooser({ amount, online, transfer, desk }: {
     setBusy(true);
     try {
       if (way === 'online' && online) {
-        await payOnline(online.purpose, online.details, online.returnPath);
+        await payOnline(online.purpose, typeof online.details === 'function' ? await online.details() : online.details, online.returnPath);
         return; // this tab leaves for PayMongo
       }
       if (way === 'transfer' && transfer) {

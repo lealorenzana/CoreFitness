@@ -6,7 +6,7 @@ import { supabase } from '../supabaseClient';
  * never sent from here — the database prices it — and nothing counts as paid
  * until PayMongo's signed webhook says so.
  */
-export type MemberPurpose = 'membership' | 'coaching' | 'day_pass';
+export type MemberPurpose = 'membership' | 'coaching' | 'day_pass' | 'shop';
 
 /** Opens PayMongo's checkout page (this tab leaves the app). */
 export async function payOnline(purpose: MemberPurpose, details: Record<string, unknown>, returnPath: string): Promise<void> {

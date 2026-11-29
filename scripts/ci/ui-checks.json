@@ -284,6 +284,14 @@
       "app": "member"
     },
     {
+      "file": "member-shop-order-check.js",
+      "app": "member"
+    },
+    {
+      "file": "trainer-shop-picks-check.js",
+      "app": "member"
+    },
+    {
       "file": "member-coach-check.js",
       "app": "member"
     },
@@ -493,6 +501,10 @@
     },
     {
       "file": "admin-shop-desk-check.js",
+      "app": "admin"
+    },
+    {
+      "file": "admin-shop-orders-check.js",
       "app": "admin"
     },
     {

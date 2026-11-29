@@ -10,6 +10,7 @@ import { traineeMealPlan } from '../../lib/api/mealPlans';
 import ClassworkTab from '../../components/rooms/ClassworkTab';
 import ProgressTab from '../../components/rooms/ProgressTab';
 import TraineeAbout from '../../components/trainer/TraineeAbout';
+import TraineeShopPicks from '../../components/trainer/TraineeShopPicks';
 import { myRooms, setArchived, updateRoom, type Room } from '../../lib/api/rooms';
 import { getCoachingSettings, monthsLabel, myCoachings, type Coaching } from '../../lib/api/coaching';
 import { myConversations } from '../../lib/api/chat';
@@ -106,6 +107,7 @@ export default function TraineePlace() {
       {tab === 'about' && (
         <>
           <TraineeAbout member={{ id: memberId, name }} onChat={() => setParams({}, { replace: true })} />
+          <TraineeShopPicks memberId={memberId} name={name} />
           {/* The package's room (0128/0169/0220): the coach closes it or turns comments off; it is never deleted. */}
           {room?.isMine && (
             <div className="flex flex-col" data-room-options style={{ gap: 8, marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--color-separator)' }}>
