@@ -87,7 +87,7 @@ async (page) => {
     await page.locator('[data-promo-codes]').waitFor({ timeout: 15000 });
     await page.waitForTimeout(400);
     const t = await text();
-    say(`${scheme}: the codes with their uses`, /LAUNCH50/.test(t) && /50% off for 2 months · used 3 of 20/.test(t), t.slice(0, 200));
+    say(`${scheme}: the codes with their uses`, /LAUNCH50/.test(t) && /50% off for 2 months · every plan · used 3 of 20/.test(t), t.slice(0, 200));
     say(`${scheme}: no dash in the words`, !/[\u2014\u2013]/.test(await page.locator('[data-platform-offers]').innerText()));
     await page.screenshot({ path: `.tmp-shots/platform-offers-${scheme}.png` });
   }
@@ -104,10 +104,11 @@ async (page) => {
   await page.locator('#no-value').fill('25');
   await page.locator('#no-months').fill('2');
   await page.locator('#no-note').fill('New gyms: 25% off your first 2 months');
+  await page.locator('[data-plan-pick="no"]').getByRole('button', { name: 'Growth' }).click();
   await page.getByRole('button', { name: 'Save the offer' }).click();
   await page.waitForTimeout(600);
   const so = CALLS.find(([f]) => f === 'platform_set_new_offer')?.[1];
-  say('the offer is saved with its public line', so && so.p_on === true && Number(so.p_value) === 25 && so.p_months === 2 && /first 2 months/.test(so.p_note), JSON.stringify(so));
+  say('the offer is saved with its public line, for Growth only', so && so.p_on === true && Number(so.p_value) === 25 && so.p_months === 2 && /first 2 months/.test(so.p_note) && JSON.stringify(so.p_plans) === '["growth"]', JSON.stringify(so));
 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('http://localhost:5175/gyms', { waitUntil: 'domcontentloaded' });

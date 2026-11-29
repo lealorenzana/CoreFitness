@@ -2,7 +2,8 @@
  * The platform's offers on the website (0300, 0301): Pricing says the new-customer offer's own line while it is on;
  * on the application page, before paying, the applicant sees their discount (already taken off the amount) and can
  * type a code: letters and numbers only, the database's refusal said word for word, and the amount updates once a
- * code is used. No dashes. Website dev server :5176, fixtures only (setup from site-pay-check.js).
+ * code is used. 0302: only the plans the offer is for show it, on the card (price struck, the offer price, a
+ * sticker, then the full price) and on the apply form's plan buttons. No dashes. Website dev server :5176, fixtures only (setup from site-pay-check.js).
  */
 async (page) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -39,7 +40,7 @@ async (page) => {
       { key: 'growth', name: 'Growth', blurb: null, price_monthly: '3499', price_yearly: '34990', trial_days: null, max_members: 400, includes: [], sort_order: 2 }],
     change_application_plan: (b) => { CALLS.push(['plan', b]); return null; },
     application_payment_state: () => STATE,
-    platform_public_offer: () => ({ kind: 'percent', value: 30, months: 2, note: 'New gyms: 30% off your first 2 months' }),
+    platform_public_offer: () => ({ kind: 'percent', value: 30, months: 2, note: 'New gyms: 30% off your first 2 months', plans: ['growth'] }),
     application_price: () => ({ discount: DISC, due: { amount: STATE.amount } }),
     apply_promo_to_application: (b) => { CALLS.push(['promo', b]);
       if (b.p_code !== 'BIG50') { throw Object.assign(new Error('refuse'), { refuse: 'Your current offer saves you more (₱899.40 over a year, against ₱74.95 with this code). Keep it.' }); }
@@ -86,7 +87,20 @@ async (page) => {
   await page.locator('[data-offer-line]').waitFor({ timeout: 10000 }).catch(() => {});
   const line = (await page.locator('[data-offer-line]').innerText().catch(() => '')).replace(/\s+/g, ' ');
   say('Pricing says the offer in its own words', /New gyms: 30% off your first 2 months/.test(line) && !/[\u2014\u2013]/.test(line), line);
+  const growth = (await page.locator('[data-offer-price="growth"]').textContent().catch(() => '')) ?? '';
+  say('0302: the Growth card shows the offer, struck and discounted', /30% off/.test(growth) && /₱3,499/.test(growth) && /₱2,449\.30/.test(growth), growth);
+  say('…and says what follows', /30% off your first 2 months, then ₱3,499 a month/.test((await page.locator('[data-offer-then="growth"]').textContent().catch(() => '')) ?? ''));
+  say('…a plan the offer is not for shows none', (await page.locator('[data-offer-price="starter"]').count()) === 0);
+  await page.locator('.v2-plan-picker').getByRole('button', { name: 'Growth', exact: true }).click().catch(() => {});
+  await page.waitForTimeout(500);
   await page.locator('#pricing').screenshot({ path: 'shots/site-offer-line.png' }).catch(() => {});
+  await page.locator('.v2-plan-picker').getByRole('button', { name: 'Yearly' }).click().catch(() => {});
+  await page.locator('[role=group] button', { hasText: 'Yearly' }).first().click().catch(() => {});
+  await page.waitForTimeout(400);
+  const gy = (await page.locator('[data-offer-price="growth"]').textContent().catch(() => '')) ?? '';
+  say('…yearly: two months at the offer price, ten at a twelfth of the year', /₱34,990/.test(gy) && /₱33,240\.50/.test(gy), gy);
+  const picks = await page.locator('[data-offer-pick]').evaluateAll((els) => els.map((e) => e.getAttribute('data-offer-pick') + ':' + e.textContent));
+  say('0302: the apply form shows it on Growth only', picks.length === 1 && /growth:.*₱3,499.*₱2,449\.30/.test(picks[0]), JSON.stringify(picks));
 
   await page.goto('http://localhost:5176/#account', { waitUntil: 'domcontentloaded' });
   await page.locator('#acc-email').waitFor();

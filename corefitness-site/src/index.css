@@ -831,3 +831,15 @@ footer a { color: var(--text-2); text-decoration: none; }
 .offer-line strong { color: var(--amber-text); }
 .promo { margin: 14px 0 18px; }
 .promo input::placeholder { text-transform: none; }
+
+/* 0302: the offer on a plan card (the owner's mock-up): the old price struck, the offer price, a tilted sticker. */
+.offer-price { position: relative; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.offer-price s { font-size: 0.5em; font-weight: 600; color: var(--text-3); text-decoration-thickness: 2px; }
+.offer-sticker { position: absolute; top: -14px; right: -6px; transform: rotate(-12deg); padding: 3px 9px; border-radius: 8px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.02em; background: var(--amber, #F59E0B); color: #1a1206;
+  box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.6); }
+.offer-then { color: var(--amber-text); font-weight: 600; }
+.plan-opt s { color: var(--text-3); margin-right: 4px; }
+.plan-opt .offer-pick-note { color: var(--amber-text); font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cp-opt-price s { color: var(--text-3); margin-right: 4px; }

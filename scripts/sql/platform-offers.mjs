@@ -205,6 +205,44 @@ check('…a code that saves more replaces the offer', (await one(`select apply_p
 await as(OWN2);
 check('0301: an owner code that saves less than their discount is refused', /saves you more/.test((await tryExec(`select redeem_promo_code('SMALL5')`)) ?? ''));
 
+// ---- 0302: offers and codes for some plans only ----
+await owner();
+await db.exec(`update platform_plans set price_monthly = 2999, price_yearly = 29990, is_active = true, is_public = true where key = 'growth'`);
+await as(PA);
+check('0302: a code for a plan that does not exist is refused', /no plan called/.test((await tryExec(`select platform_save_promo(null, 'NOPLAN', 'percent', 10, 1, null, null, null, true, array['gold'])`)) ?? ''));
+await db.exec(`select platform_save_promo(null, 'GROWTH70', 'percent', 70, 3, null, null, null, true, array['growth'])`);
+await as(MO);
+check('0302: a code for another plan is refused, naming it', /for the Growth plan only/.test((await tryExec(`select apply_promo_to_application('${M.app}', 'GROWTH70')`)) ?? ''));
+await owner();
+await db.exec(`update gym_applications set plan_key = 'growth' where id = '${M.app}'`);
+check('…moving to a plan the old code was not for keeps a code made for every plan', (await one(`select discount_source s from gym_applications where id = '${M.app}'`)).s === 'promo');
+await as(MO);
+check('…on Growth it is taken', (await one(`select apply_promo_to_application('${M.app}', 'GROWTH70') j`)).j.discount.code === 'GROWTH70');
+await owner();
+await db.exec(`update gym_applications set plan_key = 'starter' where id = '${M.app}'`);
+const back = await one(`select discount_source s, promo_code_id p from gym_applications where id = '${M.app}'`);
+check('…back on Starter the Growth-only code drops off', back.p === null, JSON.stringify(back));
+check('…and is given back, not used up', (await one(`select count(*)::int c from promo_redemptions r join promo_codes c on c.id = r.promo_code_id where c.code = 'GROWTH70'`)).c === 0);
+
+await as(PA);
+await db.exec(`select platform_set_new_offer(true, 'percent', 30, 1, 'Growth: 30% off your first month', array['growth'])`);
+await anon();
+check('0302: the website reads which plans the offer is for', JSON.stringify((await one(`select platform_public_offer() j`)).j.plans) === '["growth"]');
+const S2 = await apply('Starter Two', 'starter2@offers-test.com', 'starter', 'monthly');
+const G2 = await apply('Growth Two', 'growth2@offers-test.com', 'growth', 'monthly');
+await owner();
+check('…a Starter application does not get a Growth offer', (await one(`select discount_kind k from gym_applications where id = '${S2.app}'`)).k === null);
+check('…a Growth application does', (await one(`select discount_source s from gym_applications where id = '${G2.app}'`)).s === 'new_customer'
+  && Number((await one(`select amount from application_plan_due('${G2.app}')`)).amount) === 2099.3);
+await db.exec(`update gym_applications set plan_key = 'starter' where id = '${G2.app}'`);
+check('…moving to Starter drops it', (await one(`select discount_kind k from gym_applications where id = '${G2.app}'`)).k === null);
+await db.exec(`update gym_applications set plan_key = 'growth' where id = '${S2.app}'`);
+check('…moving to Growth gives it', (await one(`select discount_source s from gym_applications where id = '${S2.app}'`)).s === 'new_customer');
+await as(OWN2);
+check('0302: an owner on Starter cannot use a Growth code', /for the Growth plan only/.test((await tryExec(`select redeem_promo_code('GROWTH70')`)) ?? ''));
+await as(PA);
+await db.exec(`select platform_set_new_offer(false, null, null, null)`);
+
 // ---- nobody reads the tables ----
 for (const u of [OWN, TIM, PA]) {
   await as(u);

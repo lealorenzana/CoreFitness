@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { offerFor, offerShort, offerSpan, offMonth, peso2, type PublicOffer } from './offer';
 import { supabase } from './supabase';
 import { toTier, type PublicPlanRow, type Tier } from './pricing';
 
@@ -19,6 +20,8 @@ export default function ChangePlan({ applicationId, current, billing, locked, on
 }) {
   const [open, setOpen] = useState(false);
   const [plans, setPlans] = useState<Tier[] | null>(null);
+  /** 0302: the new gym offer, to show on the plans it is for (the database decides what the application gets). */
+  const [offer, setOffer] = useState<PublicOffer | null>(null);
   const [pick, setPick] = useState(current ?? '');
   const [yearly, setYearly] = useState(billing === 'yearly');
   const [busy, setBusy] = useState(false);
@@ -27,7 +30,8 @@ export default function ChangePlan({ applicationId, current, billing, locked, on
   useEffect(() => {
     if (!open || plans || !supabase) return;
     void (async () => {
-      const { data } = await supabase!.rpc('platform_price_list');
+      const [{ data }, o] = await Promise.all([supabase!.rpc('platform_price_list'), supabase!.rpc('platform_public_offer')]);
+      setOffer(o.error ? null : (o.data as PublicOffer | null));
       setPlans(((data ?? []) as PublicPlanRow[]).map(toTier));
     })();
   }, [open, plans]);
@@ -60,7 +64,9 @@ export default function ChangePlan({ applicationId, current, billing, locked, on
               <button key={p.key} type="button" role="radio" aria-checked={pick === p.key} data-plan-opt={p.key}
                 className={`cp-opt${pick === p.key ? ' on' : ''}`} onClick={() => setPick(p.key)}>
                 <span className="cp-opt-name">{p.name}{p.key === current ? <span className="cp-opt-now">now</span> : null}</span>
-                <span className="cp-opt-price">{monthly(p)}</span>
+                {offerFor(offer, p.key, p.monthly)
+                  ? <span className="cp-opt-price" data-offer-opt={p.key}><s>{peso(p.monthly!)}</s> {peso2(offMonth(offer, p.monthly!))} a month, {offerShort(offer)} {offerSpan(offer)}</span>
+                  : <span className="cp-opt-price">{monthly(p)}</span>}
               </button>
             ))}
           </div>

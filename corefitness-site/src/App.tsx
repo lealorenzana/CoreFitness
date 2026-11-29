@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { discountWords } from './PromoCode';
+import { offerFor, offerShort, offerSpan, offMonth, offYear, peso2, type PublicOffer } from './offer';
 import { supabase } from './supabase';
 import { storageWords, toTier, withStorage, type PublicPlanRow, type Tier } from './pricing';
 import StatusPage from './Status';
@@ -250,7 +251,7 @@ export default function App() {
   /** null while loading; [] when the price list cannot be read at all. */
   const [tiers, setTiers] = useState<Tier[] | null>(null);
   /** 0300: the new-customer offer while the platform has it on; null when off or before 0300 (the line is left out). */
-  const [offer, setOffer] = useState<{ kind: 'percent' | 'amount'; value: number | string; months: number | null; note: string | null } | null>(null);
+  const [offer, setOffer] = useState<PublicOffer | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -415,10 +416,26 @@ export default function App() {
                   <div className={`tier${t.trialDays ? ' has-trial' : ''}`} key={t.key} hidden={activePreviewPlan !== t.key} data-reveal style={{ ['--d' as string]: i }}>
                     <span className={`badge${t.trialDays ? '' : ' none'}`}>{t.trialDays ? `${t.trialDays} days free` : ''}</span>
                     <h3>{t.name}</h3>
+                    {offerFor(offer, t.key, t.monthly) ? (
+                      // 0302: the offer on the plans it is for, the owner's mock-up: the price struck, the offer price, a sticker.
+                      <div className="price offer-price" key={showYear ? 'oy' : 'om'} data-offer-price={t.key}>
+                        <span className="offer-sticker" aria-hidden="true">{offerShort(offer)}</span>
+                        <s>{peso(showYear ? t.yearly! : t.monthly!)}</s>
+                        {showYear ? <>{peso2(offYear(offer, t.yearly!))}<small> / year</small></>
+                          : <>{peso2(offMonth(offer, t.monthly!))}<small> / month</small></>}
+                        <span className="sr-only"> with {offerShort(offer)} {offerSpan(offer)}</span>
+                      </div>
+                    ) : (
                     <div className="price" key={showYear ? 'y' : 'm'}>
                       {showYear ? <>{peso(t.yearly!)}<small> / year</small></>
                         : <>{t.monthly === 0 ? 'Free' : t.monthly === null ? 'Talk to us' : peso(t.monthly)}{t.monthly ? <small> / month</small> : null}</>}
                     </div>
+                    )}
+                    {offerFor(offer, t.key, t.monthly) && (
+                      <p className="yearly offer-then" data-offer-then={t.key}>
+                        {offerShort(offer)} {offerSpan(offer)}{offer.months ? `, then ${peso(showYear ? t.yearly! : t.monthly!)} ${showYear ? 'a year' : 'a month'}` : ''}
+                      </p>
+                    )}
                     {!showYear && t.yearly !== null && t.yearly > 0 && <p className="yearly">or {peso(t.yearly)} a year</p>}
                     {yearly && !showYear && t.monthly !== 0 && t.monthly !== null && <p className="yearly">Monthly only</p>}
                     {/* Keeps every column's list on the same line, so the plans compare row by row. */}
@@ -490,7 +507,7 @@ export default function App() {
 
         {!hidden.has('voices') && <Testimonials />}
 
-        <div className="wrap"><ApplySection tiers={tiers ?? []} chosen={chosen} siteAccount={siteAccount} title={tx.apply_title} closed={tx.apply_closed} /></div>
+        <div className="wrap"><ApplySection tiers={tiers ?? []} offer={offer} chosen={chosen} siteAccount={siteAccount} title={tx.apply_title} closed={tx.apply_closed} /></div>
 
         <SiteFooter />
         </>}
@@ -512,8 +529,8 @@ export default function App() {
 const HEARD = ['Facebook', 'A friend or another gym', 'Google', 'TikTok', 'Instagram', 'A Core Fitness gym', 'Other'];
 const CONTACT: [string, string][] = [['viber', 'Viber'], ['messenger', 'Messenger'], ['sms', 'Text (SMS)'], ['call', 'A call'], ['whatsapp', 'WhatsApp'], ['email', 'Email']];
 
-function ApplySection({ tiers, chosen, siteAccount, title, closed }: {
-  tiers: Tier[]; chosen: string | null; siteAccount: SiteAccount | null;
+function ApplySection({ tiers, offer, chosen, siteAccount, title, closed }: {
+  tiers: Tier[]; offer: PublicOffer | null; chosen: string | null; siteAccount: SiteAccount | null;
   /** 0261: the platform's heading for the form, and, when set, the message that pauses applications. */
   title?: string; closed?: string;
 }) {
@@ -748,7 +765,10 @@ function ApplySection({ tiers, chosen, siteAccount, title, closed }: {
                       aria-pressed={form.plan === t.key} onClick={() => setForm({ ...form, plan: t.key })}>
                       <span className="tick" aria-hidden="true"><Icon name="check" /></span>
                       <b>{t.name}</b>
-                      <span>{t.monthly === 0 ? 'Free' : t.monthly === null ? 'Talk to us' : `${peso(t.monthly)} / month`}</span>
+                      {offerFor(offer, t.key, t.monthly)
+                        ? <span data-offer-pick={t.key}><s>{peso(t.monthly!)}</s> {peso2(offMonth(offer, t.monthly!))} / month</span>
+                        : <span>{t.monthly === 0 ? 'Free' : t.monthly === null ? 'Talk to us' : `${peso(t.monthly)} / month`}</span>}
+                      {offerFor(offer, t.key, t.monthly) && <small className="offer-pick-note">{offerShort(offer)} {offerSpan(offer)}</small>}
                       {t.trialDays ? <small>{t.trialDays} days free</small> : t.line ? <small>{t.line}</small> : null}
                     </button>
                   ))}
