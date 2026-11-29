@@ -138,6 +138,8 @@ const gymTables = (await db.query('select unnest(tenancy_gym_tables()) as t')).r
 // supplier sends you is theirs, not yours. It is RLS-on with no policy at all,
 // and the checks further down assert no gym can reach it.
 const GLOBAL = [
+  // 0300: promo codes and who used them (a gym, or an application before its gym exists): the platform's alone.
+  'promo_codes', 'promo_redemptions',
   // 0138: the platform's billing settings and its receipt counter — no gym_id, the platform's alone.
   'platform_billing', 'platform_receipt_counters', 'platform_bill_counters', 'platform_capacity_snapshots',
   // 0238: the register of demo gyms for the load test; 0241: the website's words — both the platform's alone.
