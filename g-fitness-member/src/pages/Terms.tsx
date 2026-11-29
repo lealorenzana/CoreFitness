@@ -190,6 +190,8 @@ const buildSections = (state: RefundTermsState, booking: BookingRules | null, tr
       'Respect other members and keep the space clean.',
       'No photography or video of other people without their permission.',
       'Your gym may add house rules of its own. They are shown here, dated and numbered, and you are asked to agree to each new version. They can never be changed after they are published — a change is a new version.',
+      'If your gym shows its shop in the app, it decides how you buy: you may see the menu and pay at the desk, reserve something the desk keeps for you for a time the gym sets, or pay in the app. You always pick it up at the front desk. A reserved or unpaid order you do not collect in time goes back on the shelf, and nothing is charged. A paid order is cancelled at the desk, or in the app where your gym allows it; the gym then returns your money and the order is marked refunded.',
+      'A product your coach recommends is their suggestion only. Your coach is not paid for it, and you never have to buy it.',
     ],
   },
   {

@@ -37,6 +37,7 @@ const sections: LegalSection[] = [
       'If your gym asks you to sign its waiver: which version you signed and when, and your answers to the seven health questions that come with it. Health answers are sensitive personal information under RA 10173, and are treated as such below.',
       'If your gym runs a gym chat: the messages and photos you post there, your reactions, and any message you report. If it posts reels: which ones you liked.',
       'If your gym offers meal plans and your package coach writes you one: the plan, who wrote it and when. You and that coach read it; the owner and the front desk see only that you have one and from whom. It is erased with your account.',
+      'If you order from your gym\u2019s shop in the app: what you ordered, the total, how you paid and, for a transfer, the reference number and your screenshot. The owner and the front desk see them to hold, confirm and hand over your order. The screenshot is erased with your account. A product your package coach recommends is kept with their name and note, shown to you while that package runs.',
       'If your streak is restored: which week, whether you or the front desk restored it, and the reason and note the desk gives. Your coaches see that a week was restored, never why: a reason such as sick or injury is health information, so it stays with the owner and the front desk.',
       'If you turn on notifications, the token your phone needs to receive them. You can turn it off again in Settings.',
     ],
