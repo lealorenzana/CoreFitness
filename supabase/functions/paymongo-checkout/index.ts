@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
       return json({ status: "paid", result: settled });
     }
     // A member pays their gym (or a coach) — 0192; a gym pays Core Fitness — 0191.
-    const memberPays = ["membership", "coaching", "day_pass"].includes(body.purpose);
+    const memberPays = ["membership", "coaching", "day_pass", "shop"].includes(body.purpose);
     if (!memberPays && !platformKey) {
       return json({ configured: false, error: "Online payment is not set up yet. Send the reference and a screenshot instead." });
     }
