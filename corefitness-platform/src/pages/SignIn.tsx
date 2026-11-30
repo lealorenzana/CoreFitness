@@ -113,7 +113,7 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         {STARS.map((sh, i) => <i key={i} className={`pd-stars l${i}`} style={{ boxShadow: sh }} />)}
       </div>
       <header className="pd-edge">
-        <span className="pd-brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M21 6.5 A10.5 10.5 0 1 0 21 21.5" /><path d="M5 14 H23" /></svg> Core Fitness <span className="pd-tag">Platform</span></span>
+        <span className="pd-brand"><img src="/core-fitness-logo-white.svg" alt="" width={28} height={28} /> Core Fitness <span className="pd-tag">Platform</span></span>
         <span className="pd-quiet">This computer only</span>
       </header>
 

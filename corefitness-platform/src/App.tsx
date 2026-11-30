@@ -134,8 +134,8 @@ function Shell() {
     <div className={`app${narrow ? ' narrow' : ''}`}>
       <aside className="side">
         <div className="brand">
-          {/* The mark as line art, like the sign-in (2026-11-22): no colour logo in the chrome. */}
-          <svg className="brand-mark-line" viewBox="0 0 28 28" role="img" aria-label="Core Fitness"><path d="M21 6.5 A10.5 10.5 0 1 0 21 21.5" /><path d="M5 14 H23" /></svg>
+          {/* The logo in white, like the sign-in (owner, 2026-11-30): no colour logo in the chrome. */}
+          <img className="brand-mark-line" src="/core-fitness-logo-white.svg" alt="" width={28} height={28} />
           <span className="brand-words">
             <span className="brand-name">Core Fitness</span>
             <span className="brand-sub">Platform</span>
