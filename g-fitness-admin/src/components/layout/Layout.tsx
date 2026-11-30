@@ -1,9 +1,10 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Sidebar, { RAIL_W } from './Sidebar';
 import Header from './Header';
 import TooltipLayer from '../ui/TooltipLayer';
+import SkelRows from '../ui/SkelRows';
 import ExportHost from '../ui/ExportWindow';
 import GymLook from '../GymLook';
 import SubscriptionBanner from '../SubscriptionBanner';
@@ -90,7 +91,10 @@ export default function Layout() {
                  so <main> keeps scrolling them exactly as before. */
               className="h-full"
             >
-              <Outlet />
+              {/* A page loading for the first time keeps the shell and shows rows waiting. */}
+              <Suspense fallback={<div className="p-6"><SkelRows /></div>}>
+                <Outlet />
+              </Suspense>
             </motion.div>
           </AnimatePresence>
         </main>

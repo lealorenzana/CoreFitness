@@ -1,60 +1,64 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import MaintenanceGate from './components/MaintenanceGate';
-import ChooseGym from './pages/ChooseGym';
-import MyApplication from './pages/MyApplication';
-import Setup from './pages/Setup';
 import Layout from './components/layout/Layout';
 import SelectEnhancer from './components/ui/SelectEnhancer';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminLogin from './pages/AdminLogin';
-import Dashboard from './pages/Dashboard';
-import Members from './pages/Members';
-import MemberDetail from './pages/MemberDetail';
-import Attendance from './pages/Attendance';
-import Analytics from './pages/Analytics';
-import Retention from './pages/Retention';
-import Revenue from './pages/Revenue';
-import Payments from './pages/Payments';
-import MembershipPlans from './pages/MembershipPlans';
-import Resources from './pages/Resources';
-import Reels from './pages/Reels';
-import GymChat from './pages/GymChat';
-import Trainers from './pages/Trainers';
-import Settings from './pages/Settings';
-import GymLists from './pages/GymLists';
-import GymApp from './pages/GymApp';
-import Invitations from './pages/Invitations';
-import Schedule from './pages/Schedule';
-import Bookings from './pages/Bookings';
-import PersonalTraining from './pages/PersonalTraining';
-import EquipmentPage from './pages/Equipment';
-import WalkIns from './pages/WalkIns';
-import Events from './pages/Events';
-import Notifications from './pages/Notifications';
-import Activity from './pages/Activity';
-import Achievements from './pages/Achievements';
-import Exercises from './pages/Exercises';
-import Programs from './pages/Programs';
-import Rooms from './pages/Rooms';
-import Shop from './pages/Shop';
-import Help from './pages/Help';
-import Inbox from './pages/Inbox';
-import Subscription from './pages/Subscription';
-import Rewards from './pages/Rewards';
-import Referrals from './pages/Referrals';
-import Challenges from './pages/Challenges';
-import AttendanceHistory from './pages/AttendanceHistory';
-import Kiosk from './pages/Kiosk';
-import FinishInvite from './pages/FinishInvite';
-import SetUpLogin from './pages/SetUpLogin';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import LobbyTv from './pages/LobbyTv';
 import { Toaster } from './components/ui/sonner';
 import { PhotoViewerHost } from './components/ui/PhotoViewer';
 import { PhotoCropperHost } from './components/ui/PhotoCropper';
 import { CameraHost } from './components/ui/CameraCapture';
 import { TourHost } from './components/tour/Tour';
+import { lazyPage } from './lib/lazyPage';
+import { Suspense } from 'react';
+
+// Every page but the sign-in loads when it is first opened (audit 2026-11-30: admin was one 3.2 MB script).
+const ChooseGym = lazyPage(() => import('./pages/ChooseGym'));
+const MyApplication = lazyPage(() => import('./pages/MyApplication'));
+const Setup = lazyPage(() => import('./pages/Setup'));
+const Dashboard = lazyPage(() => import('./pages/Dashboard'));
+const Members = lazyPage(() => import('./pages/Members'));
+const MemberDetail = lazyPage(() => import('./pages/MemberDetail'));
+const Attendance = lazyPage(() => import('./pages/Attendance'));
+const Analytics = lazyPage(() => import('./pages/Analytics'));
+const Retention = lazyPage(() => import('./pages/Retention'));
+const Revenue = lazyPage(() => import('./pages/Revenue'));
+const Payments = lazyPage(() => import('./pages/Payments'));
+const MembershipPlans = lazyPage(() => import('./pages/MembershipPlans'));
+const Resources = lazyPage(() => import('./pages/Resources'));
+const Reels = lazyPage(() => import('./pages/Reels'));
+const GymChat = lazyPage(() => import('./pages/GymChat'));
+const Trainers = lazyPage(() => import('./pages/Trainers'));
+const Settings = lazyPage(() => import('./pages/Settings'));
+const GymLists = lazyPage(() => import('./pages/GymLists'));
+const GymApp = lazyPage(() => import('./pages/GymApp'));
+const Invitations = lazyPage(() => import('./pages/Invitations'));
+const Schedule = lazyPage(() => import('./pages/Schedule'));
+const Bookings = lazyPage(() => import('./pages/Bookings'));
+const PersonalTraining = lazyPage(() => import('./pages/PersonalTraining'));
+const EquipmentPage = lazyPage(() => import('./pages/Equipment'));
+const WalkIns = lazyPage(() => import('./pages/WalkIns'));
+const Events = lazyPage(() => import('./pages/Events'));
+const Notifications = lazyPage(() => import('./pages/Notifications'));
+const Activity = lazyPage(() => import('./pages/Activity'));
+const Achievements = lazyPage(() => import('./pages/Achievements'));
+const Exercises = lazyPage(() => import('./pages/Exercises'));
+const Programs = lazyPage(() => import('./pages/Programs'));
+const Rooms = lazyPage(() => import('./pages/Rooms'));
+const Shop = lazyPage(() => import('./pages/Shop'));
+const Help = lazyPage(() => import('./pages/Help'));
+const Inbox = lazyPage(() => import('./pages/Inbox'));
+const Subscription = lazyPage(() => import('./pages/Subscription'));
+const Rewards = lazyPage(() => import('./pages/Rewards'));
+const Referrals = lazyPage(() => import('./pages/Referrals'));
+const Challenges = lazyPage(() => import('./pages/Challenges'));
+const AttendanceHistory = lazyPage(() => import('./pages/AttendanceHistory'));
+const Kiosk = lazyPage(() => import('./pages/Kiosk'));
+const FinishInvite = lazyPage(() => import('./pages/FinishInvite'));
+const SetUpLogin = lazyPage(() => import('./pages/SetUpLogin'));
+const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazyPage(() => import('./pages/ResetPassword'));
+const LobbyTv = lazyPage(() => import('./pages/LobbyTv'));
 
 function App() {
   return (
@@ -70,6 +74,7 @@ function App() {
       <CameraHost />
         {/* The first-visit tours (guides G4). */}
         <TourHost />
+        <Suspense fallback={null}>
         <Routes>
           <Route path="/admin/login" element={<AdminLogin />} />
           {/* 0202: an invited front-desk login's first sign-in. Outside the shell: no gym yet. */}
@@ -187,6 +192,7 @@ function App() {
           <Route path="/admin/dashboard" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/admin/login" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
   );
 }
