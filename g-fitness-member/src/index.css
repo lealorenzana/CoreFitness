@@ -3,7 +3,6 @@
    tracking — and the same weights loaded, 300 to 800. The Nocturne pass had
    headings at 500 with tight tracking, which read as a different typeface next
    to the admin dashboard although both were Inter. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 @import "tailwindcss";
 

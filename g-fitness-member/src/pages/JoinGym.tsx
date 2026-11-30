@@ -1,3 +1,4 @@
+import '@fontsource/archivo-black/latin-400.css';
 import { signupState } from '../lib/api/google';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -224,7 +225,6 @@ export default function JoinGym() {
   return (
     <Page className="gp fg" dockClear={false}>
       {/* Mock-up 02 look (2026-11-24): the website's title face, loaded only here (React hoists it into <head>). */}
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" precedence="default" />
       <button type="button" className="fg-back" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/choose-gym'))}>
         <ArrowLeft size={18} aria-hidden />Back</button>
 

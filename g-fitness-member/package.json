@@ -11,6 +11,8 @@
     "check:achievements": "node scripts/check-achievements.mjs"
   },
   "dependencies": {
+    "@fontsource/archivo-black": "^5.3.0",
+    "@fontsource/inter": "^5.3.0",
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/supabase-js": "^2.112.3",
     "canvas-confetti": "^1.9.3",
