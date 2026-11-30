@@ -98,6 +98,8 @@ export default function Login() {
     // guards also require status === 'active', so letting an unknown status through
     // just bounces the user back to this screen with no explanation.
     if (result.status !== 'active') {
+      // Asked while still signed in: since 0304 the database tells only you, about your own account.
+      const why = await accountLockoutReason(email).catch(() => null);
       await logout();
       const headline =
         result.status === 'suspended'
@@ -112,7 +114,6 @@ export default function Login() {
       //
       // NULL means no reason was recorded, which is a real answer and not a
       // reason to invent a plausible one.
-      const why = await accountLockoutReason(email).catch(() => null);
       const details = why
         ? why
         : result.status === 'archived'

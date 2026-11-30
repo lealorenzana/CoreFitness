@@ -59,6 +59,7 @@ export async function updateProfile(
  * cannot go through `account_status_events` RLS, and goes through a
  * SECURITY DEFINER function that returns nothing but the sentence.
  *
+ * Since 0304 it answers only the signed-in person about their own account (call it before logging out).
  * Returns NULL for an active account, an unknown one, and a suspension
  * recorded before 0069 alike. That is deliberate on two counts: it cannot be
  * used to find out whether an email is registered, and NULL genuinely means

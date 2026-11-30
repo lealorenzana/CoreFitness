@@ -187,7 +187,10 @@ check('Streaks off: no card for the member', (await one(`select my_streak() c`))
 check('…no calendar', (await one(`select my_streak_month(date '2026-11-01') c`)).c === null);
 check('…no milestones paid', (await one(`select settle_my_streak() c`)).c.length === 0);
 check('…no restore', /switched off/.test(await tryExec(`select restore_my_streak()`) ?? ''));
+// 0304: only the database's own functions run it; read it as they do (the member's identity, the owner's rights).
+await db.exec('reset role');
 const stats = await one(`select current_week_streak c, best_week_streak b from member_training_stats('${M[0]}')`);
+await db.exec('set role authenticated');
 check('…the streak badges read 0, so none unlock', stats.c === 0 && stats.b === 0, JSON.stringify(stats));
 await as(STAFF);
 check('…no card for the desk', (await one(`select member_streak('${M[0]}') c`)).c === null);

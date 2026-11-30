@@ -93,7 +93,7 @@ check('a member does not read the owner guides', !(await refs(M, 'PayMongo secre
 check('the desk reads the owner guides', (await refs(DESK, 'PayMongo secret key')).some((r) => r.startsWith('guide:online-pay')));
 check('only the owner reads Core Fitness plans', (await refs(OWN, 'plans gym month')).includes('platform:plans')
   && !(await refs(DESK, 'plans gym month')).includes('platform:plans') && !(await refs(M, 'plans gym month')).includes('platform:plans'));
-check('everyone in a gym can find how to reach Core Fitness', (await refs(M, 'reach about app')).includes('platform:contact'));
+check('everyone in a gym can find how to reach Core Fitness', (await refs(M, 'who makes and runs this app, how to reach them')).includes('platform:contact'));
 check('a member reads their gym\'s waiver', (await refs(M, 'kettlebells injury')).some((r) => r.startsWith('waiver:')));
 check('another gym\'s waiver never reaches them', !(await refs(M, 'Zorbex pool swim')).some((r) => r.startsWith('waiver:')));
 check('…while that gym\'s member finds it', (await refs(M2, 'Zorbex pool swim')).some((r) => r.startsWith('waiver:')));

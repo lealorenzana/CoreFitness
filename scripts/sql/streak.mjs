@@ -112,7 +112,10 @@ check('a frozen week is skipped: the streak is 2, not 1', s.current_run === 2 &&
 
 // ---- 2. the badges read the same number ---------------------------------------------------
 await as(M[0]);
+// 0304: only the database's own functions run it; read it as they do (the member's identity, the owner's rights).
+await db.exec('reset role');
 const stats = await one(`select current_week_streak, best_week_streak from member_training_stats('${M[0]}')`);
+await db.exec('set role authenticated');
 check('member_training_stats (the badges) reads the same streak', stats.current_week_streak === 4 && stats.best_week_streak === 4, JSON.stringify(stats));
 
 // ---- 3. the member's own target -----------------------------------------------------------
