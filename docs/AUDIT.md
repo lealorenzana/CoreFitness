@@ -121,5 +121,8 @@ admin `robots.txt`, fonts served with the apps instead of Google, admin route sp
 its invisible fixes; the advisor's mutable search path was checked and accepted with its reason. **Left for the owner:**
 the reel players and map tiles in the member Privacy, the email provider in the DPA, the
 under 18 wording or rule, the retention period, a breach procedure, business details, image sources, the Show
-the platform's lint script, pasting 0305, and the Supabase leaked-password switch. **Still open:** indexes driven by measured slow queries; the 19 admin
-fixture checks that already fail (wording drift, and `MealSettings` crashing on the sweep's data) need their own repair. This audit does not show the system is fully secure or legally compliant; it shows what was checked and how.
+the platform's lint script, pasting 0305, and the Supabase leaked-password switch. **Still open:** indexes driven by measured slow queries; the member
+fixture checks that CI already reported failing (`member-join-check`, `gym-picker-check` and others) need the same repair.
+**Repaired 2026-11-30 (3f226422, ed39b353):** all 89 admin fixture checks pass; the repair found three real bugs (the Paid
+confirmation vanishing after a PayMongo payment, the photo buttons unreadable in light, two Settings sections crashing
+on a reply without lists) and one check (`refer-check`) that could never fail. This audit does not show the system is fully secure or legally compliant; it shows what was checked and how.
