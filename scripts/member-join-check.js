@@ -88,8 +88,11 @@ async (page) => {
   await page.goto('http://localhost:5173/get-app', { waitUntil: 'domcontentloaded' });
   await page.getByText('Get the app').first().waitFor({ timeout: 15000 });
   t = await text();
-  out.push('the app page explains installing and joining: ' + (/Join your gym/.test(t) && /I have a join code/.test(t) ? 'yes' : 'MISSING'));
-  out.push('no download button while the APK is not uploaded: ' + (!/Download for Android/.test(t) ? 'yes' : 'STILL SHOWN'));
+  out.push('the app page explains installing and joining: ' + (/join your gym/i.test(t) && /I have a join code/.test(t) ? 'yes' : 'MISSING'));
+  // The download button follows the file: shown when /core-fitness.apk is really there (not the app's HTML), else not.
+  const apkThere = await page.evaluate(async () => { const r = await fetch('/core-fitness.apk', { method: 'HEAD' }); return r.ok && !(r.headers.get('content-type') ?? '').includes('text/html'); });
+  await page.waitForTimeout(800); t = await text();   // the page asks for the file too; let its answer land
+  out.push('the download button only when the APK is uploaded: ' + (/Download for Android/.test(t) === apkThere ? 'yes' : (apkThere ? 'MISSING the button' : 'STILL SHOWN')));
   await page.waitForTimeout(2500);
   await page.screenshot({ path: 'shots/member-get-app.png' });
   return out.join('\n');

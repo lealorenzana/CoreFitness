@@ -263,7 +263,9 @@ async (page) => {
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
     return { primary: v('--color-primary'), text: v('--color-primary-300'), action: v('--color-secondary'),
       actionText: v('--color-secondary-300'),
-      textRatio: ratio(v('--color-primary-300'), '#0B0B12'), actionRatio: ratio(v('--color-secondary-300'), '#0B0B12') };
+      // Against the ground of the mode the app is in: the text shade is light on dark, deep on white (0234).
+      textRatio: ratio(v('--color-primary-300'), document.documentElement.dataset.mode === 'light' ? '#FFFFFF' : '#0B0B12'),
+      actionRatio: ratio(v('--color-secondary-300'), document.documentElement.dataset.mode === 'light' ? '#FFFFFF' : '#0B0B12') };
   });
   out.push('brand colour drawn exactly: ' + (colours.primary.toUpperCase() === '#1F8A70' ? '#1F8A70' : 'MISSING (' + colours.primary + ')'));
   out.push('its text shade reads: ' + (colours.textRatio >= 4.5 ? colours.text + ' ' + colours.textRatio.toFixed(1) + ':1' : 'MISSING readable text ' + colours.textRatio.toFixed(2)));

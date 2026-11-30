@@ -161,7 +161,7 @@ export default function Rewards() {
           onChange={(next) => setParams((old) => { const q = new URLSearchParams(old); q.set('tab', next); return q; }, { replace: true, state })} />
       )}
       {extras.length > 0 && (
-        <details className="member-secondary-fold" data-rewards-extras><summary>Team and season activities</summary>
+        <details className="member-secondary-fold" data-rewards-extras><summary>Records</summary>
           {extras.map((x, i) => (
             <LineRow key={x.path} icon={x.icon} title={x.label} meta={x.meta} onClick={() => navigate(x.path)} last={i === extras.length - 1} />
           ))}

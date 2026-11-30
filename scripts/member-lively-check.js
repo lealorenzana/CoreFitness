@@ -267,11 +267,11 @@ async (page) => {
   out.push("Train's Your plan says when you last trained: " + (/last time 2 days ago/.test(t) ? 'yes' : 'NO ' + (t.match(/Your plan.{0,160}/) || [''])[0]));
   await page.screenshot({ path: 'shots/lively-train.png' });
 
-  // 3. You: the trophy room.
-  await go('/member/membership');
+  // 3. Account → Achievements: the trophy room (the earned level moved there with the calm UI, 9bac9e62).
+  await go('/member/membership?tab=badges');
   await page.waitForTimeout(1800);
   t = await text();
-  out.push('You opens on the earned level, with both requirements: ' + (/Intermediate/.test(t) && /Training days 40 \/ 60/.test(t) && /Consistent weeks 9 \/ 12/.test(t) ? 'yes' : 'NO'));
+  out.push('Achievements shows the earned level, with both requirements: ' + (/Intermediate/.test(t) && /Training days 40 \/ 60/.test(t) && /Consistent weeks 9 \/ 12/.test(t) ? 'yes' : 'NO'));
   // The shelf is You's Badges & records tab since the simplify (2026-10-28).
   await go('/member/membership?tab=badges');
   await page.waitForTimeout(1800);

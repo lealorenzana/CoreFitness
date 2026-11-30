@@ -109,7 +109,8 @@ async (page) => {
 
   // Signing in with three gyms: the app asks which, rather than guessing.
   await go('/login');
-  await page.locator('input[type="email"]').first().fill('lea@corefitness-test.com');
+  // One field for an email or a username since 0236.
+  await page.getByLabel('Email or username').fill('lea@corefitness-test.com');
   await page.locator('input[type="password"]').first().fill('whatever');
   await page.getByRole('button', { name: /^Sign in as/ }).first().click();
   await page.waitForURL(/\/choose-gym/, { timeout: 20000 }).catch(() => {});
@@ -181,8 +182,9 @@ async (page) => {
   state.lock = 'overdue';
   await go('/trainer/home');
   const locked = await page.locator('body').innerText();
-  out.push('read-only notice: ' + (/read-only right now/.test(locked) ? 'shown' : 'MISSING')
-    + ' · reason worded: ' + (/subscription/.test(locked) ? 'overdue' : 'NO'));
+  // Since 0297 an overdue gym's members and coaches see the paused screen (read-only only during the grace days).
+  out.push('read-only notice: ' + (/read-only right now|app is paused/.test(locked) ? 'shown' : 'MISSING')
+    + ' · reason worded: ' + (/subscription|renewing its Core Fitness plan/.test(locked) ? 'overdue' : 'NO'));
   await page.screenshot({ path: 'shots/gym-03-locked.png' });
   state.lock = null;
 

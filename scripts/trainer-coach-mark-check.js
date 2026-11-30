@@ -265,7 +265,7 @@ async (page) => {
   await page.waitForTimeout(1500);
   let t = await sub('Progress');
   out.push("the trainee's gym streak, and that it is at risk: " + (/Gym streak/.test(t) && /5 weeks running/.test(t)
-    && /needs 2 more — every day left/.test(t) && /aims for 3 days a week · best 7 weeks/.test(t) ? 'yes' : 'MISSING'));
+    && /needs 2 more, every day left/.test(t) && /aims for 3 days a week · best 7 weeks/.test(t) ? 'yes' : 'MISSING ' + (t.match(/Gym streak.{0,160}/) || [t.slice(0, 160)])[0]));
   t = await sub('Training');
   out.push('the trainee sheet lists both routines: ' + (/Coach push day/.test(t) && /My pull day/.test(t) ? 'yes' : 'MISSING'));
   // 0174: a routine the member's AI coach made reads "Assistant" (since the simplify; a human coach's reads as theirs).
@@ -276,8 +276,8 @@ async (page) => {
   out.push('the mark is on the coach row: ' + (markedRow > 0 ? 'yes' : 'MISSING'));
   const planMarks = (t.match(/Set by the coach/g) || []).length;
   out.push('the training plan marks the coach day, once: ' + (planMarks === 1 ? 'yes' : planMarks === 0 ? 'MISSING' : 'NO, ' + planMarks + ' marks'));
-  const planRow = await page.locator('div', { hasText: 'Set by the coach' }).filter({ hasText: 'Wed: Coach push day' }).filter({ hasNotText: 'Mon: My pull day' }).count();
-  out.push('the plan mark is on Wednesday: ' + (planRow > 0 ? 'yes' : 'MISSING'));
+  const planRow = await page.locator('div', { hasText: 'Set by the coach' }).filter({ hasText: /Wed:?\s*Coach push day/ }).filter({ hasNotText: 'Mon: My pull day' }).count();
+  out.push('the plan mark is on Wednesday: ' + (planRow > 0 ? 'yes' : 'MISSING ' + (t.match(/.{0,80}Set by the coach.{0,60}/) || [''])[0]));
   await page.getByText('Coach push day').first().scrollIntoViewIfNeeded().catch(() => {});
   await page.screenshot({ path: 'shots/trainer-coach-mark.png' });
 

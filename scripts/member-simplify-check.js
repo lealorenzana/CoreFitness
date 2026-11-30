@@ -326,7 +326,8 @@ async (page) => {
   await go('/member/settings?section=account');
   t = await body();
   say('Settings asks how much you train, never an "experience level"', /how much you train/i.test(t) && !/experience level/i.test(t), (t.match(/.{0,40}(experience|train).{0,40}/i) || [''])[0]);
-  await go('/member/membership');
+  // The earned level sits on Account → Achievements, beside the badges, since the calm UI (9bac9e62).
+  await go('/member/membership?tab=badges');
   t = await body();
   say('You calls the earned level a level, and never says experience level', /earned level/i.test(t) && !/experience level/i.test(t), t.slice(0, 200));
 

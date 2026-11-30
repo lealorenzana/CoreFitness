@@ -258,6 +258,9 @@ async (page) => {
   out.push('no Leave on a quest: ' + ((await page.getByRole('button', { name: 'Leave' }).count()) === 0 ? 'none' : 'MISSING (Leave shown)'));
   out.push('quests rolled on load: ' + ('roll_weekly_quests' in CALLS ? 'yes' : 'MISSING'));
   // Records is a row on Rewards, above its Challenges tab (the season's place until 0275).
+  // Since the calm UI it sits in a fold: open it as a member would.
+  await page.locator('[data-rewards-extras] > summary').click().catch(() => {});
+  await page.waitForTimeout(200);
   out.push('records linked: ' + ((await page.locator('[data-rewards-extras]').getByRole('button', { name: /Records/ }).count()) === 1 ? 'yes' : 'MISSING'));
 
   // 3 - a record, celebrated in the player.

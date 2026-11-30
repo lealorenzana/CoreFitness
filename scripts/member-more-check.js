@@ -125,15 +125,17 @@ async (page) => {
       points_name: null, points_name_short: null, welcome_message: null, tagline: null, vocabulary: null, modules }]) }));
   const sheet = () => page.getByRole('dialog', { name: 'More' });
   const openMore = async () => { await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).click(); await page.waitForTimeout(600); };
-  const rowNames = async () => sheet().locator('[data-more-row]').evaluateAll((els) => els.map((e) => e.querySelector('span span')?.textContent?.trim() ?? ''));
-  const TEN = ['Inbox', 'Rewards', 'Assistant', 'Shop', 'Equipment', 'Invite a friend', 'Gyms', 'Profile', 'Settings', 'Help'];
+  // Each row starts with its icon tile since the calm UI; the name is the first line of the text column.
+  const rowNames = async () => sheet().locator('[data-more-row]').evaluateAll((els) => els.map((e) => e.querySelector('span.min-w-0 > span')?.textContent?.trim() ?? ''));
+  // Grouped since the calm UI: Your gym · Community · You and support (memberNav EVERYTHING); Reels is off in this fixture.
+  const TEN = ['Inbox', 'Shop', 'Equipment', 'Gyms', 'Rewards', 'Gym chat', 'Invite a friend', 'Assistant', 'Profile', 'Settings', 'Help'];
 
   await go('/member/home', ME);
   await page.waitForTimeout(1200);
   await openMore();
   let names = await rowNames();
   say('the ten entries, in order', JSON.stringify(names) === JSON.stringify(TEN), names.join(', '));
-  say('no search box and no tiles', (await sheet().getByLabel('Search the app').count()) === 0 && (await sheet().locator('[data-more-tile]').count()) === 0);
+  say('no search box and no tiles', (await sheet().getByLabel('Search the app').count()) === 0 && (await sheet().locator('[data-more-tile]:not([data-more-row] [data-more-tile])').count()) === 0);
   say('no Friends, no "AI coach"', !/Friends|AI coach/.test(await sheet().innerText()));
   say('each row with an icon and a line on what it is for', (await sheet().locator('[data-more-row]').evaluateAll((els) => els.every((e) => e.querySelector('svg') && e.querySelectorAll('span span').length >= 2))));
   await page.screenshot({ path: 'shots/member-more.png' });
@@ -147,7 +149,7 @@ async (page) => {
   await openMore();
   names = await rowNames();
   // Invite a friend lives inside the same switch (referrals is a child of engagement).
-  say('a gym without the shop or points and challenges: no Shop, Rewards or Invite', !names.includes('Shop') && !names.includes('Rewards') && !names.includes('Invite a friend') && names.length === 7, names.join(', '));
+  say('a gym without the shop or points and challenges: no Shop, Rewards or Invite', !names.includes('Shop') && !names.includes('Rewards') && !names.includes('Invite a friend') && names.length === TEN.length - 3, names.join(', '));
   await page.goBack();
   await page.waitForTimeout(700);
   say('Back closes it', (await sheet().count()) === 0);

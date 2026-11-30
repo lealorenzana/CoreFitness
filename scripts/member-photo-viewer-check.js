@@ -323,11 +323,16 @@ async (page) => {
     return null;
   };
 
-  // ── Tap an avatar with a photo: it opens big, the row underneath does not open ──
+  // ── A photo inside a tappable row lets the tap through (owner, 2026-11-07: tap a person, open the person);
+  //    a photo on its own opens big, the screen underneath stays ──
   await go('/member/trainers');
+  await page.locator('[data-avatar-zoom]').first().click();
+  await page.waitForTimeout(600);
+  say('on the coaches list, tapping a coach (photo included) opens the coach', /\/member\/trainer\/t1/.test(page.url())
+    && (await page.locator('[data-photo-viewer]').count()) === 0, page.url());
   const before = page.url();
   const av = page.locator('[data-avatar-zoom]').first();
-  say('a coach with a photo shows a tappable avatar', (await av.count()) === 1);
+  say('a coach with a photo shows a tappable avatar on their page', (await av.count()) === 1);
   await av.click();
   await page.waitForTimeout(500);
   say('…tapping it opens the photo full screen', (await page.locator('[data-photo-viewer]').count()) === 1 && page.url() === before, page.url());
@@ -335,12 +340,15 @@ async (page) => {
   await page.screenshot({ path: 'shots/member-photo-viewer.png' });
   await page.goBack();
   await page.waitForTimeout(600);
-  say('Back closes it, and stays on the screen', (await page.locator('[data-photo-viewer]').count()) === 0 && /\/member\/trainers/.test(page.url()), page.url());
+  say('Back closes it, and stays on the screen', (await page.locator('[data-photo-viewer]').count()) === 0 && page.url() === before, page.url());
   await av.click();
   await page.waitForTimeout(400);
+  const reopened = (await page.locator('[data-photo-viewer]').count()) === 1;
+  say('…and it opens again after Back', reopened, page.url());
+  if (!reopened) return out.join(String.fromCharCode(10));
   await page.locator('[data-photo-close]').click();
   await page.waitForTimeout(400);
-  say('✕ closes it too', (await page.locator('[data-photo-viewer]').count()) === 0 && /\/member\/trainers/.test(page.url()));
+  say('✕ closes it too', (await page.locator('[data-photo-viewer]').count()) === 0 && page.url() === before);
 
   // ── Upload a profile photo: framed first, the file is exactly the framed area ──
   await go('/member/profile/edit');

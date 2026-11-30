@@ -268,8 +268,13 @@ async (page) => {
   // Classes tab holds only the gym's events, and 1-on-1 is the Coach tab.
   await go('/member/book-class?tab=classes');
   let t = await text();
-  out.push('classes switched off: no class booking, only events: ' + (!/classes? (?:booked|joined) this week|of \d+ classes this week/.test(t)
-    && (await page.locator('[data-train-events]').count()) === 1 ? 'yes' : 'STILL SHOWN'));
+  const classWords = (t.match(/[^.]{0,40}(?:classes? (?:booked|joined) this week|of \d+ classes this week)[^.]{0,20}/) || [])[0];
+  // Since the simplify (2026-10-28) Train has a Classes tab only while classes are on; events open from More, /member/events.
+  const classesTab = await page.getByRole('tab', { name: /^Classes/ }).count();
+  await go('/member/events');
+  const eventsPage = /Gym events/.test(await text());
+  out.push('classes switched off: no class booking, only events: ' + (!classWords && classesTab === 0 && eventsPage ? 'yes'
+    : 'STILL SHOWN ' + JSON.stringify({ classWords: classWords ?? null, classesTab, eventsPage })));
   // Since the simplify (2026-10-28) booking a 1-on-1 is Coach's Book a session, its own page.
   await go('/member/book-session');
   t = await text();

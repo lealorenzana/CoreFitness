@@ -274,7 +274,8 @@ async (page) => {
 
   await go('/member/membership');
   let tabs = (await page.getByRole('tablist').first().getByRole('tab').allInnerTexts()).map((x) => x.trim());
-  out.push('You: Progress · Badges & records · Membership: ' + (JSON.stringify(tabs) === JSON.stringify(['Progress', 'Badges & records', 'Membership']) ? 'yes' : 'MISSING ' + JSON.stringify(tabs)));
+  // The calm UI: the You tab is Account, Membership · Progress · Achievements.
+  out.push('Account: Membership · Progress · Achievements: ' + (JSON.stringify(tabs) === JSON.stringify(['Membership', 'Progress', 'Achievements']) ? 'yes' : 'MISSING ' + JSON.stringify(tabs)));
   t = await text();
   out.push('no Meals anywhere on Progress: ' + (!/\bMeals\b/.test(t) ? 'yes' : 'STILL SHOWN'));
 

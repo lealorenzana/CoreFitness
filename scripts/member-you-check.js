@@ -130,10 +130,13 @@ async (page) => {
   await go('/member/membership', ME);
   await page.waitForTimeout(1500);
   let tabs = await tabsNow();
-  say('You: Progress · Badges & records · Membership, opening on Progress', JSON.stringify(tabs.map(([n]) => n)) === JSON.stringify(['Progress', 'Badges & records', 'Membership'])
-    && (tabs.find(([, s]) => s === 'true') ?? [''])[0] === 'Progress', JSON.stringify(tabs));
+  // The calm UI (2026-11): the tab is Account, Membership · Progress · Achievements, opening on Membership.
+  say('Account: Membership · Progress · Achievements, opening on Membership', JSON.stringify(tabs.map(([n]) => n)) === JSON.stringify(['Membership', 'Progress', 'Achievements'])
+    && (tabs.find(([, s]) => s === 'true') ?? [''])[0] === 'Membership', JSON.stringify(tabs));
   let m = await main();
   say('the profile row above the tabs', /Lea Lorenzana/.test(m) && /Member since/.test(m), m.slice(0, 100));
+  await go('/member/membership?tab=progress', ME);
+  await page.waitForTimeout(1200);
   const prog = (await page.locator('[data-you-progress]').innerText().catch(() => '')).replace(/\s+/g, ' ');
   say('Progress: body and photos as rows, no Targets (0274)', /Body|kg/.test(prog) && !/Targets/.test(prog) && /Progress photos/.test(prog), prog.slice(0, 200));
   await page.screenshot({ path: 'shots/member-you.png' });
@@ -147,6 +150,9 @@ async (page) => {
 
   await go('/member/membership?tab=membership', ME);
   await page.waitForTimeout(1200);
+  // This term's numbers fold under "Your activity this membership" since the calm UI.
+  await page.getByText('Your activity this membership').click().catch(() => {});
+  await page.waitForTimeout(300);
   m = await main();
   say('Membership: plan, days left, end date, renew', /Premium/.test(m) && /days left/.test(m) && /ends /.test(m) && /Renew or change plan/.test(m));
   say("…this term's numbers", /visit days?/.test(m) && /1-on-1/.test(m) && /workouts?/.test(m));
@@ -176,6 +182,7 @@ async (page) => {
   await page.waitForTimeout(1200);
   tabs = await tabsNow().catch(() => []);
   m = await main();
-  say('a gym without progress tracking: no Progress tab, Badges first', !tabs.some(([n]) => n === 'Progress') && (tabs[0] || [])[1] === 'true', JSON.stringify(tabs));
+  say('a gym without progress tracking: no Progress tab, Membership open', !tabs.some(([n]) => n === 'Progress')
+    && (tabs.find(([, s]) => s === 'true') ?? [''])[0] === 'Membership', JSON.stringify(tabs));
   return out.join('\n');
 }

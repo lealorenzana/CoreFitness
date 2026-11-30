@@ -144,7 +144,10 @@ async (page) => {
   await page.locator('[data-coach-qr]').click(); await page.waitForTimeout(1200);
   const sheet = page.locator('[data-coach-checkin]');
   const st = (await sheet.innerText().catch(() => '')).replace(/\s+/g, ' ');
-  has("…which opens their own code and their week", (await sheet.count()) === 1 && /B7C 2D1/.test(st) && /Not in yet/.test(st) && /1 day/.test(st), st.slice(0, 200));
+  // The fixture's check-in is yesterday: this week on Tuesday to Sunday, last week on a Monday (Manila).
+  const weekDays = new Date(Date.now() + 8 * 3600000).getUTCDay() === 1 ? 0 : 1;
+  has("…which opens their own code and their week", (await sheet.count()) === 1 && /B7C 2D1/.test(st) && /Not in yet/.test(st)
+    && new RegExp(`This week ${weekDays} days?`).test(st), st.slice(0, 200));
   const qrValue = await sheet.locator('svg').first().evaluate((svg) => !!svg.querySelector('path')).catch(() => false);
   has('…with a QR drawn', qrValue);
   await page.screenshot({ path: 'shots/door-member-coach.png' });
