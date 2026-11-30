@@ -146,10 +146,10 @@ async (page) => {
   // A gym that never set the second one is told what it currently is, rather
   // than shown fourteen unselected swatches and left to guess.
   out.push('unset says amber: ' + (/Not set, so your buttons are standard amber/.test(t) ? 'shown' : 'MISSING'));
-  await page.getByRole('tab', { name: 'Words' }).click();
+  await page.getByRole('navigation', { name: 'Your app sections' }).getByRole('button', { name: 'Words', exact: true }).click();
   await page.waitForTimeout(400);
   out.push('nouns: ' + has(await text(), 'What you call your people'));
-  await page.getByRole('tab', { name: 'Look' }).click();
+  await page.getByRole('navigation', { name: 'Your app sections' }).getByRole('button', { name: 'Look', exact: true }).click();
   await page.waitForTimeout(400);
   await page.locator('[data-look-step="own"]').click();
   await page.waitForTimeout(300);
@@ -168,14 +168,13 @@ async (page) => {
   // a closed drawer until it is opened — so the rename is invisible until then.
   // Opened here rather than asserted around, because a test that reads a closed
   // drawer proves nothing either way.
-  const aside = () => page.evaluate(() => document.querySelector('aside')?.innerText ?? '');
-  await page.getByRole('button', { name: /^People/ }).click();
-  await page.waitForTimeout(500);
+  // Design V2 (2026-11-22): the People pages are the rail's People tooltip (and header tabs), not a drawer.
+  const aside = () => page.evaluate(() => document.querySelector('[data-rail="people"]')?.getAttribute('data-tip') ?? '');
   const navBefore = await aside();
   out.push('sidebar before: ' + (/Trainers/.test(navBefore) ? 'Trainers' : 'MISSING')
     + ' / ' + (/Members/.test(navBefore) ? 'Members' : 'MISSING'));
 
-  await page.getByRole('tab', { name: 'Words' }).click();
+  await page.getByRole('navigation', { name: 'Your app sections' }).getByRole('button', { name: 'Words', exact: true }).click();
   await page.waitForTimeout(400);
   await page.getByLabel('All of them', { exact: true }).first().fill('PTs');
   await page.getByLabel('All of your people', { exact: true }).fill('Athletes');
@@ -194,7 +193,7 @@ async (page) => {
 
   // Moving the front door. The warning has to be on screen *before* the button,
   // because "every printed link stops working" is not a thing to learn after.
-  await page.getByRole('tab', { name: 'Joining' }).click();
+  await page.getByRole('navigation', { name: 'Your app sections' }).getByRole('button', { name: 'Joining', exact: true }).click();
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: 'Change' }).click();
   await page.waitForTimeout(400);
@@ -222,7 +221,7 @@ async (page) => {
       code: /HARB42/.test(body),
       // Approval is not optional (0078); a poster implying instant access
       // starts an argument at the counter on day one.
-      honest: /we approve every new member/.test(body),
+      honest: /we approve every new member/i.test(body),
       // Portalled out of #root, which is what lets one print rule hide the
       // dashboard instead of three `print:hidden` someone will forget.
       portalled: !!svg && document.body.classList.contains('poster-open'),

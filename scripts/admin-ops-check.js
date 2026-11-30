@@ -160,11 +160,16 @@ async (page) => {
   await page.goto('http://localhost:5174/payments', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(2500);
   let t = await text();
-  out.push('end of day: ' + grab(t, 'End of day', 200));
+  // The drawer card in the Payments rail (was the End of day panel): today's state and the count button.
+  const cash = page.locator('[data-cash]');
+  out.push('end of day: ' + ((await cash.count()) === 1 && /Count the drawer|Open the drawer/.test(await cash.innerText()) ? (await cash.innerText()).replace(/\s+/g, ' ').slice(0, 160) : 'MISSING the drawer card'));
+  // One cash drawer page since 2026-11-28: Count the drawer opens the count.
+  await page.locator('[data-open-drawer]').click();
+  await page.waitForTimeout(800);
   await page.getByLabel('Amount counted').fill('7000');
   await page.waitForTimeout(300);
   out.push('short shown: ' + grab(await text(), 'Short', 20) + ' · note asked: ' + ((await page.getByLabel('Note').count()) ? 'yes' : 'NO'));
-  await page.getByText('End of day').scrollIntoViewIfNeeded();
+  await page.locator('[data-cash]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'shots/admin-cash.png' });
 
   // System is the platform's now (2026-10-04): an old bookmark lands on Support.

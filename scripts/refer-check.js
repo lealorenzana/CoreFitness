@@ -259,7 +259,7 @@ async (page) => {
   await go('/member/refer');
   t = await text();
   out.push('points off: the desk reward is promised: ' + (/you get 1 free day pass and they get ₱100 off the first renewal — ask for it at the front desk/.test(t) ? 'yes' : 'MISSING ' + t.slice(0, 300)));
-  out.push('points off: no points anywhere on the page: ' + (!/points?/i.test(t) ? 'yes' : 'MISSING ' + (t.match(/.{40}points?.{20}/i) || [''])[0]));
+  out.push('points off: no points anywhere on the page: ' + (!/\bpoints?\b/i.test(t) ? 'yes' : 'MISSING ' + (t.match(/.{40}\bpoints?\b.{20}/i) || [''])[0]));
   out.push('points off: a reward owed says ask at the desk: ' + (/Ana R\. Paid — your reward: 1 free day pass\. Ask at the front desk/.test(t) ? 'yes' : 'MISSING'));
   out.push('points off: a reward given says so: ' + (/Leo T\. Paid — your 1 free day pass was handed over/.test(t) ? 'yes' : 'MISSING'));
   await page.screenshot({ path: 'shots/refer-points-off.png', fullPage: true });

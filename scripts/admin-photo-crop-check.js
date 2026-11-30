@@ -153,7 +153,8 @@ async (page) => {
   await page.getByRole('button', { name: /^My profile$/ }).first().click().catch(() => {});
   await page.waitForTimeout(600);
   const wide = await makePng(400, 200);
-  await page.locator('input[type="file"]').first().setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: wide });
+  // Settings renders every section (the inactive ones hidden), so the logo field comes first: aim at My profile's.
+  await page.locator('#st-profile input[type="file"]').first().setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: wide });
   await page.waitForTimeout(700);
   say('choosing a profile photo opens the frame, round', (await page.locator('[data-photo-cropper]').count()) === 1
     && (await page.locator('[data-crop-frame]').evaluate((el) => getComputedStyle(el).borderRadius)) === '50%');

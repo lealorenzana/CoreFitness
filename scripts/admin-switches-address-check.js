@@ -240,10 +240,11 @@ async (page) => {
   say('Settings is right in light', f.length === 0, f.join(' | '));
   await pp.screenshot({ path: 'shots/place-picker-admin-light.png' });
 
-  // ---- Your app: Publish names both apps (this fixture has no Your-app data, so read the page's own code) ----
+  // ---- Your app: the save names both apps (this fixture has no Your-app data, so read the page's own code) ----
   const gsrc = await page.evaluate(async () => (await fetch('/src/pages/GymApp.tsx')).text());
-  say('Your app says Publish, and what it changes', /["']Publishing…["'] : ["']Publish["']/.test(gsrc) && !/Publish to members/.test(gsrc)
-    && /members’ and coaches’ app, and this dashboard/.test(gsrc));
+  // One Save bar since 2026-11-23 ("Save changes"); the page still says a save reaches both apps.
+  say('Your app saves with one button, and says what it changes', /["']Saving…["'] : ["']Save changes["']/.test(gsrc) && !/Publish to members/.test(gsrc)
+    && /members’ and coaches’ app too/.test(gsrc) && /on this dashboard/.test(gsrc));
 
   await page.emulateMedia({ colorScheme: 'dark' });
   await go('/members');

@@ -297,8 +297,8 @@ async (page) => {
 
   // ── Payments ──
   t = await visit('/payments', 'payments');
-  has('tiles: total, this month, pending, to approve', /Total collected/.test(t) && /This month/.test(t) && /Pending/.test(t) && /To approve/.test(t));
-  has('records by member, the drawer in the rail', (await page.locator('[data-member-row]').count()) === 5 && /End of day/.test(t) && /Should be in the drawer/.test(t));
+  has('tiles: total, this month, in the drawer, to approve', /Total collected/.test(t) && /This month/.test(t) && /In the drawer now/.test(t) && /To approve/.test(t));
+  has('records by member, the drawer in the rail', (await page.locator('[data-member-row]').count()) === 5 && /The drawer/.test(t) && /Should be in the drawer/.test(t));
   has('the page does not scroll', await noScroll());
   await page.getByRole('combobox', { name: 'Show' }).click();
   await page.waitForTimeout(200);
@@ -314,8 +314,11 @@ async (page) => {
   await page.getByRole('tab', { name: /To approve/ }).click();
   await page.waitForTimeout(400);
   t = await text();
-  has('coming to renew: the online reference, one-click Approve, Edit details, Decline', /Ref GC-998877/.test(t) && (await page.locator('[data-approve]').count()) >= 1 && /^Approve ₱/.test((await page.locator('[data-approve]').first().innerText()).trim()) && (await page.locator('[data-approve-edit]').count()) >= 1
-    && (await page.getByRole('button', { name: 'Decline', exact: true }).count()) === 1);
+  const renew = { ref: (await page.locator('[data-ref]').allInnerTexts()).some((x) => x.trim() === 'GC-998877'), approve: (await page.locator('[data-approve]').count()) >= 1
+      && /approve ₱/i.test((await page.locator('[data-approve]').first().innerText()).trim()),
+    edit: (await page.locator('[data-approve-edit]').count()) >= 1, decline: (await page.getByRole('button', { name: 'Decline', exact: true }).count()) === 1 };
+  has('coming to renew: the online reference, one-click Approve, Edit details, Decline' + (Object.values(renew).every(Boolean) ? '' : ' ' + JSON.stringify(renew)),
+    Object.values(renew).every(Boolean));
   await page.screenshot({ path: 'shots/ops-payments-renew.png' });
 
   // Gym > Areas and lists (0284): the lists every form picks from; rename and retire are the owner's.

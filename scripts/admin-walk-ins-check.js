@@ -140,7 +140,7 @@ async (page) => {
   await page.getByLabel('Guest phone').fill('+63 917 555 0101');
   await page.locator('[data-guest-found]').waitFor({ timeout: 5000 });
   t = await text();
-  out.push('the phone finds a known guest, with their visits this month and pack: ' + (/Ana Cruz/.test(t) && /been here 2× this month/.test(t) && /has 3 pack visits left/.test(t) ? 'yes' : 'MISSING'));
+  out.push('the phone finds a known guest, with their visits this month and pack: ' + (/Ana Cruz/.test(t) && /came 2 times this month/.test(t) && /has 3 pack visits left/.test(t) ? 'yes' : 'MISSING'));
   await page.locator('[data-walkin-option]', { hasText: 'Use a pack visit' }).click();
   await page.locator('[data-record-visit]').click();
   await page.waitForTimeout(800);

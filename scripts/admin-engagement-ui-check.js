@@ -111,7 +111,10 @@ async (page) => {
   await page.getByRole('tab', { name: 'Catalogue' }).waitFor({ timeout: 15000 });
   await page.waitForTimeout(800);
   let t = await text();
-  out.push('rewards in tabs, out-of-stock counted: ' + ((await page.getByRole('tab').count()) >= 6 && /OUT OF STOCK 1/i.test(t) ? 'yes' : 'MISSING'));
+  // Five tabs since 0275 removed the monthly season; the count is a stat tile (number and label in either order).
+  const rewardTabs = await page.getByRole('tab').allInnerTexts();
+  out.push('rewards in tabs, out-of-stock counted: ' + (['Requests', 'Catalogue', 'How members earn', 'Referrals', 'History'].every((n) => rewardTabs.some((x) => x.includes(n)))
+    && /Out of stock 1\b|\b1 Out of stock/i.test(t) ? 'yes' : 'MISSING ' + JSON.stringify(rewardTabs)));
   out.push('approving the out-of-stock one is blocked and explained: ' + (/Out of stock: restock it under Catalogue, or decline/.test(t)
     && await page.getByRole('button', { name: /Approve/ }).first().isDisabled() ? 'yes' : 'MISSING'));
   await page.getByRole('button', { name: /Decline/ }).first().click();
@@ -121,9 +124,13 @@ async (page) => {
   await page.waitForTimeout(500);
   out.push('declined with it: ' + (CALLS.some((c) => c[1] === 'decide_redemption' && c[2].p_status === 'rejected' && /Sold out/.test(c[2].p_note)) ? 'yes' : 'MISSING'));
   await page.getByRole('tab', { name: 'Catalogue' }).click();
+  // A reward card shows its stock and Edit buttons under the pointer (2026-11 redesign).
+  await page.locator('[data-reward-card="Shaker bottle"]').hover();
   await page.getByRole('button', { name: 'Add 5 to Shaker bottle' }).click();
   await page.waitForTimeout(500);
   out.push('restock adds to the shelf: ' + (CALLS.some((c) => c[0] === 'PATCH' && c[1] === 'rewards' && c[2]?.stock === 5) ? '0 → 5' : 'MISSING'));
+  // A reward card shows its stock and Edit buttons under the pointer (2026-11 redesign).
+  await page.locator('[data-reward-card="Gym towel"]').hover();
   await page.getByRole('button', { name: 'Edit Gym towel' }).click();
   await page.locator('input[placeholder="500"]').fill('450');
   await page.getByRole('button', { name: 'Save', exact: true }).click();

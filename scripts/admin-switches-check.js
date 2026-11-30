@@ -224,7 +224,7 @@ async (page) => {
   out.push('Challenges back in the sidebar: ' + (nav.includes('Challenges') ? 'yes' : 'MISSING'));
 
   // ---- a brand colour by code ----
-  await page.getByRole('tab', { name: 'Look' }).click();
+  await page.getByRole('navigation', { name: 'Your app sections' }).getByRole('button', { name: 'Look', exact: true }).click();
   await page.waitForTimeout(400);
   await page.locator('[data-look-step="own"]').click();
   await page.waitForTimeout(300);
@@ -242,7 +242,8 @@ async (page) => {
   t = await text();
   out.push('a half-typed code is flagged: ' + (/A colour code is # and six characters/.test(t) ? 'yes' : 'MISSING'));
   await page.locator('#look-action-code').fill('#FFEE00');
-  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  // One Save for Your app since 2026-11-23: the bar at the foot saves every changed section.
+  await page.locator('[data-save-all]').click();
   await page.waitForTimeout(1200);
   out.push('saved: accent ' + (CALLS.save_gym_look?.p_accent ?? 'MISSING') + ' / action ' + (CALLS.save_gym_look?.p_accent_action ?? 'MISSING'));
   await page.screenshot({ path: 'shots/admin-brand-colour.png', fullPage: true });

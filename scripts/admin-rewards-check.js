@@ -183,7 +183,11 @@ async (page) => {
   await page.getByText('Lea Lorenzana').first().click();
   await page.waitForTimeout(1500);
   t = await text();
-  out.push('export button: ' + ((await page.locator('aside').getByRole('button', { name: 'Export data' }).count()) ? 'present' : 'MISSING'));
+  // Export is a menu since 2026-11-27: a profile report, or everything held for a data request (RA 10173).
+  const exportBtn = page.locator('[data-member-export]').first();
+  let exportOk = (await exportBtn.count()) === 1;
+  if (exportOk) { await exportBtn.click(); await page.waitForTimeout(300); exportOk = /Everything held/.test(await page.locator('[role="menu"]').innerText().catch(() => '')); await page.keyboard.press('Escape'); }
+  out.push('export button: ' + (exportOk ? 'present, with everything held' : 'MISSING'));
   // CORE Points sits on the Overview tab
   out.push('drawer points: ' + grab(t, 'Saving for', 60) + ' || ' + grab(t, 'ready to hand over', 40));
   await page.screenshot({ path: 'shots/admin-drawer-points.png' });

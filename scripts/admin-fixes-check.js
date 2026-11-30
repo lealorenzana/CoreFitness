@@ -2,8 +2,8 @@
  * The owner's fixes (2026-10-28, plan Task F2) against fixtures:
  *   Events — rebuilt on the redesign kit (the Announcements header and tabs, a table that fits, no page scroll);
  *            cancelling asks why, and nothing is written before a reason is given;
- *   Payments → To approve — a member who paid by reference comes first, with one-click "Approve ₱X <method>";
- *   Walk-ins — a guest with pack visits left is a choice to tap, and tapping chooses "Use a pack visit";
+ *   Payments → To approve — a member who paid by reference comes first, with one-click "It reached us, approve ₱X";
+ *   Walk-ins — a guest with pack visits left is a choice to tap, and tapping makes Record say "Record <name>'s pack visit";
  *   Programs — Delete asks why and calls delete_or_retire_program with the reason.
  * Setup copied from admin-renew-check.js. Admin dev server on :5174.
  */
@@ -142,17 +142,17 @@ async (page) => {
   await page.getByRole('tab', { name: /To approve/ }).click();
   await page.waitForTimeout(700);
   const cards = await page.locator('[data-renew] [data-approve]').allInnerTexts();
-  out.push('To approve lists the paid request first, as Approve payment: ' + (/^Approve ₱[\d,]+ (GCash|Maya|Bank transfer)$/.test(cards[0] ?? '') && /— approve$/.test(cards[1] ?? '') ? 'yes' : 'MISSING ' + JSON.stringify(cards)));
+  out.push('To approve lists the paid request first, as Approve payment: ' + (/^It reached us, approve ₱[\d,]+$/.test(cards[0] ?? '') && /^Cash received, approve ₱[\d,]+$/.test(cards[1] ?? '') ? 'yes' : 'MISSING ' + JSON.stringify(cards)));
   out.push('…with its reference: ' + (/GC-12345/.test(await text()) ? 'yes' : 'MISSING'));
   await page.screenshot({ path: 'shots/admin-to-approve.png' });
 
   // ── Walk-ins ──
   await go('/attendance/walk-ins');
   const chip = page.locator('[data-pack-guest="Pia Cruz"]');
-  out.push('a guest with pack visits left is a choice: ' + ((await chip.count()) === 1 && /3 left/.test(await chip.innerText()) ? 'yes' : 'MISSING'));
+  out.push('a guest with pack visits left is a choice: ' + ((await chip.count()) === 1 && /3\s*left/.test(await chip.innerText()) ? 'yes' : 'MISSING'));
   await chip.click();
   await page.waitForTimeout(500);
-  out.push('…tapping them chooses Use a pack visit: ' + (/Record visit · ₱0/.test(await page.locator('[data-record-visit]').innerText()) ? 'yes' : 'MISSING ' + await page.locator('[data-record-visit]').innerText()));
+  out.push('…tapping them chooses Use a pack visit: ' + (/Record Pia's pack visit/.test(await page.locator('[data-record-visit]').innerText()) ? 'yes' : 'MISSING ' + await page.locator('[data-record-visit]').innerText()));
   await page.screenshot({ path: 'shots/admin-walkin-pack.png' });
 
   // ── Programs ──

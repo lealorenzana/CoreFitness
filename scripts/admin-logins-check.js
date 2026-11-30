@@ -215,13 +215,13 @@ async (page) => {
   await page.locator('#iv-first').fill('Juan');
   await page.locator('#iv-last').fill('Dela Cruz');
   await page.getByRole('button', { name: 'Suggest' }).click();
-  say('Suggest makes juan.dela.cruz from the name', (await page.locator('#iv-username').inputValue()) === 'juan.dela.cruz', await page.locator('#iv-username').inputValue());
+  say('Suggest makes juandelacruz from the name (no dots since 0278)', (await page.locator('#iv-username').inputValue()) === 'juandelacruz', await page.locator('#iv-username').inputValue());
   await page.locator('form button[type="submit"]').first().click();
   await page.waitForTimeout(900);
   const inv = calls.find((c) => c[0] === 'invite-account');
-  say('the invitation is sent with the username and no email', !!inv && inv[1].username === 'juan.dela.cruz' && inv[1].email === '', JSON.stringify(inv?.[1]));
+  say('the invitation is sent with the username and no email', !!inv && inv[1].username === 'juandelacruz' && inv[1].email === '', JSON.stringify(inv?.[1]));
   let st = await slipText();
-  say('the login slip shows the name, the username and the one-time password', /Juan Dela Cruz/.test(st) && /juan\.dela\.cruz/.test(st) && /ABCDE-fghjk/.test(st), st.slice(0, 300));
+  say('the login slip shows the name, the username and the one-time password', /Juan Dela Cruz/.test(st) && /juandelacruz/.test(st) && /ABCDE-fghjk/.test(st), st.slice(0, 300));
   say('…and says there is no email, so hand it over', /No email — hand this slip over/.test(st));
   say('…with a print button', (await page.locator('[data-slip-print]').count()) === 1);
   let f = await faint();
@@ -237,11 +237,11 @@ async (page) => {
   await page.waitForTimeout(500);
   await page.getByLabel('First name').fill('Maria');
   await page.getByLabel('Last name').fill('Santos');
-  await page.locator('[data-step-next]').click();
+  // Add member is one page since 2026-11-24: leaving the last name suggests the username.
+  await page.getByLabel('Last name').press('Tab');
   await page.waitForTimeout(700);
   say('Add member asks for no password', (await page.getByLabel('Password').count()) === 0);
   say('…and suggests mariasantos as the username', (await page.locator('[data-add-username]').inputValue().catch(() => '')) === 'mariasantos');
-  for (let i = 0; i < 2; i++) { await page.locator('[data-step-next]').click(); await page.waitForTimeout(500); }
   await page.getByRole('button', { name: 'Add member', exact: true }).last().click();
   await page.waitForTimeout(1200);
   const cm = calls.find((c) => c[0] === 'create-member');

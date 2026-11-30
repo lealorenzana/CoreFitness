@@ -88,6 +88,8 @@ async (page) => {
     if (t === 'gym_equipment') return json([{ id: 'q1', name: 'Leg press', category: 'machines', photo_url: null, quantity: 2, location_note: '2nd floor',
       status: 'available', notes: null, sort_order: 0, equipment_exercises: [] }]);
     if (t === 'exercises') return json([{ id: 'e1', name: 'Back Squat' }, { id: 'e2', name: 'Leg Press' }]);
+    // 0284: a place in the gym is picked from the gym's own list of areas.
+    if (t.startsWith('gym_choices')) return json([{ id: 'a1', kind: 'area', name: 'Ground floor, cardio', retired_at: null, sort_order: 0 }]);
     if (t === 'coachings') return json(COACHINGS);
     if (t === 'coaching_prices') return json([{ kind: 'pt', months: 3, price: 2400 }]);
     if (t in PEOPLE) return json(PEOPLE[t]);
@@ -120,7 +122,8 @@ async (page) => {
   await page.getByRole('button', { name: /Add equipment/ }).click();
   await page.locator('[data-equipment-form]').waitFor({ timeout: 5000 });
   await page.getByPlaceholder('Leg press').fill('Rowing machine');
-  await page.getByPlaceholder('2nd floor').fill('Ground floor, cardio');
+  await page.locator('[data-equipment-form]').getByRole('combobox', { name: 'Where in the gym' }).click();
+  await page.getByRole('option', { name: 'Ground floor, cardio' }).click();
   await page.getByLabel('Find an exercise').fill('squat');
   await page.getByRole('button', { name: /^Back Squat$/ }).click();
   await page.getByRole('button', { name: /^Save$/ }).click();
