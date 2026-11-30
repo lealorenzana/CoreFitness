@@ -68,6 +68,31 @@ Every AI working on this repo (Claude, Codex, any other) reads this file first, 
 - [ ] Remove the 50 demo gyms (platform button).
 - [ ] The live PayMongo test payment (it must show Paid on Money; otherwise read the `paymongo-webhook` logs).
 
+## Android app icon: rebuild the APK with the new logo (owner asked, 2026-12-01)
+
+The Android app is a TWA: a shell that opens `https://corefitness-gym.vercel.app`, so every deploy already updates
+what is inside it (the new logo shows on sign-in, loading and Get the app). Only the home screen icon and the
+launch splash are built into the APK file itself, so they stay old until the APK is rebuilt. The live manifest
+already serves the new icons (`pwa-192x192.png`, `pwa-512x512.png`, `maskable-icon-512x512.png`).
+
+- [ ] **Walk the owner through the PWABuilder rebuild** (a browser job on pwabuilder.com: no Java on this computer,
+  so an AI guides and checks, the owner clicks):
+  1. pwabuilder.com → enter `https://corefitness-gym.vercel.app` → Package for stores → Android → Options.
+  2. **Package ID must stay `app.vercel.corefitness_gym.twa`.** App name `Core Fitness`.
+  3. **Raise App version and App version code** above the August 2026 build (e.g. version code 2, version 1.0.1);
+     Android refuses to install over the old app otherwise, with only "App not installed".
+  4. Signing key: **Use mine**, upload `signing.keystore` from `main\Core Fitness - Google Play package\`, key
+     alias `corefitness`; the passwords are in `signing-key-info.txt` in that folder (never paste them into a chat,
+     a repo file or memory). **Never let PWABuilder create a new key**: a new key makes it a different app and every
+     phone would have to uninstall first.
+  5. Download the zip. **Before installing anything**, open its `assetlinks.json`: the SHA-256 must be
+     `51:A4:C8:DB:D3:D4:B9:7E:B3:1E:29:4E:68:5F:81:82:E9:63:B3:8C:B1:2A:9C:78:31:6E:E1:66:9D:FD:7D:26`.
+     Different = wrong key, do not distribute.
+  6. Install the new `.apk` over the old one on a test phone: it must update in place (stay signed in) and show the
+     new icon. Then replace the APK the Get the app page offers (`g-fitness-member/public/core-fitness.apk`) and keep
+     the new zip beside the old one in `Core Fitness - Google Play package\` (do not delete the keystore).
+  7. iPhone has no APK: members re-add it from Safari (Share → Add to Home Screen) to get the new icon.
+
 ## Final tasks (only when the owner says "last tasks")
 
 - [ ] Replace `docs/COREFITNESS.docx` with the 11/12 manuscript.
