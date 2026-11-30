@@ -691,7 +691,7 @@ export default function Schedule() {
               </div>
               <small>{shownWeek.length} class{shownWeek.length === 1 ? '' : 'es'} · {weekSeats} seats booked{conflicts.length ? <> · <span style={{ color: 'var(--a-a300)' }}>{conflicts.length} clash{conflicts.length === 1 ? '' : 'es'}</span></> : ''}</small>
             </div>
-            <div className="a-wk" data-week ref={wkRef}>
+            <div className="a-wk" data-week ref={wkRef} tabIndex={0} role="region" aria-label="This week's timetable">
               <div className="dh" style={{ borderLeft: 0 }} />
               {Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).map((k) => (
                 <div key={k} className={`dh ${k === today ? 'today' : ''}`}>{fmtDay(k, { weekday: 'short' })}{k === today ? ' · today' : ''}<b>{Number(k.slice(8))}</b></div>
@@ -822,7 +822,7 @@ export default function Schedule() {
               const y = (min: number) => ((min - fromH * 60) / 60) * HOUR_PX;
               if (cols.length === 0) return <p className="a-sub text-center" style={{ padding: 26 }} data-day>Nothing on this day: no classes, no 1-on-1s and no coach hours.</p>;
               return (
-                <div className="a-wk sc-day" data-day ref={wkRef} style={{ gridTemplateColumns: `52px repeat(${cols.length}, minmax(150px, 1fr))` }}>
+                <div className="a-wk sc-day" data-day ref={wkRef} tabIndex={0} role="region" aria-label="This day's timetable" style={{ gridTemplateColumns: `52px repeat(${cols.length}, minmax(150px, 1fr))` }}>
                   <div className="dh" style={{ borderLeft: 0 }} />
                   {cols.map((id) => {
                     const t = trainers.find((x) => x.profile.id === id);

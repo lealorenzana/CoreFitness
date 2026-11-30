@@ -593,7 +593,7 @@ export default function Register() {
                         className="field-input w-full h-12 rounded-xl text-white text-sm pl-10 pr-11"
                         style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)' }} />
                       <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--color-text-muted)' }}>
+                        className="absolute right-1 top-1/2 -translate-y-1/2 p-2" style={{ color: 'var(--color-text-muted)' }}>
                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
                     </div>
@@ -623,7 +623,7 @@ export default function Register() {
                           border: `1px solid ${formData.confirmPassword && formData.confirmPassword !== formData.password ? 'var(--color-secondary)' : 'var(--color-border)'}`,
                         }} />
                       <button type="button" onClick={() => setShowConfirmPassword((v) => !v)} aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--color-text-muted)' }}>
+                        className="absolute right-1 top-1/2 -translate-y-1/2 p-2" style={{ color: 'var(--color-text-muted)' }}>
                         {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
                     </div>

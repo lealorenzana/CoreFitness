@@ -14,7 +14,8 @@ export default function FigBreakdown({ title, rows, empty, onPick }: {
     <section className="fb" aria-label={title} data-fig-breakdown>
       <h3>{title}</h3>
       {rows.length === 0 ? <p className="fb-empty">{empty}</p> : (
-        <ul>
+        // A list with no buttons in it is a tab stop of its own, so a keyboard can scroll it (axe).
+        <ul tabIndex={onPick ? undefined : 0}>
           {rows.map((r) => {
             const body = (
               <>

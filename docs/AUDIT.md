@@ -87,10 +87,10 @@ admin and member sign-in pages). Not checked: every signed-in screen by hand, a 
 | Item | Status | Evidence |
 |---|---|---|
 | Lighthouse | done | Admin sign-in: accessibility 100, best practices 100. Member sign-in (phone): accessibility 96, best practices 100 |
-| Touch target and two admin items | owner | Member sign-in's Show password button is 16 by 16 px (minimum 24). axe on admin: the Gym app link in Settings is marked only by colour (an underline would fix it), and the Schedule week grid and the Referrals list scroll but cannot be reached by keyboard (a focus stop would add a focus ring). All three change the look, so waiting for the owner's yes |
+| Touch target and two admin items | done (2026-11-30) | The owner said yes. Show password on member sign-in and both Register fields: 32 by 32 px tap area, icon in the same place (measured: 12 px from the field edge, centred). Settings' Your app link is underlined. The Schedule timetable (week and day) and the figures list (`FigBreakdown`, when its rows are not buttons) are keyboard stops with a name. axe now passes on every admin page and member screen |
 | Images have text | done | Every `<img>` in the four apps has an `alt` (search on single-line tags) |
 | Reduced motion | done | `prefers-reduced-motion` handled in the site and platform stylesheets; the member app's motion is CSS (`noc-*`) |
-| Automatic checker on every page | done (2026-11-30) | axe-core (WCAG A and AA, serious and critical; contrast left to the sweep's own judge, which reads the glass surfaces) now runs on every page of `admin-light-check.js` and `member-light-check.js`; CI installs it next to Playwright. First run found 12; fixed without any visible change: names on the member progress bar (`ProgressBar` label), tab roles on Schedule's Week/Day/Month and Inbox's folders, labels on the refund percent and fee fields. Member: none left. Admin: 2 left, both visible changes waiting for the owner |
+| Automatic checker on every page | done (2026-11-30) | axe-core (WCAG A and AA, serious and critical; contrast left to the sweep's own judge, which reads the glass surfaces) now runs on every page of `admin-light-check.js` and `member-light-check.js`; CI installs it next to Playwright. First run found 12; fixed without any visible change: names on the member progress bar (`ProgressBar` label), tab roles on Schedule's Week/Day/Month and Inbox's folders, labels on the refund percent and fee fields. Member: none left. Admin: 2 left that changed the look, done once the owner agreed (next row) |
 
 ### Performance (the owner's 20 items)
 
@@ -121,6 +121,5 @@ admin `robots.txt`, fonts served with the apps instead of Google, admin route sp
 its invisible fixes; the advisor's mutable search path was checked and accepted with its reason. **Left for the owner:**
 the reel players and map tiles in the member Privacy, the email provider in the DPA, the
 under 18 wording or rule, the retention period, a breach procedure, business details, image sources, the Show
-password touch target and the two admin axe items (an underline, two focus stops), the platform's lint script, pasting
-0305, and the Supabase leaked-password switch. **Still open:** indexes driven by measured slow queries; the 19 admin
+the platform's lint script, pasting 0305, and the Supabase leaked-password switch. **Still open:** indexes driven by measured slow queries; the 19 admin
 fixture checks that already fail (wording drift, and `MealSettings` crashing on the sweep's data) need their own repair. This audit does not show the system is fully secure or legally compliant; it shows what was checked and how.

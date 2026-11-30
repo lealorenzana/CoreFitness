@@ -477,7 +477,7 @@ export default function Settings() {
                   <div className="settings-logo-row">
                     <ImageField value={gymForm.logo_url} onChange={(logo_url) => setGymForm({ ...gymForm, logo_url })} kind="logos" label="Logo" aspect={1}
                       hint="Square works best: it shows in a circle." />
-                    <div className="a-hint"><Palette size={15} /><span>The two colours in your members' app live on <Link to="/gym-app" style={{ color: 'var(--a-p300)' }}>Your app</Link>, alongside your words and what you run.</span></div>
+                    <div className="a-hint"><Palette size={15} /><span>The two colours in your members' app live on <Link to="/gym-app" style={{ color: 'var(--a-p300)', textDecoration: 'underline', textUnderlineOffset: 2 }}>Your app</Link>, alongside your words and what you run.</span></div>
                   </div>
                   <div style={{ marginTop: 14 }} id="location"
                     ref={(el) => { if (el && window.location.hash === '#location') setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); }}>
