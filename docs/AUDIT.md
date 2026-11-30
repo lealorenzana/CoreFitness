@@ -43,7 +43,7 @@ admin and member sign-in pages). Not checked: every signed-in screen by hand, a 
 | Consent recorded with the version agreed to | done | Register and Google sign-up send `TERMS_VERSION` / `PRIVACY_VERSION` (`Register.tsx:326`, `lib/api/google.ts:43`); later agreement through `accept_member_terms()`; gyms through `accept_gym_terms()` |
 | No ads, no analytics, no tracking scripts | done | No tracker in any app (search for gtag, GTM, pixel, Vercel Analytics, PostHog, Hotjar, Clarity, Sentry and others: the only hits were the words "plausible" and "sEntry" in code). `index.html` of all four apps loads no third-party script |
 | Cookie policy and banner | accepted | The site sets no cookies and uses no storage; the apps keep only the sign-in session and the offline copy in the browser's storage, which the service needs to work, so no consent banner is required for them. Privacy §4 and the site's §3 say so |
-| Google Fonts | owner | All four apps load Inter from Google, so each visitor's browser asks Google for it. The site's Privacy says so; the member Privacy does not. Fix without a word change: host Inter ourselves (invisible). Waiting for the owner's yes |
+| Google Fonts | done (2026-11-30) | The owner said yes. Inter, Archivo Black and Plus Jakarta Sans are served with each app (Fontsource, Latin only, same family names, about 25 kB a weight), commit 26ac5aff. Checked in the browser: admin and member sign-in render in Inter and Archivo Black with 0 requests to Google; no built app contains `fonts.googleapis` |
 | Reels from TikTok, Instagram and Facebook | owner | `lib/reelEmbed.ts`: YouTube uses `youtube-nocookie.com`, but a TikTok, Instagram or Facebook reel loads that company's player, which runs its own scripts and cookies while it plays (only the reel on screen mounts, `ReelPlayer.tsx`). Member Privacy §5 says "no third-party tracking scripts". Either the Privacy names these players (a word change, new date) or gyms are limited to YouTube reels. Owner decides |
 | Map tiles | owner | The gym map (`GymMap.tsx`) and the location picker load tiles from OpenStreetMap, which sees the viewer's address on the internet. Not named in the member Privacy; add with the next Privacy change |
 | Email provider named | owner | `send-email` uses Brevo when its key is set, else Resend; the gym DPA's list of services names only Resend. Owner confirms which secret is set; the DPA names that one (gym document change, published from the platform) |
@@ -87,10 +87,10 @@ admin and member sign-in pages). Not checked: every signed-in screen by hand, a 
 | Item | Status | Evidence |
 |---|---|---|
 | Lighthouse | done | Admin sign-in: accessibility 100, best practices 100. Member sign-in (phone): accessibility 96, best practices 100 |
-| Touch target | owner | Member sign-in's Show password button is 16 by 16 px (minimum 24). A visible change (padding), so waiting for the owner's yes |
+| Touch target and two admin items | owner | Member sign-in's Show password button is 16 by 16 px (minimum 24). axe on admin: the Gym app link in Settings is marked only by colour (an underline would fix it), and the Schedule week grid and the Referrals list scroll but cannot be reached by keyboard (a focus stop would add a focus ring). All three change the look, so waiting for the owner's yes |
 | Images have text | done | Every `<img>` in the four apps has an `alt` (search on single-line tags) |
 | Reduced motion | done | `prefers-reduced-motion` handled in the site and platform stylesheets; the member app's motion is CSS (`noc-*`) |
-| Automatic checker on every page | open | No axe run in CI; only the sign-in pages were measured. Worth adding to the Playwright harness |
+| Automatic checker on every page | done (2026-11-30) | axe-core (WCAG A and AA, serious and critical; contrast left to the sweep's own judge, which reads the glass surfaces) now runs on every page of `admin-light-check.js` and `member-light-check.js`; CI installs it next to Playwright. First run found 12; fixed without any visible change: names on the member progress bar (`ProgressBar` label), tab roles on Schedule's Week/Day/Month and Inbox's folders, labels on the refund percent and fee fields. Member: none left. Admin: 2 left, both visible changes waiting for the owner |
 
 ### Performance (the owner's 20 items)
 
@@ -100,16 +100,16 @@ admin and member sign-in pages). Not checked: every signed-in screen by hand, a 
 | Load balancer, CDN, connection pooling | done | Provided by the hosts: Vercel's edge network serves the apps; Supabase's pooler (Supavisor) pools connections |
 | Index the database | open | Advisor: 321 foreign keys without a covering index (info), 29 unused indexes. Index only what a slow query shows (adding 321 slows every write); `scripts/sql` has no timing data yet |
 | N+1 queries | accepted | Screens are assembled in services and SQL functions (CLAUDE.md, data access layer); no loop of awaited queries was found in the services searched. Not proven for every screen |
-| RLS cost | open | Advisor: 163 `auth_rls_initplan` (policies call `auth.uid()` per row; wrapping it as `(select auth.uid())` evaluates it once) and 372 `multiple_permissive_policies`. Real gains on large tables; a careful migration, policy by policy, with the red team rerun. Proposed as its own task |
+| RLS cost | done, to paste (2026-11-30) | Migration 0305 wraps `auth.uid()` / `auth.jwt()` / `auth.role()` as `(select ...)` in 134 plain policies, in place with ALTER POLICY (commit 9d45bc80). Left alone on purpose: 24 policies with a subquery of their own and 17 on tables another policy's subquery reads; the wrapper is itself a subquery, and on `classes` it made Postgres's recursion check fail (tenancy-isolation caught it on the first version). Harness `scripts/sql/policies-read-user-once.mjs` (in CI); all 140 CI rule suites pass on top of it. The 372 `multiple_permissive_policies` are left: merging policies changes how they read |
 | Compress images | done | `shrinkImage` on uploads (9 files). Lighthouse: admin sign-in serves about 355 kB more image than needed, member sign-in about 85 kB (the sign-in art) |
 | Loading skeletons | done | `SkelRows` / skeletons in 92 files |
 | Debounce inputs | done | Search fields debounce (4 files); no typing-triggered query fires per key that was found |
-| Split code into chunks / lazy loading | open | Member: 184 chunks through `lib/lazyPage.ts`. **Admin: one 3.2 MB script** (only 4 dynamic imports), so every page's code loads on the sign-in screen. Measured sign-in still paints in 484 ms on a fast desktop line; slower on a phone. Route splitting in admin `App.tsx` is the largest single win; invisible but touches every route, so proposed as its own task |
+| Split code into chunks / lazy loading | done (2026-11-30) | Member: 184 chunks through `lib/lazyPage.ts`. Admin was one 3.2 MB script; now every page but the sign-in loads when first opened (commit 49982014; `lazyPage`, copied from member, reloads once onto a new build if a page file is gone after a deploy). Sign-in downloads 848 kB; the shell keeps its sidebar and shows `SkelRows` while a page arrives. All 89 admin fixture checks ran on it: 70 pass; the 19 that fail fail without the change too (compared line by line, and the sweep check again after warming the server) |
 | Paginate large lists | done | `usePaged`, `Pager`, `useFitRows`, preview plus See all (39 files) |
 | Lighthouse audit | done | See Accessibility; measured LCP 484 ms admin, 339 ms member, CLS 0 on both (desktop line, no throttling) |
 | Compress API payloads, minify JS and CSS | done | Vercel and Supabase send compressed responses; Vite minifies builds |
 | Unnecessary re-renders | accepted | `useMemo`/`memo` in 78 files; motion is CSS. Not profiled screen by screen |
-| Defer non-critical scripts | done | No third-party script; Google Fonts is the one render-blocking request (see Legal: host Inter ourselves) |
+| Defer non-critical scripts | done | No third-party script; the Google Fonts request is gone too (fonts served with the app) |
 | Unused dependencies | done | See Maintainability |
 
 ### Evidence and report (43, 44)
@@ -117,9 +117,10 @@ admin and member sign-in pages). Not checked: every signed-in screen by hand, a 
 **Checked:** the legal and privacy promises against the code and the live database, the three function audits, type
 check and lint in all four apps, dependencies, the database's performance advisor, and the live sign-in pages of
 admin and member (Lighthouse and a performance trace). **Fixed:** the admin lint error, 12 unused dependencies, the
-admin `robots.txt`; the advisor's mutable search path was checked and accepted with its reason. **Left for the owner:**
-the Google Fonts choice, the reel players and map tiles in the member Privacy, the email provider in the DPA, the
+admin `robots.txt`, fonts served with the apps instead of Google, admin route splitting, 0305 (to paste), axe in CI with
+its invisible fixes; the advisor's mutable search path was checked and accepted with its reason. **Left for the owner:**
+the reel players and map tiles in the member Privacy, the email provider in the DPA, the
 under 18 wording or rule, the retention period, a breach procedure, business details, image sources, the Show
-password touch target, the platform's lint script, and the Supabase leaked-password switch. **Proposed as their own
-tasks:** admin route splitting, the RLS `auth.uid()` sweep, an axe check in CI, indexes driven by measured slow
-queries. This audit does not show the system is fully secure or legally compliant; it shows what was checked and how.
+password touch target and the two admin axe items (an underline, two focus stops), the platform's lint script, pasting
+0305, and the Supabase leaked-password switch. **Still open:** indexes driven by measured slow queries; the 19 admin
+fixture checks that already fail (wording drift, and `MealSettings` crashing on the sweep's data) need their own repair. This audit does not show the system is fully secure or legally compliant; it shows what was checked and how.

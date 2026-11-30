@@ -865,6 +865,7 @@ export function RefundPolicyTab() {
               <div className="flex items-center gap-1 flex-shrink-0">
                 <input
                   type="number" min={0} max={100}
+                  aria-label={`Percent refunded: ${rule.label}`}
                   defaultValue={rule.percent}
                   disabled={saving === rule.id}
                   onBlur={(e) => void savePercent(rule, e.target.value)}
@@ -890,6 +891,7 @@ export function RefundPolicyTab() {
             <span className="text-xs" style={{ color: TEXT_MUTED }}>₱</span>
             <input
               type="number" min={0} value={feeDraft}
+              aria-label="Processing fee in pesos"
               onChange={(e) => setFeeDraft(e.target.value)}
               className="w-24 h-9 px-2 rounded-lg text-xs font-semibold text-white text-center"
               style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}

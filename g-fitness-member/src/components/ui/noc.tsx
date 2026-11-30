@@ -244,17 +244,20 @@ export function ProgressBar({
   fraction,
   tone = 'structure',
   style,
+  label = 'Progress',
 }: {
   fraction: number | null | undefined;
   tone?: 'structure' | 'action';
   style?: CSSProperties;
+  /** What a screen reader calls the bar (axe: a progress bar needs a name). */
+  label?: string;
 }) {
   if (fraction == null || !Number.isFinite(fraction)) return null;
   const pct = Math.max(0, Math.min(1, fraction));
   // A premium theme's gradient (0233) when the gym has one; its own colour otherwise.
   const fill = tone === 'action' ? 'var(--grad-action, var(--color-secondary))' : 'var(--grad-primary, var(--color-primary))';
   return (
-    <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct * 100)}
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct * 100)}
       className="overflow-hidden" style={{ height: 4, borderRadius: 2, background: 'var(--color-surface-high)', ...style }}>
       {/* A 2% floor so "started" never renders as an empty track. */}
       {/* Grows in from the left — transform only, so the width stays the truth. */}

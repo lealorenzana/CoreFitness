@@ -171,7 +171,7 @@ export default function Inbox() {
       {/* Design V2 (owner's pick, 2026-11-22): a mail app. Folders, the list, the open message. */}
       <div className="ib2" data-inbox-v2>
         {/* ── Folders ── */}
-        <nav className="ib2-fold" aria-label="Folders">
+        <nav className="ib2-fold" aria-label="Folders" role="tablist">
           {FOLDERS.map(([v, label]) => {
             const n = v === 'attention' ? (alerts?.length ?? null) : viewCount(v);
             return (

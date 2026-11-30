@@ -208,16 +208,27 @@ async (page) => {
     '/challenges?tab=gg',
     ...['ideas', 'rate', 'tours'].map((t) => `/help?tab=${t}`),
     '/trainers?view=pay', '/trainers?view=credentials', '/kiosk'];
-  const bad = [];
+  // axe (audit 2026-11-30): read from the runner's folder, next to playwright (CI installs both), never fetched.
+  // Contrast is judged by faint() above, which understands the glass surfaces axe misreads.
+  const axeSrc = (await import('node:fs')).readFileSync((await import('node:module')).createRequire(process.cwd() + '/noop.js').resolve('axe-core/axe.min.js'), 'utf-8');
+  const axeRun = async () => {
+    if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: axeSrc });
+    return page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'], rules: { 'color-contrast': { enabled: false } } }))
+      .violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')}`));
+  };
+  const bad = [], axeBad = [];
   for (const p of pages) {
     await page.goto('http://localhost:5174' + p, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(2000);
     if (p === '/dashboard') say('with the computer in light mode, the app is light', (await page.evaluate(() => document.documentElement.dataset.mode)) === 'light');
     const f = await faint();
     if (f.length) bad.push(`${p}: ${f.join(' | ')}`);
+    const a = await axeRun();
+    if (a.length) axeBad.push(`${p}: ${a.join(' | ')}`);
     await page.screenshot({ path: `shots/admin-light${p.replace(/[/?=&]/g, '-')}.png` });
   }
   say('every main page readable in light (3:1 or better)', bad.length === 0, bad.join(' || '));
+  say('no serious accessibility problem on any page (axe, WCAG A and AA)', axeBad.length === 0, axeBad.join(' || '));
 
   // The pop-ups: each is opened for real and its text judged the same way. One that cannot be
   // opened is reported, never skipped.

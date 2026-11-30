@@ -671,9 +671,9 @@ export default function Schedule() {
             </select>
           )}
           <div className="a-seg" style={{ marginLeft: 'auto' }} role="tablist">
-            <button type="button" className={view === 'week' ? 'on' : ''} onClick={() => setView('week')}>Week</button>
-            <button type="button" className={view === 'day' ? 'on' : ''} onClick={() => setView('day')} data-view="day">Day</button>
-            <button type="button" className={view === 'month' ? 'on' : ''} onClick={() => setView('month')} data-view="month">Month</button>
+            <button type="button" role="tab" aria-selected={view === 'week'} className={view === 'week' ? 'on' : ''} onClick={() => setView('week')}>Week</button>
+            <button type="button" role="tab" aria-selected={view === 'day'} className={view === 'day' ? 'on' : ''} onClick={() => setView('day')} data-view="day">Day</button>
+            <button type="button" role="tab" aria-selected={view === 'month'} className={view === 'month' ? 'on' : ''} onClick={() => setView('month')} data-view="month">Month</button>
           </div>
         </div>
       )}

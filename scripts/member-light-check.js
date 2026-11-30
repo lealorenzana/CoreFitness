@@ -212,13 +212,25 @@ async (page) => {
     'renew', 'training', 'pause-or-cancel', 'waiver', 'visits'].map((x) => '/member/' + x);
   const COACH_PAGES = ['home', 'today', 'packages', 'schedule', 'members', 'rooms', 'messages', 'availability', 'equipment', 'profile',
     'settings', 'help', 'exercises', 'achievements', 'notifications'].map((x) => '/trainer/' + x);
+  // axe (audit 2026-11-30): read from the runner's folder, next to playwright (CI installs both), never fetched.
+  // Contrast is judged by faint() above, which understands the glass surfaces axe misreads.
+  const axeSrc = (await import('node:fs')).readFileSync((await import('node:module')).createRequire(process.cwd() + '/noop.js').resolve('axe-core/axe.min.js'), 'utf-8');
+  const axeRun = async () => {
+    if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: axeSrc });
+    return page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'], rules: { 'color-contrast': { enabled: false } } }))
+      .violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ')}`));
+  };
+  const axeBad = [];
   for (const p of [...MEMBER_PAGES, ...COACH_PAGES]) {
     await go(p, p.startsWith('/trainer') ? COACH_ROW : ME);
     await page.waitForTimeout(600);
     const f = await faint();
     if (f.length) bad.push(`${p}: ${f.join(' | ')}`);
+    const a = await axeRun();
+    if (a.length) axeBad.push(`${p}: ${a.join(' | ')}`);
     await page.screenshot({ path: `shots/member-light${p.replace(/\//g, '-')}.png` });
   }
+  say('no serious accessibility problem on any screen (axe, WCAG A and AA)', axeBad.length === 0, axeBad.join(' || '));
   await go('/member/home', ME);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).click();
   await page.waitForTimeout(700);
