@@ -1,6 +1,9 @@
 # CLAUDE.md
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**The open work queue is [docs/HANDOVER.md](docs/HANDOVER.md)** (since 2026-12-01). Take a task only when the owner
+asks; when you finish it, tick its box with the date and commit id in the same commit. Other AIs read [AGENTS.md](AGENTS.md).
+
 ## What this is
 A gym management capstone for a real gym in Mamburao — **now a multi-tenant SaaS**, many gyms on one
 system ([TENANCY](docs/TENANCY.md)). Everything runs on Supabase, free tier. Four Vite apps, not a
@@ -204,4 +207,8 @@ presentation-facing — **not specs**. Docs: [VERIFYING](docs/VERIFYING.md) ·
 - Make admin features configurable so each gym adapts the system to its own setup, not forcing gyms to fit fixed defaults.
 - When redesigning, never remove existing features unless the user explicitly asks to remove that specific feature.
 - Streak restores (0272, owner 2026-11-24): the streak stays in weeks, never days; a member restores a missed week on the Monday after, 1 a month rising to 5 (12, 26, 52, 104 weeks); not restored that day, it resets, like TikTok.
+- Recolor mascots and illustrations on gym posters to match each gym's theme color, not the app's fixed brand colors.
+- Recolor mascots to the gym's colours only in the member/trainer and admin owner apps, never on the website or login screens.
+- Do not push or deploy changes until the user explicitly says to deploy and push to the live app.
+- Always state which task you are working on and ask before changing any UI, since the user designs UI in a separate session.
 <!-- end claude-reflect -->
