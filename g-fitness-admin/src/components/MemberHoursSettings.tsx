@@ -39,7 +39,8 @@ export default function MemberHoursSettings() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    try { const r = await memberHours(); setWindows(r.windows); setGroups(r.groups); } catch { /* before 0295 the section is hidden */ }
+    // A reply without its lists is "none yet", never a crash of the whole Settings section.
+    try { const r = await memberHours(); setWindows(Array.isArray(r?.windows) ? r.windows : []); setGroups(Array.isArray(r?.groups) ? r.groups : []); } catch { /* before 0295 the section is hidden */ }
   }, []);
   useEffect(() => {
     void (async () => {

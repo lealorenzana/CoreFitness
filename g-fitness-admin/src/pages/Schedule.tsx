@@ -670,10 +670,10 @@ export default function Schedule() {
               <option value="all">All rooms</option>{rooms.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
           )}
-          <div className="a-seg" style={{ marginLeft: 'auto' }} role="tablist">
-            <button type="button" role="tab" aria-selected={view === 'week'} className={view === 'week' ? 'on' : ''} onClick={() => setView('week')}>Week</button>
-            <button type="button" role="tab" aria-selected={view === 'day'} className={view === 'day' ? 'on' : ''} onClick={() => setView('day')} data-view="day">Day</button>
-            <button type="button" role="tab" aria-selected={view === 'month'} className={view === 'month' ? 'on' : ''} onClick={() => setView('month')} data-view="month">Month</button>
+          <div className="a-seg" style={{ marginLeft: 'auto' }} role="group" aria-label="View">
+            <button type="button" aria-pressed={view === 'week'} className={view === 'week' ? 'on' : ''} onClick={() => setView('week')}>Week</button>
+            <button type="button" aria-pressed={view === 'day'} className={view === 'day' ? 'on' : ''} onClick={() => setView('day')} data-view="day">Day</button>
+            <button type="button" aria-pressed={view === 'month'} className={view === 'month' ? 'on' : ''} onClick={() => setView('month')} data-view="month">Month</button>
           </div>
         </div>
       )}

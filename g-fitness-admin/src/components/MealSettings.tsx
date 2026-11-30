@@ -25,7 +25,9 @@ export default function MealSettings() {
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('meal_settings');
-    setS(error ? null : (data as Settings | null));
+    // Nothing unless it is the 0298 shape: a reply without its lists rendered a crash, not "nothing".
+    const ok = !error && data && Array.isArray((data as Settings).templates);
+    setS(ok ? (data as Settings) : null);
   }, []);
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
   if (!s) return null;

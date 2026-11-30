@@ -111,6 +111,10 @@ export default function Subscription() {
     })();
   }, [tick]);
   const reloadAfterPay = useCallback(() => setTick((t) => t + 1), []);
+  /** Bumped only when a discount or code changes, so Pay online re-reads its price. Never on a payment:
+   *  remounting then wiped the "Paid ₱X" confirmation the owner had just come back to (audit 2026-11-30). */
+  const [priceTick, setPriceTick] = useState(0);
+  const discountChanged = useCallback(() => { setTick((t) => t + 1); setPriceTick((t) => t + 1); }, []);
 
   const open = async (id: string) => {
     try { const r = await gymReceipt(id); if (r) setReceipt(r); }
@@ -185,7 +189,7 @@ export default function Subscription() {
           <div className="sp-pay" id="pay">
             <div className="sp-pay-heading"><span className="sp-meter-icon"><Wallet size={18} /></span><div><span className="sp-eyebrow">The billing corner</span><h3>Pay for the plan</h3></div></div>
             <BillCard />
-            {billed ? <><PayOnline key={tick} onPaid={reloadAfterPay} /><PlanDiscount onChanged={reloadAfterPay} /></>
+            {billed ? <><PayOnline key={priceTick} onPaid={reloadAfterPay} /><PlanDiscount onChanged={discountChanged} /></>
               : <div className="sp-pay-clear">
                 <span className="sp-clear-art" aria-hidden="true"><Receipt size={34} /><span><Check size={14} /></span></span>
                 <b>You're all clear.</b>
