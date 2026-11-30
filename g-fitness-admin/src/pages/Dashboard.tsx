@@ -500,7 +500,7 @@ export default function Dashboard() {
   const activeHours = (today?.perHour ?? []).map((v, h) => (v > 0 ? h : null)).filter((h): h is number => h !== null);
   // Beside the figures (owner, 2026-11-28, in place of the mascot): what is next today, and the busiest hour so far.
   // Both from what this page already reads; nothing invented.
-  const nowMs = Date.now();
+  const [nowMs] = useState(() => Date.now());
   const upNext = classesOn
     ? (classes ?? []).filter((c) => new Date(c.startsAt).getTime() > nowMs).sort((x, y) => x.startsAt.localeCompare(y.startsAt))[0] ?? null
     : null;
