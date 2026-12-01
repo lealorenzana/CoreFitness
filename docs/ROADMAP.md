@@ -2,8 +2,8 @@
 
 **Today quick actions (2026-12-01).** Added a swipeable row below Book a time with shortcuts
 to training reminders, body readings, progress photos, the training plan and workout history.
-Each shortcut has a theme tinted 3D illustration. The row advances automatically and pauses
-on interaction. Reduced motion keeps it still.
+Each shortcut has a plush mascot illustration tinted to the gym's theme. The pressed card
+shows a vignette, and automatic movement resumes after the swipe settles. Reduced motion keeps it still.
 
 **Today gym updates button (2026-12-01, local design revision).** Owner selected a 3D illustrated
 button with video, announcement and community artwork. `GymUpdatesPanel` keeps its existing

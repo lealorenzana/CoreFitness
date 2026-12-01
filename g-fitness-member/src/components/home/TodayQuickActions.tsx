@@ -14,11 +14,15 @@ const actions = [
 ];
 
 const reducedMotion = '(prefers-reduced-motion: reduce)';
+const resumeDelay = 750;
 
 export default function TodayQuickActions({ gymApp }: { gymApp: GymApp | null }) {
   const t = useT();
   const rail = useRef<HTMLDivElement>(null);
+  const activePointer = useRef<number | null>(null);
+  const resumeTimer = useRef<number | undefined>(undefined);
   const [paused, setPaused] = useState(false);
+  const [pressedCard, setPressedCard] = useState<string>();
   const [reduce, setReduce] = useState(() => window.matchMedia(reducedMotion).matches);
   const available = actions.filter(({ path }) => {
     const module = moduleForPath(path);
@@ -32,6 +36,22 @@ export default function TodayQuickActions({ gymApp }: { gymApp: GymApp | null })
     return () => preference.removeEventListener('change', update);
   }, []);
 
+  useEffect(() => () => window.clearTimeout(resumeTimer.current), []);
+
+  function scheduleResume() {
+    window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => {
+      setPressedCard(undefined);
+      setPaused(false);
+    }, resumeDelay);
+  }
+
+  function release(pointerId: number) {
+    if (activePointer.current !== pointerId) return;
+    activePointer.current = null;
+    scheduleResume();
+  }
+
   useEffect(() => {
     const row = rail.current;
     if (!row || paused || reduce || available.length < 2) return;
@@ -39,8 +59,10 @@ export default function TodayQuickActions({ gymApp }: { gymApp: GymApp | null })
     let previous: number | undefined;
     let distance = 0;
     let frame = 0;
+    const canHover = window.matchMedia('(hover: hover)');
     const advance = (now: number) => {
-      if (previous !== undefined && visible && !document.hidden && !row.matches(':hover, :focus-within')) {
+      const inspecting = (canHover.matches && row.matches(':hover')) || row.querySelector(':focus-visible');
+      if (previous !== undefined && visible && !document.hidden && !inspecting) {
         distance += Math.min(now - previous, 50) * 0.024;
         const pixels = Math.floor(distance);
         const end = row.scrollWidth - row.clientWidth;
@@ -71,11 +93,28 @@ export default function TodayQuickActions({ gymApp }: { gymApp: GymApp | null })
     <section className="today-quick-actions" aria-labelledby="today-quick-actions-title">
       <h2 id="today-quick-actions-title">{t('Little things you can do now')}</h2>
       <div className="today-quick-actions-rail" ref={rail}
-        onPointerDown={() => setPaused(true)} onWheel={() => setPaused(true)} onFocus={() => setPaused(true)}>
+        onPointerDown={event => {
+          if (!event.isPrimary || event.button !== 0) return;
+          window.clearTimeout(resumeTimer.current);
+          activePointer.current = event.pointerId;
+          setPressedCard((event.target as Element).closest<HTMLElement>('[data-shortcut]')?.dataset.shortcut);
+          setPaused(true);
+        }}
+        onPointerUp={event => release(event.pointerId)}
+        onPointerCancel={event => release(event.pointerId)}
+        onPointerLeave={event => { if (event.pointerType === 'mouse') release(event.pointerId); }}
+        onWheel={() => {
+          setPaused(true);
+          if (activePointer.current === null) scheduleResume();
+        }}
+        onScroll={() => {
+          if (paused && activePointer.current === null) scheduleResume();
+        }}>
         {available.map(({ title, detail, art, path, suffix }) => {
           const image = `/images/quick-actions/${art}.webp`;
           return (
-            <Link className="today-quick-action" key={title} to={path + (suffix ?? '')}>
+            <Link className="today-quick-action" key={title} to={path + (suffix ?? '')}
+              data-shortcut={art} data-pressed={pressedCard === art || undefined}>
               <span className="today-quick-action-art" aria-hidden="true">
                 <img src={image} alt="" draggable={false} />
                 <span className="today-quick-action-tint" style={{ '--quick-art': `url(${image})` } as CSSProperties} />

@@ -3,9 +3,11 @@
 ### Today quick actions
 
 Below Book a time, Today uses 178px wide shortcut cards with 108px illustration panels.
-The five neutral 3D illustrations take the gym's primary color using the same tint treatment as Library art.
-The row moves left at 24px per second and can be swiped in either direction. Touch, wheel input,
-or keyboard focus switches it to manual scrolling for the visit. Reduced motion keeps it still.
+The same plush gym mascot appears in five activity scenes, with a tint from the gym's primary color.
+Dark cards use the Today header's 24px backdrop blur and a translucent surface. Light cards use a solid surface.
+The row moves left at 24px per second and can be swiped in either direction. The pressed card
+gets an inset vignette. The row resumes after touch or wheel scrolling settles. Keyboard focus
+pauses it, and reduced motion keeps it still.
 Cards use the gym theme and link to existing member features.
 
 ### Today: illustrated gym updates button (2026-12-01)
