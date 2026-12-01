@@ -1,5 +1,13 @@
 # Design system
 
+### CoreFitness mascot
+
+The default mascot is the round plush gym character with a fabric headband from the Today
+quick actions. Use `g-fitness-member/public/images/quick-actions/reading.webp` as the character
+reference. The other illustrations in that folder show how the same character can change
+pose and props for the activity. Keep its round silhouette, plush texture, headband, and
+friendly face. Inside a gym, tint the art with that gym's theme.
+
 ### Today calendar streak
 
 A rounded cartoon flame spans the calendar card behind the streak row, rising along both sides
