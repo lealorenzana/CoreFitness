@@ -5,6 +5,8 @@ import { dateKey } from '../../utils/dates';
 import { loadTodayCalendar, type TodayCalendarData } from '../../services/todayCalendar';
 import { useLiveData } from '../../hooks/useLiveData';
 import StreakStrip from '../ui/StreakStrip';
+import GlassSheet from '../ui/GlassSheet';
+import { LineRow, NocButton } from '../ui/noc';
 import CalendarStreakFlames from './CalendarStreakFlames';
 import './today-calendar.css';
 
@@ -17,6 +19,9 @@ export default function TodayCalendar({ planned, remindAt, showStreak, slots }: 
   const [data, setData] = useState<TodayCalendarData | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [agendaOpen, setAgendaOpen] = useState(false);
+  const agendaTrigger = useRef<HTMLButtonElement>(null);
+  const agendaContent = useRef<HTMLDivElement>(null);
   const request = useRef(0);
   const load = useCallback(async () => {
     const ticket = ++request.current;
@@ -25,6 +30,9 @@ export default function TodayCalendar({ planned, remindAt, showStreak, slots }: 
     finally { if (ticket === request.current) setLoading(false); }
   }, [month, slots]);
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
+  useEffect(() => {
+    if (agendaOpen) agendaContent.current?.focus({ preventScroll: true });
+  }, [agendaOpen]);
   useLiveData(load);
   const today = dateKey(new Date());
   const monthKey = dateKey(month).slice(0, 7);
@@ -34,6 +42,23 @@ export default function TodayCalendar({ planned, remindAt, showStreak, slots }: 
   const visitCount = data?.visits[selected] ?? 0;
   const items = data?.bookings[selected] ?? [];
   const plannedDay = planned?.includes(selectedDate.getDay());
+  const dayLabel = selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const scheduledCount = items.length + Number(!!plannedDay);
+  const checkIns = `${visitCount} ${visitCount === 1 ? 'check-in' : 'check-ins'} recorded`;
+  const summary = loading ? 'Loading your day…'
+    : error ? 'Schedule could not be loaded'
+      : scheduledCount > 0 ? `${scheduledCount} scheduled ${scheduledCount === 1 ? 'item' : 'items'}`
+        : visitCount > 0 ? checkIns
+          : data?.slotsUnavailable ? 'Booked gym times unavailable'
+            : 'Nothing scheduled for this date.';
+  const closeAgenda = useCallback(() => {
+    setAgendaOpen(false);
+    agendaTrigger.current?.focus({ preventScroll: true });
+  }, []);
+  const openEntry = (path: string) => {
+    setAgendaOpen(false);
+    navigate(path);
+  };
   const visits = Object.entries(data?.visits ?? {}).filter(([key]) => key.startsWith(monthKey)).reduce((sum, [, count]) => sum + count, 0);
   const move = (by: number) => {
     setLoading(true);
@@ -47,18 +72,35 @@ export default function TodayCalendar({ planned, remindAt, showStreak, slots }: 
       <div className="today-calendar-nav"><button type="button" aria-label="Previous month" onClick={() => move(-1)}><CaretLeft size={17} /></button><button type="button" aria-label="Next month" onClick={() => move(1)}><CaretRight size={17} /></button></div>
     </header>
     <div className="today-calendar-meta"><span>{loading ? 'Loading calendar…' : error ? 'Calendar could not be loaded.' : `${visits} ${visits === 1 ? 'visit' : 'visits'} this month`}</span><button type="button" onClick={() => { const now = new Date(); setMonth(new Date(now.getFullYear(), now.getMonth(), 1)); setSelected(dateKey(now)); }}>Today</button></div>
-    {error && <button className="today-calendar-retry" type="button" onClick={() => void load()}>Try again</button>}
-    <div className="today-calendar-agenda" aria-live="polite">
-      <h4>{selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</h4>
-      {!loading && !error && <>
-        {visitCount > 0 && <button type="button" onClick={() => navigate('/member/attendance-history')}><CheckCircle size={18} /><span>{visitCount} {visitCount === 1 ? 'check-in' : 'check-ins'} recorded</span><CaretRight size={14} /></button>}
-        {items.map((item, i) => <button type="button" key={i} onClick={() => navigate(item.path)}><CalendarBlank size={18} /><span>{item.title}<small>{item.time}</small></span><CaretRight size={14} /></button>)}
-        {plannedDay && <button type="button" onClick={() => navigate('/member/gym-plan')}><CalendarBlank size={18} /><span>Planned training{remindAt && <small>{remindAt.slice(0, 5)}</small>}</span><CaretRight size={14} /></button>}
-        {!visitCount && !items.length && !plannedDay && <p>Nothing scheduled for this date.</p>}
-        {data?.slotsUnavailable && <p>Booked gym times could not be loaded.</p>}
-      </>}
-      {(loading || error) && <p>{loading ? 'Loading your day…' : 'Try again to see your day.'}</p>}
-    </div>
+    <button ref={agendaTrigger} type="button" className="today-calendar-agenda noc-press-soft"
+      aria-haspopup="dialog" aria-expanded={agendaOpen} onClick={() => setAgendaOpen(true)}>
+      <span className="today-calendar-agenda-copy" aria-live="polite">
+        <strong>{dayLabel}</strong>
+        <span>{summary}</span>
+      </span>
+      <CaretRight size={17} aria-hidden="true" />
+    </button>
+    <GlassSheet open={agendaOpen} onClose={closeAgenda} title="Schedule for this day" subtitle={dayLabel}>
+      <div ref={agendaContent} tabIndex={-1} className="today-calendar-schedule">
+        {(loading || error) ? (
+          <div className="today-calendar-schedule-status" role="status">
+            <p>{summary}</p>
+            {error && <NocButton variant="ghost" onClick={() => { setLoading(true); setError(false); void load(); }}>Try again</NocButton>}
+          </div>
+        ) : <>
+          {visitCount > 0 && <LineRow icon={CheckCircle} title={checkIns} onClick={() => openEntry('/member/attendance-history')} />}
+          {items.map((item, index) => (
+            <LineRow key={index} icon={CalendarBlank} title={<span className="today-calendar-schedule-title">{item.title}</span>}
+              meta={item.time} onClick={() => openEntry(item.path)} />
+          ))}
+          {plannedDay && <LineRow icon={CalendarBlank} title="Planned training" meta={remindAt?.slice(0, 5)}
+            onClick={() => openEntry('/member/gym-plan')} />}
+          {!visitCount && !scheduledCount && !data?.slotsUnavailable &&
+            <p className="today-calendar-schedule-status">Nothing scheduled for this date.</p>}
+          {data?.slotsUnavailable && <p className="today-calendar-schedule-status">Booked gym times could not be loaded.</p>}
+        </>}
+      </div>
+    </GlassSheet>
     <div className="today-calendar-grid" key={monthKey}>
       {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => <span className="today-calendar-weekday" key={i}>{day}</span>)}
       {Array.from({ length: Math.ceil((offset + total) / 7) * 7 }, (_, cell) => {

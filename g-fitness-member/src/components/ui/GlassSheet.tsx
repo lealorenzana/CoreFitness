@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from '@phosphor-icons/react';
 import { useSwipeToClose } from '../../lib/useSwipeToClose';
@@ -35,6 +35,7 @@ export default function GlassSheet({
 }) {
   // Drag it down by the handle (or anywhere, once its list is at the top) to close it (2026-11-11).
   const swipe = useSwipeToClose(onClose);
+  const titleId = useId();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -56,6 +57,7 @@ export default function GlassSheet({
         ref={swipe}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
         className="relative flex flex-col noc-sheet cf-sheet"
         style={{
           ...GLASS,
@@ -69,7 +71,7 @@ export default function GlassSheet({
         <div className="flex-none flex items-center cf-sheet-head" style={{ gap: 12, padding: '4px var(--gutter) 12px' }}>
           {leading}
           <div className="flex-1 min-w-0">
-            <h2 className="truncate">{title}</h2>
+            <h2 id={titleId} className="truncate">{title}</h2>
             {subtitle && (
               <p className="truncate" style={{ fontSize: 12.5, marginTop: 2, color: 'var(--color-text-muted)' }}>{subtitle}</p>
             )}

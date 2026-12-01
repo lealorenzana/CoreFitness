@@ -8,6 +8,8 @@ When active it uses the gym's primary color and the shapes gently bounce and cur
 Reduced motion holds the lit artwork still. The selected day's agenda
 is above the date grid and uses the header's 24px backdrop blur in dark mode. Light mode keeps
 the agenda background solid.
+The selected day is a 100px summary button. It opens a scrollable GlassSheet with all entries
+for that day, so a busy schedule never changes the calendar layout.
 
 ### Today quick actions
 

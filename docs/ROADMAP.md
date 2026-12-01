@@ -5,6 +5,7 @@ It stays neutral until the member has an active streak, then takes the gym's the
 The selected day's details sit above the calendar grid on a frosted surface in dark mode.
 The approved cartoon flames rise around the edges and animate only for an active streak.
 The lit artwork and icon use the gym's color. Reduced motion keeps the artwork still.
+The selected day stays the same height when busy and opens a scrollable schedule sheet.
 
 **Today quick actions (2026-12-01).** Added a swipeable row below Book a time with shortcuts
 to training reminders, body readings, progress photos, the training plan and workout history.
