@@ -15,6 +15,13 @@ It follows the existing AI Coach orb on either side as the member scrolls. When 
 absent, the mascot blinks and waves in place and scrolls away with the hero. Reduced motion
 uses the still standing pose.
 
+### Member Train workout
+
+The Workout banner uses the plush mascot in six sprite poses for one dumbbell curl.
+The art takes the gym's primary color. Reduced motion shows the resting pose.
+Your plan leads with the current or next workout, its details, and a full-width Nocturne
+action. The weekly schedule and saved workouts follow as rows.
+
 ### Member Check in sheet
 
 The Check in sheet slides up from the bottom navigation. Swipe its handle up to expand, or down

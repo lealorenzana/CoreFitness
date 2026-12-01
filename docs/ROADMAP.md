@@ -1,5 +1,9 @@
 # Roadmap and migration history
 
+**Member Train workout (2026-12-01).** The banner mascot performs a six-pose dumbbell curl.
+Your plan gives the workout and its action the first position, followed by the weekly
+schedule and saved workouts.
+
 **From your gym mascot (2026-12-01).** The Today panel header plays a six-pose sprite of
 the plush mascot tapping play on a tablet. The artwork uses the gym's primary color and
 holds the resting pose with reduced motion.

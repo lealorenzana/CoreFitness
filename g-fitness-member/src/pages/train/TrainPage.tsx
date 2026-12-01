@@ -1,4 +1,3 @@
-import { TodayCompanion } from '../../components/home/TodayStory';
 import './train.css';
 import { useEffect } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -82,7 +81,7 @@ export default function TrainPage() {
         </div>
       )}
 
-      {active === 'workout' && <Page><section className="train-welcome" aria-label={t('Your training')}><div><span>{t('Your training')}</span><h2>{t('Find your next workout')}</h2><p>{t('Follow your plan or choose something to try.')}</p></div><div className="train-welcome-companion" aria-hidden="true"><TodayCompanion dumbbell /></div></section><WorkoutHome /></Page>}
+      {active === 'workout' && <Page><section className="train-welcome" aria-label={t('Your training')}><div><span>{t('Your training')}</span><h2>{t('Find your next workout')}</h2><p>{t('Follow your plan or choose something to try.')}</p></div><span className="noc-train-workout-mascot" aria-hidden="true" /></section><WorkoutHome /></Page>}
       {active === 'classes' && <BookClass mode="classes" />}
       {active === 'coach' && <Page><CoachHome /></Page>}
     </div>

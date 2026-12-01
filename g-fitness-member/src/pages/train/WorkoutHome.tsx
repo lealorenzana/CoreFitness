@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Barbell, Books, CalendarCheck, CalendarDots, ListChecks, Lock, type Icon } from '@phosphor-icons/react';
 import { agoLabel as ago } from '../../utils/dates';
 import { supabase } from '../../lib/supabaseClient';
-import { LineRow, SectionHead, StatusPill } from '../../components/ui/noc';
+import { LineRow, NocButton, SectionHead } from '../../components/ui/noc';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import { toast } from '../../components/ui/Toast';
 import { getCurrentMemberId } from '../../services/bookingService';
@@ -137,14 +137,23 @@ export default function WorkoutHome() {
         <SectionHead title={t('Your plan')} />
         {plan == null ? <SkeletonList count={3} /> : (
           <>
+            <div data-train-today>
+              <div className="train-next-workout-heading">
+                <span className="train-next-workout-icon" aria-hidden="true">
+                  {locked ? <Lock size={20} /> : <Barbell size={20} />}
+                </span>
+                <div>
+                  <h3>{todayTitle}</h3>
+                  <p>{todayMeta}</p>
+                </div>
+              </div>
+              <NocButton disabled={busy} onClick={() => void start()}>
+                {busy ? t('Starting…') : startLabel}
+              </NocButton>
+            </div>
             {progressOn && (
               <LineRow icon={CalendarCheck} tone="mine" title={weekTitle} meta={weekMeta} onClick={() => navigate('/member/gym-plan')} />
             )}
-            <div data-train-today>
-              <LineRow icon={locked ? Lock : Barbell} tone="act" title={todayTitle} meta={todayMeta}
-                action={<StatusPill label={busy ? t('Starting…') : startLabel} tone="action" />}
-                onClick={busy ? undefined : () => void start()} last={!progressOn} />
-            </div>
             {progressOn && (
               <LineRow icon={ListChecks} tone="info" title={t('Your workouts')} last
                 meta={plan.saved == null ? t('Your saved workouts') : `${plan.saved} ${t('saved')} · ${t('make your own')}`}
