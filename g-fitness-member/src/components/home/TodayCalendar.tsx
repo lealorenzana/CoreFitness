@@ -5,6 +5,7 @@ import { dateKey } from '../../utils/dates';
 import { loadTodayCalendar, type TodayCalendarData } from '../../services/todayCalendar';
 import { useLiveData } from '../../hooks/useLiveData';
 import StreakStrip from '../ui/StreakStrip';
+import CalendarStreakFlames from './CalendarStreakFlames';
 import './today-calendar.css';
 
 export default function TodayCalendar({ planned, remindAt, showStreak, slots }: {
@@ -76,7 +77,7 @@ export default function TodayCalendar({ planned, remindAt, showStreak, slots }: 
       })}
     </div>
     <div className="today-calendar-legend"><span><i className="is-visit" />Check-in</span><span><i className="is-booking" />Booking</span><span><i className="is-plan" />Training plan</span></div>
-    {showStreak && <div className="today-calendar-streak-glass" aria-hidden="true" />}
+    {showStreak && <CalendarStreakFlames />}
     {showStreak && <StreakStrip compact />}
   </section>;
 }

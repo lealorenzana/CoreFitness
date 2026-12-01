@@ -2,9 +2,10 @@
 
 ### Today calendar streak
 
-A frosted flame silhouette spans the full calendar card behind the streak row. It is neutral
-with no active streak and takes the gym's primary color when active. The generated flame texture
-is a luminance mask with a soft fade at the base. The selected day's agenda
+A rounded cartoon flame spans the calendar card behind the streak row, rising along both sides
+with low flames and less opacity behind the text. Without an active streak it is gray and still.
+When active it uses the gym's primary color and the shapes gently bounce and curl with CSS.
+Reduced motion holds the lit artwork still. The selected day's agenda
 is above the date grid and uses the header's 24px backdrop blur in dark mode. Light mode keeps
 the agenda background solid.
 
