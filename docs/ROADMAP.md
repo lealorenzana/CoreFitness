@@ -1,5 +1,9 @@
 # Roadmap and migration history
 
+**Member Check in motion (2026-12-01).** The bottom sheet slides in and settles when swiped up
+or down. The plush mascot peeks, blinks and ducks using six sprite poses. Existing live QR,
+fallback code, eligibility and activity selection use the same check-in logic.
+
 **Today calendar streak (2026-12-01).** A frosted flame spans the calendar behind the streak row.
 It stays neutral until the member has an active streak, then takes the gym's theme color.
 The selected day's details sit above the calendar grid on a frosted surface in dark mode.

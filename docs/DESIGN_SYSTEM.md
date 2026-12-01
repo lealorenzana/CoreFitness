@@ -8,6 +8,14 @@ reference. The other illustrations in that folder show how the same character ca
 pose and props for the activity. Keep its round silhouette, plush texture, headband, and
 friendly face. Inside a gym, tint the art with that gym's theme.
 
+### Member Check in sheet
+
+The Check in sheet slides up from the bottom navigation. Swipe its handle up to expand, or down
+to collapse and close. The QR stays centered and the footer stays within reach on short screens.
+On settle, the plush mascot peeks over the right corner in six separate sprite poses. It blinks
+while idle, ducks during a swipe, and stays hidden for that opening if tapped. Inside a gym the
+sprite takes the gym's theme color. Reduced motion shows a still peek.
+
 ### Today calendar streak
 
 A rounded cartoon flame spans the calendar card behind the streak row, rising along both sides
@@ -451,9 +459,8 @@ the instant a Framer transform landed — exactly half the 680px panel.
 | `g-fitness-member` | v4 | `translate: var(--tw-translate-x) var(--tw-translate-y)` | **Yes** |
 
 `translate` is a separate CSS property that composes with `transform` rather than competing with it,
-so the member app's `Modal.tsx` and `CheckInSheet.tsx` — both `motion.div`s centred with
-`-translate-y-1/2` — measured a 0px shift and need no change. Verified in both built bundles, not
-in source.
+so the member app's former centered Framer overlays measured a 0px shift in the built bundle.
+The current Check in sheet opens from the bottom with CSS motion.
 
 Two fixes, both in use:
 

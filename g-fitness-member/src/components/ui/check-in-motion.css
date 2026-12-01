@@ -1,0 +1,43 @@
+.checkin-motion-layer { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.checkin-motion-layer[data-open] { pointer-events: auto; }
+.checkin-motion-scrim { position: absolute; inset: 0; animation: noc-checkin-scrim-out 220ms ease both; }
+.checkin-motion-layer:where([data-open]) .checkin-motion-scrim { animation: noc-checkin-scrim-in 220ms ease both; }
+.checkin-motion-frame { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; animation: noc-checkin-sheet-out 320ms cubic-bezier(.4,0,.78,.35) both; }
+.checkin-motion-layer:where([data-open]) .checkin-motion-frame { animation: noc-checkin-sheet-in 320ms cubic-bezier(.22,.72,.22,1) both; }
+.checkin-motion-panel {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-rows: 44px minmax(0, 1fr) auto;
+  height: min(670px, calc(100% - 88px));
+  border-radius: 24px 24px 0 0;
+  overflow: visible;
+  transition: height 320ms cubic-bezier(.22,.72,.22,1);
+}
+.checkin-motion-panel[data-expanded="true"] {
+  height: calc(100% - 74px);
+  /* The generic glass sheet expands by max-height. This sheet animates height directly. */
+  max-height: none !important;
+  min-height: 0 !important;
+}
+.checkin-motion-grip { display: grid; place-items: start center; padding-top: 13px; min-height: 44px; width: 100%; touch-action: none; cursor: grab; border-radius: 24px 24px 0 0; }
+.checkin-motion-grip > span { width: 42px; height: 4px; border-radius: 3px; background: rgb(var(--hair-rgb, 233 233 237) / .34); }
+.checkin-motion-grip:focus-visible, .checkin-mascot:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: -3px; }
+.checkin-motion-body { display: flex; flex-direction: column; align-items: center; min-height: 0; overflow-y: auto; overscroll-behavior: contain; gap: 10px; padding: 0 var(--gutter) 12px; }
+.checkin-motion-body > * { flex: none; max-width: 100%; }
+.checkin-motion-body [data-checkin-qr] { width: min(236px, 100%); }
+.checkin-motion-body [data-checkin-qr] svg { display: block; width: 100%; height: auto; }
+.checkin-motion-footer { padding: 9px var(--gutter) calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-hairline); }
+.checkin-mascot { position: absolute; z-index: 1; top: -88px; right: 25px; width: 105px; height: 105px; padding: 0; background: transparent; border: 0; cursor: pointer; }
+.checkin-mascot-frame { position: absolute; inset: 0; isolation: isolate; background: url('/images/check-in-mascot-sprite.webp') var(--sprite-column) var(--sprite-row) / 300% 200% no-repeat; }
+.checkin-mascot-frame::after { content: ''; position: absolute; inset: 0; background: var(--color-primary); mix-blend-mode: color; opacity: .48; mask: url('/images/check-in-mascot-sprite.webp') var(--sprite-column) var(--sprite-row) / 300% 200% no-repeat; }
+@keyframes noc-checkin-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes noc-checkin-sheet-out { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@keyframes noc-checkin-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes noc-checkin-scrim-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .checkin-motion-layer :is(.checkin-motion-frame, .checkin-motion-scrim) {
+    animation: none;
+  }
+  .checkin-motion-panel { transition: none; }
+}

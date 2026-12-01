@@ -13,9 +13,16 @@ import { useCallback, useEffect, useRef } from 'react';
  * drag. The entrance animation is switched off for the drag so it cannot pin the transform.
  * Reduced motion: no slide-away animation, it just closes.
  */
-export function useSwipeToClose(onClose: () => void) {
+interface SheetMotion {
+  onDraggingChange: (dragging: boolean) => void;
+  onExpandedChange: (expanded: boolean) => void;
+}
+
+export function useSwipeToClose(onClose: () => void, motion?: SheetMotion) {
   const closeRef = useRef(onClose);
+  const motionRef = useRef(motion);
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
+  useEffect(() => { motionRef.current = motion; }, [motion]);
   const cleanup = useRef<(() => void) | null>(null);
 
   return useCallback((el: HTMLElement | null) => {
@@ -27,6 +34,11 @@ export function useSwipeToClose(onClose: () => void) {
     let suppressClick = false;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const expanded = () => el.dataset.expanded === 'true';
+    const setExpanded = (value: boolean) => {
+      if (value) el.dataset.expanded = 'true';
+      else delete el.dataset.expanded;
+      motionRef.current?.onExpandedChange(value);
+    };
 
     /** The scrolling list the touch is in, if any. */
     const scrollerOf = (t: EventTarget | null) => {
@@ -56,29 +68,34 @@ export function useSwipeToClose(onClose: () => void) {
         if (dir === 'up' && (expanded() || scroller)) { active = false; return false; }
         el.style.animation = 'none';
         el.style.transition = 'none';
+        motionRef.current?.onDraggingChange(true);
       }
       dy = dir === 'down' ? Math.max(0, d) : Math.min(0, d);
       // Upward the sheet only gives a little (it grows on release); downward it follows the finger.
       el.style.transform = `translateY(${dir === 'down' ? dy : dy / 4}px)`;
       return true;
     };
-    const end = () => {
+    const end = (cancelled = false) => {
       if (!active || !decided) { active = false; return; }
       active = false;
       suppressClick = true;
+      motionRef.current?.onDraggingChange(false);
       const fast = Math.abs(dy) > 40 && Math.abs(dy) / Math.max(1, performance.now() - startT) > 0.6;
       const back = () => {
-        el.style.transition = 'transform 220ms cubic-bezier(.2,.9,.3,1.2)';
+        el.style.transition = motionRef.current
+          ? (still ? 'none' : 'transform 260ms cubic-bezier(.22,.72,.22,1), height 320ms cubic-bezier(.22,.72,.22,1)')
+          : 'transform 220ms cubic-bezier(.2,.9,.3,1.2)';
         el.style.transform = 'translateY(0)';
       };
+      if (cancelled && motionRef.current) { back(); return; }
       if (dir === 'up') {
-        if (dy < -40 || fast) el.dataset.expanded = 'true';
+        if (dy < -40 || fast) setExpanded(true);
         back();
         return;
       }
-      if (expanded() && (dy > 60 || fast) && dy < 220) { delete el.dataset.expanded; back(); return; }
+      if (expanded() && (dy > 60 || fast) && (motionRef.current || dy < 220)) { setExpanded(false); back(); return; }
       if (dy > 90 || fast) {
-        if (still) { closeRef.current(); return; }
+        if (still || motionRef.current) { closeRef.current(); return; }
         el.style.transition = 'transform 180ms ease-in';
         el.style.transform = 'translateY(100%)';
         window.setTimeout(() => closeRef.current(), 170);
@@ -90,6 +107,8 @@ export function useSwipeToClose(onClose: () => void) {
     // Finger.
     const onTouchStart = (e: TouchEvent) => { if (e.touches.length === 1) start(e.touches[0].clientY, e.target); else active = false; };
     const onTouchMove = (e: TouchEvent) => { if (move(e.touches[0].clientY) && e.cancelable) e.preventDefault(); };
+    const onTouchEnd = () => end();
+    const onTouchCancel = () => end(true);
     // Mouse, held down (a computer, or the browser preview).
     const onMouseMove = (e: MouseEvent) => { if (move(e.clientY)) e.preventDefault(); };
     const onMouseUp = () => {
@@ -110,16 +129,16 @@ export function useSwipeToClose(onClose: () => void) {
 
     el.addEventListener('touchstart', onTouchStart, { passive: true });
     el.addEventListener('touchmove', onTouchMove, { passive: false });
-    el.addEventListener('touchend', end);
-    el.addEventListener('touchcancel', end);
+    el.addEventListener('touchend', onTouchEnd);
+    el.addEventListener('touchcancel', onTouchCancel);
     el.addEventListener('mousedown', onMouseDown);
     el.addEventListener('pointerdown', onPointerDown, true);
     el.addEventListener('click', onClickCapture, true);
     cleanup.current = () => {
       el.removeEventListener('touchstart', onTouchStart);
       el.removeEventListener('touchmove', onTouchMove);
-      el.removeEventListener('touchend', end);
-      el.removeEventListener('touchcancel', end);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchCancel);
       el.removeEventListener('mousedown', onMouseDown);
       el.removeEventListener('pointerdown', onPointerDown, true);
       el.removeEventListener('click', onClickCapture, true);
