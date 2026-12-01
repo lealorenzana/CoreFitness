@@ -209,9 +209,16 @@
 }
 
 
-.today-gym-updates-trigger { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 20px; text-align: left; border: 1px solid var(--color-hairline); border-radius: 20px; background: var(--color-surface); color: var(--color-text-primary); }
-.today-gym-updates-trigger strong { display: block; font-size: 14px; font-weight: 700; }
-.today-gym-updates-trigger small { display: block; font-size: 12px; line-height: 1.5; margin-top: 5px; color: var(--color-text-secondary); }
+.today-gym-updates-trigger { position: relative; isolation: isolate; display: flex; align-items: center; width: 100%; min-height: 164px; padding: 20px 16px 20px 20px; text-align: left; border: 1px solid color-mix(in srgb, var(--color-primary) 48%, var(--color-hairline)); border-radius: 20px; background: var(--raised-solid, var(--color-surface)); color: var(--color-text-primary); overflow: hidden; }
+.today-gym-updates-copy { position: relative; z-index: 1; display: block; width: 56%; }
+.today-gym-updates-trigger strong { display: block; font-size: 19px; line-height: 1.15; letter-spacing: -.035em; font-weight: 750; text-wrap: balance; }
+.today-gym-updates-trigger small { display: block; max-width: 19ch; font-size: 12px; line-height: 1.5; margin-top: 8px; color: var(--color-text-secondary); }
+.today-gym-updates-explore { display: flex; align-items: center; gap: 7px; margin-top: 17px; font-size: 13px; font-weight: 700; color: var(--color-primary-300); }
+.today-gym-updates-illustration { position: absolute; isolation: isolate; right: 2px; top: 10px; bottom: 10px; width: 44%; pointer-events: none; }
+.today-gym-updates-illustration img { width: 100%; height: 100%; object-fit: contain; }
+.today-gym-updates-tint { position: absolute; inset: 0; background: linear-gradient(135deg, var(--color-secondary), var(--color-primary) 58%); mix-blend-mode: color; mask: url('/images/gym-updates-art.png') center / contain no-repeat; -webkit-mask: url('/images/gym-updates-art.png') center / contain no-repeat; }
+.today-gym-updates-trigger:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 4px; }
+@media (hover: hover) { .today-gym-updates-trigger:hover { border-color: var(--color-primary-300); } }
 .today-gym-updates-panel { position: fixed; inset: 0; margin: auto; padding: 0; width: min(560px, calc(100% - 32px)); max-height: 82dvh; border: 1px solid var(--color-hairline); border-radius: 26px; background: var(--raised-solid, var(--color-surface-raised)); color: var(--color-text-primary); box-shadow: 0 24px 90px #0005; pointer-events: auto; overflow: hidden; }
 .today-gym-updates-panel[open] { animation: today-gym-panel-in 360ms cubic-bezier(.16,1,.3,1) both; }
 .today-gym-updates-panel::backdrop { background: rgb(0 0 0 / .3); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); animation: today-gym-backdrop-in 300ms ease both; }

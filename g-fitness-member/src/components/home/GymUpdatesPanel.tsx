@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CaretRight, Play, Sparkle, X } from '@phosphor-icons/react';
+import { ArrowRight, Play, Sparkle, X } from '@phosphor-icons/react';
 import { useT } from '../../lib/i18n';
 import { TodayCompanion } from './TodayStory';
 
@@ -26,8 +26,13 @@ export default function GymUpdatesPanel({ children }: { children: ReactNode }) {
   return <>
     <button type="button" className="today-gym-updates-trigger" data-today-reveal
       aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-      <span><strong>{t('From your gym')}</strong><small>{t('Updates, videos, and community goals')}</small></span>
-      <CaretRight size={17} aria-hidden="true" />
+      <span className="today-gym-updates-copy"><strong>{t('From your gym')}</strong><small>{t('Reels, updates, and community goals')}</small>
+        <span className="today-gym-updates-explore">{t('Explore')}<ArrowRight size={17} aria-hidden="true" /></span>
+      </span>
+      <span className="today-gym-updates-illustration" aria-hidden="true">
+        <img src="/images/gym-updates-art.png" alt="" draggable={false} />
+        <span className="today-gym-updates-tint" />
+      </span>
     </button>
     {createPortal(<dialog ref={dialog} className={`today-gym-updates-panel${closing ? ' is-closing' : ''}`}
       aria-labelledby="today-gym-updates-title" onCancel={event => { event.preventDefault(); close(); }}

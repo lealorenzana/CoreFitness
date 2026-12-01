@@ -1,5 +1,15 @@
 # Design system
 
+### Today: illustrated gym updates button (2026-12-01)
+
+Owner selected the illustrated video player, megaphone and community bubble mockup for
+`GymUpdatesPanel`. Keep the existing position and dialog behavior. Use a solid surface,
+theme border, HTML title and subtitle, and an Explore text action. The neutral transparent
+`gym-updates-art.png` is tinted with the gym's primary and secondary variables, like the
+Library artwork. No invented unread badge, feed preview, or new filled action. At 393px the
+button is 164px tall with text on the left and decorative artwork on the right. No entrance
+animation added. Reference mockup is in the design chat; isolated exploration is in `design/member-gym-button/`.
+
 How the two apps are styled, and the traps that have already cost time. CLAUDE.md keeps only the
 load-bearing rules; this is the full picture.
 

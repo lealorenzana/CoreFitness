@@ -1,5 +1,12 @@
 # Roadmap and migration history
 
+**Today gym updates button (2026-12-01, local design revision).** Owner selected a 3D illustrated
+button with video, announcement and community artwork. `GymUpdatesPanel` keeps its existing
+location, content and dialog behavior; only the trigger changes. Uses theme-tinted neutral artwork,
+solid surface and real HTML text. No database or migration changes. Build passed; isolated component
+checked at 393x852 in light/dark and an alternate palette, including dialog open/close. Full signed-in
+route screenshot sweeps have not been run for this revision. Not pushed or deployed.
+
 Moved out of CLAUDE.md on 2026-10-18, word for word: what each migration and feature shipped,
 the harness that proves it, and the trap it cost — **newest first in the first paragraph**, then
 0165–0168, then the long 0001–0157 log (which repeats a few 0137–0149 entries; kept as written).
