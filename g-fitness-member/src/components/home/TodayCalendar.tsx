@@ -75,6 +75,7 @@ export default function TodayCalendar({ planned, remindAt, showStreak, slots }: 
         {data?.slotsUnavailable && <p>Booked gym times could not be loaded.</p>}
       </>}
       {(loading || error) && <p>{loading ? 'Loading your day…' : 'Try again to see your day.'}</p>}
+      <span className="today-calendar-streak-glass" aria-hidden="true" />
     </div>
     {showStreak && <StreakStrip compact />}
   </section>;

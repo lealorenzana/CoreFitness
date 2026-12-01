@@ -1,5 +1,11 @@
 # Design system
 
+### Today calendar streak
+
+A frosted flame silhouette sits along the base of the selected day's agenda, below its text and
+links. It is neutral with no active streak and uses the gym's primary color when the streak is
+active. Light mode keeps the agenda background solid. The streak row opens the existing details.
+
 ### Today quick actions
 
 Below Book a time, Today uses 178px wide shortcut cards with 108px illustration panels.

@@ -31,6 +31,33 @@
 .today-calendar-agenda button > svg:first-child { color: var(--color-primary-300); flex: none; }
 .today-calendar-agenda button > span { flex: 1; min-width: 0; }
 .today-calendar-agenda small { display: block; font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.today-calendar-streak-glass { display: none; }
+.today-month-calendar:has(> [data-streak-line]) .today-calendar-agenda {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 70px;
+  --streak-glass: var(--color-text-muted);
+  --streak-glass-strength: 34%;
+}
+.today-month-calendar:has(> [data-streak-lit="true"]) .today-calendar-agenda {
+  --streak-glass: var(--color-primary);
+  --streak-glass-strength: 68%;
+}
+.today-month-calendar:has(> [data-streak-line]) .today-calendar-streak-glass {
+  position: absolute;
+  display: block;
+  inset: auto 0 0;
+  height: 62px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--streak-glass) var(--streak-glass-strength), transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-mask: url('/images/streak-calendar-flames.svg') bottom / 100% 100% no-repeat;
+  mask: url('/images/streak-calendar-flames.svg') bottom / 100% 100% no-repeat;
+}
+:root[data-mode="light"] .today-month-calendar:has(> [data-streak-line]) .today-calendar-agenda {
+  background: var(--surface-solid, var(--color-surface));
+}
 .today-calendar-retry { min-height: 44px; color: var(--color-secondary); font-size: 13px; }
 .today-month-calendar :is(button):focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .today-calendar-grid { animation: today-calendar-page 240ms ease-out; } }

@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Today calendar streak (2026-12-01).** A frosted flame in the selected day's agenda stays
+neutral until the member has an active streak, then takes the gym's theme color.
+
 **Today quick actions (2026-12-01).** Added a swipeable row below Book a time with shortcuts
 to training reminders, body readings, progress photos, the training plan and workout history.
 Each shortcut has a plush mascot illustration tinted to the gym's theme. The pressed card

@@ -94,11 +94,12 @@ export default function StreakStrip({ compact = false }: { compact?: boolean }) 
   ) : null;
 
   if (compact) {
+    const lit = card.current > 0 && !card.frozen && !lapsed;
     // Two short lines: the count with its warning and this week against the
     // target, then the advice. The orb, the twelve weeks and the road are the sheet.
     return (
       <>
-        <button onClick={() => setOpen(true)} data-streak-line data-ignite={ignite || undefined}
+        <button onClick={() => setOpen(true)} data-streak-line data-streak-lit={lit} data-ignite={ignite || undefined}
           aria-label={`Your gym streak: ${card.current} weeks. Open your streak`}
           className="w-full flex items-center text-left noc-press-soft"
           style={{ gap: 10, marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--color-separator)' }}>
