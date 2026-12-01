@@ -2,7 +2,8 @@
 
 ### Today quick actions
 
-Below Book a time, Today uses 178px wide shortcut cards with at least 112px of height.
+Below Book a time, Today uses 178px wide shortcut cards with 108px illustration panels.
+The five neutral 3D illustrations take the gym's primary color using the same tint treatment as Library art.
 The row moves left at 24px per second and can be swiped in either direction. Touch, wheel input,
 or keyboard focus switches it to manual scrolling for the visit. Reduced motion keeps it still.
 Cards use the gym theme and link to existing member features.

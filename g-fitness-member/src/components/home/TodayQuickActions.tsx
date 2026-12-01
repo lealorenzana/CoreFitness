@@ -1,17 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, CalendarBlank, Camera, ClockCounterClockwise, Scales } from '@phosphor-icons/react';
 import { useT } from '../../lib/i18n';
 import { moduleOn, type GymApp } from '../../lib/gymApp';
 import { moduleForPath } from '../../lib/moduleRoutes';
 import './today-quick-actions.css';
 
 const actions = [
-  { title: 'Set a reminder', detail: 'Your training days', icon: Bell, path: '/member/gym-plan', suffix: '#reminder' },
-  { title: 'Log a reading', detail: 'Weight and measurements', icon: Scales, path: '/member/body', suffix: '?log=1' },
-  { title: 'Add a progress photo', detail: 'Keep your own record', icon: Camera, path: '/member/progress-photos' },
-  { title: 'Plan your week', detail: 'Days and routines', icon: CalendarBlank, path: '/member/gym-plan' },
-  { title: 'Workout history', detail: 'Look back at your sessions', icon: ClockCounterClockwise, path: '/member/workout-history' },
+  { title: 'Set a reminder', detail: 'Your training days', art: 'reminder', path: '/member/gym-plan', suffix: '#reminder' },
+  { title: 'Log a reading', detail: 'Weight and measurements', art: 'reading', path: '/member/body', suffix: '?log=1' },
+  { title: 'Add a progress photo', detail: 'Keep your own record', art: 'photo', path: '/member/progress-photos' },
+  { title: 'Plan your week', detail: 'Days and routines', art: 'plan', path: '/member/gym-plan' },
+  { title: 'Workout history', detail: 'Look back at your sessions', art: 'history', path: '/member/workout-history' },
 ];
 
 const reducedMotion = '(prefers-reduced-motion: reduce)';
@@ -73,13 +72,19 @@ export default function TodayQuickActions({ gymApp }: { gymApp: GymApp | null })
       <h2 id="today-quick-actions-title">{t('Little things you can do now')}</h2>
       <div className="today-quick-actions-rail" ref={rail}
         onPointerDown={() => setPaused(true)} onWheel={() => setPaused(true)} onFocus={() => setPaused(true)}>
-        {available.map(({ title, detail, icon: Icon, path, suffix }) => (
-          <Link className="today-quick-action" key={title} to={path + (suffix ?? '')}>
-            <Icon size={26} weight="duotone" aria-hidden />
-            <strong>{t(title)}</strong>
-            <span>{t(detail)}</span>
-          </Link>
-        ))}
+        {available.map(({ title, detail, art, path, suffix }) => {
+          const image = `/images/quick-actions/${art}.webp`;
+          return (
+            <Link className="today-quick-action" key={title} to={path + (suffix ?? '')}>
+              <span className="today-quick-action-art" aria-hidden="true">
+                <img src={image} alt="" draggable={false} />
+                <span className="today-quick-action-tint" style={{ '--quick-art': `url(${image})` } as CSSProperties} />
+              </span>
+              <strong>{t(title)}</strong>
+              <span className="today-quick-action-detail">{t(detail)}</span>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );
