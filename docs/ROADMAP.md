@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Member Routines visual refinement (2026-12-01).** Squared off the swipe actions
+and reorganized the page around a compact toolbar and hairline-separated rows.
+
 **Member routine swipe polish (2026-12-01).** Refined how routine rows follow a drag and
 settle after release. Opaque rows keep the Edit, Delete, and Start actions readable.
 

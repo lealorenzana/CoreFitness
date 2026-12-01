@@ -31,6 +31,8 @@ opens the same actions in a sheet. Delete always asks for confirmation.
 Use a solid themed surface on moving rows so the actions stay readable as they appear.
 Short flicks can open a rail, and a reverse drag closes it. Keep vertical scrolling
 available and remove the settling transition with reduced motion.
+Keep the action rail square and flush with its row. Align the saved count and New
+routine control above the list, and use hairlines to separate rows and sections.
 
 ### Member weekly planner
 
