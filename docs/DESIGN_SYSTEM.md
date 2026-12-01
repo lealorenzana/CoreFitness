@@ -2,9 +2,10 @@
 
 ### Today calendar streak
 
-A frosted flame silhouette sits along the base of the selected day's agenda, below its text and
-links. It is neutral with no active streak and uses the gym's primary color when the streak is
-active. Light mode keeps the agenda background solid. The streak row opens the existing details.
+A frosted flame silhouette spans the full calendar card behind the streak row. It is neutral
+with no active streak and takes the gym's primary color when active. The selected day's agenda
+is above the date grid and uses the header's 24px backdrop blur in dark mode. Light mode keeps
+the agenda background solid.
 
 ### Today quick actions
 

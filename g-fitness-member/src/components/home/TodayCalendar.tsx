@@ -47,6 +47,17 @@ export default function TodayCalendar({ planned, remindAt, showStreak, slots }: 
     </header>
     <div className="today-calendar-meta"><span>{loading ? 'Loading calendar…' : error ? 'Calendar could not be loaded.' : `${visits} ${visits === 1 ? 'visit' : 'visits'} this month`}</span><button type="button" onClick={() => { const now = new Date(); setMonth(new Date(now.getFullYear(), now.getMonth(), 1)); setSelected(dateKey(now)); }}>Today</button></div>
     {error && <button className="today-calendar-retry" type="button" onClick={() => void load()}>Try again</button>}
+    <div className="today-calendar-agenda" aria-live="polite">
+      <h4>{selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</h4>
+      {!loading && !error && <>
+        {visitCount > 0 && <button type="button" onClick={() => navigate('/member/attendance-history')}><CheckCircle size={18} /><span>{visitCount} {visitCount === 1 ? 'check-in' : 'check-ins'} recorded</span><CaretRight size={14} /></button>}
+        {items.map((item, i) => <button type="button" key={i} onClick={() => navigate(item.path)}><CalendarBlank size={18} /><span>{item.title}<small>{item.time}</small></span><CaretRight size={14} /></button>)}
+        {plannedDay && <button type="button" onClick={() => navigate('/member/gym-plan')}><CalendarBlank size={18} /><span>Planned training{remindAt && <small>{remindAt.slice(0, 5)}</small>}</span><CaretRight size={14} /></button>}
+        {!visitCount && !items.length && !plannedDay && <p>Nothing scheduled for this date.</p>}
+        {data?.slotsUnavailable && <p>Booked gym times could not be loaded.</p>}
+      </>}
+      {(loading || error) && <p>{loading ? 'Loading your day…' : 'Try again to see your day.'}</p>}
+    </div>
     <div className="today-calendar-grid" key={monthKey}>
       {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => <span className="today-calendar-weekday" key={i}>{day}</span>)}
       {Array.from({ length: Math.ceil((offset + total) / 7) * 7 }, (_, cell) => {
@@ -65,18 +76,7 @@ export default function TodayCalendar({ planned, remindAt, showStreak, slots }: 
       })}
     </div>
     <div className="today-calendar-legend"><span><i className="is-visit" />Check-in</span><span><i className="is-booking" />Booking</span><span><i className="is-plan" />Training plan</span></div>
-    <div className="today-calendar-agenda" aria-live="polite">
-      <h4>{selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</h4>
-      {!loading && !error && <>
-        {visitCount > 0 && <button type="button" onClick={() => navigate('/member/attendance-history')}><CheckCircle size={18} /><span>{visitCount} {visitCount === 1 ? 'check-in' : 'check-ins'} recorded</span><CaretRight size={14} /></button>}
-        {items.map((item, i) => <button type="button" key={i} onClick={() => navigate(item.path)}><CalendarBlank size={18} /><span>{item.title}<small>{item.time}</small></span><CaretRight size={14} /></button>)}
-        {plannedDay && <button type="button" onClick={() => navigate('/member/gym-plan')}><CalendarBlank size={18} /><span>Planned training{remindAt && <small>{remindAt.slice(0, 5)}</small>}</span><CaretRight size={14} /></button>}
-        {!visitCount && !items.length && !plannedDay && <p>Nothing scheduled for this date.</p>}
-        {data?.slotsUnavailable && <p>Booked gym times could not be loaded.</p>}
-      </>}
-      {(loading || error) && <p>{loading ? 'Loading your day…' : 'Try again to see your day.'}</p>}
-      <span className="today-calendar-streak-glass" aria-hidden="true" />
-    </div>
+    {showStreak && <div className="today-calendar-streak-glass" aria-hidden="true" />}
     {showStreak && <StreakStrip compact />}
   </section>;
 }

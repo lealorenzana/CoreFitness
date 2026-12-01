@@ -1,7 +1,8 @@
 # Roadmap and migration history
 
-**Today calendar streak (2026-12-01).** A frosted flame in the selected day's agenda stays
-neutral until the member has an active streak, then takes the gym's theme color.
+**Today calendar streak (2026-12-01).** A frosted flame spans the calendar behind the streak row.
+It stays neutral until the member has an active streak, then takes the gym's theme color.
+The selected day's details sit above the calendar grid on a frosted surface in dark mode.
 
 **Today quick actions (2026-12-01).** Added a swipeable row below Book a time with shortcuts
 to training reminders, body readings, progress photos, the training plan and workout history.
