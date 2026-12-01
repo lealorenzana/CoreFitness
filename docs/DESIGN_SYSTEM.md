@@ -22,6 +22,15 @@ The art takes the gym's primary color. Reduced motion shows the resting pose.
 Your plan leads with the current or next workout, its details, and a full-width Nocturne
 action. The weekly schedule and saved workouts follow as rows.
 
+### Member weekly planner
+
+Use the week-first layout from `design/member-week-planner/` below the existing frosted
+header. The overview uses saved weekdays and check-ins. The seven weekday buttons and
+presets edit the draft together with the expandable month calendar. Keep routines in
+rows. Open workout choices and custom reminder time in Nocturne sheets. Time accepts
+individual hours and minutes with AM or PM. The mascot checks its planner in six poses,
+tinted to the gym theme. Reduced motion holds the resting pose.
+
 ### Member Check in sheet
 
 The Check in sheet slides up from the bottom navigation. Swipe its handle up to expand, or down

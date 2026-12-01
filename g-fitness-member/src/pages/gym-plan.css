@@ -10,18 +10,12 @@
 .member-gym-plan .art-calendar-nav h2 { color: var(--color-text-primary); font-size: 19px; }
 .member-gym-plan .art-calendar-nav button { border-radius: 12px; background: var(--color-surface-raised); color: var(--color-primary-300); border: 1px solid var(--color-hairline); }
 .member-gym-plan .art-calendar-grid { background: none !important; gap: 3px; }
-.member-gym-plan .art-calendar-weekday { color: var(--color-text-secondary); font-size: 11px; }
+.member-gym-plan .art-calendar-weekday { color: var(--color-text-secondary); font-size: 12px; }
 .member-gym-plan .art-calendar-day { color: var(--color-text-primary); border-radius: 11px; }
 .member-gym-plan .art-calendar-day.is-marked { background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface)); }
 .member-gym-plan .art-calendar-day.is-selected { background: var(--fill-primary, var(--color-primary)); color: #fff; }
-.member-gym-plan .art-calendar-day[aria-current="date"] { outline-color: var(--color-primary-300); }
-.member-gym-plan .art-calendar-hint { color: var(--color-text-muted); font-size: 11px; }
+.member-gym-plan .art-calendar-hint { color: var(--color-text-muted); font-size: 12px; }
 .member-gym-plan .calendar-explainer { font-size: 12px; line-height: 1.6; color: var(--color-text-secondary); }
-.member-gym-plan .plan-day { border-radius: 15px; border-color: var(--plan-edge); background: var(--color-surface-raised); padding: 13px; }
-.member-gym-plan .plan-day__tile { border-radius: 11px; box-shadow: none; }
-.member-gym-plan .plan-day__select { border-radius: 10px; min-height: 44px; }
-.member-gym-plan .gym-plan-reminder > label { border-radius: 13px !important; min-height: 54px; }
-.member-gym-plan .gym-plan-reminder input { font-variant-numeric: tabular-nums; }
 .member-gym-plan [aria-label="Unsaved changes"] { background: var(--raised-solid, var(--color-surface-raised)) !important; border-color: var(--plan-edge) !important; }
 .member-gym-plan button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
 @media (min-width: 700px) { .gym-plan-days, .gym-plan-routines, .gym-plan-reminder { padding: 22px; } .gym-plan-days > .flex-wrap { grid-template-columns: repeat(4, minmax(0, 1fr)); } .member-gym-plan .art-calendar-grid { grid-template-rows: 24px repeat(6, 50px); } }
@@ -35,30 +29,134 @@
 .member-clean-shell .member-gym-plan > .member-page-header h1 { font-size: 20px !important; }
 .member-clean-shell .member-gym-plan > .member-page-header .member-title-row p { font-size: 11px !important; }
 .gym-plan-header-actions { display: flex; align-items: center; gap: 10px; }
-.gym-plan-intro { position: relative; display: flex; align-items: center; min-height: 185px; isolation: isolate; }
-.gym-plan-intro > div:first-child { max-width: 58%; }
-.gym-plan-intro > div > span { font-size: 12px; color: var(--color-primary-300); font-weight: 550; }
-.gym-plan-intro h2 { margin-top: 9px; font-size: clamp(26px, 7vw, 34px); line-height: 1.08; letter-spacing: -.045em; font-weight: 850; text-wrap: balance; }
-.gym-plan-intro p { font-size: 12px; line-height: 1.6; color: var(--color-text-secondary); margin-top: 12px; }
-.gym-plan-mascot { position: absolute; right: -2px; top: 10px; width: 43%; height: 165px; border: 0; background: transparent; border-radius: 20px; }
-.gym-plan-mascot-image { display: block; position: relative; width: 100%; height: 100%; isolation: isolate; }
-.gym-plan-mascot-image img { width: 100%; height: 100%; object-fit: contain; filter: grayscale(1); }
-.gym-plan-mascot-image > span { position: absolute; inset: 0; background: var(--color-primary); mix-blend-mode: color; mask: url('/images/planner-calendar-companion.png') center / contain no-repeat; -webkit-mask: url('/images/planner-calendar-companion.png') center / contain no-repeat; }
-.gym-plan-mascot > i { position: absolute; top: 22px; right: 8px; width: 5px; height: 5px; background: var(--color-secondary); border-radius: 2px; transform: rotate(35deg); }
-.gym-plan-mascot > i:last-child { top: auto; bottom: 20px; left: 8px; width: 4px; height: 4px; }
-@media (min-width: 700px) { .gym-plan-intro { min-height: 210px; } .gym-plan-mascot { right: 12%; width: 190px; height: 200px; top: 0; } .gym-plan-intro h2 { max-width: 13ch; } }
-@media (prefers-reduced-motion: no-preference) { .gym-plan-mascot-image { animation: planner-idle 4.4s ease-in-out infinite; } .gym-plan-mascot > i { animation: planner-spark 3s ease-in-out infinite alternate; } }
-@keyframes planner-idle { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
-@keyframes planner-spark { from { opacity: .25; scale: .7; } to { opacity: 1; scale: 1.2; } }
 
-.gym-plan-days-intro { margin-top: 9px; font-size: 12px; line-height: 1.65; color: var(--color-text-secondary); max-width: 58ch; }
-.gym-plan-calendar-key { display: flex; flex-wrap: wrap; gap: 9px 16px; margin: 15px 0; font-size: 11px; color: var(--color-text-secondary); }
+.member-gym-plan .gym-plan-week {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-primary) 9%, var(--color-surface-raised));
+}
+.gym-plan-week-copy { position: relative; z-index: 1; min-height: 94px; max-width: calc(100% - 128px); }
+.gym-plan-week-copy h2 { font-size: 13px; font-weight: 700; color: var(--color-primary-300); }
+.gym-plan-week-copy p, .gym-plan-hint { color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; margin-top: 5px; }
+.gym-plan-week-copy .gym-plan-progress { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
+.gym-plan-progress strong { font-size: clamp(30px, 10vw, 42px); line-height: 1.12; letter-spacing: -.05em; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+.gym-plan-week-empty { display: block; margin-top: 4px; font-size: 23px; letter-spacing: -.04em; }
+.gym-plan-week-copy .gym-plan-streak { display: flex; align-items: center; gap: 5px; color: var(--color-secondary-300); }
+.gym-plan-week-marks { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--plan-edge); }
+.gym-plan-week-marks .orb-cell { min-height: 0; }
+.gym-plan-mascot { position: absolute; top: 0; right: 10px; width: 128px; aspect-ratio: 1; border-radius: 14px; }
+.noc-gym-plan-mascot {
+  --sprite: url('/images/planner-week-mascot.webp');
+  --pose: 0 0;
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  background: var(--sprite) var(--pose) / 300% 200% no-repeat;
+}
+.noc-gym-plan-mascot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-primary);
+  opacity: .45;
+  mix-blend-mode: color;
+  mask: var(--sprite) var(--pose) / 300% 200% no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .noc-gym-plan-mascot { animation: noc-gym-plan-mark-day 2.8s step-end both; }
+}
+@keyframes noc-gym-plan-mark-day {
+  0%, 100% { --pose: 0 0; }
+  19% { --pose: 50% 0; }
+  30% { --pose: 100% 0; }
+  43% { --pose: 0 100%; }
+  55% { --pose: 50% 100%; }
+  68% { --pose: 100% 100%; }
+}
+.gym-plan-weekdays { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); margin-top: 12px; }
+.gym-plan-weekdays button { min-height: 44px; border: 1px solid transparent; border-radius: 10px; color: var(--color-text-secondary); font-size: 12px; }
+.gym-plan-weekdays button[aria-pressed="true"] { background: var(--color-primary-light); color: var(--color-primary-300); border-color: var(--color-primary); font-weight: 700; }
+.gym-plan-month { margin-top: 12px; border-top: 1px solid var(--plan-edge); }
+.gym-plan-month summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 14px; font-weight: 700; cursor: pointer; list-style: none; }
+.gym-plan-month summary::-webkit-details-marker { display: none; }
+.gym-plan-month[open] summary svg { rotate: 180deg; }
+.member-gym-plan .gym-plan-month .art-calendar--gym { margin-top: 0; }
+.gym-plan-calendar-key { display: flex; flex-wrap: wrap; gap: 9px 16px; margin: 12px 0; font-size: 12px; color: var(--color-text-secondary); }
 .gym-plan-calendar-key > span { display: flex; align-items: center; gap: 6px; }
-.gym-plan-calendar-key i { width: 12px; height: 12px; border-radius: 4px; background: var(--color-surface-raised); border: 1px solid var(--color-hairline); }
-.gym-plan-calendar-key .is-training { background: var(--fill-primary, var(--color-primary)); border-color: transparent; }
-.gym-plan-calendar-key .is-today { background: transparent; border-color: var(--color-primary-300); }
-.gym-plan-selection { display: flex; align-items: flex-start; gap: 10px; padding: 13px; border-radius: 14px; border: 1px solid var(--plan-edge); background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface-raised)); }
-.gym-plan-selection > svg { color: var(--color-primary-300); flex: none; margin-top: 2px; }
-.gym-plan-selection strong { font-size: 13px; font-weight: 700; line-height: 1.5; }
-.gym-plan-selection p { margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--color-text-secondary); }
-.gym-plan-booking-note { margin-top: 12px; font-size: 12px; line-height: 1.6; color: var(--color-text-muted); }
+.gym-plan-calendar-key i { width: 9px; height: 9px; border-radius: 50%; background: var(--color-primary); }
+.gym-plan-calendar-key .is-today { background: var(--color-secondary); }
+.member-gym-plan .art-calendar-day[aria-current="date"] { outline-color: var(--color-secondary); }
+.gym-plan-booking-note { border-top: 1px solid var(--plan-edge); padding-top: 10px; margin-top: 0; }
+.gym-plan-routine-row, .gym-plan-time-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 60px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--plan-edge);
+  font-size: 13px;
+}
+.gym-plan-routine-list { margin-top: 6px; }
+.gym-plan-routine-row small { display: block; color: var(--color-primary-300); font-size: 12px; }
+.gym-plan-routine-row > button, .gym-plan-time-row > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 58%;
+  padding: 6px 9px;
+  border: 1px solid var(--plan-edge);
+  border-radius: 10px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  text-align: left;
+}
+.gym-plan-routine-row > button span { min-width: 0; overflow-wrap: anywhere; }
+.gym-plan-routine-row > button svg, .gym-plan-time-row > button svg { flex: none; color: var(--color-primary-300); }
+.gym-plan-time-row > button { font-variant-numeric: tabular-nums; }
+.gym-plan-save-label { display: none; font-size: 12px; color: var(--color-text-secondary); }
+@media (min-width: 480px) { .gym-plan-save-label { display: block; } }
+.gym-plan-picker-choices { display: grid; }
+.gym-plan-picker-choices button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-hairline);
+  color: var(--color-text-primary);
+  font-size: 14px;
+  text-align: left;
+}
+.gym-plan-picker-choices button span { overflow-wrap: anywhere; }
+.gym-plan-picker-choices button svg { flex: none; }
+.gym-plan-picker-choices button[aria-pressed="true"] {
+  border-radius: 10px;
+  background: var(--color-primary-light);
+  color: var(--color-primary-300);
+  font-weight: 700;
+}
+.gym-plan-time-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
+.gym-plan-time-fields label, .gym-plan-time-fields legend { font-size: 12px; color: var(--color-text-secondary); }
+.gym-plan-time-fields input, .gym-plan-time-fields button:not([hidden]) {
+  height: 48px;
+  margin-top: 4px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.gym-plan-time-fields input { display: block; width: 100%; text-align: center; font-size: 18px; }
+.gym-plan-time-fields fieldset { display: flex; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.gym-plan-time-fields button:not([hidden]) { min-width: 44px; font-size: 13px; }
+.gym-plan-time-fields button[aria-pressed="true"] {
+  background: var(--color-primary-light);
+  color: var(--color-primary-300);
+  border-color: var(--color-primary);
+  font-weight: 700;
+}
+.gym-plan-time-error { margin-top: 8px; font-size: 12px; color: var(--color-secondary-300); }

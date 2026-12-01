@@ -1,5 +1,9 @@
 # Roadmap and migration history
 
+**Member weekly planner (2026-12-01).** Added the week-first overview and weekday editor
+with an expandable month calendar. Workout and reminder choices use Nocturne sheets.
+The planner retains its frosted page header and saves through the existing plan flow.
+
 **Member Train workout (2026-12-01).** The banner mascot performs a six-pose dumbbell curl.
 Your plan gives the workout and its action the first position, followed by the weekly
 schedule and saved workouts.

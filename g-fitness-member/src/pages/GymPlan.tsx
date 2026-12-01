@@ -1,7 +1,7 @@
 import './gym-plan.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowCounterClockwise, BellSlash, CalendarCheck, Fire, Info, Lightbulb, GearSix } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, BellSlash, CalendarCheck, CaretDown, Check, Clock, Fire, Info, Lightbulb, GearSix } from '@phosphor-icons/react';
 import Notifications from '../components/Notifications';
 import { IconButton } from '../components/layout/TabHeader';
 
@@ -10,7 +10,7 @@ import { toast } from '../components/ui/Toast';
 import WeekMarks from '../components/ui/WeekMarks';
 import ArtCalendar from '../components/ui/ArtCalendar';
 import Disclosure from '../components/ui/Disclosure';
-import { Select } from '../components/ui/Field';
+import GlassSheet from '../components/ui/GlassSheet';
 import { errorMessage } from '../utils/errorMessage';
 import {
   saveMyPlan, DAY_LABELS, DAY_FULL, formatRemindAt, todayDow,
@@ -22,7 +22,9 @@ import {
 import { Page, PageTitle } from '../components/ui/page';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
-import { Chip, Eyebrow, LineRow, NocButton, Panel, SectionHead } from '../components/ui/noc';
+import { Chip, LineRow, NocButton, SectionHead } from '../components/ui/noc';
+
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 
 /**
  * Training plan — which days, what you train on each, and when to be nudged
@@ -45,6 +47,7 @@ export default function GymPlan() {
   const navigate = useNavigate();
   const { hash } = useLocation();
   const reminderSection = useRef<HTMLElement>(null);
+  const pickerTrigger = useRef<HTMLButtonElement>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [view, setView] = useState<TrainingPlanView | null>(null);
   const [days, setDays] = useState<number[]>([]);
@@ -53,6 +56,8 @@ export default function GymPlan() {
   const [routineByDay, setRoutineByDay] = useState<Record<number, string | null>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [picker, setPicker] = useState<number | 'time' | null>(null);
+  const [mascotKey, setMascotKey] = useState(0);
   const planReady = !loading && view !== null;
   useEffect(() => {
     if (hash !== '#reminder' || !planReady) return;
@@ -86,12 +91,24 @@ export default function GymPlan() {
 
   const toggleDay = (d: number) => {
     setDays((current) => current.includes(d) ? current.filter((x) => x !== d) : [...current, d].sort((a, b) => a - b));
+    setMascotKey(key => key + 1);
   };
-  const applyPreset = (preset: number[]) => setDays([...preset]);
+  const applyPreset = (preset: number[]) => {
+    setDays([...preset]);
+    setMascotKey(key => key + 1);
+  };
   const pickTime = (t: string) => setRemindAt(t);
   const pickRoutine = (d: number, id: string) => {
     setRoutineByDay((m) => ({ ...m, [d]: id || null }));
   };
+  const openPicker = (next: number | 'time', trigger: HTMLButtonElement) => {
+    pickerTrigger.current = trigger;
+    setPicker(next);
+  };
+  const closePicker = useCallback(() => {
+    setPicker(null);
+    pickerTrigger.current?.focus();
+  }, []);
 
   const save = async () => {
     if (!memberId) return;
@@ -144,73 +161,59 @@ export default function GymPlan() {
         <SkeletonList count={4} />
       ) : (
         <>
-          <section className="gym-plan-intro" aria-label="Your weekly rhythm">
-            <div><span>Your rhythm</span><h2>A week that works for you</h2><p>Choose your days. Find your routine. We’ll remind you.</p></div>
-            <button type="button" className="gym-plan-mascot" aria-label="Animate your calendar companion" onClick={event => {
-              if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) event.currentTarget.animate([{ transform: 'scale(1)' }, { transform: 'translateY(-9px) rotate(5deg) scale(1.05)' }, { transform: 'scale(1)' }], { duration: 550, easing: 'ease-in-out' });
-            }}><span className="gym-plan-mascot-image"><img src="/images/planner-calendar-companion.png" alt="" /><span /></span><i /><i /></button>
-          </section>
-          {/* ── This week ── */}
-          {saved.length > 0 ? (
-            <Panel glow="structure" className="gym-plan-week">
-              <div className="flex items-center justify-between" style={{ gap: 10 }}>
-                <Eyebrow>This week</Eyebrow>
-                {streaksOn && view.streakWeeks != null && view.streakWeeks > 0 && (
-                  <span className="inline-flex items-center" style={{ gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-secondary)' }}>
-                    <Fire size={14} weight="fill" /> {view.streakWeeks} {view.streakWeeks === 1 ? 'week' : 'weeks'} in a row
-                  </span>
-                )}
-              </div>
-              {view.weekCheckIns ? (
+          <section className="gym-plan-week" aria-labelledby="gym-plan-week-heading">
+            <div className="gym-plan-week-copy">
+              <h2 id="gym-plan-week-heading">This week</h2>
+              {saved.length === 0 ? (
+                <><strong className="gym-plan-week-empty">No plan yet</strong><p>Choose your training days below.</p></>
+              ) : view.weekCheckIns ? (
                 <>
-                  <div style={{ marginTop: 14 }}>
-                    <WeekMarks days={view.weekCheckIns} dayNumbers={view.weekDayNumbers} todayIndex={today} planned={saved} />
-                  </div>
-                  <p style={{ fontSize: 13, marginTop: 12, color: 'var(--color-text-secondary)' }}>
-                    <span style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                      {Math.min(visitsThisWeek, saved.length)} of {saved.length}
-                    </span>{' '}
-                    {visitsThisWeek >= saved.length ? 'done — this week is kept' : 'visits this week'}
-                    {keptThisWeek != null && visitsThisWeek < saved.length && ` · ${keptThisWeek} on a planned day`}
+                  <p className="gym-plan-progress">
+                    <strong>{Math.min(visitsThisWeek, saved.length)} / {saved.length}</strong> visits
                   </p>
+                  <p>{visitsThisWeek >= saved.length ? 'Weekly goal reached' : `${keptThisWeek} on a planned day`}</p>
                 </>
-              ) : (
-                <p style={{ fontSize: 13, marginTop: 10, color: 'var(--color-text-muted)' }}>
-                  Your check-ins could not be read just now, so this week is not shown.
-                </p>
+              ) : <p>Your check-ins could not be read just now.</p>}
+              {streaksOn && view.streakWeeks != null && view.streakWeeks > 0 && (
+                <p className="gym-plan-streak"><Fire size={14} weight="fill" /> {view.streakWeeks} {view.streakWeeks === 1 ? 'week' : 'weeks'} in a row</p>
               )}
-            </Panel>
-          ) : (
-            <Panel glow="action" className="gym-plan-week">
-              <Eyebrow tone="action">Start a habit</Eyebrow>
-              <p style={{ fontSize: 17, fontWeight: 700, marginTop: 8, color: 'var(--color-text-primary)' }}>
-                Pick the days you train
-              </p>
-              <p style={{ fontSize: 13, marginTop: 6, lineHeight: 1.55, color: 'var(--color-text-secondary)' }}>
-                Today will show each training day, and you get one nudge if you have not checked in by your time.
-                A preset below is the quickest start.
-              </p>
-            </Panel>
-          )}
+            </div>
+            <button type="button" className="gym-plan-mascot" aria-label="Animate your calendar companion"
+              onClick={() => setMascotKey(key => key + 1)}>
+              <span key={mascotKey} className="noc-gym-plan-mascot" aria-hidden="true" />
+            </button>
+            {saved.length > 0 && view.weekCheckIns && (
+              <div className="gym-plan-week-marks">
+                <WeekMarks days={view.weekCheckIns} dayNumbers={view.weekDayNumbers} todayIndex={today} planned={saved} />
+              </div>
+            )}
+          </section>
 
           {/* ── Days ── */}
           <section className="gym-plan-days">
-            <SectionHead title="Your training days" meta={`${days.length} selected`} />
-            <p className="gym-plan-days-intro">Pick the weekdays you want to train. Your choices repeat every week. Use a quick schedule below, or tap a date to change its weekday.</p>
-            {/* Wrapping, not a sideways scroll: "Every day" was cut off at the edge (2026-11-07). */}
+            <SectionHead title="Training days" meta={<span aria-live="polite">{days.length} selected</span>} />
+            <p className="gym-plan-hint">Choose the weekdays you train. They repeat every week.</p>
+            <div className="gym-plan-weekdays" role="group" aria-label="Choose recurring weekdays">
+              {WEEKDAYS.map(day => (
+                <button key={day} type="button" aria-label={DAY_FULL[day]} aria-pressed={days.includes(day)}
+                  onClick={() => toggleDay(day)}>{DAY_LABELS[day]}</button>
+              ))}
+            </div>
             <div className="flex flex-wrap" style={{ gap: 8, marginTop: 12 }}>
               {DAY_PRESETS.map((p) => (
                 <Chip key={p.label} label={p.label} on={samePreset(p.days)} onClick={() => applyPreset(p.days)} />
               ))}
             </div>
-            <ArtCalendar appearance="gym" month={calendarMonth} onMonthChange={setCalendarMonth} label="Training days calendar"
+            <details className="gym-plan-month">
+              <summary>Month calendar <CaretDown size={15} aria-hidden="true" /></summary>
+              <ArtCalendar appearance="gym" month={calendarMonth} onMonthChange={setCalendarMonth} label="Training days calendar"
                 caption="Tap a date to select or remove that weekday every week."
               onSelect={(day) => toggleDay(day.getDay())}
               dayState={(day) => ({ marked: days.includes(day.getDay()), selected: days.includes(day.getDay()),
                 description: days.includes(day.getDay()) ? 'Weekly training day. Tap to remove this weekday' : 'Tap to train on this weekday each week' })} />
-            <div className="gym-plan-calendar-key" aria-label="Calendar legend"><span><i className="is-training" />Training day</span><span><i className="is-today" />Today</span><span><i />Not selected</span></div>
-            <div className="gym-plan-selection" aria-live="polite"><CalendarCheck size={21} weight="duotone" aria-hidden="true" /><div><strong>{days.length ? `Every ${days.map(d => DAY_LABELS[d]).join(' · ')}` : 'Choose your training days'}</strong><p>{days.length ? `${days.length} ${days.length === 1 ? 'day' : 'days'} each week. ${dirty ? 'Save plan below to keep your changes.' : 'Your schedule is saved.'}` : 'Tap a date or quick schedule to start.'}</p></div></div>
-            <p className="gym-plan-booking-note">This is your personal training schedule. Classes and coach sessions are booked separately.</p>
+              <div className="gym-plan-calendar-key" aria-label="Calendar legend"><span><i className="is-training" />Training day</span><span><i className="is-today" />Today</span></div>
+            </details>
+            <p className="gym-plan-hint gym-plan-booking-note">Classes and coach sessions are booked separately.</p>
             {!perDayRows && days.some(coachSet) && (
               <p style={{ fontSize: 12, marginTop: 10, color: 'var(--color-primary-300)' }}>
                 Set by the coach: {days.filter(coachSet).map((d) => DAY_LABELS[d]).join(' · ')}
@@ -226,37 +229,31 @@ export default function GymPlan() {
           {/* ── What you train on each day (0089) ── */}
           {days.length > 0 && view.routinesSupported && (
             <section className="gym-plan-routines">
-              <SectionHead title="On each day" meta="Optional" />
+              <SectionHead title="Workouts by day" meta="Optional" />
               {routines && routines.length > 0 ? (
                 <>
-                  {/* A card per chosen day (2026-11-07): the day as a tile, the workout picker filling the card. */}
-                  <div className="flex flex-col" style={{ gap: 8, marginTop: 10 }}>
-                    {days.map((d) => (
-                      <div key={d} className="plan-day" data-plan-day={d}>
-                        <span className="plan-day__tile" aria-hidden>{DAY_LABELS[d]}</span>
-                        <div className="min-w-0 flex-1">
-                          <p className="plan-day__name">
-                            {DAY_FULL[d]}
-                            {coachSet(d) && <span className="plan-day__coach">Set by the coach</span>}
-                          </p>
-                          <Select
-                            aria-label={`Workout on ${DAY_FULL[d]}`}
-                            value={routineByDay[d] ?? ''}
-                            onChange={(e) => pickRoutine(d, e.target.value)}
-                            className="w-full plan-day__select"
-                          >
-                            <option value="">Any workout</option>
-                            {routines.map((r) => (
-                              <option key={r.id} value={r.id}>{r.name}</option>
-                            ))}
-                          </Select>
+                  <div className="gym-plan-routine-list">
+                    {WEEKDAYS.filter(day => days.includes(day)).map(day => {
+                      const routineId = routineByDay[day];
+                      const workoutName = routines.find(routine => routine.id === routineId)?.name
+                        ?? (routineId ? 'Unavailable workout' : 'Any workout');
+                      return (
+                        <div key={day} className="gym-plan-routine-row" data-plan-day={day}>
+                          <div>
+                            <strong>{DAY_FULL[day]}</strong>
+                            {coachSet(day) && <small>Set by the coach</small>}
+                          </div>
+                          <button type="button" aria-haspopup="dialog" aria-expanded={picker === day}
+                            aria-label={`Workout on ${DAY_FULL[day]}: ${workoutName}`}
+                            onClick={event => openPicker(day, event.currentTarget)}>
+                            <span>{workoutName}</span>
+                            <CaretDown size={14} aria-hidden="true" />
+                          </button>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
-                  <p style={{ fontSize: 12, marginTop: 8, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
-                    On that day, Today offers to start it and the reminder names it.
-                  </p>
+                  <p className="gym-plan-hint">Assigned workouts appear on Today and in your reminder.</p>
                 </>
               ) : routines ? (
                 <button onClick={() => navigate('/member/track')} className="w-full text-left noc-press-soft"
@@ -274,27 +271,21 @@ export default function GymPlan() {
 
           {/* ── Reminder ── */}
           <section className="gym-plan-reminder" id="reminder" ref={reminderSection}>
-            <SectionHead title="Reminder" meta="Same time every chosen day" />
+            <SectionHead title="Reminder" />
+            <p className="gym-plan-hint">Same time on each training day.</p>
+            <div className="gym-plan-time-row">
+              <span>Remind me at</span>
+              <button type="button" aria-haspopup="dialog" aria-expanded={picker === 'time'} aria-label={`Reminder time: ${formatRemindAt(remindAt)}`}
+                onClick={event => openPicker('time', event.currentTarget)}>
+                <span>{formatRemindAt(remindAt)}</span>
+                <Clock size={16} aria-hidden="true" />
+              </button>
+            </div>
             <div className="flex flex-wrap" style={{ gap: 8, marginTop: 12 }}>
               {TIME_PRESETS.map((t) => (
                 <Chip key={t.value} label={t.label} on={remindAt === t.value} onClick={() => pickTime(t.value)} />
               ))}
             </div>
-            <label className="flex items-center" style={{
-              gap: 12, marginTop: 12, height: 50, padding: '0 14px',
-              borderRadius: 'var(--radius-btn)', background: 'var(--color-surface)',
-              border: '1px solid var(--color-hairline)',
-            }}>
-              <span style={{ fontSize: 13, color: 'var(--color-text-secondary)', flex: 'none' }}>Remind me at</span>
-              <input
-                type="time"
-                value={remindAt}
-                onChange={(e) => pickTime(e.target.value)}
-                aria-label="Reminder time"
-                className="min-w-0 flex-1 text-right bg-transparent"
-                style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)', outline: 'none' }}
-              />
-            </label>
             {view.usualCheckIn && suggestion && (
               <div className="flex items-start" style={{ gap: 10, marginTop: 10 }}>
                 <Lightbulb size={16} weight="fill" style={{ color: 'var(--color-secondary)', flex: 'none', marginTop: 2 }} aria-hidden />
@@ -334,6 +325,7 @@ export default function GymPlan() {
               border: '1px solid var(--color-hairline)',
               boxShadow: '0 12px 32px -12px rgba(0,0,0,0.75)',
             }}>
+              <span className="gym-plan-save-label">Unsaved changes</span>
               <button onClick={() => reset(view)} disabled={saving}
                 className="flex-none inline-flex items-center noc-press-soft"
                 style={{ gap: 6, height: 44, padding: '0 14px', fontSize: 13.5, fontWeight: 600, color: 'var(--color-text-secondary)' }}>
@@ -345,8 +337,64 @@ export default function GymPlan() {
               </NocButton>
             </div>
           )}
+          {typeof picker === 'number' && (
+            <GlassSheet open onClose={closePicker} title={`Workout on ${DAY_FULL[picker]}`}>
+              <div className="gym-plan-picker-choices">
+                {[{ id: '', name: 'Any workout' }, ...(routines ?? [])].map((routine, index) => {
+                  const selected = routine.id === (routineByDay[picker] ?? '');
+                  return (
+                    <button key={routine.id} type="button" aria-pressed={selected}
+                      autoFocus={selected || (index === 0 && !routines?.some(r => r.id === routineByDay[picker]))}
+                      onClick={() => { pickRoutine(picker, routine.id); closePicker(); }}>
+                      <span>{routine.name}</span>{selected && <Check size={18} weight="bold" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </GlassSheet>
+          )}
+          {picker === 'time' && <ReminderTimeSheet value={remindAt} onClose={closePicker}
+            onApply={value => { pickTime(value); closePicker(); }} />}
         </>
       )}
     </Page>
+  );
+}
+
+function ReminderTimeSheet({ value, onClose, onApply }: { value: string; onClose: () => void; onApply: (time: string) => void }) {
+  const [initialHour, initialMinute] = value.split(':');
+  const [hour, setHour] = useState(String(Number(initialHour) % 12 || 12));
+  const [minute, setMinute] = useState(initialMinute);
+  const [period, setPeriod] = useState(Number(initialHour) < 12 ? 'AM' : 'PM');
+  const valid = Number(hour) >= 1 && Number(hour) <= 12 && minute !== '' && Number(minute) < 60;
+  const apply = () => {
+    if (!valid) return;
+    const hour24 = Number(hour) % 12 + (period === 'PM' ? 12 : 0);
+    onApply(`${String(hour24).padStart(2, '0')}:${minute.padStart(2, '0')}`);
+  };
+  return (
+    <GlassSheet open onClose={onClose} title="Reminder time" subtitle="Same time on each training day"
+      footer={<NocButton className="w-full" disabled={!valid} onClick={apply}>Set time</NocButton>}>
+      <form className="gym-plan-time-fields" onSubmit={event => { event.preventDefault(); apply(); }}>
+        <label>Hour
+        <input type="text" inputMode="numeric" maxLength={2} value={hour}
+            onFocus={event => event.currentTarget.select()}
+            onChange={event => setHour(event.target.value.replace(/\D/g, ''))} />
+        </label>
+        <label>Minute
+          <input type="text" inputMode="numeric" maxLength={2} value={minute}
+            onFocus={event => event.currentTarget.select()}
+            onChange={event => setMinute(event.target.value.replace(/\D/g, ''))} />
+        </label>
+        <fieldset><legend>Period</legend>
+          {['AM', 'PM'].map(option => (
+            <button type="button" key={option} autoFocus={option === (Number(initialHour) < 12 ? 'AM' : 'PM')}
+              aria-pressed={period === option} onClick={() => setPeriod(option)}>{option}</button>
+          ))}
+        </fieldset>
+        <button type="submit" hidden />
+      </form>
+      {!valid && <p className="gym-plan-time-error" role="status">Enter an hour from 1 to 12 and a minute from 00 to 59.</p>}
+    </GlassSheet>
   );
 }
