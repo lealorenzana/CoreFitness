@@ -198,7 +198,12 @@ export default function Routines() {
 
             <section className="routines-list-section" ref={listSection}>
               <SectionHead title="Your routines" meta={routines.length > 0 ? `${routines.length}` : undefined} />
-              <NocButton variant="action" className="w-full routines-create" icon={<Plus size={16} weight="bold" />} onClick={() => navigate('/member/track/routine/new')}>New routine</NocButton>
+              <NocButton variant="ghost" className="w-full routines-create" icon={<Plus size={16} weight="bold" />}
+                style={{
+                  color: 'var(--color-secondary-300)',
+                  borderColor: 'var(--color-secondary)',
+                  background: 'color-mix(in srgb, var(--color-secondary) 7%, var(--color-surface))',
+                }} onClick={() => navigate('/member/track/routine/new')}>New routine</NocButton>
               {routines.length === 0 ? (
                 <div style={{ padding: '14px 0 4px' }}>
                   <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>No routines yet</p>
