@@ -1,5 +1,9 @@
 # Roadmap and migration history
 
+**Member routine rows (2026-12-01).** Added left and right swipe actions for editing,
+starting, and deleting saved routines. Delete requires confirmation. Existing active
+workout, creation, and free-form logging flows remain available.
+
 **Member weekly planner (2026-12-01).** Added the week-first overview and weekday editor
 with an expandable month calendar. Workout and reminder choices use Nocturne sheets.
 The planner retains its frosted page header and saves through the existing plan flow.

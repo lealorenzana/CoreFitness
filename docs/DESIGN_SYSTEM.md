@@ -22,6 +22,13 @@ The art takes the gym's primary color. Reduced motion shows the resting pose.
 Your plan leads with the current or next workout, its details, and a full-width Nocturne
 action. The weekly schedule and saved workouts follow as rows.
 
+### Member routine rows
+
+Keep the frosted Routines header. Use a compact plush-mascot introduction and a list of
+saved routines with exercise summaries and source labels. Swipe an individual row left
+for Edit or right for Delete and Start. Reveal one row at a time. Tapping a closed row
+opens the same actions in a sheet. Delete always asks for confirmation.
+
 ### Member weekly planner
 
 Use the week-first layout from `design/member-week-planner/` below the existing frosted
