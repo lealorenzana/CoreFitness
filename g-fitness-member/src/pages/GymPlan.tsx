@@ -1,6 +1,6 @@
 import './gym-plan.css';
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowCounterClockwise, BellSlash, CalendarCheck, Fire, Info, Lightbulb, GearSix } from '@phosphor-icons/react';
 import Notifications from '../components/Notifications';
 import { IconButton } from '../components/layout/TabHeader';
@@ -43,6 +43,8 @@ import { Chip, Eyebrow, LineRow, NocButton, Panel, SectionHead } from '../compon
 export default function GymPlan() {
   const streaksOn = moduleOn(useGymApp(), 'streaks');
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  const reminderSection = useRef<HTMLElement>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [view, setView] = useState<TrainingPlanView | null>(null);
   const [days, setDays] = useState<number[]>([]);
@@ -51,6 +53,12 @@ export default function GymPlan() {
   const [routineByDay, setRoutineByDay] = useState<Record<number, string | null>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const planReady = !loading && view !== null;
+  useEffect(() => {
+    if (hash !== '#reminder' || !planReady) return;
+    const frame = requestAnimationFrame(() => reminderSection.current?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(frame);
+  }, [hash, planReady]);
 
   const reset = (v: TrainingPlanView) => {
     setDays(v.days);
@@ -265,7 +273,7 @@ export default function GymPlan() {
           )}
 
           {/* ── Reminder ── */}
-          <section className="gym-plan-reminder">
+          <section className="gym-plan-reminder" id="reminder" ref={reminderSection}>
             <SectionHead title="Reminder" meta="Same time every chosen day" />
             <div className="flex flex-wrap" style={{ gap: 8, marginTop: 12 }}>
               {TIME_PRESETS.map((t) => (

@@ -82,13 +82,13 @@ function lastTwo(
 /** Progress is a bottom-nav tab and this is the tab it opens on. */
 const CACHE_KEY = 'member:progress:body';
 
-export default function BodyProgressTab() {
+export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnMount?: boolean } = {}) {
   const navigate = useNavigate();
   const memberId = useMemberId();
   const cached = readCache<BodyProgressEntry[]>(CACHE_KEY);
   const [entries, setEntries] = useState<BodyProgressEntry[]>(cached ?? []);
   const [loading, setLoading] = useState(cached === undefined);
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(openLogOnMount);
   /**
    * Which step the flow opens on.
    *

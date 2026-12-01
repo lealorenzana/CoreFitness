@@ -40,6 +40,7 @@ import { useT } from '../lib/i18n';
 import { useBookingModes } from '../hooks/useBookingModes';
 
 import BookTimeRow from '../components/home/BookTimeRow';
+import TodayQuickActions from '../components/home/TodayQuickActions';
 import TodayStory, { TodayHero } from '../components/home/TodayStory';
 import PinnedAnnouncementCard from '../components/home/PinnedAnnouncementCard';
 import MemberHoursCard from '../components/home/MemberHoursCard';
@@ -489,6 +490,7 @@ export default function Home() {
       </section>
 
       <div data-today-reveal><BookTimeRow /></div>
+      <TodayQuickActions gymApp={gymApp} />
       <section className="today-story-section" aria-labelledby="today-week-title">
       <div className="today-chapter" data-today-reveal><span aria-hidden="true">02</span><div><h2 id="today-week-title">{t('Your calendar')}</h2><p>{t('Every visit is a step forward.')}</p></div></div>
       <div className="member-home-fold-body" data-today-reveal>

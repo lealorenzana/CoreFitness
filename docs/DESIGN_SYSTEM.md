@@ -1,5 +1,12 @@
 # Design system
 
+### Today quick actions
+
+Below Book a time, Today uses 178px wide shortcut cards with at least 112px of height.
+The row moves left at 24px per second and can be swiped in either direction. Touch, wheel input,
+or keyboard focus switches it to manual scrolling for the visit. Reduced motion keeps it still.
+Cards use the gym theme and link to existing member features.
+
 ### Today: illustrated gym updates button (2026-12-01)
 
 Owner selected the illustrated video player, megaphone and community bubble mockup for

@@ -1,5 +1,9 @@
 # Roadmap and migration history
 
+**Today quick actions (2026-12-01).** Added a swipeable row below Book a time with shortcuts
+to training reminders, body readings, progress photos, the training plan and workout history.
+The row advances automatically and pauses on interaction. Reduced motion keeps it still.
+
 **Today gym updates button (2026-12-01, local design revision).** Owner selected a 3D illustrated
 button with video, announcement and community artwork. `GymUpdatesPanel` keeps its existing
 location, content and dialog behavior; only the trigger changes. Uses theme-tinted neutral artwork,
