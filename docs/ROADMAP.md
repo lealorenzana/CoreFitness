@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Member routine swipe polish (2026-12-01).** Refined how routine rows follow a drag and
+settle after release. Opaque rows keep the Edit, Delete, and Start actions readable.
+
 **Member routine rows (2026-12-01).** Added left and right swipe actions for editing,
 starting, and deleting saved routines. Delete requires confirmation. Existing active
 workout, creation, and free-form logging flows remain available.

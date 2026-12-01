@@ -4,6 +4,8 @@ import { PencilSimple, Play, Trash } from '@phosphor-icons/react';
 export type RoutineSwipeSide = 'left' | 'right';
 const EDIT_WIDTH = 76;
 const ACTION_WIDTH = 148;
+const GESTURE_SLOP = 8;
+const FLICK_WINDOW_MS = 90;
 
 interface Swipe {
   pointerId: number;
@@ -12,6 +14,9 @@ interface Swipe {
   start: number;
   offset: number;
   dragging: boolean;
+  lastX: number;
+  lastTime: number;
+  velocity: number;
 }
 
 export default function RoutineSwipeRow({
@@ -39,9 +44,12 @@ export default function RoutineSwipeRow({
   const pointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
     suppressClick.current = false;
+    const button = event.currentTarget;
+    const row = button.parentElement;
+    const start = row ? button.getBoundingClientRect().left - row.getBoundingClientRect().left : restingOffset;
     swipe.current = {
       pointerId: event.pointerId, x: event.clientX, y: event.clientY,
-      start: restingOffset, offset: restingOffset, dragging: false,
+      start, offset: start, dragging: false, lastX: event.clientX, lastTime: event.timeStamp, velocity: 0,
     };
   };
 
@@ -51,15 +59,22 @@ export default function RoutineSwipeRow({
     const dx = event.clientX - gesture.x;
     const dy = event.clientY - gesture.y;
     if (!gesture.dragging) {
-      if (Math.abs(dy) > 9 && Math.abs(dy) > Math.abs(dx)) {
+      if (Math.abs(dy) > GESTURE_SLOP && Math.abs(dy) >= Math.abs(dx)) {
         swipe.current = null;
         return;
       }
-      if (Math.abs(dx) < 9 || Math.abs(dx) <= Math.abs(dy)) return;
+      if (Math.abs(dx) < GESTURE_SLOP || Math.abs(dx) < Math.abs(dy) * 1.2) return;
       gesture.dragging = true;
       suppressClick.current = true;
       event.currentTarget.setPointerCapture(event.pointerId);
       onDrag();
+    }
+    const elapsed = event.timeStamp - gesture.lastTime;
+    if (elapsed > 0) {
+      const speed = (event.clientX - gesture.lastX) / elapsed;
+      gesture.velocity = elapsed > FLICK_WINDOW_MS ? 0 : gesture.velocity * .35 + speed * .65;
+      gesture.lastX = event.clientX;
+      gesture.lastTime = event.timeStamp;
     }
     gesture.offset = Math.max(-EDIT_WIDTH, Math.min(rightWidth, gesture.start + dx));
     setDragOffset(gesture.offset);
@@ -71,8 +86,16 @@ export default function RoutineSwipeRow({
     swipe.current = null;
     if (!gesture.dragging) return;
     setDragOffset(null);
-    if (cancelled || Math.abs(gesture.offset - gesture.start) < 24) return;
-    onReveal(gesture.offset < -36 ? 'left' : gesture.offset > Math.min(54, rightWidth / 2) ? 'right' : null);
+    if (cancelled) return;
+    const movement = gesture.offset - gesture.start;
+    const velocity = event.timeStamp - gesture.lastTime < FLICK_WINDOW_MS ? gesture.velocity : 0;
+    if (Math.abs(movement) < 14) return;
+    const momentum = Math.max(-30, Math.min(30, velocity * 55));
+    const projected = gesture.offset + momentum;
+    // Use a smaller closing threshold so a short reverse drag can tuck away an open rail.
+    const leftThreshold = side === 'left' ? EDIT_WIDTH - 30 : EDIT_WIDTH * .46;
+    const rightThreshold = side === 'right' ? rightWidth - 34 : Math.min(56, rightWidth * .46);
+    onReveal(projected <= -leftThreshold ? 'left' : projected >= rightThreshold ? 'right' : null);
   };
 
   return (

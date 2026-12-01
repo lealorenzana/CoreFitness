@@ -28,6 +28,9 @@ Keep the frosted Routines header. Use a compact plush-mascot introduction and a 
 saved routines with exercise summaries and source labels. Swipe an individual row left
 for Edit or right for Delete and Start. Reveal one row at a time. Tapping a closed row
 opens the same actions in a sheet. Delete always asks for confirmation.
+Use a solid themed surface on moving rows so the actions stay readable as they appear.
+Short flicks can open a rail, and a reverse drag closes it. Keep vertical scrolling
+available and remove the settling transition with reduced motion.
 
 ### Member weekly planner
 
