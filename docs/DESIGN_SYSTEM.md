@@ -54,6 +54,11 @@ Library artwork. No invented unread badge, feed preview, or new filled action. A
 button is 164px tall with text on the left and decorative artwork on the right. No entrance
 animation added. Reference mockup is in the design chat; isolated exploration is in `design/member-gym-button/`.
 
+The panel header uses the plush mascot from the approved `design/member-gym-updates-mascot/`
+preview. The six-pose sprite starts when the panel opens. The mascot looks down at the tablet,
+reaches, presses play and reacts. The tint comes from the gym's primary color. Reduced motion
+shows the resting pose.
+
 How the two apps are styled, and the traps that have already cost time. CLAUDE.md keeps only the
 load-bearing rules; this is the full picture.
 

@@ -1,5 +1,9 @@
 # Roadmap and migration history
 
+**From your gym mascot (2026-12-01).** The Today panel header plays a six-pose sprite of
+the plush mascot tapping play on a tablet. The artwork uses the gym's primary color and
+holds the resting pose with reduced motion.
+
 **Today hero mascot (2026-12-01).** The plush mascot waves a flag with the active gym's logo.
 The sprite hops into the existing draggable Coach orb on scroll and returns when the hero
 comes back into view. With the orb turned off, the mascot stays with the hero.

@@ -238,29 +238,41 @@
 
 /* A miniature welcome scene, confined to the panel header. */
 .today-gym-updates-inner > header { position: relative; isolation: isolate; overflow: hidden; min-height: 138px; background: color-mix(in srgb, var(--color-primary) 10%, var(--raised-solid, var(--color-surface-raised))); }
-.today-gym-updates-heading { max-width: calc(100% - 122px); position: relative; z-index: 1; }
+.today-gym-updates-heading { max-width: calc(100% - 140px); position: relative; z-index: 1; }
 .today-gym-updates-inner > header > button { align-self: flex-start; position: relative; z-index: 2; }
-.today-gym-updates-art { position: absolute; right: 64px; top: 19px; width: 85px; height: 108px; pointer-events: none; }
-.today-gym-updates-art .today-companion { --buddy-base: var(--color-secondary); position: absolute; left: 0; top: 4px; right: auto; scale: 1; transform: scale(.46) !important; transform-origin: top left; }
-.today-gym-updates-orbit { position: absolute; width: 118px; height: 68px; left: -18px; top: 28px; border: 1px solid color-mix(in srgb, var(--color-primary-300) 30%, transparent); border-radius: 50%; transform: rotate(-25deg); box-shadow: 0 0 0 16px color-mix(in srgb, var(--color-primary) 5%, transparent); }
-.today-gym-updates-star { position: absolute; left: -13px; top: 8px; color: var(--color-secondary); }
-.today-gym-updates-play { position: absolute; display: grid; place-items: center; width: 28px; height: 28px; right: -8px; bottom: 12px; border-radius: 9px; color: var(--color-primary-200); border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent); background: var(--color-surface); transform: rotate(12deg); }
-@media (prefers-reduced-motion: no-preference) {
-  .today-gym-updates-star { animation: today-twinkle 3s ease-in-out infinite alternate; }
-  .today-gym-updates-play { animation: today-panel-play 4s ease-in-out infinite; }
+.noc-gym-reels-mascot {
+  --sprite: url('/images/gym-reels-mascot.webp');
+  --pose: 0 0;
+  position: absolute;
+  isolation: isolate;
+  right: 54px;
+  top: 12px;
+  width: 112px;
+  aspect-ratio: 1;
+  pointer-events: none;
+  background: var(--sprite) var(--pose) / 300% 200% no-repeat;
 }
-@keyframes today-panel-play { 0%, 100% { transform: translateY(0) rotate(12deg); } 50% { transform: translateY(-4px) rotate(5deg); } }
-@media (prefers-reduced-motion: reduce) { .today-gym-updates-art * { animation: none !important; } }
-
-/* The companion watches a tiny player instead of waving at the reader. */
-.today-gym-updates-art .today-companion-arm.is-wave { animation: none !important; transform: rotate(-38deg); }
-.today-gym-updates-art .today-companion-eye { translate: -2px 3px; }
-.today-gym-video-screen { position: absolute; left: -9px; top: 69px; width: 65px; height: 39px; display: grid; place-items: center; border-radius: 7px; border: 2px solid var(--color-primary-300); background: var(--raised-solid, var(--color-bg)); color: var(--color-secondary); box-shadow: 0 5px 12px #0003; transform: rotate(-7deg); }
-.today-gym-video-screen > svg { margin-top: -5px; }
-.today-gym-video-line { position: absolute; left: 6px; right: 6px; bottom: 5px; height: 2px; background: var(--color-hairline); border-radius: 2px; }
-.today-gym-video-progress { position: absolute; left: 6px; right: 6px; bottom: 5px; height: 2px; background: var(--color-secondary); border-radius: 2px; transform: scaleX(.25); transform-origin: left; }
-@media (prefers-reduced-motion: no-preference) { .today-gym-video-progress { animation: today-video-playback 7s linear infinite; } }
-@keyframes today-video-playback { from { transform: scaleX(.05); } to { transform: scaleX(1); } }
+.noc-gym-reels-mascot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-primary);
+  opacity: .47;
+  mix-blend-mode: color;
+  mask: var(--sprite) var(--pose) / 300% 200% no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .today-gym-updates-panel[open] .noc-gym-reels-mascot { animation: noc-gym-reels-poses 5740ms step-end infinite; }
+  .today-gym-updates-panel.is-closing .noc-gym-reels-mascot { animation-play-state: paused; }
+}
+@keyframes noc-gym-reels-poses {
+  0%, 100% { --pose: 0 0; }
+  20.03% { --pose: 50% 0; }
+  27.26% { --pose: 100% 0; }
+  31.53% { --pose: 0 100%; }
+  35.37% { --pose: 50% 100%; }
+  53.83% { --pose: 100% 100%; }
+}
 
 .today-workout-switcher { min-width: 0; }
 .today-workout-switcher-tabs { display: flex; gap: 4px; margin-bottom: 10px; padding: 3px; border: 1px solid var(--color-hairline); border-radius: 12px; background: var(--color-surface); }
