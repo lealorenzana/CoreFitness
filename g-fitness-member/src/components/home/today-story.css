@@ -6,7 +6,7 @@
 .today-story .today-companion-emblem { left: 51px; bottom: 7px; opacity: 1; }
 @keyframes today-welcome-fade { 0% { opacity: 0; } 15%, 72% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .today-gym-welcome { animation: none; } }
-.today-story .today-companion, .today-companion.today-companion-flight { --buddy-base: var(--color-secondary); }
+.today-story .today-companion { --buddy-base: var(--color-secondary); }
 .today-booking-card { position: relative; margin-top: 36px; }
 .today-story [data-book-time] {
   background: color-mix(in srgb, var(--color-secondary) 9%, var(--color-surface)) !important;

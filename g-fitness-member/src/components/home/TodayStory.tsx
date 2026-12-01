@@ -4,111 +4,12 @@ import { useT } from '../../lib/i18n';
 import './today-story.css';
 import { useGymApp } from '../../hooks/useGymApp';
 import GymMark from '../ui/GymMark';
+import TodayHeroMascot from './TodayHeroMascot';
 
 /** Motion belongs to the app's <main> scroller, never the document. All content
  * starts visible; an unavailable observer or reduced motion leaves it usable. */
 export default function TodayStory({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const story = ref.current;
-    const main = story?.closest('main');
-    const screen = story?.closest<HTMLElement>('#phone-screen');
-    const mascot = story?.querySelector<HTMLElement>('.today-companion');
-    if (!story || !main || !screen || !mascot) return;
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let docked = false;
-    let flight: HTMLElement | null = null;
-    let frame = 0;
-    let initialized = false;
-    const cancelFlight = () => {
-      cancelAnimationFrame(frame);
-      flight?.remove();
-      frame = 0;
-      flight = null;
-    };
-    const update = () => {
-      const orb = screen.querySelector<HTMLElement>('[data-floating-chathead]');
-      if (!orb || preference.matches) {
-        cancelFlight();
-        mascot.style.visibility = '';
-      mascot.style.opacity = '';
-        docked = false;
-        return;
-      }
-      const source = mascot.getBoundingClientRect();
-      const header = screen.querySelector(':scope > header')?.getBoundingClientRect();
-      const edge = header?.bottom ?? main.getBoundingClientRect().top;
-      // A little hysteresis prevents flickering around the handoff point.
-      const next = source.top + source.height * .5 < edge + (docked ? 55 : 20);
-      if (initialized && next === docked) return;
-      const first = !initialized;
-      initialized = true;
-      docked = next;
-      cancelFlight();
-      if (first) {
-        mascot.style.visibility = docked ? 'hidden' : '';
-        return;
-      }
-      const destination = orb.getBoundingClientRect();
-      const clone = mascot.cloneNode(true) as HTMLElement;
-      clone.classList.add('today-companion-flight');
-      clone.style.cssText = 'position:fixed;left:0;top:0;right:auto;width:166px;height:207px;scale:1;visibility:visible;transform-origin:0 0;pointer-events:none;z-index:85;';
-      clone.querySelectorAll<HTMLElement>('*').forEach(el => { el.style.animation = 'none'; });
-      screen.appendChild(clone);
-      flight = clone;
-      mascot.style.visibility = 'hidden';
-      const homeScale = source.width / 166;
-      const orbScale = destination.width / 166 * .42;
-
-
-      const started = performance.now();
-      const duration = docked ? 650 : 680;
-      const returning = !docked;
-      // Follow the live hero position throughout the flight: scrolling can keep
-      // moving it after the return starts. Ease once, with no second pop.
-      const tick = (now: number) => {
-        const progress = Math.min(1, (now - started) / duration);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        const live = mascot.getBoundingClientRect();
-        const liveOrb = orb.getBoundingClientRect();
-        const small = liveOrb.width / 166 * .42;
-        const targetX = returning ? live.left : liveOrb.left + liveOrb.width / 2 - 83 * small;
-        const targetY = returning ? live.top : liveOrb.top + liveOrb.height / 2 - 103.5 * small;
-        const targetScale = returning ? live.width / 166 : small;
-        const startX = returning ? destination.left + destination.width / 2 - 83 * orbScale : source.left;
-        const startY = returning ? destination.top + destination.height / 2 - 103.5 * orbScale : source.top;
-        const startScale = returning ? orbScale : homeScale;
-        clone.style.transform = `translate(${startX + (targetX - startX) * eased}px, ${startY + (targetY - startY) * eased}px) scale(${startScale + (targetScale - startScale) * eased})`;
-        const blend = returning ? Math.max(0, (progress - .75) / .25) : 0;
-        clone.style.opacity = String(returning ? Math.min(1, progress * 5) * (1 - blend) : 1 - Math.pow(progress, 3));
-        if (returning && blend > 0) {
-          mascot.style.visibility = '';
-      mascot.style.opacity = '';
-          mascot.style.opacity = String(blend);
-        }
-        if (progress < 1) {
-          frame = requestAnimationFrame(tick);
-        } else {
-          cancelFlight();
-          mascot.style.visibility = docked ? 'hidden' : '';
-          mascot.style.opacity = '';
-          if (docked) orb.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.4)' }, { filter: 'brightness(1)' }], { duration: 400 });
-        }
-      };
-      frame = requestAnimationFrame(tick);
-    };
-    main.addEventListener('scroll', update, { passive: true });
-    preference.addEventListener('change', update);
-    update();
-    return () => {
-      main.removeEventListener('scroll', update);
-      preference.removeEventListener('change', update);
-      cancelFlight();
-      mascot.style.visibility = '';
-      mascot.style.opacity = '';
-    };
-  }, []);
 
   useEffect(() => {
     const screen = ref.current?.closest<HTMLElement>('#phone-screen');
@@ -209,7 +110,8 @@ export function TodayHero({ checkedIn, unavailable, onContinue }: {
   const t = useT();
   // The gym's own words when the owner wrote them (0277, Your app → Words); the app's defaults otherwise.
   // A state line (checked in, paused or ended) always wins: it tells the member where they stand.
-  const own = useGymApp()?.todayWords;
+  const gym = useGymApp();
+  const own = gym?.todayWords;
   return <section className="today-hero" data-today-hero aria-labelledby="today-hero-title">
     <div className="today-hero-atmosphere" aria-hidden="true" />
     <div className="today-hero-orbit" aria-hidden="true" />
@@ -221,7 +123,7 @@ export function TodayHero({ checkedIn, unavailable, onContinue }: {
       <h2 id="today-hero-title">{own?.lead ?? t('Make today')}<br /><em>{own?.accent ?? t('your day.')}</em></h2>
       <p>{unavailable ? t('Your next chapter starts here.') : checkedIn ? t('You showed up. Take it from here.') : own?.line ?? t('Show up. Find your rhythm. Keep going.')}</p>
     </div>
-    <TodayCompanion />
+    <TodayHeroMascot gym={gym} />
     <div className="today-hero-footer">
       <button type="button" className="today-hero-continue" onClick={onContinue}>
         {t('See your day')}<ArrowDown size={16} weight="bold" />

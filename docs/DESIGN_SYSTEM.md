@@ -8,6 +8,13 @@ reference. The other illustrations in that folder show how the same character ca
 pose and props for the activity. Keep its round silhouette, plush texture, headband, and
 friendly face. Inside a gym, tint the art with that gym's theme.
 
+The Today hero mascot holds a flag with the active gym's logo or initial. The mark is clipped
+to a circle so square logo backgrounds do not show at the corners. Its eight poses
+cover rest, blinking, waving, looking toward the orb, crouching, hopping, and tucking to dive.
+It follows the existing AI Coach orb on either side as the member scrolls. When the orb is
+absent, the mascot blinks and waves in place and scrolls away with the hero. Reduced motion
+uses the still standing pose.
+
 ### Member Check in sheet
 
 The Check in sheet slides up from the bottom navigation. Swipe its handle up to expand, or down

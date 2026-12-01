@@ -1,5 +1,9 @@
 # Roadmap and migration history
 
+**Today hero mascot (2026-12-01).** The plush mascot waves a flag with the active gym's logo.
+The sprite hops into the existing draggable Coach orb on scroll and returns when the hero
+comes back into view. With the orb turned off, the mascot stays with the hero.
+
 **Member Check in motion (2026-12-01).** The bottom sheet slides in and settles when swiped up
 or down. The plush mascot peeks, blinks and ducks using six sprite poses. Existing live QR,
 fallback code, eligibility and activity selection use the same check-in logic.
