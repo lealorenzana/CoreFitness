@@ -125,7 +125,7 @@ export default function StreakStrip({ compact = false }: { compact?: boolean }) 
                 {card.daysThisWeek} of {card.target} this week
               </span>
             </span>
-            <span className="block truncate" style={{ marginTop: 4, fontSize: 12.5, color: lineColor }}>{line.text}</span>
+            <span className="block truncate" data-streak-advice style={{ marginTop: 4, fontSize: 12.5, color: lineColor }}>{line.text}</span>
           </span>
           <CaretRight size={14} aria-hidden style={{ color: 'var(--color-text-muted)', flex: 'none' }} />
         </button>

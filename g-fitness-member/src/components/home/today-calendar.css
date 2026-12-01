@@ -40,6 +40,7 @@
 .today-calendar-agenda button > span { flex: 1; min-width: 0; }
 .today-calendar-agenda small { display: block; font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
 .today-calendar-streak-glass { display: none; }
+.today-month-calendar:has(> [data-streak-line]) { box-shadow: 0 2px 0 var(--color-hairline); }
 .today-month-calendar:has(> [data-streak-line]) > .today-calendar-streak-glass {
   display: block;
   position: absolute;
@@ -49,20 +50,21 @@
   border-radius: 0 0 23px 23px;
   pointer-events: none;
   --streak-glass: var(--color-text-muted);
-  --streak-glass-strength: 34%;
+  --streak-glass-strength: 20%;
 }
 .today-month-calendar:has(> [data-streak-lit="true"]) > .today-calendar-streak-glass {
   --streak-glass: var(--color-primary);
-  --streak-glass-strength: 56%;
+  --streak-glass-strength: 32%;
 }
 .today-month-calendar > [data-streak-line] { position: relative; z-index: 1; min-height: 78px; }
+.today-month-calendar [data-streak-advice] { white-space: normal; line-height: 1.45; text-wrap: pretty; }
 .today-calendar-streak-glass::before {
   content: '';
   position: absolute;
   inset: 0;
   background: color-mix(in srgb, var(--streak-glass) var(--streak-glass-strength), transparent);
-  -webkit-backdrop-filter: blur(12px) saturate(125%);
-  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   -webkit-mask: url('/images/streak-calendar-flames.svg') bottom / 100% 100% no-repeat;
   mask: url('/images/streak-calendar-flames.svg') bottom / 100% 100% no-repeat;
 }
