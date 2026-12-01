@@ -3,6 +3,7 @@
 **Today calendar streak (2026-12-01).** A frosted flame spans the calendar behind the streak row.
 It stays neutral until the member has an active streak, then takes the gym's theme color.
 The selected day's details sit above the calendar grid on a frosted surface in dark mode.
+Generated glass flame artwork adds texture behind the row, and the lit icon uses the gym's color.
 
 **Today quick actions (2026-12-01).** Added a swipeable row below Book a time with shortcuts
 to training reminders, body readings, progress photos, the training plan and workout history.
