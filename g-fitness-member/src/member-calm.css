@@ -27,8 +27,6 @@
 .member-home-fold > summary::marker { color: var(--color-text-muted); font-size: 10px; }
 .member-home-fold > summary small { display: block; margin: 4px 0 0 14px; font-size: 11px; font-weight: 400; color: var(--color-text-muted); line-height: 1.5; }
 .member-home-fold-body { display: flex; flex-direction: column; gap: 16px; padding: 0 16px 18px; }
-.member-home-fold [data-today-membership] { background: var(--color-surface-raised) !important; box-shadow: none; }
-.member-home-fold [data-today-membership] [data-tile] { box-shadow: none !important; }
 .member-calm-home > [data-today-timeline] ~ * { min-width: 0; }
 .member-calm-more [data-more-tile] { background: color-mix(in srgb, var(--color-primary) 9%, var(--color-surface)) !important; color: var(--color-primary-400); box-shadow: none !important; border-radius: 12px; }
 .member-calm-more .more-tile__icon { animation: none !important; }

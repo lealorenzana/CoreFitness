@@ -2104,8 +2104,6 @@ label:has(> .field-input[style*="border: none"]:focus) {
 
 /* Today's membership card (2026-11-11): the gym's colour washes across it in dark; light mode is solid — no gradient
    behind words (owner, 2026-11-06) — so it is one tint of the gym's colour, the urgent one in amber. */
-:root[data-mode="light"] [data-today-membership] { background: color-mix(in srgb, var(--color-primary) 9%, #FFFFFF) !important; }
-:root[data-mode="light"] [data-today-membership][data-urgent="true"] { background: color-mix(in srgb, var(--color-secondary) 10%, #FFFFFF) !important; }
 
 /* A push that arrives while the app is open (PushBanner.tsx). Solid in both modes: it is read over anything. */
 .push-banner {

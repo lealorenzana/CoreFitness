@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Today membership card (2026-12-02).** Added a frosted dark-mode surface and a
+solid light-mode version while retaining the plan details and membership link.
+
 **Today action hierarchy (2026-12-02).** The full action fill follows the next step:
 renew expired access, check in, or start the visible workout. Points takes the gym’s
 primary color, and supporting actions use neutral solid surfaces.

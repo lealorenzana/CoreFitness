@@ -285,19 +285,45 @@
 @media (prefers-reduced-motion: reduce) { .today-workout-switcher * { transition: none !important; scroll-behavior: auto; } }
 
 .today-booking-card { margin-top: 0; }
-.member-calm-home .today-membership-pass { padding: 20px !important; border-radius: 23px !important; }
+.member-calm-home .today-membership-pass {
+  --pass-accent: var(--color-primary);
+  --pass-ink: var(--color-primary-300);
+  padding: 18px 20px;
+  border-radius: 23px;
+  border: 1px solid var(--color-hairline);
+  background: var(--raised-solid);
+  color: var(--color-text-primary);
+}
+.today-membership-pass[data-urgent="true"] {
+  --pass-accent: var(--color-secondary);
+  --pass-ink: var(--color-secondary-300);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:not([data-mode="light"]) .member-calm-home .today-membership-pass {
+    background: color-mix(in srgb, var(--raised-solid) 69%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(135%);
+    backdrop-filter: blur(24px) saturate(135%);
+    border-top-color: rgb(255 255 255 / .19);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .08);
+  }
+}
+:root[data-mode="light"] .member-calm-home .today-membership-pass {
+  background: color-mix(in srgb, var(--pass-accent) 6%, var(--surface-solid));
+}
+.today-membership-pass:focus-visible { outline: 2px solid var(--pass-ink); outline-offset: 3px; }
 .today-membership-pass-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .today-membership-pass-header > span:first-child { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; font-weight: 650; color: var(--color-text-secondary); }
 .today-membership-pass-header > span:first-child > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.today-membership-state { flex: none; padding: 5px 9px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--color-primary) 25%, transparent); background: color-mix(in srgb, var(--color-primary) 10%, transparent); color: var(--color-primary-300); font-size: 11px; font-weight: 650; }
-.today-membership-pass[data-urgent="true"] .today-membership-state { color: var(--color-secondary); border-color: color-mix(in srgb, var(--color-secondary) 30%, transparent); background: color-mix(in srgb, var(--color-secondary) 10%, transparent); }
+.today-membership-state { flex: none; padding: 5px 9px; border-radius: 7px; border: 1px solid var(--color-hairline); background: color-mix(in srgb, var(--pass-accent) 9%, var(--surface-solid)); color: var(--pass-ink); font-size: 12px; font-weight: 650; }
 .today-membership-pass-label { display: block; font-size: 12px; color: var(--color-text-muted); margin-bottom: 5px; }
-.today-membership-pass-main > [data-tile] { display: none; }
 .today-membership-pass-main > .min-w-0 > span:first-child { font-size: 24px !important; letter-spacing: -.04em; font-weight: 800 !important; }
 .today-membership-pass-main > .tabular-nums { padding-left: 15px; border-left: 1px solid var(--color-hairline); }
-.today-membership-pass-main > .tabular-nums > span:first-child { font-size: 30px !important; }
-.today-membership-pass-main > svg:last-child { display: none; }
-.today-membership-pass-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 13px; margin-top: 16px; border-top: 1px dashed var(--color-hairline); font-size: 12px; font-weight: 650; color: var(--color-primary-300); }
+.today-membership-meta { margin-top: 2px; font-size: 12.5px; color: var(--color-text-secondary); }
+.today-membership-days { font-size: 30px; font-weight: 800; line-height: 1; color: var(--color-text-primary); }
+.today-membership-pass[data-urgent="true"] .today-membership-days { color: var(--pass-ink); }
+.today-membership-days-label { margin-top: 3px; font-size: 12px; color: var(--color-text-secondary); }
+.today-membership-pass [data-membership-left] [role="progressbar"] > div { background: var(--pass-accent) !important; box-shadow: none !important; }
+.today-membership-pass-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 13px; margin-top: 15px; border-top: 1px solid var(--color-hairline); font-size: 12px; font-weight: 650; color: var(--color-primary-300); }
 
 .today-points-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 15px 17px; border-radius: 19px; border: 1px solid color-mix(in srgb, var(--color-secondary) 24%, var(--color-hairline)); background: color-mix(in srgb, var(--color-secondary) 6%, var(--color-surface)); text-align: left; }
 .today-points-icon { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 13px; color: var(--color-secondary); background: color-mix(in srgb, var(--color-secondary) 10%, transparent); }

@@ -346,43 +346,30 @@ export default function Home() {
             ? Math.max(1, Math.round((new Date(`${home.expiryDate}T00:00:00`).getTime() - new Date(`${home.startDate}T00:00:00`).getTime()) / 86_400_000))
             : null;
           const left = !home.expired && !home.frozen && home.daysLeft != null && total ? Math.max(0, Math.min(1, home.daysLeft / total)) : null;
-          const tint = urgent ? 'var(--color-secondary)' : 'var(--color-primary)';
           return (
             <button type="button" onClick={() => navigate('/member/membership?tab=membership')} data-today-membership data-urgent={urgent}
               aria-label={`${plan ? `${plan} membership` : 'Your membership'}: ${membershipMeta}. Open Membership`}
-              className="w-full text-left noc-press-soft today-membership-pass"
-              style={{
-                position: 'relative', overflow: 'hidden', borderRadius: 18, padding: '13px 14px 12px',
-                background: `linear-gradient(135deg, color-mix(in srgb, ${tint} 16%, var(--raised-solid, var(--color-surface-raised))) 0%, var(--raised-solid, var(--color-surface-raised)) 62%)`,
-                border: `1px solid color-mix(in srgb, ${tint} 34%, transparent)`,
-              }}>
+              className="w-full text-left noc-press-soft today-membership-pass">
               <span className="today-membership-pass-header">
                 <span>{gymApp ? <><GymMark name={gymApp.gymName} logoUrl={gymApp.logoUrl} size={25} /><span>{gymApp.shortName?.trim() || gymApp.gymName}</span></> : <IdentificationCard size={22} />}</span>
                 <span className="today-membership-state">{home.frozen ? 'Frozen' : home.expired ? 'Expired' : home.cancelled ? 'Cancelled' : home.expiringSoon ? 'Ending soon' : 'Active'}</span>
               </span>
               <span className="today-membership-pass-label">Your membership</span>
               <span className="flex items-center today-membership-pass-main" style={{ gap: 12 }}>
-                <span aria-hidden className="grid place-items-center flex-none on-fill" data-tile
-                  style={{ width: 42, height: 42, borderRadius: 13, color: '#fff',
-                    background: urgent ? 'var(--amber-solid, var(--color-secondary))' : 'var(--fill-primary, var(--color-primary))',
-                    boxShadow: `0 8px 18px -8px ${tint}` }}>
-                  <IdentificationCard size={21} weight="duotone" />
-                </span>
                 <span className="flex-1 min-w-0">
                   <span className="block truncate" style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)' }}>
                     {plan || 'Membership'}
                   </span>
-                  <span className="block truncate" style={{ fontSize: 12.5, marginTop: 1, color: urgent ? 'var(--color-secondary)' : 'var(--color-text-secondary)' }}>
+                  <span className="block truncate today-membership-meta">
                     {membershipMeta}
                   </span>
                 </span>
                 {!home.expired && !home.frozen && home.daysLeft != null && term.kind !== 'unlimited' && (
                   <span className="flex-none text-right tabular-nums" aria-hidden>
-                    <span className="block" style={{ fontSize: 22, fontWeight: 800, lineHeight: 1, color: urgent ? 'var(--color-secondary)' : 'var(--color-text-primary)' }}>{home.daysLeft}</span>
-                    <span className="block" style={{ fontSize: 11, marginTop: 2, color: 'var(--color-text-muted)' }}>{home.daysLeft === 1 ? 'day left' : 'days left'}</span>
+                    <span className="block today-membership-days">{home.daysLeft}</span>
+                    <span className="block today-membership-days-label">{home.daysLeft === 1 ? 'day left' : 'days left'}</span>
                   </span>
                 )}
-                <CaretRight size={16} className="flex-none" style={{ color: 'var(--color-text-muted)' }} />
               </span>
               {left != null && (
                 <span className="block" style={{ marginTop: 11 }} data-membership-left={left.toFixed(2)}>

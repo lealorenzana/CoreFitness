@@ -10,6 +10,10 @@ Check in before a visit, or the visible workout action after check-in. Expiring-
 renewal, the inline check-in shortcut, and booking use solid neutral surfaces.
 Points uses the gym’s primary color. A booked time uses the primary color on its icon.
 
+Today’s membership card uses 24px backdrop blur over a translucent surface in
+dark mode, with a neutral border and subtle top edge. Light mode uses a solid surface. The gym’s
+theme colors mark membership status and remaining time.
+
 ### CoreFitness mascot
 
 The default mascot is the round plush gym character with a fabric headband from the Today
