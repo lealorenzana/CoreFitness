@@ -5,12 +5,21 @@
   --coach-edge: var(--train-edge);
   min-width: 0;
   position: relative;
+  isolation: isolate;
 }
-:root:not([data-mode="light"]) .member-clean-shell main:has(.member-train) {
-  background-image:
-    radial-gradient(ellipse 340px 300px at 92% 17%, color-mix(in srgb, var(--color-primary) 45%, transparent), transparent 78%),
-    radial-gradient(ellipse 250px 360px at 0% 58%, color-mix(in srgb, var(--color-primary-800) 36%, transparent), transparent 80%);
+.train-backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: -12px calc(-1 * var(--gutter)) auto;
+  height: 510px;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 60% 30%, var(--color-primary-800), var(--color-bg) 73%);
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
 }
+.train-backdrop-shader { width: 100%; height: 100%; opacity: .72; }
+:root[data-mode="light"] .train-backdrop { display: none; }
 .train-tabs { margin-bottom: 18px; border-bottom: 1px solid var(--train-edge); }
 .member-train .train-tabs [role="tab"] { display: grid; place-content: center; min-height: 48px; padding: 0 5px !important; }
 .member-clean-shell main .train-tabs > [role="tablist"] { padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; }

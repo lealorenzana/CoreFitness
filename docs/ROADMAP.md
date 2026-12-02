@@ -2,7 +2,7 @@
 
 **Member Train layout (2026-12-02).** Redesigned Workout, Classes, and Coach around
 actual program progress and session counts, with the gym theme and existing navigation.
-Dark mode uses a gym-themed backdrop behind frosted cards with neutral borders.
+Dark mode uses a slow Paper Warp swirl in the gym’s palette behind frosted cards with neutral borders.
 
 **Today membership card (2026-12-02).** Added a frosted dark-mode surface and a
 solid light-mode version while retaining the plan details and membership link.

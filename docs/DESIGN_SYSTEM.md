@@ -35,8 +35,10 @@ Train uses one flat tab rail and a themed lead panel on each tab. Workout shows 
 program completion beside the plush mascot’s six-pose dumbbell curl. The current
 workout has a single filled action, followed by links to the weekly plan and saved workouts.
 Classes shows the schedule count before the existing calendar. Coach shows upcoming
-sessions and the coach’s photo when available. The Train backdrop uses the gym’s primary
-color in dark mode. Cards use 24px backdrop blur and neutral hairlines, with solid
+sessions and the coach’s photo when available. The Train backdrop uses Paper’s Warp shader
+to swirl the gym’s primary palette across the upper screen and fade into the dark surface.
+Reduced motion holds the shader still, and a CSS tint covers browsers without the shader.
+Cards use 24px backdrop blur and neutral hairlines, with solid
 surfaces in light mode.
 Reduced motion shows the mascot’s resting pose.
 
