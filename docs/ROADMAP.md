@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Member Routines dashboard (2026-12-02).** Added a saved count and stacked routine
+previews above the quick actions and swipeable list.
+
 **Member Train scrolling (2026-12-02).** Kept the header and tab rail in place while
 longer content scrolls inside the active tab.
 

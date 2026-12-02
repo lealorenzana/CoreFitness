@@ -53,9 +53,10 @@ holds the starting pose.
 ### Member routine rows
 
 Routines shares the Workout tab’s drifting lightning and frosted dark-mode surfaces.
-The introduction pairs the title with gym-tinted mascot art. It shares clipped upper
-corners and near-edge alignment on phones with the saved-routines panel. Saved routines stay in one panel, and the
-revealed Start action shares Workout’s continuous edge charge.
+The overview pairs the saved count with gym-tinted mascot art and up to three real
+routine names in stacked previews. New routine and Log a workout sit above the list,
+with Resume workout leading when a session is open. The revealed Start action shares
+Workout’s continuous edge charge.
 
 Keep the frosted Routines header. Use a compact plush-mascot introduction and a list of
 saved routines with exercise summaries and source labels. Swipe an individual row left
@@ -64,8 +65,7 @@ opens the same actions in a sheet. Delete always asks for confirmation.
 Use a solid themed surface on moving rows so the actions stay readable as they appear.
 Short flicks can open a rail, and a reverse drag closes it. Keep vertical scrolling
 available and remove the settling transition with reduced motion.
-Keep the action rail square and flush with its row. Align the saved count and New
-routine control above the list, and use hairlines to separate rows and sections.
+Keep the action rail square and flush with its row. Use hairlines to separate the saved rows.
 
 ### Member weekly planner
 

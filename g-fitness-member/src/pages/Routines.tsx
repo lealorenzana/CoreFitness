@@ -4,7 +4,7 @@ import '../components/ui/page-hero.css';
 import { agoLabel as ago } from '../utils/dates';
 import { supabase } from '../lib/supabaseClient';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, CaretRight, Lightning, ListBullets, PencilSimple, Play, Plus, Trash } from '@phosphor-icons/react';
+import { Barbell, Lightning, ListBullets, PencilSimple, Play, Plus, Trash } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { Page, PageTitle } from '../components/ui/page';
 import { Eyebrow, NocButton, Panel, SectionHead, StatusPill } from '../components/ui/noc';
@@ -160,11 +160,20 @@ export default function Routines() {
       <Page className="member-routines has-page-hero">
         {title}
         <section className="routines-intro" aria-label="Your workout library">
-          <div>
-            <h2>Your workout library</h2>
-            <p>Pick a saved workout or build one for next time.</p>
+          <div className="routines-dashboard-summary">
+            <div className="routines-dashboard-count" aria-live="polite">
+              <h2>Your workout library</h2>
+              {memberId && <p><strong>{routines.length}</strong> saved {routines.length === 1 ? 'routine' : 'routines'}</p>}
+            </div>
+            <span className="routines-intro-art" aria-hidden="true" />
           </div>
-          <div className="routines-intro-art-panel" aria-hidden="true"><span className="routines-intro-art" /></div>
+          {routines.length > 0 && (
+            <ul className="routines-preview-stack" aria-label="Routine previews">
+              {routines.slice(0, 3).map(routine => (
+                <li key={routine.id}><Barbell size={17} aria-hidden="true" /><span>{routine.name}</span></li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {error && <p role="alert" style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{error}</p>}
@@ -183,11 +192,10 @@ export default function Routines() {
                 {/* Two actions, so the card is not one button: a workout that cannot
                     run (no exercises, routine deleted) must still be closable here. */}
                 <div className="flex items-center" style={{ gap: 18, marginTop: 8 }} data-open-workout>
-                  <button type="button" onClick={() => navigate(open.routineId || open.gymWorkoutId
-                    ? `/member/track/session/${open.logId}` : '/member/track/log')}
-                    style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-secondary)' }}>
+                  <NocButton variant="fill" onClick={() => navigate(open.routineId || open.gymWorkoutId
+                    ? `/member/track/session/${open.logId}` : '/member/track/log')}>
                     Resume workout
-                  </button>
+                  </NocButton>
                   <button type="button" onClick={() => void discardOpen()}
                     style={{ fontSize: 13, color: confirmDiscard ? 'var(--color-secondary)' : 'var(--color-text-muted)' }}>
                     {confirmDiscard ? 'Tap again to discard' : 'Discard'}
@@ -196,19 +204,15 @@ export default function Routines() {
               </Panel>
             )}
 
+            <div className="routines-quick-actions" role="group" aria-label="Workout actions">
+              <NocButton variant={open ? 'action' : 'fill'} icon={<Plus size={16} weight="bold" aria-hidden="true" />}
+                onClick={() => navigate('/member/track/routine/new')}>New routine</NocButton>
+              <NocButton variant="ghost" icon={<ListBullets size={17} aria-hidden="true" />}
+                onClick={() => navigate('/member/track/log')}>Log a workout</NocButton>
+            </div>
+
             <section className="routines-list-section" ref={listSection}>
-              <div className="routines-list-heading">
-                <div>
-                  <SectionHead title="Your routines" />
-                  <p aria-live="polite">{routines.length} saved</p>
-                </div>
-                <NocButton variant="ghost" className="routines-create" icon={<Plus size={16} weight="bold" />}
-                  style={{
-                    color: 'var(--color-secondary-300)',
-                    borderColor: 'var(--color-secondary)',
-                    background: 'var(--noc-action-surface)',
-                  }} onClick={() => navigate('/member/track/routine/new')}>New routine</NocButton>
-              </div>
+              <SectionHead title="Your routines" />
               {routines.length === 0 ? (
                 <div style={{ padding: '14px 0 4px' }}>
                   <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>No routines yet</p>
@@ -252,14 +256,6 @@ export default function Routines() {
               )}
             </section>
 
-            {/* The free-form log, kept for a session that follows no routine. */}
-            <button onClick={() => navigate('/member/track/log')}
-              className="w-full flex items-center justify-between text-left noc-row routines-free-log"
-              style={{ padding: '12px 0', fontSize: 13, color: 'var(--color-text-secondary)' }}>
-              <ListBullets size={18} aria-hidden="true" />
-              <span><strong>Log a workout</strong><small>Train without a saved routine</small></span>
-              <CaretRight size={14} aria-hidden="true" />
-            </button>
             {sheet && (
               <GlassSheet open onClose={closeSheet}
                 title={sheet.confirm ? `Delete ${sheet.routine.name}?` : sheet.routine.name}
