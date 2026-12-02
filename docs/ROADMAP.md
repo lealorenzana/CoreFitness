@@ -1,5 +1,11 @@
 # Roadmap and migration history
 
+**Gym plan statistic tiles (2026-12-02).** Replaced inline customization and mascot
+with an edge-to-edge two-by-two statistics grid. Each tile opens its dedicated sheet;
+days, workouts and reminder retain a shared draft and explicit Save plan. Verified
+no page scrolling at 393 × 852 and 360 × 640, light/dark gym themes, day and routine
+changes, time editing, save payload and the reminder deep link using isolated fixtures.
+
 **Exercise category design (2026-12-02).** Refined filters into a three-column grid
 with catalogue counts, a themed selection edge and checkmark, and readable muscle
 names. Verified at 393 × 852 in dark and light with nine filters; build and picker

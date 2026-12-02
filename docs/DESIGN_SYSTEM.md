@@ -95,12 +95,16 @@ a custom name with reps and optional weight without changing the exercise catalo
 
 ### Member weekly planner
 
-Use the week-first layout from `design/member-week-planner/` below the existing frosted
-header. The overview uses saved weekdays and check-ins. The seven weekday buttons and
-presets edit the draft together with the expandable month calendar. Keep routines in
-rows. Open workout choices and custom reminder time in Nocturne sheets. Time accepts
-individual hours and minutes with AM or PM. The mascot checks its planner in six poses,
-tinted to the gym theme. Reduced motion holds the resting pose.
+The overview fits a phone viewport without page scrolling. Use a continuous two-column,
+two-row grid flush with both screen edges, square corners and shared hairline dividers.
+Tiles show real statistics for training days, assigned workouts, reminder time and weekly
+visits. Use numbers and weekday indicators, with no mascots or decorative illustrations.
+Each tile opens a dedicated Nocturne sheet. Days keeps weekday presets and the month
+calendar; workouts keeps the day assignments; reminder keeps presets and the AM/PM time
+picker. Weekly overview shows check-ins, streak and the plan explanation. The main Save
+plan action persists drafts across sheets. Closing a sheet does not save. Honor gym
+colors and reduced motion, and keep light surfaces opaque. The reminder deep link opens
+its sheet directly.
 
 ### Member Check in sheet
 

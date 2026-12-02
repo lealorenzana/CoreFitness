@@ -1,7 +1,7 @@
 import './gym-plan.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowCounterClockwise, BellSlash, CalendarCheck, CaretDown, Check, Clock, Fire, Info, Lightbulb, GearSix } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, BellSlash, CalendarCheck, CaretDown, Check, Clock, Fire, Info, Lightbulb, GearSix, ArrowUpRight } from '@phosphor-icons/react';
 import Notifications from '../components/Notifications';
 import { IconButton } from '../components/layout/TabHeader';
 
@@ -9,7 +9,6 @@ import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
 import WeekMarks from '../components/ui/WeekMarks';
 import ArtCalendar from '../components/ui/ArtCalendar';
-import Disclosure from '../components/ui/Disclosure';
 import GlassSheet from '../components/ui/GlassSheet';
 import { errorMessage } from '../utils/errorMessage';
 import {
@@ -46,7 +45,9 @@ export default function GymPlan() {
   const streaksOn = moduleOn(useGymApp(), 'streaks');
   const navigate = useNavigate();
   const { hash } = useLocation();
-  const reminderSection = useRef<HTMLElement>(null);
+  const [panel, setPanel] = useState<'days' | 'workouts' | 'reminder' | 'guide' | null>(null);
+  const panelTrigger = useRef<HTMLButtonElement | null>(null);
+  const closePanel = useCallback(() => { setPanel(null); panelTrigger.current?.focus(); }, []);
   const pickerTrigger = useRef<HTMLButtonElement>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [view, setView] = useState<TrainingPlanView | null>(null);
@@ -57,11 +58,10 @@ export default function GymPlan() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [picker, setPicker] = useState<number | 'time' | null>(null);
-  const [mascotKey, setMascotKey] = useState(0);
   const planReady = !loading && view !== null;
   useEffect(() => {
     if (hash !== '#reminder' || !planReady) return;
-    const frame = requestAnimationFrame(() => reminderSection.current?.scrollIntoView({ block: 'start' }));
+    const frame = requestAnimationFrame(() => setPanel('reminder'));
     return () => cancelAnimationFrame(frame);
   }, [hash, planReady]);
 
@@ -91,11 +91,9 @@ export default function GymPlan() {
 
   const toggleDay = (d: number) => {
     setDays((current) => current.includes(d) ? current.filter((x) => x !== d) : [...current, d].sort((a, b) => a - b));
-    setMascotKey(key => key + 1);
   };
   const applyPreset = (preset: number[]) => {
     setDays([...preset]);
-    setMascotKey(key => key + 1);
   };
   const pickTime = (t: string) => setRemindAt(t);
   const pickRoutine = (d: number, id: string) => {
@@ -178,10 +176,6 @@ export default function GymPlan() {
                 <p className="gym-plan-streak"><Fire size={14} weight="fill" /> {view.streakWeeks} {view.streakWeeks === 1 ? 'week' : 'weeks'} in a row</p>
               )}
             </div>
-            <button type="button" className="gym-plan-mascot" aria-label="Animate your calendar companion"
-              onClick={() => setMascotKey(key => key + 1)}>
-              <span key={mascotKey} className="noc-gym-plan-mascot" aria-hidden="true" />
-            </button>
             {saved.length > 0 && view.weekCheckIns && (
               <div className="gym-plan-week-marks">
                 <WeekMarks days={view.weekCheckIns} dayNumbers={view.weekDayNumbers} todayIndex={today} planned={saved} />
@@ -189,7 +183,30 @@ export default function GymPlan() {
             )}
           </section>
 
+          <div className="gym-plan-tile-grid" aria-label="Customize your plan">
+            {([
+              { id: 'days', title: 'Training days', detail: days.length ? WEEKDAYS.filter(day => days.includes(day)).map(day => DAY_LABELS[day]).join(' · ') : 'Choose your weekdays', figure: String(days.length), unit: 'days a week', tag: 'Schedule' },
+              { id: 'workouts', title: 'Workouts by day', detail: 'Match routines to your days', figure: String(days.filter(day => routineByDay[day]).length), unit: `of ${days.length} days assigned`, tag: 'Training' },
+              { id: 'reminder', title: 'Your reminder', detail: days.length ? 'On every training day' : 'Choose training days first', figure: formatRemindAt(remindAt).split(' ')[0], unit: formatRemindAt(remindAt).split(' ')[1], tag: 'Your time' },
+              { id: 'guide', title: 'Weekly overview', detail: 'Your progress and plan', figure: view.weekCheckIns ? String(visitsThisWeek) : '—', unit: 'visits this week', tag: 'Progress' },
+            ] as const).map(tile => (
+              <button key={tile.id} type="button" className="gym-plan-tile noc-press-soft" aria-haspopup="dialog"
+                onClick={event => { panelTrigger.current = event.currentTarget; setPanel(tile.id); }}>
+                <span className="gym-plan-tile-tag">{tile.tag}</span>
+                <span className="gym-plan-tile-stat"><b>{tile.figure}</b><span>{tile.unit}</span></span>
+                <span className="gym-plan-tile-marks" aria-hidden="true">
+                  {WEEKDAYS.map(day => <i key={day} className={(tile.id === 'guide' ? view.weekCheckIns?.[day] : tile.id === 'workouts' ? days.includes(day) && !!routineByDay[day] : days.includes(day)) ? 'is-on' : ''} />)}
+                </span>
+                <strong>{tile.title}</strong>
+                <span className="gym-plan-tile-bottom"><span>{tile.detail}</span><ArrowUpRight size={16} aria-hidden="true" /></span>
+              </button>
+            ))}
+          </div>
+
           {/* ── Days ── */}
+          <GlassSheet open={panel === 'days' && picker === null} onClose={closePanel} title="Training days"
+            subtitle="Choose the weekdays you train" className="member-gym-plan gym-plan-customize"
+            footer={<NocButton className="w-full" onClick={closePanel}>Done</NocButton>}>
           <section className="gym-plan-days">
             <SectionHead title="Training days" meta={<span aria-live="polite">{days.length} selected</span>} />
             <p className="gym-plan-hint">Choose the weekdays you train. They repeat every week.</p>
@@ -226,7 +243,14 @@ export default function GymPlan() {
             )}
           </section>
 
+          </GlassSheet>
+
           {/* ── What you train on each day (0089) ── */}
+          <GlassSheet open={panel === 'workouts' && picker === null} onClose={closePanel} title="Workouts by day"
+            subtitle="Match a saved routine to each training day" className="member-gym-plan gym-plan-customize"
+            footer={<NocButton className="w-full" onClick={closePanel}>Done</NocButton>}>
+          {days.length === 0 && <p className="gym-plan-hint">Choose your training days first, then assign a workout to each one.</p>}
+          {!view.routinesSupported && <p className="gym-plan-hint">Workout assignments are unavailable right now.</p>}
           {days.length > 0 && view.routinesSupported && (
             <section className="gym-plan-routines">
               <SectionHead title="Workouts by day" meta="Optional" />
@@ -269,8 +293,13 @@ export default function GymPlan() {
             </section>
           )}
 
+          </GlassSheet>
+
           {/* ── Reminder ── */}
-          <section className="gym-plan-reminder" id="reminder" ref={reminderSection}>
+          <GlassSheet open={panel === 'reminder' && picker === null} onClose={closePanel} title="Your reminder"
+            subtitle="Same time on each training day" className="member-gym-plan gym-plan-customize"
+            footer={<NocButton className="w-full" onClick={closePanel}>Done</NocButton>}>
+          <section className="gym-plan-reminder" id="reminder">
             <SectionHead title="Reminder" />
             <p className="gym-plan-hint">Same time on each training day.</p>
             <div className="gym-plan-time-row">
@@ -304,22 +333,29 @@ export default function GymPlan() {
             )}
           </section>
 
+          </GlassSheet>
+
           {/* ── How it works ── */}
-          <Disclosure title="How your plan works" icon={<Info size={17} />}>
+          <GlassSheet open={panel === 'guide'} onClose={closePanel} title="Weekly overview"
+            leading={<Info size={22} />} className="member-gym-plan gym-plan-customize"
+            footer={<NocButton className="w-full" onClick={closePanel}>Done</NocButton>}>
+            {view.weekCheckIns && <WeekMarks days={view.weekCheckIns} dayNumbers={view.weekDayNumbers} todayIndex={today} planned={saved} />}
+            <LineRow gutterWidth={0} title="Visits this week" meta={view.weekCheckIns ? `${visitsThisWeek} visits · ${saved.length} planned days` : 'Check-ins could not be read just now'} />
+            {streaksOn && view.streakWeeks != null && <LineRow gutterWidth={0} title="Current streak" meta={`${view.streakWeeks} ${view.streakWeeks === 1 ? 'week' : 'weeks'} in a row`} />}
             <LineRow gutterWidth={0} title="An entry on Today"
               meta="Every chosen day, with the time, the workout if you set one, and whether you have checked in." />
             <LineRow gutterWidth={0} title="One notification after your time"
               meta="Only if you have not checked in that day, and only within three hours of it." />
             <LineRow gutterWidth={0} title="Weeks in a row" last
               meta="A week counts when you visit at least as many days as your plan has — any days. It is measured against the plan you have now." />
-          </Disclosure>
+          </GlassSheet>
 
           {/* ── Unsaved changes — sticks to the bottom of the screen while there
               are any. It stops short on the right: the assistant's bubble
               floats in that corner and would sit on top of Save. */}
           {dirty && (
             <div role="region" aria-label="Unsaved changes" style={{
-              position: 'sticky', bottom: 12, zIndex: 5, marginRight: 66,
+              position: 'relative', zIndex: 5,
               display: 'flex', alignItems: 'center', gap: 8, padding: 8,
               borderRadius: 20, background: 'var(--color-surface-raised)',
               border: '1px solid var(--color-hairline)',

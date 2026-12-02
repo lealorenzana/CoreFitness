@@ -45,35 +45,6 @@
 .gym-plan-week-copy .gym-plan-streak { display: flex; align-items: center; gap: 5px; color: var(--color-secondary-300); }
 .gym-plan-week-marks { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--plan-edge); }
 .gym-plan-week-marks .orb-cell { min-height: 0; }
-.gym-plan-mascot { position: absolute; top: 0; right: 10px; width: 128px; aspect-ratio: 1; border-radius: 14px; }
-.noc-gym-plan-mascot {
-  --sprite: url('/images/planner-week-mascot.webp');
-  --pose: 0 0;
-  position: absolute;
-  inset: 0;
-  isolation: isolate;
-  background: var(--sprite) var(--pose) / 300% 200% no-repeat;
-}
-.noc-gym-plan-mascot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--color-primary);
-  opacity: .45;
-  mix-blend-mode: color;
-  mask: var(--sprite) var(--pose) / 300% 200% no-repeat;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .noc-gym-plan-mascot { animation: noc-gym-plan-mark-day 2.8s step-end both; }
-}
-@keyframes noc-gym-plan-mark-day {
-  0%, 100% { --pose: 0 0; }
-  19% { --pose: 50% 0; }
-  30% { --pose: 100% 0; }
-  43% { --pose: 0 100%; }
-  55% { --pose: 50% 100%; }
-  68% { --pose: 100% 100%; }
-}
 .gym-plan-weekdays { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); margin-top: 12px; }
 .gym-plan-weekdays button { min-height: 44px; border: 1px solid transparent; border-radius: 10px; color: var(--color-text-secondary); font-size: 12px; }
 .gym-plan-weekdays button[aria-pressed="true"] { background: var(--color-primary-light); color: var(--color-primary-300); border-color: var(--color-primary); font-weight: 700; }
@@ -160,3 +131,58 @@
   font-weight: 700;
 }
 .gym-plan-time-error { margin-top: 8px; font-size: 12px; color: var(--color-secondary-300); }
+
+/* The overview stays on one phone screen; customization lives in sheets. */
+.member-clean-shell main:has(.gym-plan-tile-grid) { padding-bottom: 0 !important; overflow: hidden; }
+.member-gym-plan:has(> .gym-plan-tile-grid) { height: 100%; flex: 1; min-height: 0; gap: 12px !important; padding-bottom: 12px !important; }
+.member-gym-plan:has(> .gym-plan-tile-grid) > .member-page-header { flex: none; padding-block: 6px; margin: 0; }
+.member-gym-plan:has(> .gym-plan-tile-grid) > .gym-plan-week { flex: none; border-radius: 14px; padding: 12px 16px; }
+.member-gym-plan:has(> .gym-plan-tile-grid) .gym-plan-week-copy { min-height: 70px; }
+.member-gym-plan:has(> .gym-plan-tile-grid) .gym-plan-week-marks { margin-top: 6px; padding-top: 6px; }
+.gym-plan-tile-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); border: 1px solid var(--color-hairline); border-radius: 16px; overflow: hidden; background: var(--surface-solid); }
+.gym-plan-tile { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 0; padding: 14px; text-align: left; color: var(--color-text-primary); position: relative; }
+.gym-plan-tile:nth-child(odd) { border-right: 1px solid var(--color-hairline); }
+.gym-plan-tile:nth-child(-n+2) { border-bottom: 1px solid var(--color-hairline); }
+.gym-plan-tile-tag { font-size: 12px; color: var(--color-text-muted); }
+.gym-plan-tile img { flex: 1; min-height: 0; width: 100%; object-fit: contain; padding: 4px 12px; }
+.gym-plan-tile strong { font-size: 17px; line-height: 1.15; letter-spacing: -.4px; }
+.gym-plan-tile-bottom { display: flex; justify-content: space-between; align-items: center; gap: 5px; width: 100%; margin-top: 10px; font-size: 12px; color: var(--color-text-secondary); }
+.gym-plan-tile-bottom svg { flex: none; color: var(--color-primary-300); }
+.gym-plan-tile:focus-visible { outline-offset: -3px !important; }
+.gym-plan-customize .gym-plan-days, .gym-plan-customize .gym-plan-routines, .gym-plan-customize .gym-plan-reminder { border: 0; border-radius: 0; padding: 0; background: none; }
+.gym-plan-customize .gym-plan-weekdays { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+@media (max-height: 740px) {
+  .gym-plan-tile { padding: 10px 12px; }
+  .gym-plan-tile strong { font-size: 15px; }
+  .gym-plan-tile-bottom { margin-top: 5px; }
+  .member-gym-plan:has(> .gym-plan-tile-grid) .gym-plan-week-marks { display: none; }
+}
+
+.member-clean-shell main:has(.gym-plan-tile-grid) > .noc-screen { height: 100%; min-height: 0; }
+
+/* Continuous editorial grid, flush with the viewport edges. */
+.member-gym-plan:has(> .gym-plan-tile-grid) { gap: 0 !important; padding-bottom: 0 !important; }
+.member-gym-plan:has(> .gym-plan-tile-grid) > .gym-plan-week { margin-inline: calc(-1 * var(--gutter)); padding: 14px var(--gutter); border-radius: 0; border: 0; border-top: 1px solid var(--color-hairline); }
+.member-gym-plan:has(> .gym-plan-tile-grid) .gym-plan-week-copy { max-width: none; min-height: 0; }
+.member-gym-plan:has(> .gym-plan-tile-grid) .gym-plan-week-marks { display: none; }
+.member-gym-plan:has(> .gym-plan-tile-grid) .gym-plan-progress strong { font-size: 32px; }
+.gym-plan-tile-grid { margin-inline: calc(-1 * var(--gutter)); border-radius: 0; border-inline: 0; border-bottom: 0; background: var(--color-bg); }
+.gym-plan-tile { padding: 18px var(--gutter); }
+.gym-plan-tile-tag { border: 1px solid var(--color-hairline); border-radius: 6px; padding: 3px 6px; font-size: 12px; }
+.gym-plan-tile-stat { display: flex; flex: 1; min-height: 0; flex-direction: column; justify-content: center; padding-block: 12px; }
+.gym-plan-tile-stat b { font-size: clamp(32px, 10vw, 48px); font-weight: 750; line-height: 1; letter-spacing: -2px; font-variant-numeric: tabular-nums; color: var(--color-primary-300); }
+.gym-plan-tile-stat > span { margin-top: 7px; color: var(--color-text-secondary); font-size: 12px; }
+.gym-plan-tile-marks { display: flex; gap: 4px; margin-bottom: 14px; width: 100%; }
+.gym-plan-tile-marks i { flex: 1; height: 3px; background: var(--color-hairline); }
+.gym-plan-tile-marks .is-on { background: var(--color-primary-300); }
+.gym-plan-tile-bottom { min-height: 28px; margin-top: 8px; }
+.gym-plan-tile-bottom svg { width: 26px; height: 26px; padding: 5px; border: 1px solid var(--color-hairline); border-radius: 50%; }
+.member-gym-plan [aria-label="Unsaved changes"] { border-radius: 0 !important; margin-inline: calc(-1 * var(--gutter)); flex: none; box-shadow: none !important; }
+@media (max-height: 740px) { .gym-plan-tile { padding-block: 10px; } .gym-plan-tile-stat { padding-block: 8px; } .gym-plan-tile-stat b { font-size: 30px; } .gym-plan-tile-marks { margin-bottom: 8px; } }
+
+.member-clean-shell .member-gym-plan:has(> .gym-plan-tile-grid) > .member-page-header { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+
+@media (max-height: 740px) {
+  .member-gym-plan:has(> [aria-label="Unsaved changes"]) .gym-plan-tile-tag,
+  .member-gym-plan:has(> [aria-label="Unsaved changes"]) .gym-plan-tile-marks { display: none; }
+}
