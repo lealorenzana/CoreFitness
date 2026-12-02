@@ -1,7 +1,10 @@
 # Roadmap and migration history
 
+**Member Train scrolling (2026-12-02).** Kept the header and tab rail in place while
+longer content scrolls inside the active tab.
+
 **Member Workout mascot (2026-12-02).** Added a looping curl with visible exertion and
-gym-tinted lightning at the peak of the lift.
+gym-tinted lightning at the peak of the lift. Removed the separate backdrop behind the mascot.
 
 **Member Routines (2026-12-02).** Matched Workout’s lightning, glass surfaces, split
 mascot panel, and Start animation while keeping the saved routine swipe actions.

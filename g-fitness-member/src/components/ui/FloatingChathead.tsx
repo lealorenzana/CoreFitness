@@ -48,13 +48,14 @@ export default function FloatingChathead() {
     const main = document.querySelector('main');
     if (!main) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const onScroll = () => {
+    const onScroll = (event: Event) => {
+      if (event.target !== main && !(event.target instanceof HTMLElement && event.target.hasAttribute('data-page-scroll'))) return;
       setScrolling(true);
       clearTimeout(timer);
       timer = setTimeout(() => setScrolling(false), 600);
     };
-    main.addEventListener('scroll', onScroll, { passive: true });
-    return () => { main.removeEventListener('scroll', onScroll); clearTimeout(timer); };
+    main.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    return () => { main.removeEventListener('scroll', onScroll, true); clearTimeout(timer); };
   }, []);
 
   // Track position for edge-snapping

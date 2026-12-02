@@ -145,7 +145,6 @@ export default function WorkoutHome() {
               {!program && <p>{t('Follow your plan or choose something to try.')}</p>}
             </div>
             <div className="train-workout-hero-art" aria-hidden="true">
-              <span className="train-power-stamp train-power-stamp--hero" />
               <span className="noc-train-workout-mascot" />
             </div>
           </div>

@@ -1,5 +1,5 @@
 import './train.css';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Barbell, ChalkboardTeacher, UsersThree } from '@phosphor-icons/react';
 import { Page } from '../../components/ui/page';
@@ -13,6 +13,7 @@ import { useT } from '../../lib/i18n';
 import { useTour } from '../../components/tour/Tour';
 import { tourFor } from '../../lib/tours';
 import { useBookingModes } from '../../hooks/useBookingModes';
+import { useScrollMemory } from '../../hooks/useScrollMemory';
 
 type TrainTab = 'workout' | 'classes' | 'coach';
 
@@ -61,6 +62,8 @@ export default function TrainPage() {
 
   // The first-visit tour of the tab you are on (guides G4).
   useTour(tourFor('member', active === 'coach' ? 'coach' : active === 'workout' ? 'train' : ''), t);
+  const paneRef = useRef<HTMLDivElement>(null);
+  useScrollMemory(paneRef, `train-tab:${active}`);
 
   if (deepLinkTrainer) return <Navigate to="/member/book-session" replace state={{ trainerId: deepLinkTrainer }} />;
 
@@ -81,9 +84,11 @@ export default function TrainPage() {
         </div>
       )}
 
-      {active === 'workout' && <Page><WorkoutHome /></Page>}
-      {active === 'classes' && <BookClass mode="classes" />}
-      {active === 'coach' && <Page><CoachHome /></Page>}
+      <div key={active} ref={paneRef} className="train-tab-content scrollbar-hide" data-page-scroll>
+        {active === 'workout' && <Page><WorkoutHome /></Page>}
+        {active === 'classes' && <BookClass mode="classes" />}
+        {active === 'coach' && <Page><CoachHome /></Page>}
+      </div>
     </div>
   );
 }
