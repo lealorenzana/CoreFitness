@@ -83,11 +83,28 @@
 .routine-swipe-source { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 5px; }
 .routine-swipe-badge { margin-inline-start: auto; }
 .routine-swipe-editor { flex-basis: 100%; }
-.routine-sheet-actions { display: grid; }
-.routine-sheet-actions button { display: flex; align-items: center; min-height: 48px; gap: 10px; border-bottom: 1px solid var(--color-hairline); text-align: left; }
-.routine-sheet-actions button svg { color: var(--color-secondary-300); }
+.routine-action-sheet .cf-sheet-head h2 { font-size: 21px; }
+.routine-action-sheet .cf-sheet-head + div { background: var(--color-hairline) !important; opacity: 1 !important; }
+.routine-action-sheet .cf-sheet-close { width: 44px; height: 44px; }
+.routine-sheet-heading-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-primary-light);
+  color: var(--color-primary-300);
+}
+.routine-sheet-actions { display: grid; gap: 12px; }
+.routine-sheet-start .routine-sheet-note { margin-top: 8px; }
+.routine-sheet-options { border-top: 1px solid var(--color-hairline); }
+.routine-sheet-options:first-child { border-top: 0; }
+.routine-sheet-options .noc-row { min-height: 52px; padding-block: 7px !important; }
+.routine-action-sheet button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
 .routine-sheet-footer { display: flex; gap: 8px; }
-.routine-sheet-footer button { flex: 1; border-radius: 4px !important; }
+.routine-sheet-footer button { flex: 1; }
 .routine-sheet-note { font-size: 13px; color: var(--color-text-secondary); }
 .member-routines button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
 .member-routines :is(.routine-swipe-front, .routine-swipe-rail button, .routine-swipe-menu):focus-visible { outline-offset: -3px; }

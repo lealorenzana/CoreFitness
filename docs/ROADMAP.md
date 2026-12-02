@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Member routine action sheet (2026-12-02).** Added a routine summary and promoted
+Start workout above the separate Edit and Delete rows.
+
 **Member routine rows (2026-12-02).** Separated duration, exercise and set counts,
 and last-done details. Added a tap menu alongside the existing swipe actions.
 

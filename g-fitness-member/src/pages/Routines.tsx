@@ -4,24 +4,24 @@ import '../components/ui/page-hero.css';
 import { agoLabel as ago } from '../utils/dates';
 import { supabase } from '../lib/supabaseClient';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, Lightning, ListBullets, PencilSimple, Play, Plus, Trash } from '@phosphor-icons/react';
+import { Barbell, CaretRight, Lightning, ListBullets, PencilSimple, Play, Plus, Trash } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { Page, PageTitle } from '../components/ui/page';
-import { Eyebrow, NocButton, Panel, SectionHead, StatusPill } from '../components/ui/noc';
+import { Eyebrow, LineRow, NocButton, Panel, SectionHead, StatusPill } from '../components/ui/noc';
 import FeatureLock from '../components/ui/FeatureLock';
 import GlassSheet from '../components/ui/GlassSheet';
 import RoutineSwipeRow, { type RoutineSwipeSide } from './RoutineSwipeRow';
 import { toast } from '../components/ui/Toast';
 import { getCurrentMemberId } from '../services/bookingService';
 import {
-  deleteRoutine, discardSession, getOpenRoutineSession, listRoutines, routineSourceLabel, routineStats, startRoutineSession, type Routine,
+  deleteRoutine, discardSession, getOpenRoutineSession, listRoutines, routineSourceLabel, routineStats, routineSummary, startRoutineSession, type Routine,
 } from '../lib/api/routines';
 import { useGymApp } from '../hooks/useGymApp';
 import { word } from '../lib/gymApp';
 import { errorMessage } from '../utils/errorMessage';
 
-function focusDeleteCancel(footer: HTMLDivElement | null) {
-  footer?.querySelector('button')?.focus({ preventScroll: true });
+function focusFirstRoutineAction(container: HTMLDivElement | null) {
+  container?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
 }
 
 /**
@@ -49,7 +49,7 @@ export default function Routines() {
   const [deleting, setDeleting] = useState(false);
   const deletingRef = useRef(false);
   const sheetTrigger = useRef<HTMLButtonElement>(null);
-  const listSection = useRef<HTMLElement>(null);
+  const newRoutineButton = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!revealed) return;
@@ -139,7 +139,7 @@ export default function Routines() {
       await deleteRoutine(routine.id);
       setRoutines(current => current.filter(item => item.id !== routine.id));
       setSheet(null);
-      listSection.current?.querySelector<HTMLButtonElement>('.routines-create')?.focus();
+      newRoutineButton.current?.querySelector('button')?.focus();
       toast.success('Routine deleted. Workouts you already did with it are kept.');
     } catch (err) {
       toast.error(errorMessage(err, 'Could not delete that routine'));
@@ -188,14 +188,14 @@ export default function Routines() {
               </Panel>
             )}
 
-            <div className="routines-quick-actions" role="group" aria-label="Workout actions">
+            <div ref={newRoutineButton} className="routines-quick-actions" role="group" aria-label="Workout actions">
               <NocButton variant={open ? 'action' : 'fill'} icon={<Plus size={16} weight="bold" aria-hidden="true" />}
                 onClick={() => navigate('/member/track/routine/new')}>New routine</NocButton>
               <NocButton variant="ghost" icon={<ListBullets size={17} aria-hidden="true" />}
                 onClick={() => navigate('/member/track/log')}>Log a workout</NocButton>
             </div>
 
-            <section className="routines-list-section" ref={listSection}>
+            <section className="routines-list-section">
               <SectionHead title="Your routines" />
               {routines.length === 0 ? (
                 <div style={{ padding: '14px 0 4px' }}>
@@ -252,10 +252,12 @@ export default function Routines() {
             </section>
 
             {sheet && (
-              <GlassSheet open onClose={closeSheet}
+              <GlassSheet open onClose={closeSheet} className="routine-action-sheet"
                 title={sheet.confirm ? `Delete ${sheet.routine.name}?` : sheet.routine.name}
+                subtitle={sheet.confirm ? undefined : sheet.routine.exercises.length ? routineSummary(sheet.routine) : 'No exercises yet'}
+                leading={sheet.confirm ? undefined : <span className="routine-sheet-heading-icon"><Barbell size={21} weight="duotone" aria-hidden="true" /></span>}
                 footer={sheet.confirm && (
-                  <div className="routine-sheet-footer" ref={focusDeleteCancel}>
+                  <div className="routine-sheet-footer" ref={focusFirstRoutineAction}>
                     <NocButton variant="ghost" disabled={deleting} onClick={closeSheet}>Cancel</NocButton>
                     <NocButton disabled={deleting} onClick={() => void removeRoutine(sheet.routine)}>
                       {deleting ? 'Deleting…' : 'Delete routine'}
@@ -265,15 +267,21 @@ export default function Routines() {
                 {sheet.confirm ? (
                   <p className="routine-sheet-note">Workouts you already did with this routine are kept.</p>
                 ) : (
-                  <div className="routine-sheet-actions">
-                    <button type="button" autoFocus onClick={() => edit(sheet.routine)}><PencilSimple size={18} />Edit</button>
+                  <div className="routine-sheet-actions" ref={focusFirstRoutineAction}>
                     {sheet.routine.exercises.length > 0 && (
-                      <button type="button" disabled={!!open || starting !== null}
-                        onClick={() => { closeSheet(); void start(sheet.routine); }}><Play size={18} weight="fill" />Start</button>
+                      <div className="routine-sheet-start">
+                        <NocButton variant="fill" className="workout-start-charge w-full" disabled={!!open || starting !== null}
+                          icon={<Play size={16} weight="fill" aria-hidden="true" />}
+                          onClick={() => { closeSheet(); void start(sheet.routine); }}>Start workout</NocButton>
+                        {open && <p className="routine-sheet-note">Finish or discard your open workout first.</p>}
+                      </div>
                     )}
-                    <button type="button" onClick={() => setSheet({ routine: sheet.routine, confirm: true })}>
-                      <Trash size={18} />Delete
-                    </button>
+                    <div className="routine-sheet-options">
+                      <LineRow title="Edit" icon={PencilSimple} action={<CaretRight size={14} aria-hidden="true" />} actionTone="muted"
+                        onClick={() => edit(sheet.routine)} />
+                      <LineRow title="Delete" icon={Trash} tone="act" action={<CaretRight size={14} aria-hidden="true" />} actionTone="muted"
+                        onClick={() => setSheet({ routine: sheet.routine, confirm: true })} last />
+                    </div>
                   </div>
                 )}
               </GlassSheet>

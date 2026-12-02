@@ -20,6 +20,7 @@ export default function GlassSheet({
   title,
   subtitle,
   leading,
+  className,
   children,
   footer,
 }: {
@@ -29,6 +30,7 @@ export default function GlassSheet({
   subtitle?: ReactNode;
   /** Beside the title — an avatar, usually. */
   leading?: ReactNode;
+  className?: string;
   children: ReactNode;
   /** Pinned under the scrolling body — a form's submit. */
   footer?: ReactNode;
@@ -58,7 +60,7 @@ export default function GlassSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative flex flex-col noc-sheet cf-sheet"
+        className={`relative flex flex-col noc-sheet cf-sheet${className ? ` ${className}` : ''}`}
         style={{
           ...GLASS,
           borderRadius: '24px 24px 0 0',
