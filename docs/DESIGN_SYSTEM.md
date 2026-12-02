@@ -35,13 +35,16 @@ Train uses one flat tab rail and a themed lead panel on each tab. Workout shows 
 the program title beside the plush mascot’s six-pose dumbbell curl, with actual completion
 in a separate segmented strip below. The current
 workout has a single filled action, followed by links to the weekly plan and saved workouts.
+When a workout is ready to start, a charge loops continuously around the Start button’s edge.
+The charge stays off when reduced motion is enabled.
 Classes shows the schedule count before the existing calendar. Coach shows upcoming
 sessions and the coach’s photo when available. Train has a solid page background.
 Workout uses rough, screen-printed lightning art around the mascot and on the Library
 tiles, tinted from the gym’s primary and secondary palettes. The Workout page has
 a low-opacity pattern of rounded bolts over its solid background. The widely spaced
 pattern drifts from lower left to upper right and stays still with reduced motion.
-Cards use 24px backdrop blur and neutral hairlines, with solid
+The six Workout cards use translucent surfaces and a soft inset edge highlight so the
+lightning can show through as a blur. Train cards keep neutral hairlines and use solid
 surfaces in light mode.
 Reduced motion shows the mascot’s resting pose.
 

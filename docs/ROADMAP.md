@@ -1,5 +1,9 @@
 # Roadmap and migration history
 
+**Member Workout glass cards (2026-12-02).** Frosted the plan, current workout,
+shortcut, and Library cards in dark mode so the moving lightning shows through.
+Added a continuous edge-charge animation to the ready-to-start workout button.
+
 **Member Workout background (2026-12-02).** Added rounded lightning bolts in a
 widely spaced pattern tinted with the gym’s primary color. The pattern drifts from
 lower left to upper right and stays still with reduced motion. Enlarged the artwork

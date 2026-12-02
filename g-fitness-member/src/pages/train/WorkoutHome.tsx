@@ -179,7 +179,9 @@ export default function WorkoutHome() {
                   <p>{todayMeta}</p>
                 </div>
               </div>
-              <NocButton variant="fill" icon={<Play size={14} weight="fill" aria-hidden="true" />} disabled={busy} onClick={() => void start()}>
+              <NocButton variant="fill"
+                className={!locked && !plan.openLogId ? 'train-start-charge' : undefined}
+                icon={<Play size={14} weight="fill" aria-hidden="true" />} disabled={busy} onClick={() => void start()}>
                 {busy ? t('Starting…') : startLabel}
               </NocButton>
             </div>
