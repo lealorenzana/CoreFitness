@@ -56,10 +56,10 @@ Routines shares the Workout tab’s drifting lightning and frosted dark-mode sur
 New routine and Log a workout sit above the list, with Resume workout leading when
 a session is open. The revealed Start action shares Workout’s continuous edge charge.
 
-Keep the frosted Routines header. Show exercise summaries and source labels in the
-saved routines list. Swipe an individual row left
+Keep the frosted Routines header. Give each row a right-aligned duration, separate
+exercise and set counts, last-done text when available, and a source label. Swipe an individual row left
 for Edit or right for Delete and Start. Reveal one row at a time. Tapping a closed row
-opens the same actions in a sheet. Delete always asks for confirmation.
+or using its More button opens the same actions in a sheet. Delete always asks for confirmation.
 Use a solid themed surface on moving rows so the actions stay readable as they appear.
 Short flicks can open a rail, and a reverse drag closes it. Keep vertical scrolling
 available and remove the settling transition with reduced motion.

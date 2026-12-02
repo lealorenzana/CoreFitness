@@ -14,7 +14,7 @@ import RoutineSwipeRow, { type RoutineSwipeSide } from './RoutineSwipeRow';
 import { toast } from '../components/ui/Toast';
 import { getCurrentMemberId } from '../services/bookingService';
 import {
-  deleteRoutine, discardSession, getOpenRoutineSession, listRoutines, routineSourceLabel, routineSummary, startRoutineSession, type Routine,
+  deleteRoutine, discardSession, getOpenRoutineSession, listRoutines, routineSourceLabel, routineStats, startRoutineSession, type Routine,
 } from '../lib/api/routines';
 import { useGymApp } from '../hooks/useGymApp';
 import { word } from '../lib/gymApp';
@@ -206,12 +206,18 @@ export default function Routines() {
                 </div>
               ) : (
                 <>
-                  <p className="routines-swipe-hint">Swipe left to edit or right for Delete and Start.</p>
+                  <p className="routines-swipe-hint">
+                    <span className="sr-only">Swipe left to edit or right for Delete and Start.</span>
+                    <span aria-hidden="true">‹ Edit <span>·</span> Delete / Start ›</span>
+                  </p>
                   <ul className="routines-swipe-list" aria-label="Saved routines">
                     {routines.map(routine => {
                       const completed = lastDone.get(routine.id);
+                      const exerciseCount = routine.exercises.length;
+                      const stats = exerciseCount > 0 ? routineStats(routine) : null;
                       return (
                         <RoutineSwipeRow key={routine.id}
+                          name={routine.name}
                           side={revealed?.id === routine.id ? revealed.side : null}
                           onReveal={side => setRevealed(side ? { id: routine.id, side } : null)}
                           onDrag={() => setRevealed(current => current?.id === routine.id ? current : null)}
@@ -222,12 +228,15 @@ export default function Routines() {
                           starting={starting === routine.id} disabled={starting !== null || !!open}>
                           <span className="routine-swipe-icon" aria-hidden="true"><Barbell size={19} weight="duotone" /></span>
                           <span className="routine-swipe-copy">
-                            <strong>{routine.name}</strong>
+                            <span className="routine-swipe-title">
+                              <strong>{routine.name}</strong>
+                              {stats && <span className="routine-swipe-duration" aria-label={`About ${stats.minutes} minutes`}>~{stats.minutes} min</span>}
+                            </span>
                             <span className="routine-swipe-meta">
-                              {routine.exercises.length ? routineSummary(routine) : 'No exercises yet'}
-                              {routine.exercises.length > 0 && completed && <> · last done {ago(completed)}</>}
+                              {stats ? `${exerciseCount} ${exerciseCount === 1 ? 'exercise' : 'exercises'} · ${stats.sets} ${stats.sets === 1 ? 'set' : 'sets'}` : 'No exercises yet'}
                             </span>
                             <span className="routine-swipe-source" data-routine-source={routine.source}>
+                              {stats && completed && <span>Last done {ago(completed)}</span>}
                               <StatusPill label={routineSourceLabel(routine, trainerWord)} tone={routine.source === 'member' ? 'muted' : 'structure'} />
                               {routine.editedByName && <span>Edited by {trainerWord} {routine.editedByName}</span>}
                             </span>

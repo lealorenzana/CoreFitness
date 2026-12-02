@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Member routine rows (2026-12-02).** Separated duration, exercise and set counts,
+and last-done details. Added a tap menu alongside the existing swipe actions.
+
 **Member Routines (2026-12-02).** Removed the overview, including the saved count,
 mascot, and stacked previews. Quick actions lead when there is no open workout.
 

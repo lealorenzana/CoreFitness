@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
-import { PencilSimple, Play, Trash } from '@phosphor-icons/react';
+import { DotsThree, PencilSimple, Play, Trash } from '@phosphor-icons/react';
 
 export type RoutineSwipeSide = 'left' | 'right';
 const EDIT_WIDTH = 76;
@@ -20,8 +20,9 @@ interface Swipe {
 }
 
 export default function RoutineSwipeRow({
-  side, onReveal, onDrag, onMenu, onEdit, onDelete, onStart, starting, disabled, children,
+  name, side, onReveal, onDrag, onMenu, onEdit, onDelete, onStart, starting, disabled, children,
 }: {
+  name: string;
   side: RoutineSwipeSide | null;
   onReveal: (side: RoutineSwipeSide | null) => void;
   onDrag: () => void;
@@ -129,6 +130,12 @@ export default function RoutineSwipeRow({
         }}>
         {children}
       </button>
+      {side === null && dragOffset === null && (
+        <button type="button" className="routine-swipe-menu" aria-label={`Actions for ${name}`} aria-haspopup="dialog"
+          onClick={event => onMenu(event.currentTarget)}>
+          <DotsThree size={21} weight="bold" aria-hidden="true" />
+        </button>
+      )}
     </li>
   );
 }

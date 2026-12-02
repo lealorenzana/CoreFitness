@@ -438,11 +438,16 @@ export async function listWorkoutDays(memberId: string, from: string, to: string
   return new Set((data ?? []).map((r) => r.performed_on as string));
 }
 
-/** "4 exercises · 14 sets · about 45 min" — the estimate counts work and rest. */
-export function routineSummary(r: Routine): string {
+/** Estimate the time from the planned sets, including work and rest. */
+export function routineStats(r: Routine): { sets: number; minutes: number } {
   const sets = r.exercises.reduce((n, e) => n + e.targetSets, 0);
   const seconds = r.exercises.reduce(
     (t, e) => t + e.targetSets * ((e.isTimed ? e.targetSeconds ?? 45 : 45) + e.restSeconds), 0);
   const minutes = Math.max(5, Math.round(seconds / 60 / 5) * 5);
+  return { sets, minutes };
+}
+
+export function routineSummary(r: Routine): string {
+  const { sets, minutes } = routineStats(r);
   return `${r.exercises.length} ${r.exercises.length === 1 ? 'exercise' : 'exercises'} · ${sets} sets · about ${minutes} min`;
 }
