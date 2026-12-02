@@ -38,12 +38,19 @@ export default function TermsUpdateStrip() {
     })();
     return () => { alive = false; };
   }, []);
-  if (due.length === 0) return null;
+  // Local visual preview only; does not change agreements or gym rules.
+  const previewThree = import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === 'legal-updates-3';
+  const documents = previewThree ? [
+    { path: '/terms', title: 'Terms of Service', meta: `Updated ${prettyVersion(CURRENT.member_terms)}` },
+    { path: '/privacy', title: 'Privacy Policy', meta: `Updated ${prettyVersion(CURRENT.member_privacy)}` },
+    { path: '/terms#house-rules', title: 'Your gym’s house rules', meta: 'Sample version 3' },
+  ] : due;
+  if (documents.length === 0) return null;
   return (
     <section className="today-update-papers">
       <SectionHead title="Updated for you to read" />
-      <div className="today-paper-shelf" style={{ gridTemplateColumns: `repeat(${Math.min(2, due.length)}, minmax(0, 220px))` }}>
-        {due.map((d, i) => {
+      <div className={`today-paper-shelf${documents.length === 3 ? ' today-paper-shelf--three' : ''}`} style={{ gridTemplateColumns: `repeat(${documents.length}, minmax(0, 220px))` }}>
+        {documents.map((d, i) => {
           const Icon = d.path.startsWith('/privacy') ? ShieldCheck : d.path.includes('house-rules') ? House : FileText;
           return <button type="button" key={d.path} className="today-paper-card" onClick={() => navigate(d.path)}
             aria-label={`${d.title}. ${d.meta}`} style={{ '--paper-tilt': `${i % 2 === 0 ? -3 : 3}deg` } as React.CSSProperties}>
