@@ -105,9 +105,9 @@ two-row grid flush with both screen edges, square corners and shared hairline di
 Tiles show real statistics for training days, assigned workouts, reminder time and weekly
 visits. Keep Gym plan's background static and opaque. Tint the approved Workout halftone artwork with the active gym primary palette.
 The weekly summary balances visits on the left with a goal ring and next saved training
-day/time on the right. Keep gym colors on quiet labels and filled arrow circles. Use real figures beside the exact rough halftone illustrations from Workout, with no
-mascots or glossy object illustrations. Reuse `train-power-art.webp`: checklist for
-schedule/overview, weights for workouts and lightning for reminder. Apply the gym
+day/time on the right. Keep gym colors on quiet labels and filled arrow circles. Use real figures beside four original rough halftone illustrations matching Workout, with no
+mascots or glossy object illustrations. Use `planner-ink/calendar.webp`, `workouts.webp`, `reminder.webp` and `progress.webp`
+for the four distinct subjects; never substitute the Workout atlas. Apply the gym
 primary ink through the same multiply/mask treatment used by the Library tiles.
 Each tile opens a dedicated Nocturne sheet. Days keeps weekday presets and the month
 calendar; workouts keeps the day assignments; reminder keeps presets and the AM/PM time
@@ -124,7 +124,7 @@ tappable time and quiet presets. Weekly overview shows visit/streak figures befo
 week marks; put the longer plan explanation behind a disclosure. Keep these styles
 scoped to `.gym-plan-customize` and preserve the main Save plan action.
 
-Give each sheet a gym-tinted halftone masthead reusing the approved Workout atlas.
+Give each sheet a gym-tinted halftone masthead using the corresponding original planner-ink image.
 Training days pairs an oversized count with its recurring schedule. Workouts shows
 assignment progress and a weekday strip before the vertical day timeline. Reminder
 pairs its large editable time with a functional clock dial that follows the selected
@@ -928,3 +928,18 @@ Licensed under the [Unsplash License](https://unsplash.com/license).
 - Workouts: [Ambitious Studio / Rick Barrett](https://unsplash.com/photos/a-row-of-dumbs-sitting-next-to-each-other-edaNcXqtxIw).
 - Reminder: [Raka Rachgo](https://unsplash.com/photos/person-wearing-running-shoes-Ce61h5obKHw).
 - Weekly overview: [Redd Francisco](https://unsplash.com/photos/a-man-lifting-a-barbell-in-a-dark-gym-t9DxAo7VOCg).
+
+### Planner artwork generation and touch cues
+
+The four original transparent illustrations were generated with the built-in image tool;
+`design/member-gym-plan-ink/PROMPTS.md` records the complete prompt set and packaging.
+Keep the existing tile layout. Keep one arrow per tile and emphasize its existing outline; the whole tile remains
+one button. Do not add Edit/View badges, extra arrows or extra action rows. Touching a
+tile gives a visible inset border and ink feedback. Do not add extra action rows or rely
+on hover to communicate that these are controls.
+
+Weekly overview uses its own read-only check-in strip, not the shared WeekMarks design.
+Show all seven weekday names and dates, with a filled check for a recorded visit,
+an outlined marker for a planned day, and a dash for rest. Today gets a quiet outline
+and underline. Keep a compact legend and accessible full-day status labels. Do not
+change other screens' WeekMarks when refining this strip.

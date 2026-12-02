@@ -390,7 +390,21 @@ export default function GymPlan() {
             </div>
             </div>
             <p className="plan-control-label">This week's check-ins</p>
-            {view.weekCheckIns ? <WeekMarks days={view.weekCheckIns} dayNumbers={view.weekDayNumbers} todayIndex={today} planned={saved} /> : <p className="gym-plan-hint">Check-ins could not be read just now.</p>}
+            {view.weekCheckIns ? <>
+              <ol className="plan-checkin-week" aria-label="Check-ins for this week">
+                {view.weekCheckIns.map((checked, day) => {
+                  const planned = saved.includes(day);
+                  const status = checked ? 'Checked in' : planned ? 'Planned, no check-in' : 'Rest day';
+                  return <li key={day} className="plan-checkin-day" data-checked={checked} data-planned={planned}
+                    aria-current={day === today ? 'date' : undefined} aria-label={`${DAY_FULL[day]} ${view.weekDayNumbers[day]}: ${status}${day === today ? ', Today' : ''}`}>
+                    <span className="plan-checkin-label">{DAY_LABELS[day]}</span>
+                    <strong>{view.weekDayNumbers[day]}</strong>
+                    <span className="plan-checkin-status" aria-hidden="true">{checked ? <Check size={13} weight="bold" /> : planned ? <span /> : '−'}</span>
+                  </li>;
+                })}
+              </ol>
+              <div className="plan-checkin-legend" aria-hidden="true"><span><i className="is-checked" />Checked in</span><span><i className="is-planned" />Planned</span><span><i className="is-today" />Today</span><span><i className="is-rest" />Rest</span></div>
+            </> : <p className="gym-plan-hint">Check-ins could not be read just now.</p>}
             <details className="plan-overview-explainer"><summary><Info size={17} /> How your plan works<CaretDown size={15} /></summary>
             <LineRow gutterWidth={0} title="An entry on Today"
               meta="Every chosen day, with the time, the workout if you set one, and whether you have checked in." />

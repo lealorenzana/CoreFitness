@@ -321,10 +321,10 @@
 :root[data-mode="light"] .plan-sheet-hero { background: var(--surface-solid); }
 @media (max-width: 380px) { .plan-time-hero strong { font-size: 40px; } .plan-reminder-dial { width: 66px; height: 66px; } .plan-overview-goal { width: 92px; } }
 
-/* The exact rough halftone ink artwork used by Workout's Library tiles. */
+/* Four original halftone illustrations, with Workout-style gym ink. */
 .plan-art-slot { display: flex; flex: 1; width: 100%; min-height: 0; align-items: center; justify-content: center; margin-top: 10px; background: color-mix(in srgb, var(--color-primary) 8%, var(--surface-solid)); border-radius: 10px; }
-.plan-power-stamp { --power-frame: 100%; --power-art: url('/images/train-power-art.webp'); display: block; position: relative; isolation: isolate; height: 100%; max-height: 135px; max-width: 100%; aspect-ratio: 1; background: var(--power-art) var(--power-frame) center / 300% 100% no-repeat; }
-.plan-power-stamp::after { content: ''; position: absolute; inset: 0; background: var(--color-primary-300); mix-blend-mode: multiply; mask: var(--power-art) var(--power-frame) center / 300% 100% no-repeat; }
+.plan-power-stamp { --power-frame: 100%; --power-art: var(--plan-ink); display: block; position: relative; isolation: isolate; height: 100%; max-height: 135px; max-width: 100%; aspect-ratio: 1; background: var(--power-art) center / contain no-repeat; }
+.plan-power-stamp::after { content: ''; position: absolute; inset: 0; background: var(--color-primary-300); mix-blend-mode: multiply; mask: var(--power-art) center / contain no-repeat; }
 .plan-power-stamp--workouts { --power-frame: 50%; }
 .plan-power-stamp--reminder { --power-frame: 0%; }
 .gym-plan-tile-stat { flex: none; flex-direction: row; align-items: baseline; gap: 8px; padding: 12px 0 10px; }
@@ -334,10 +334,45 @@
 .gym-plan-tile::before, .gym-plan-tile::after { content: none; }
 .plan-sheet-hero { background: var(--color-primary-light); }
 .plan-sheet-hero::before, .plan-sheet-hero::after { content: ''; position: absolute; width: 116px; height: 116px; right: 10px; top: 50%; transform: translateY(-50%); z-index: -1; pointer-events: none; }
-.plan-sheet-hero::before { background: url('/images/train-power-art.webp') var(--power-frame, 100%) center / 300% 100% no-repeat; opacity: .2; }
-.plan-sheet-hero::after { background: var(--color-primary-300); mix-blend-mode: multiply; mask: url('/images/train-power-art.webp') var(--power-frame, 100%) center / 300% 100% no-repeat; opacity: .6; }
+.plan-sheet-hero::before { background: var(--plan-ink) center / contain no-repeat; opacity: .2; }
+.plan-sheet-hero::after { background: var(--color-primary-300); mix-blend-mode: multiply; mask: var(--plan-ink) center / contain no-repeat; opacity: .6; }
 .plan-hero-workouts::before, .plan-hero-workouts::after { top: 68px; width: 100px; height: 100px; }
 .plan-hero-overview::before, .plan-hero-overview::after { right: -16px; opacity: .12; width: 150px; height: 150px; }
 .plan-hero-days p, .plan-hero-workouts .plan-assignment-summary > small { text-shadow: 0 1px 6px var(--color-bg); }
 :root[data-mode="light"] .plan-sheet-hero { background: var(--color-primary-light); }
 @media (max-height: 740px) { .gym-plan-tile-stat { padding: 6px 0; } .gym-plan-tile-stat b { font-size: 25px; } .plan-art-slot { margin-top: 4px; } }
+
+.plan-power-stamp--days, .plan-hero-days { --plan-ink: url('/images/planner-ink/calendar.webp'); }
+.plan-power-stamp--workouts, .plan-hero-workouts { --plan-ink: url('/images/planner-ink/workouts.webp'); }
+.plan-power-stamp--reminder, .plan-hero-reminder { --plan-ink: url('/images/planner-ink/reminder.webp'); }
+.plan-power-stamp--guide, .plan-hero-overview { --plan-ink: url('/images/planner-ink/progress.webp'); }
+
+
+/* Phone touch affordances retain the existing tile layout and reading order. */
+.gym-plan-tile { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gym-plan-tile .plan-art-slot { position: relative; border: 1px solid color-mix(in srgb, var(--color-primary-300) 22%, var(--color-hairline)); }
+.gym-plan-tile-bottom > svg { border: 1px solid color-mix(in srgb, var(--color-primary-300) 45%, var(--color-hairline)); }
+.gym-plan-tile:active { box-shadow: inset 0 0 0 2px var(--color-primary-300); }
+.gym-plan-tile:active .plan-art-slot { background: var(--color-primary-light); }
+.gym-plan-tile:active .plan-power-stamp { opacity: .8; }
+
+/* A quiet, dated check-in strip belongs only to the weekly overview. */
+.plan-checkin-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; list-style: none; padding: 0; margin: 0; }
+.plan-checkin-day { display: flex; flex-direction: column; align-items: center; gap: 9px; min-width: 0; padding: 10px 2px 8px; border: 1px solid var(--color-hairline); border-radius: 11px; background: var(--color-surface); color: var(--color-text-muted); }
+.plan-checkin-label { font-size: 12px; line-height: 1; }
+.plan-checkin-day > strong { color: var(--color-text-primary); font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1; }
+.plan-checkin-status { display: grid; place-items: center; width: 18px; height: 18px; font-size: 15px; line-height: 1; }
+.plan-checkin-day[data-planned="true"] .plan-checkin-status > span { width: 9px; height: 9px; border: 1px solid var(--color-primary-300); border-radius: 50%; }
+.plan-checkin-day[data-checked="true"] { background: var(--color-primary-light); }
+.plan-checkin-day[data-checked="true"] .plan-checkin-status { background: var(--color-primary-300); color: var(--color-bg); border-radius: 50%; }
+.plan-checkin-day[aria-current="date"] { border-color: var(--color-primary-300); box-shadow: inset 0 -2px var(--color-primary-300); }
+.plan-checkin-day[aria-current="date"] .plan-checkin-label { color: var(--color-primary-300); font-weight: 650; }
+.plan-checkin-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-top: 12px; color: var(--color-text-muted); font-size: 12px; }
+.plan-checkin-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.plan-checkin-legend i { display: block; width: 8px; height: 8px; border-radius: 50%; }
+.plan-checkin-legend .is-checked { background: var(--color-primary-300); }
+.plan-checkin-legend .is-planned { border: 1px solid var(--color-primary-300); }
+.plan-checkin-legend .is-today { border: 1px solid var(--color-primary-300); border-radius: 2px; }
+@media (max-width: 380px) { .plan-checkin-week { gap: 3px; } .plan-checkin-label { font-size: 12px; } }
+
+.plan-checkin-legend .is-rest { height: 1px; border-radius: 0; background: var(--color-text-muted); }

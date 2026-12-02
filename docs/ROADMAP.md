@@ -1,5 +1,15 @@
 # Roadmap and migration history
 
+**Original planner artwork and touch cues (2026-12-02).** Generated four new
+halftone illustrations: calendar, kettlebell setup, alarm clock and progress chart.
+Used them in all planner tiles and sheet headers. Kept the existing phone layout;
+A single outlined arrow and touch feedback clarify that the whole tiles are buttons.
+Prompts are recorded in design/member-gym-plan-ink/PROMPTS.md. Weekly overview now
+uses a dated seven-day check-in strip with explicit states and a quiet today marker.
+Build and isolated fixture checks pass for four distinct images, one arrow per tile,
+no badges, complete week dates, editing/save behavior and the reminder deep link.
+
+
 **Planner halftone artwork and Start electricity (2026-12-02).** Replaced every
 planner photo with the exact Workout halftone atlas, including floating-page mastheads.
 Added themed electrical arcs, sparks and charge pulse only around Workout’s ready
