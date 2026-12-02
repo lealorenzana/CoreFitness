@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Member Workout plan card (2026-12-02).** Separated the program title and illustrated mascot
+from the completion count and segmented progress strip.
+
 **Member Workout artwork (2026-12-02).** Added gym-tinted lightning artwork to the Workout
 hero and Library tiles. Returned Train to a solid page background.
 

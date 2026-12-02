@@ -137,26 +137,33 @@ export default function WorkoutHome() {
   return (
     <div className="train-workout">
       <section aria-label={t('Your plan')} data-your-plan>
-        <header className="train-hero train-workout-hero">
-          <div className="train-hero-copy">
-            <div className="train-hero-label">{t('Your plan')}</div>
-            <h2>{program?.name ?? t('Find your next workout')}</h2>
-            {program ? (
-              <>
-                <div className="train-hero-stat" aria-label={`${program.completed} ${t('of')} ${program.total} ${t('days done')}`}>
-                  <strong>{program.completed}</strong><span>/{program.total}</span>
-                </div>
-                <p>{t('days done')}</p>
-              </>
-            ) : <p>{t('Follow your plan or choose something to try.')}</p>}
+        <header className="train-workout-hero">
+          <div className="train-workout-hero-main">
+            <div className="train-workout-hero-copy">
+              <div className="train-hero-label">{t('Your plan')}</div>
+              <h2>{program?.name ?? t('Find your next workout')}</h2>
+              {!program && <p>{t('Follow your plan or choose something to try.')}</p>}
+            </div>
+            <div className="train-workout-hero-art" aria-hidden="true">
+              <span className="train-power-stamp train-power-stamp--hero" />
+              <span className="noc-train-workout-mascot" />
+            </div>
           </div>
-          <span className="train-power-stamp train-power-stamp--hero" aria-hidden="true" />
-          <span className="noc-train-workout-mascot" aria-hidden="true" />
           {program && (
-            <div className="train-progress-ticks" aria-hidden="true">
-              {Array.from({ length: Math.min(program.total, 24) }, (_, index) => (
-                <i key={index} data-done={index < Math.round(program.completed / program.total * Math.min(program.total, 24))} />
-              ))}
+            <div className="train-workout-progress" role="progressbar"
+              aria-label={t('Your plan')} aria-valuemin={0} aria-valuemax={program.total} aria-valuenow={program.completed}
+              aria-valuetext={`${program.completed} ${t('of')} ${program.total} ${t('days done')}`}>
+              <span className="train-workout-progress-count" aria-hidden="true">
+                <strong>{program.completed}</strong><span>/{program.total}</span>
+              </span>
+              <div className="train-workout-progress-detail" aria-hidden="true">
+                <span>{t('days done')}</span>
+                <div className="train-progress-ticks">
+                  {Array.from({ length: Math.min(program.total, 24) }, (_, index) => (
+                    <i key={index} data-done={index < Math.round(program.completed / program.total * Math.min(program.total, 24))} />
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </header>

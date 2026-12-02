@@ -32,7 +32,8 @@ uses the still standing pose.
 ### Member Train workout
 
 Train uses one flat tab rail and a themed lead panel on each tab. Workout shows actual
-program completion beside the plush mascot’s six-pose dumbbell curl. The current
+the program title beside the plush mascot’s six-pose dumbbell curl, with actual completion
+in a separate segmented strip below. The current
 workout has a single filled action, followed by links to the weekly plan and saved workouts.
 Classes shows the schedule count before the existing calendar. Coach shows upcoming
 sessions and the coach’s photo when available. Train has a solid page background.
