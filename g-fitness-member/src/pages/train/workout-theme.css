@@ -1,9 +1,9 @@
-.member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines)) { background: var(--color-bg); }
-.member-clean-shell #phone-screen > main:has(:is(.train-workout, .member-routines)) {
+.member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines, .member-routine-editor)) { background: var(--color-bg); }
+.member-clean-shell #phone-screen > main:has(:is(.train-workout, .member-routines, .member-routine-editor)) {
   z-index: 1;
   background-color: transparent !important;
 }
-.member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines))::before {
+.member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines, .member-routine-editor))::before {
   --bolt-tile: 288px;
   content: '';
   position: absolute;
@@ -13,9 +13,9 @@
   opacity: .21;
   mask: url('/images/train-rounded-lightning-pattern.webp') 0 0 / var(--bolt-tile) var(--bolt-tile) repeat luminance;
 }
-:root[data-mode="light"] .member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines))::before { opacity: .13; }
+:root[data-mode="light"] .member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines, .member-routine-editor))::before { opacity: .13; }
 @media (prefers-reduced-motion: no-preference) {
-  .member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines))::before {
+  .member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines, .member-routine-editor))::before {
     inset: 0 0 calc(-1 * var(--bolt-tile)) calc(-1 * var(--bolt-tile));
     animation: noc-workout-lightning-drift 56s linear infinite;
   }

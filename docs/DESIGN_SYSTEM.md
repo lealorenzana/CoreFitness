@@ -50,6 +50,16 @@ The curl shows the mascot brace, strain through the lift, and lower the weight. 
 sprite sits directly on the card and shows lightning at peak effort. Reduced motion
 holds the starting pose.
 
+### Member Edit routine
+
+Existing member routines share Workout's drifting lightning, gym colors and frosted
+header. Exercise names wrap above 44px order and remove controls. Sets use a full
+width stepper; reps and optional weight share a row. Timed exercises retain a
+Seconds field beside Sets. Recovery sits below a separator. A fixed save bar above
+the navigation shows exercise and set totals. Light mode uses opaque surfaces;
+reduced motion stops the background. Scope these rules to `.member-routine-editor`,
+leaving the trainer editor and New routine presentation unchanged.
+
 ### Member routine rows
 
 Routines shares the Workout tab’s drifting lightning and frosted dark-mode surfaces.

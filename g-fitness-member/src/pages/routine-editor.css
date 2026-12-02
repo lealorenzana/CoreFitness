@@ -1,0 +1,63 @@
+@import './train/workout-theme.css';
+
+.member-routine-editor { padding-bottom: 110px !important; }
+.member-routine-editor .routine-edit-card {
+  padding: 16px !important;
+  border: 1px solid var(--color-hairline);
+  background: var(--surface-solid);
+  border-radius: 16px !important;
+}
+.member-routine-editor .routine-edit-card-head { flex-wrap: wrap; gap: 8px !important; }
+.member-routine-editor .routine-edit-order { width: 32px !important; height: 32px !important; }
+.member-routine-editor .routine-edit-name {
+  flex-basis: calc(100% - 48px);
+  white-space: normal;
+  overflow: visible;
+  font-size: 17px !important;
+  line-height: 1.3;
+  letter-spacing: -.3px;
+}
+.member-routine-editor .routine-edit-card-head > button {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+.member-routine-editor .routine-edit-card-head > button:first-of-type { margin-left: auto; }
+.member-routine-editor .routine-edit-card-head > button:last-child { margin-left: 8px; }
+.member-routine-editor .routine-edit-fields { grid-template-columns: 1fr 1fr !important; gap: 14px 12px !important; margin-top: 16px !important; }
+.member-routine-editor .routine-edit-fields:not(.is-timed) .routine-stepper { grid-column: 1 / -1; }
+.member-routine-editor .routine-stepper > div { height: 46px !important; }
+.member-routine-editor .routine-stepper button { width: 48px !important; height: 44px !important; }
+.member-routine-editor input { min-height: 46px !important; font-size: 16px; font-variant-numeric: tabular-nums; }
+.member-routine-editor .routine-edit-rest { margin-top: 16px !important; padding-top: 14px; border-top: 1px solid var(--color-hairline); }
+.member-routine-editor .routine-edit-rest-label { margin-bottom: 7px; font-size: 12px; color: var(--color-text-secondary); }
+.member-routine-editor .routine-edit-save {
+  position: fixed;
+  bottom: calc(var(--bar-height, 64px) + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  right: 0;
+  max-width: 480px;
+  margin-inline: auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--color-hairline);
+  background: var(--surface-solid);
+}
+.member-routine-editor .routine-edit-save > span { flex: 1 0 auto; font-size: 13px; font-weight: 600; color: var(--color-text-primary); }
+.member-routine-editor .routine-edit-save small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--color-text-secondary); }
+.member-routine-editor .routine-edit-save > button { width: auto; flex: 1; min-height: 48px; }
+.member-routine-editor :is(button, input, select):focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
+@supports (backdrop-filter: blur(1px)) {
+  :root:not([data-mode="light"]) .member-routine-editor .routine-edit-card {
+    background: color-mix(in srgb, var(--raised-solid) 62%, transparent);
+    backdrop-filter: blur(9px) saturate(145%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-routine-editor, .member-routine-editor * { animation: none !important; transition: none !important; }
+}

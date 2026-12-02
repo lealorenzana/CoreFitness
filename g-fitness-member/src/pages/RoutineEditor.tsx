@@ -17,6 +17,8 @@ import {
 } from '../lib/api/routines';
 import { errorMessage } from '../utils/errorMessage';
 
+import './routine-editor.css';
+
 const REST_OPTIONS = [0, 30, 45, 60, 90, 120, 180, 240];
 
 function restLabel(s: number): string {
@@ -36,7 +38,7 @@ function Stepper({
     width: 34, height: 38, fontSize: 18, lineHeight: 1, color: 'var(--color-text-secondary)',
   } as const;
   return (
-    <div>
+    <div className="routine-stepper">
       <p style={{ fontSize: 12, marginBottom: 6, color: 'var(--color-text-muted)' }}>{label}</p>
       <div className="flex items-center justify-between" style={{
         height: 40, borderRadius: 'var(--radius-btn)', border: '1px solid var(--color-hairline)', background: 'var(--color-surface)',
@@ -60,6 +62,7 @@ export default function RoutineEditor() {
   // A coach writing or editing their trainee's routine (0174): the same editor,
   // saved through coach_save_routine, which checks the coach may.
   const coachMode = !!traineeId;
+  const memberEdit = !coachMode && !!routineId && routineId !== 'new';
   // Back to that trainee's About → Training, where their routines are listed (simplify, 2026-10-28).
   const doneTo = coachMode ? `/trainer/pt/${traineeId}?tab=about` : '/member/track';
   // "Add to a routine" from the exercise library hands its exercise over here.
@@ -187,7 +190,7 @@ export default function RoutineEditor() {
   );
 
   const body = (
-      <Page>
+      <Page className={memberEdit ? "member-routine-editor" : undefined}>
         {title}
         {error && <p role="alert" style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{error}</p>}
 
@@ -206,14 +209,14 @@ export default function RoutineEditor() {
               )}
               <div className="flex flex-col noc-rows" style={{ gap: 12, marginTop: 12 }}>
                 {items.map((e, i) => (
-                  <div key={`${e.exerciseId ?? e.customName}-${i}`} className="orb-cell"
+                  <div key={`${e.exerciseId ?? e.customName}-${i}`} className="orb-cell routine-edit-card"
                     style={{ borderRadius: 14, padding: 14 }}>
-                    <div className="flex items-center" style={{ gap: 10 }}>
-                      <span className="flex-none grid place-items-center" style={{
+                    <div className="flex items-center routine-edit-card-head" style={{ gap: 10 }}>
+                      <span className="flex-none grid place-items-center routine-edit-order" style={{
                         width: 26, height: 26, borderRadius: 8, fontSize: 12.5, fontWeight: 700,
                         color: 'var(--color-primary-300)', background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)',
                       }}>{i + 1}</span>
-                      <p className="flex-1 min-w-0 truncate" style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>{e.name}</p>
+                      <p className="flex-1 min-w-0 truncate routine-edit-name" style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>{e.name}</p>
                       <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${e.name} up`}
                         className="grid place-items-center disabled:opacity-25" style={{ width: 32, height: 32, color: 'var(--color-text-secondary)' }}>
                         <ArrowUp size={15} />
@@ -228,7 +231,7 @@ export default function RoutineEditor() {
                       </button>
                     </div>
 
-                    <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 12 }}>
+                    <div className={`grid routine-edit-fields${e.isTimed ? " is-timed" : ""}`} style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 12 }}>
                       <Stepper label="Sets" value={e.targetSets} min={1} max={20} onChange={(n) => patch(i, { targetSets: n })} />
                       {e.isTimed ? (
                         <Field label="Seconds">
@@ -241,7 +244,7 @@ export default function RoutineEditor() {
                             <TextInput inputMode="numeric" value={e.targetReps ?? ''} style={{ minHeight: 40 }}
                               onChange={(ev) => patch(i, { targetReps: ev.target.value ? Number(num(ev.target.value)) : null })} />
                           </Field>
-                          <Field label="kg">
+                          <Field label={memberEdit ? "Weight · kg" : "kg"}>
                             <TextInput inputMode="decimal" value={e.targetWeightKg ?? ''} placeholder="—" style={{ minHeight: 40 }}
                               onChange={(ev) => patch(i, { targetWeightKg: ev.target.value ? Number(num(ev.target.value)) : null })} />
                           </Field>
@@ -249,7 +252,8 @@ export default function RoutineEditor() {
                       )}
                     </div>
 
-                    <div style={{ marginTop: 10 }}>
+                    <div className="routine-edit-rest" style={{ marginTop: 10 }}>
+                      {memberEdit && <p className="routine-edit-rest-label">Recovery between sets</p>}
                       <Select value={String(e.restSeconds)} aria-label={`Rest after each set of ${e.name}`}
                         onChange={(ev) => patch(i, { restSeconds: Number(ev.target.value) })}>
                         {REST_OPTIONS.map((s) => <option key={s} value={s}>{restLabel(s)} between sets</option>)}
@@ -266,9 +270,12 @@ export default function RoutineEditor() {
             </Field>
 
             <div className="flex flex-col" style={{ gap: 10 }}>
-              <NocButton variant="fill" className="w-full" onClick={save} disabled={!valid || saving}>
-                {saving ? 'Saving…' : 'Save routine'}
-              </NocButton>
+              <div className={memberEdit ? "routine-edit-save" : undefined}>
+                {memberEdit && <span>{items.length} {items.length === 1 ? 'exercise' : 'exercises'}<small>{items.reduce((total, item) => total + item.targetSets, 0)} sets total</small></span>}
+                <NocButton variant="fill" className="w-full" onClick={save} disabled={!valid || saving}>
+                  {saving ? 'Saving…' : 'Save routine'}
+                </NocButton>
+              </div>
               {versions.length > 0 && (
                 <div data-routine-versions style={{ marginTop: 6 }}>
                   <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text-primary)' }}>Earlier versions</p>

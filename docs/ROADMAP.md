@@ -1,5 +1,11 @@
 # Roadmap and migration history
 
+**Member Edit routine (2026-12-02).** Shared Workout lightning and theme, clearer
+exercise hierarchy, larger touch controls, and a fixed save action above navigation.
+Preserved timed fields and the shared trainer editor. Verified at 393 × 852 with
+isolated Core Fitness Lab fixtures in violet dark and emerald light/dark, including
+reordering, edited sets and seconds in the save payload, and reduced motion.
+
 **Member routine action sheet (2026-12-02).** Added a routine summary and promoted
 Start workout above the separate Edit and Delete rows.
 
