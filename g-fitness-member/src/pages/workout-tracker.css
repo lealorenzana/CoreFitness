@@ -5,38 +5,6 @@
   background: var(--surface-solid);
 }
 
-.workout-log-start {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(92px, 29vw, 112px);
-}
-
-.workout-log-start > :first-child { align-self: center; padding: 18px 12px 18px 16px; }
-.workout-log-start h2 { font-size: 22px; font-weight: 800; line-height: 1.1; letter-spacing: -.035em; }
-.workout-log-start p { margin-top: 8px; font-size: 13px; color: var(--color-text-secondary); }
-.workout-log-art {
-  display: grid;
-  place-items: center;
-  border-inline-start: 1px solid var(--color-hairline);
-  background: color-mix(in srgb, var(--color-primary) 12%, var(--raised-solid));
-}
-.workout-log-art span {
-  --lift-sprite: url('/images/train-workout-thunder-curl.webp');
-  position: relative;
-  isolation: isolate;
-  width: min(100%, 106px);
-  aspect-ratio: 1;
-  background: var(--lift-sprite) 0 100% / 300% 200% no-repeat;
-}
-.workout-log-art span::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--color-primary);
-  opacity: .47;
-  mix-blend-mode: color;
-  mask: var(--lift-sprite) 0 100% / 300% 200% no-repeat;
-}
-.workout-log-start-action { padding: 14px 16px; border-top: 1px solid var(--color-hairline); }
 .workout-log-autosave { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--color-text-secondary); }
 .workout-log-autosave svg { flex: none; margin-top: 2px; color: var(--color-primary-300); }
 
@@ -55,3 +23,17 @@
   color: var(--color-primary-300);
 }
 .workout-log-custom-link:focus-visible { outline: 2px solid var(--color-primary-300); }
+
+/* The idle logger is an open illustration and one action, not a container card. */
+.member-clean-shell main:has(.workout-log-launch) { padding-bottom: 0 !important; }
+.member-clean-shell main:has(.workout-log-launch) > .noc-screen { height: 100%; min-height: 0; }
+.workout-log:has(.workout-log-launch) { flex: 1; min-height: 0; gap: 0 !important; padding-bottom: 20px !important; }
+.workout-log-launch { display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center; width: 100%; max-width: 380px; margin-inline: auto; padding: 18px 8px; text-align: center; }
+.workout-log-launch-art { --logger-ink: url('/images/workout-log-mascot-ink.webp'); position: relative; isolation: isolate; width: clamp(155px, 29dvh, 245px); max-width: 80%; aspect-ratio: 1; flex: none; background: var(--logger-ink) center / contain no-repeat; }
+.workout-log-launch-art::after { content: ''; position: absolute; inset: 0; background: var(--color-primary-300); mix-blend-mode: multiply; mask: var(--logger-ink) center / contain no-repeat; }
+.workout-log-launch-copy { max-width: 300px; margin: 20px auto 24px; }
+.workout-log-launch-copy h2 { font-size: 29px; font-weight: 800; line-height: 1.15; letter-spacing: -1px; color: var(--color-text-primary); }
+.workout-log-launch-copy p { margin-top: 10px; font-size: 14px; line-height: 1.6; color: var(--color-text-secondary); }
+.workout-log-launch-button { min-height: 52px; }
+.workout-log-launch .workout-log-autosave { align-items: flex-start; justify-content: center; max-width: 290px; margin: 18px auto 0; font-size: 12px; line-height: 1.6; text-align: left; }
+@media (max-height: 740px) { .workout-log-launch { padding-block: 8px; } .workout-log-launch-art { width: 155px; } .workout-log-launch-copy { margin-block: 12px 18px; } .workout-log-launch-copy h2 { font-size: 26px; } .workout-log-launch .workout-log-autosave { margin-top: 12px; } }

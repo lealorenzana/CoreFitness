@@ -207,20 +207,17 @@ export default function WorkoutTracker() {
         {Err}
 
         {!logId ? (
-          <>
-            <section className="workout-log-panel">
-              <div className="workout-log-start">
-                <div><h2>Start a session</h2><p>Choose an exercise and log each set as you finish it.</p></div>
-                <div className="workout-log-art" aria-hidden="true"><span /></div>
-              </div>
-              <div className="workout-log-start-action">
-                <NocButton variant="fill" icon={<Play size={15} weight="fill" aria-hidden="true" />} onClick={begin} disabled={busy || !memberId} className="w-full">
-                  {busy ? 'Starting…' : 'Start workout'}
-                </NocButton>
-              </div>
-            </section>
+          <section className="workout-log-launch" aria-labelledby="workout-launch-title">
+            <div className="workout-log-launch-art" aria-hidden="true" />
+            <div className="workout-log-launch-copy">
+              <h2 id="workout-launch-title">Start a session</h2>
+              <p>Choose an exercise and log each set as you finish it.</p>
+            </div>
+            <NocButton variant="fill" icon={<Play size={15} weight="fill" aria-hidden="true" />} onClick={begin} disabled={busy || !memberId} className="workout-log-launch-button w-full">
+              {busy ? 'Starting…' : 'Start workout'}
+            </NocButton>
             <p className="workout-log-autosave"><Check size={16} weight="bold" aria-hidden="true" />Each set saves as you go, so you can pick up where you left off.</p>
-          </>
+          </section>
         ) : (
           <>
             {/* ── The set entry form ── */}

@@ -93,8 +93,11 @@ Clip each swipe rail to the revealed area during the drag and settling transitio
 
 ### Member workout log
 
-The start card pairs the gym-tinted lifting mascot with the filled Start workout action.
-The autosave note sits below. During a session, the exercise picker, custom name entry,
+Before a session, use an open composition with no surrounding card: a large original
+halftone headband mascot, a short heading and description, one Start workout button,
+and the autosave note below. Tint `workout-log-mascot-ink.webp` using the gym primary
+palette. Keep the illustration static and resize it for shorter phones. Artwork
+generation prompts are in `design/member-workout-log/INK-PROMPT.md`. During a session, the exercise picker, custom name entry,
 and Add set sit inside one panel. Recorded sets stay in rows below it. Members can log
 a custom name with reps and optional weight without changing the exercise catalogue.
 

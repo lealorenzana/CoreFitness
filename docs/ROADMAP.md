@@ -1,5 +1,12 @@
 # Roadmap and migration history
 
+**Workout logger open start screen (2026-12-02).** Removed the idle session card
+and centered a newly generated halftone headband mascot above the copy and single
+Start workout action. Gym tint and responsive illustration sizing cover light/dark
+and short phones. Kept the active set-entry panel and saving behavior. Production
+build and isolated fixtures pass for starting a session, choosing an exercise and
+recording its reps/weight; verified the layout at 393 × 852 and 360 × 640.
+
 **Weekly check-in lightning (2026-12-02).** Restored lightning in the dated
 overview strip: filled for a recorded check-in and outlined for today without one.
 Updated the legend while retaining the seven-day layout and actual attendance data.
