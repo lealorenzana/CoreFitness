@@ -237,8 +237,10 @@ export default function Routines() {
                             </span>
                             <span className="routine-swipe-source" data-routine-source={routine.source}>
                               {stats && completed && <span>Last done {ago(completed)}</span>}
-                              <StatusPill label={routineSourceLabel(routine, trainerWord)} tone={routine.source === 'member' ? 'muted' : 'structure'} />
-                              {routine.editedByName && <span>Edited by {trainerWord} {routine.editedByName}</span>}
+                              <span className="routine-swipe-badge">
+                                <StatusPill label={routineSourceLabel(routine, trainerWord)} tone={routine.source === 'member' ? 'muted' : 'structure'} />
+                              </span>
+                              {routine.editedByName && <span className="routine-swipe-editor">Edited by {trainerWord} {routine.editedByName}</span>}
                             </span>
                           </span>
                         </RoutineSwipeRow>

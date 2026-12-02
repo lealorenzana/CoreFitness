@@ -81,6 +81,8 @@
   overflow: hidden;
 }
 .routine-swipe-source { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 5px; }
+.routine-swipe-badge { margin-inline-start: auto; }
+.routine-swipe-editor { flex-basis: 100%; }
 .routine-sheet-actions { display: grid; }
 .routine-sheet-actions button { display: flex; align-items: center; min-height: 48px; gap: 10px; border-bottom: 1px solid var(--color-hairline); text-align: left; }
 .routine-sheet-actions button svg { color: var(--color-secondary-300); }
