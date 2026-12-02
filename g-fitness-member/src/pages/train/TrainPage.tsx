@@ -67,7 +67,7 @@ export default function TrainPage() {
   return (
     <div className="flex flex-col member-train">
       {offered.length > 1 && (
-        <div style={{ marginBottom: 14 }}>
+        <div className="train-tabs">
           <TextTabs<TrainTab>
             label={t('Train')}
             tabs={[
@@ -81,7 +81,7 @@ export default function TrainPage() {
         </div>
       )}
 
-      {active === 'workout' && <Page><section className="train-welcome" aria-label={t('Your training')}><div><span>{t('Your training')}</span><h2>{t('Find your next workout')}</h2><p>{t('Follow your plan or choose something to try.')}</p></div><span className="noc-train-workout-mascot" aria-hidden="true" /></section><WorkoutHome /></Page>}
+      {active === 'workout' && <Page><WorkoutHome /></Page>}
       {active === 'classes' && <BookClass mode="classes" />}
       {active === 'coach' && <Page><CoachHome /></Page>}
     </div>

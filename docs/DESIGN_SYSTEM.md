@@ -31,10 +31,12 @@ uses the still standing pose.
 
 ### Member Train workout
 
-The Workout banner uses the plush mascot in six sprite poses for one dumbbell curl.
-The art takes the gym's primary color. Reduced motion shows the resting pose.
-Your plan leads with the current or next workout, its details, and a full-width Nocturne
-action. The weekly schedule and saved workouts follow as rows.
+Train uses one flat tab rail and a themed lead panel on each tab. Workout shows actual
+program completion beside the plush mascot’s six-pose dumbbell curl. The current
+workout has a single filled action, followed by links to the weekly plan and saved workouts.
+Classes shows the schedule count before the existing calendar. Coach shows upcoming
+sessions and the coach’s photo when available. Light-mode surfaces are solid.
+Reduced motion shows the mascot’s resting pose.
 
 ### Member routine rows
 

@@ -65,9 +65,19 @@ export default function CoachHome() {
 
   return (
     <div className="flex flex-col member-coach" style={{ gap: 22 }}>
-      <section className="coach-welcome" aria-label={t('Your coaching')}>
-        <div><span>{t('Personal training')}</span><h2>{t('Support for your next step')}</h2><p>{t('Find your coach, plan a session, and stay connected.')}</p></div>
-        <div className="coach-welcome-art" aria-hidden="true"><span className="coach-art-orbit" /><span className="coach-art-board"><ChalkboardTeacher size={43} weight="duotone" /><i /><i /></span><span className="coach-art-chat"><ChatCircleText size={25} weight="duotone" /></span></div>
+      <section className="coach-welcome train-hero" aria-label={t('Your coaching')}>
+        <div className="train-hero-copy">
+          <div className="train-hero-label">{t('Personal training')}</div>
+          <h2>{pkg?.trainerName ?? t('Your coaching')}</h2>
+          {rows ? (
+            <>
+              <div className="train-hero-stat"><strong>{coming.length}</strong></div>
+              <p>{t(coming.length === 1 ? 'Upcoming session' : 'Upcoming sessions')}</p>
+            </>
+          ) : <p>{t('Find your coach, plan a session, and stay connected.')}</p>}
+        </div>
+        {pkg?.trainerPhoto ? <img className="train-coach-portrait" src={pkg.trainerPhoto} alt="" />
+          : <div className="coach-welcome-art" aria-hidden="true"><span className="coach-art-board"><ChalkboardTeacher size={43} weight="duotone" /><i /><i /></span><span className="coach-art-chat"><ChatCircleText size={25} weight="duotone" /></span></div>}
       </section>
       <div className="coach-package-section">
         <SectionHead title={pkg ? t('Your coach') : t('Choose how to train')} />

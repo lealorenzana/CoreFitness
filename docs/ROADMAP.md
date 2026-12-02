@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Member Train layout (2026-12-02).** Redesigned Workout, Classes, and Coach around
+actual program progress and session counts, with the gym theme and existing navigation.
+
 **Today membership card (2026-12-02).** Added a frosted dark-mode surface and a
 solid light-mode version while retaining the plan details and membership link.
 

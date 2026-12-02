@@ -602,12 +602,26 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
 
   const shownTrainers = onlyTrainers ? trainers.filter((t) => onlyTrainers.includes(t.id)) : trainers;
   const showMatrix = filter === 'classes' || (filter === 'pt' && selectedTrainer !== null && !slotsLoading);
+  const showTrainHero = mode === 'classes' || filter === 'classes';
+  const weekClasses = filter === 'classes' ? week.grid.am.concat(week.grid.mid, week.grid.pm)
+    .reduce((total, cell) => total + cell.count, 0) : 0;
 
   return (
     <Page className={filter === 'classes' ? 'member-classes' : undefined}>
       <PauseNotice />
-      {filter === 'classes' && <section className="classes-welcome" aria-label="Group classes">
-        <div><span>Train together</span><h2>Find your next class</h2><p>Pick a date and join a session that fits you.</p></div>
+      {showTrainHero && <section className="classes-welcome train-hero" aria-label={filter === 'classes' ? 'Group classes' : 'Gym events'}>
+        <div className="train-hero-copy">
+          <div className="train-hero-label">{filter === 'classes' ? 'Group training' : 'From your gym'}</div>
+          <h2>{filter === 'classes' ? 'Find your next class' : 'Gym events'}</h2>
+          {!loading && (filter === 'classes' || events != null) ? (
+            <>
+              <div className="train-hero-stat"><strong>{filter === 'classes' ? weekClasses : upcomingEvents.length}</strong></div>
+              <p>{filter === 'classes'
+                ? `${weekClasses === 1 ? 'Class' : 'Classes'} ${weekOffset === 7 ? 'next week' : 'this week'}`
+                : upcomingEvents.length === 1 ? 'Upcoming event' : 'Upcoming events'}</p>
+            </>
+          ) : <p>{filter === 'classes' ? 'Pick a date to see what’s on.' : 'See what’s coming up at your gym.'}</p>}
+        </div>
         <div className="classes-welcome-art" aria-hidden="true"><img src="/images/train-programs.png" alt="" /><span /></div>
       </section>}
       {!mode && <TextTabs<Filter>

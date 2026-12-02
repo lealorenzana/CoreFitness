@@ -1,10 +1,10 @@
 import './train.css';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, Books, CalendarCheck, CalendarDots, ListChecks, Lock, type Icon } from '@phosphor-icons/react';
+import { Barbell, Books, CalendarCheck, CalendarDots, CaretRight, ListChecks, Lock, Play, type Icon } from '@phosphor-icons/react';
 import { agoLabel as ago } from '../../utils/dates';
 import { supabase } from '../../lib/supabaseClient';
-import { LineRow, NocButton, SectionHead } from '../../components/ui/noc';
+import { NocButton, SectionHead } from '../../components/ui/noc';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import { toast } from '../../components/ui/Toast';
 import { getCurrentMemberId } from '../../services/bookingService';
@@ -24,7 +24,7 @@ interface Plan {
   /** The weekdays the member trains (gym_plans), Monday first; empty when none are set. */
   days: number[];
   /** The gym program they follow (0122): its name, the next day not done, and how many weeks. */
-  program: { name: string; next: ProgressDay | null; weeks: number } | null;
+  program: { name: string; next: ProgressDay | null; weeks: number; completed: number; total: number } | null;
   /** Today's planned routine, read the same way Today reads it. */
   routine: Routine | null;
   /** A workout already under way — "Continue", not a second start. */
@@ -76,10 +76,12 @@ export default function WorkoutHome() {
         if (!alive) return;
         setMemberId(id);
         setPlan({
-          days: week.map((d) => d.day_of_week).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)),
+          days: week.filter(d => d.active).map((d) => d.day_of_week).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)),
           program: prog.length > 0 ? {
             name: prog[0].programName, next: prog.find((d) => !d.done) ?? null,
             weeks: Math.max(...prog.map((d) => d.week)),
+            completed: prog.filter(d => d.done).length,
+            total: prog.length,
           } : null,
           routine, openLogId: open?.logId ?? null, last: last ? { at: last.completed_at } : null,
           saved: routines ? routines.length : null,
@@ -92,7 +94,8 @@ export default function WorkoutHome() {
   }, []);
 
   const r = plan?.routine ?? null;
-  const next = programsOn ? plan?.program?.next ?? null : null;
+  const program = programsOn ? plan?.program ?? null : null;
+  const next = program?.next ?? null;
 
   const start = async () => {
     if (locked || !memberId || !plan) { navigate('/member/track'); return; }
@@ -111,8 +114,8 @@ export default function WorkoutHome() {
   };
 
   const weekTitle = plan && plan.days.length > 0 ? plan.days.map((d) => t(DAY_LABELS[d])).join(' · ') : t('Plan your week');
-  const weekMeta = plan?.program && programsOn
-    ? `${t('Following')}: ${plan.program.name}${plan.program.next ? `, ${t('week')} ${plan.program.next.week} ${t('of')} ${plan.program.weeks}` : ` · ${t('every day done')}`}`
+  const weekMeta = program
+    ? program.next ? `${t('Week')} ${program.next.week} ${t('of')} ${program.weeks}` : t('every day done')
     : plan && plan.days.length > 0 ? t('Your training days and reminders') : t('Pick your training days and get a reminder');
 
   const todayTitle = plan?.openLogId ? t('A workout is under way')
@@ -132,9 +135,30 @@ export default function WorkoutHome() {
   ];
 
   return (
-    <div className="flex flex-col" style={{ gap: 18 }}>
+    <div className="train-workout">
       <section aria-label={t('Your plan')} data-your-plan>
-        <SectionHead title={t('Your plan')} />
+        <header className="train-hero train-workout-hero">
+          <div className="train-hero-copy">
+            <div className="train-hero-label">{t('Your plan')}</div>
+            <h2>{program?.name ?? t('Find your next workout')}</h2>
+            {program ? (
+              <>
+                <div className="train-hero-stat" aria-label={`${program.completed} ${t('of')} ${program.total} ${t('days done')}`}>
+                  <strong>{program.completed}</strong><span>/{program.total}</span>
+                </div>
+                <p>{t('days done')}</p>
+              </>
+            ) : <p>{t('Follow your plan or choose something to try.')}</p>}
+          </div>
+          <span className="noc-train-workout-mascot" aria-hidden="true" />
+          {program && (
+            <div className="train-progress-ticks" aria-hidden="true">
+              {Array.from({ length: Math.min(program.total, 24) }, (_, index) => (
+                <i key={index} data-done={index < Math.round(program.completed / program.total * Math.min(program.total, 24))} />
+              ))}
+            </div>
+          )}
+        </header>
         {plan == null ? <SkeletonList count={3} /> : (
           <>
             <div data-train-today>
@@ -147,17 +171,22 @@ export default function WorkoutHome() {
                   <p>{todayMeta}</p>
                 </div>
               </div>
-              <NocButton disabled={busy} onClick={() => void start()}>
+              <NocButton variant="fill" icon={<Play size={14} weight="fill" aria-hidden="true" />} disabled={busy} onClick={() => void start()}>
                 {busy ? t('Starting…') : startLabel}
               </NocButton>
             </div>
             {progressOn && (
-              <LineRow icon={CalendarCheck} tone="mine" title={weekTitle} meta={weekMeta} onClick={() => navigate('/member/gym-plan')} />
-            )}
-            {progressOn && (
-              <LineRow icon={ListChecks} tone="info" title={t('Your workouts')} last
-                meta={plan.saved == null ? t('Your saved workouts') : `${plan.saved} ${t('saved')} · ${t('make your own')}`}
-                onClick={() => navigate('/member/track')} />
+              <div className="train-plan-tools">
+                <button type="button" className="noc-press-soft" onClick={() => navigate('/member/gym-plan')}>
+                  <span><CalendarCheck size={19} aria-hidden="true" /><CaretRight size={14} aria-hidden="true" /></span>
+                  <strong>{weekTitle}</strong><small>{weekMeta}</small>
+                </button>
+                <button type="button" className="noc-press-soft" onClick={() => navigate('/member/track')}>
+                  <span><ListChecks size={19} aria-hidden="true" /><CaretRight size={14} aria-hidden="true" /></span>
+                  <strong>{t('Your workouts')}</strong>
+                  <small>{plan.saved == null ? t('Your saved workouts') : `${plan.saved} ${t('saved')} · ${t('make your own')}`}</small>
+                </button>
+              </div>
             )}
           </>
         )}
