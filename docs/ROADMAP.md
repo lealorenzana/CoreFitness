@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Member Routines (2026-12-02).** Removed the overview, including the saved count,
+mascot, and stacked previews. Quick actions lead when there is no open workout.
+
 **Member workout log (2026-12-02).** Applied the start and set-entry design, enabled
 custom exercise names using the existing set storage, and clipped the Routines
 swipe controls to the area exposed by the gesture.

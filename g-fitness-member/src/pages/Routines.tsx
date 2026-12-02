@@ -159,22 +159,6 @@ export default function Routines() {
     <FeatureLock feature="workout_tracker" context={<Page>{title}</Page>}>
       <Page className="member-routines has-page-hero">
         {title}
-        <section className="routines-intro" aria-label="Your workout library">
-          <div className="routines-dashboard-summary">
-            <div className="routines-dashboard-count" aria-live="polite">
-              <h2>Your workout library</h2>
-              {memberId && <p><strong>{routines.length}</strong> saved {routines.length === 1 ? 'routine' : 'routines'}</p>}
-            </div>
-            <span className="routines-intro-art" aria-hidden="true" />
-          </div>
-          {routines.length > 0 && (
-            <ul className="routines-preview-stack" aria-label="Routine previews">
-              {routines.slice(0, 3).map(routine => (
-                <li key={routine.id}><Barbell size={17} aria-hidden="true" /><span>{routine.name}</span></li>
-              ))}
-            </ul>
-          )}
-        </section>
 
         {error && <p role="alert" style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{error}</p>}
 
