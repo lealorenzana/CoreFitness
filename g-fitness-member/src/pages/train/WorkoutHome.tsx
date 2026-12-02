@@ -150,6 +150,7 @@ export default function WorkoutHome() {
               </>
             ) : <p>{t('Follow your plan or choose something to try.')}</p>}
           </div>
+          <span className="train-power-stamp train-power-stamp--hero" aria-hidden="true" />
           <span className="noc-train-workout-mascot" aria-hidden="true" />
           {program && (
             <div className="train-progress-ticks" aria-hidden="true">
@@ -196,16 +197,12 @@ export default function WorkoutHome() {
         <SectionHead title={t('Library')} />
         <div className="grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 8 }}>
           {library.filter((d) => d.on).map((d) => {
-            const image = d.path === '/member/programs' ? '/images/train-programs.png' : '/images/train-free-workouts.png';
-            const accent = d.path === '/member/programs' ? 'var(--color-secondary)' : 'var(--color-primary)';
+            const art = d.path === '/member/programs' ? 'programs' : 'workouts';
             return (
               <button key={d.path} type="button" onClick={() => navigate(d.path)} data-library-tile className="noc-press flex flex-col text-left"
                 style={{ gap: 4, alignItems: 'flex-start', padding: 14, borderRadius: 14, border: '1px solid var(--color-hairline)', background: 'var(--color-surface)' }}>
-                <span className={`train-library-art train-library-art--${d.path === '/member/programs' ? 'programs' : 'workouts'}`} aria-hidden="true">
-                  <span className="train-library-illustration" style={{ position: 'absolute', inset: 0, isolation: 'isolate' }}>
-                    <img src={image} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', filter: 'grayscale(1)' }} />
-                    <span className="train-library-tint" style={{ position: 'absolute', inset: 0, background: accent, mixBlendMode: 'color', maskImage: `url(${image})`, WebkitMaskImage: `url(${image})`, maskSize: 'contain', WebkitMaskSize: 'contain', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat', maskPosition: 'center', WebkitMaskPosition: 'center', pointerEvents: 'none' }} />
-                  </span>
+                <span className={`train-library-art train-library-art--${art}`} aria-hidden="true">
+                  <span className={`train-power-stamp train-power-stamp--${art}`} />
                   <span className="train-library-badge"><d.icon size={15} weight="duotone" /></span>
                 </span>
                 <span style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--color-text-primary)' }}>{t(d.label)}</span>

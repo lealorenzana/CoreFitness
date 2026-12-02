@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Member Workout artwork (2026-12-02).** Added gym-tinted lightning artwork to the Workout
+hero and Library tiles. Returned Train to a solid page background.
+
 **Member Train layout (2026-12-02).** Redesigned Workout, Classes, and Coach around
 actual program progress and session counts, with the gym theme and existing navigation.
 Dark mode uses a slow Paper Warp swirl in the gym’s palette behind frosted cards with neutral borders.

@@ -7,7 +7,6 @@ import { TextTabs } from '../../components/ui/noc';
 import BookClass from '../BookClass';
 import WorkoutHome from './WorkoutHome';
 import CoachHome from './CoachHome';
-import TrainBackdrop from './TrainBackdrop';
 import { useGymApp } from '../../hooks/useGymApp';
 import { moduleOn } from '../../lib/gymApp';
 import { useT } from '../../lib/i18n';
@@ -67,7 +66,6 @@ export default function TrainPage() {
 
   return (
     <div className="flex flex-col member-train">
-      <TrainBackdrop />
       {offered.length > 1 && (
         <div className="train-tabs">
           <TextTabs<TrainTab>
