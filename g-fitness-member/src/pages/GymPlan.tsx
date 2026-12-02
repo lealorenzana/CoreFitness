@@ -1,7 +1,7 @@
 import './gym-plan.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowCounterClockwise, BellSlash, CalendarCheck, CaretDown, Check, Clock, Fire, Info, Lightbulb, GearSix, ArrowUpRight } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, BellSlash, CalendarCheck, CaretDown, Check, Fire, Info, Lightbulb, GearSix, ArrowUpRight } from '@phosphor-icons/react';
 import Notifications from '../components/Notifications';
 import { IconButton } from '../components/layout/TabHeader';
 
@@ -231,8 +231,8 @@ export default function GymPlan() {
             subtitle="Choose the weekdays you train" className="member-gym-plan gym-plan-customize"
             footer={sheetFooter}>
           <section className="gym-plan-days">
-            <div className="plan-sheet-summary" aria-live="polite">
-              <div><strong>{days.length}<small> / 7</small></strong><span>training days</span></div>
+            <div className="plan-sheet-summary plan-sheet-hero plan-hero-days" aria-live="polite">
+              <div><strong>{days.length}<small> / 7</small></strong><span>training days · {7 - days.length} rest</span></div>
               <p>{days.length ? WEEKDAYS.filter(day => days.includes(day)).map(day => DAY_LABELS[day]).join(' · ') : 'Choose your first day'}<small>Repeats every week</small></p>
             </div>
             <p className="plan-control-label">Your weekly rhythm</p>
@@ -280,7 +280,11 @@ export default function GymPlan() {
           {!view.routinesSupported && <p className="gym-plan-hint">Workout assignments are unavailable right now.</p>}
           {days.length > 0 && view.routinesSupported && (
             <section className="gym-plan-routines">
-              <div className="plan-assignment-summary"><span><strong>{days.filter(day => routineByDay[day]).length}</strong> of {days.length} days assigned</span><small>Optional</small></div>
+              <div className="plan-sheet-hero plan-hero-workouts">
+                <div className="plan-assignment-summary"><span><strong>{days.filter(day => routineByDay[day]).length}<small> / {days.length}</small></strong> days assigned</span><small>Your weekly split</small></div>
+                <div className="plan-assignment-track" aria-hidden="true">{WEEKDAYS.filter(day => days.includes(day)).map(day => <span key={day} data-assigned={!!routineByDay[day]}><i>{routineByDay[day] ? <Check size={12} weight="bold" /> : '·'}</i>{DAY_LABELS[day]}</span>)}</div>
+              </div>
+              <p className="plan-control-label">Your training sequence</p>
               {routines && routines.length > 0 ? (
                 <>
                   <div className="gym-plan-routine-list">
@@ -290,7 +294,7 @@ export default function GymPlan() {
                       const workoutName = routine?.name
                         ?? (routineId ? 'Unavailable workout' : 'Any workout');
                       return (
-                        <button key={day} type="button" className="plan-workout-entry" data-plan-day={day}
+                        <button key={day} type="button" className="plan-workout-entry" data-plan-day={day} data-assigned={!!routine}
                           aria-haspopup="dialog" aria-expanded={picker === day}
                           aria-label={`Workout on ${DAY_FULL[day]}: ${workoutName}`}
                           onClick={event => openPicker(day, event.currentTarget)}>
@@ -328,9 +332,15 @@ export default function GymPlan() {
             footer={sheetFooter}>
           <section className="gym-plan-reminder" id="reminder">
             <p className="plan-control-label">Your training time</p>
-            <button type="button" className="plan-time-hero" aria-haspopup="dialog" aria-expanded={picker === 'time'} aria-label={`Reminder time: ${formatRemindAt(remindAt)}`}
+            <button type="button" className="plan-time-hero plan-sheet-hero plan-hero-reminder" aria-haspopup="dialog" aria-expanded={picker === 'time'} aria-label={`Reminder time: ${formatRemindAt(remindAt)}`}
               onClick={event => openPicker('time', event.currentTarget)}>
-              <Clock size={27} weight="duotone" aria-hidden="true" />
+              <svg className="plan-reminder-dial" viewBox="0 0 80 80" aria-hidden="true">
+                <circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" strokeWidth="1.5" opacity=".4" />
+                {Array.from({ length: 12 }, (_, i) => <path key={i} d="M40 10v4" stroke="currentColor" strokeWidth="2" transform={`rotate(${i * 30} 40 40)`} />)}
+                <path d="M40 40V23" stroke="currentColor" strokeWidth="3" strokeLinecap="round" transform={`rotate(${Number(remindAt.split(':')[0]) % 12 * 30 + Number(remindAt.split(':')[1]) / 2} 40 40)`} />
+                <path d="M40 40V15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" transform={`rotate(${Number(remindAt.split(':')[1]) * 6} 40 40)`} />
+                <circle cx="40" cy="40" r="3" fill="currentColor" />
+              </svg>
               <span><strong>{formatRemindAt(remindAt).split(' ')[0]}<small>{formatRemindAt(remindAt).split(' ')[1]}</small></strong><span>Tap to change time</span></span>
               <CaretDown size={17} aria-hidden="true" />
             </button>
@@ -365,9 +375,19 @@ export default function GymPlan() {
           <GlassSheet open={panel === 'guide'} onClose={closePanel} title="Weekly overview"
             leading={<Info size={22} />} className="member-gym-plan gym-plan-customize"
             footer={sheetFooter}>
+            <div className="plan-sheet-hero plan-hero-overview">
+              <div className="plan-overview-goal">
+                <svg viewBox="0 0 100 100" role="img" aria-label={weekProgress === null ? 'Weekly progress unavailable' : `${Math.round(weekProgress * 100)} percent of weekly goal`}>
+                  <circle cx="50" cy="50" r="42" fill="none" stroke="var(--color-hairline)" strokeWidth="6" />
+                  <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeDasharray="263.9" strokeDashoffset={263.9 * (1 - (weekProgress ?? 0))} transform="rotate(-90 50 50)" />
+                  <text x="50" y="53" textAnchor="middle">{weekProgress === null ? '—' : `${Math.round(weekProgress * 100)}%`}</text>
+                  <text className="plan-ring-label" x="50" y="69" textAnchor="middle">weekly goal</text>
+                </svg>
+              </div>
             <div className="plan-overview-figures">
               <div><span>Visits this week</span><strong>{view.weekCheckIns ? visitsThisWeek : '—'}<small> / {saved.length}</small></strong><p>planned weekly goal</p></div>
               {streaksOn && <div><span>Current streak</span><strong>{view.streakWeeks ?? '—'}<small> weeks</small></strong><p>meeting your weekly goal</p></div>}
+            </div>
             </div>
             <p className="plan-control-label">This week's check-ins</p>
             {view.weekCheckIns ? <WeekMarks days={view.weekCheckIns} dayNumbers={view.weekDayNumbers} todayIndex={today} planned={saved} /> : <p className="gym-plan-hint">Check-ins could not be read just now.</p>}

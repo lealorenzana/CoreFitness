@@ -119,6 +119,15 @@ tappable time and quiet presets. Weekly overview shows visit/streak figures befo
 week marks; put the longer plan explanation behind a disclosure. Keep these styles
 scoped to `.gym-plan-customize` and preserve the main Save plan action.
 
+Give each sheet a gym-tinted photographic masthead using the local planner photos.
+Training days pairs an oversized count with its recurring schedule. Workouts shows
+assignment progress and a weekday strip before the vertical day timeline. Reminder
+pairs its large editable time with a functional clock dial that follows the selected
+time. Weekly overview pairs a true goal ring with visits and streak figures. Keep
+these graphics static, reflect real draft/saved values, and use pale surfaces in light
+mode. Do not replace these with mascots or glossy decorative object illustrations.
+
+
 
 ### Member Check in sheet
 

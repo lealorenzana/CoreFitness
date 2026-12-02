@@ -1,5 +1,11 @@
 # Roadmap and migration history
 
+**Planner sheet visual identity (2026-12-02).** Added distinct themed photographic
+mastheads to all four sheets: schedule count, assignment strip and timeline, a time
+display with a working clock dial, and a true weekly goal ring. No decorative mascots
+or glossy object illustrations. Build and isolated editing/save checks pass; reviewed
+all four in violet/emerald dark and emerald light plus the short-screen overview.
+
 **Planner customization sheets (2026-12-02).** Refined all four sheets together:
 selected-day summary and quiet presets, full-width workout assignments, a prominent
 reminder time, and a statistics-first weekly overview with a folded explanation.

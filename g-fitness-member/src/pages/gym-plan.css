@@ -303,3 +303,55 @@
 .plan-overview-explainer summary::-webkit-details-marker { display: none; }
 .plan-overview-explainer summary > svg:last-child { margin-left: auto; }
 .plan-overview-explainer[open] summary > svg:last-child { transform: rotate(180deg); }
+
+/* Photographic, data-led mastheads distinguish the four floating pages. */
+.plan-sheet-hero { position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--color-hairline); border-radius: 16px; padding: 20px; background: var(--color-bg); margin-bottom: 20px; }
+.plan-sheet-hero::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--plan-sheet-photo) center 40% / cover; filter: grayscale(1); opacity: .3; }
+.plan-sheet-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--color-primary); mix-blend-mode: color; opacity: .8; pointer-events: none; }
+.plan-hero-days { --plan-sheet-photo: url('/images/planner-photos/schedule.webp'); min-height: 128px; }
+.plan-hero-workouts { --plan-sheet-photo: url('/images/planner-photos/workouts.webp'); }
+.plan-hero-reminder { --plan-sheet-photo: url('/images/planner-photos/reminder.webp'); }
+.plan-hero-overview { --plan-sheet-photo: url('/images/planner-photos/overview.webp'); }
+.plan-sheet-summary strong { font-size: 52px; letter-spacing: -2px; }
+.plan-sheet-summary strong small { font-size: 23px; }
+.plan-sheet-summary p { line-height: 1.5; max-width: 46%; }
+.plan-sheet-summary p small { color: var(--color-text-secondary); }
+.plan-hero-workouts .plan-assignment-summary { padding-bottom: 18px; align-items: center; }
+.plan-hero-workouts .plan-assignment-summary > span { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.plan-hero-workouts .plan-assignment-summary strong { font-size: 43px; line-height: 1; letter-spacing: -1.5px; }
+.plan-hero-workouts .plan-assignment-summary strong small { font-size: 22px; font-weight: 500; color: var(--color-text-secondary); }
+.plan-hero-workouts .plan-assignment-summary > small { max-width: 90px; font-size: 16px; line-height: 1.3; text-align: right; color: var(--color-text-primary); font-weight: 600; }
+.plan-assignment-track { display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--color-hairline); }
+.plan-assignment-track > span { display: flex; flex: 1; align-items: center; flex-direction: column; gap: 6px; color: var(--color-text-secondary); font-size: 12px; }
+.plan-assignment-track i { display: grid; place-items: center; font-style: normal; width: 23px; height: 23px; border-radius: 50%; border: 1px solid var(--color-hairline); background: var(--color-bg); }
+.plan-assignment-track [data-assigned="true"] i { color: var(--color-primary-300); border-color: var(--color-primary-300); background: var(--color-primary-light); }
+.gym-plan-customize .gym-plan-weekdays button { height: 72px; border-radius: 9px; }
+.gym-plan-customize .gym-plan-weekdays button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--color-primary-300); }
+.plan-preset-grid > button { border-radius: 9px; }
+.plan-preset-grid > button[aria-pressed="true"] { box-shadow: inset 3px 0 var(--color-primary-300); }
+.plan-workout-entry { position: relative; border-top: 0; padding-left: 2px; }
+.plan-workout-entry:not(:last-child)::before { content: ''; position: absolute; width: 1px; left: 25px; top: 65px; bottom: -25px; background: var(--color-hairline); }
+.plan-workout-day { position: relative; z-index: 1; background: var(--surface-solid); border: 1px solid var(--color-hairline); border-radius: 50%; width: 48px; height: 48px; }
+.plan-workout-entry[data-assigned="true"] .plan-workout-day { border-color: var(--color-primary-300); background: var(--color-primary-light); }
+.plan-workout-copy { padding: 12px 14px; border-radius: 11px; background: var(--color-surface); border: 1px solid var(--color-hairline); }
+.plan-workout-copy strong { font-size: 17px; }
+.plan-time-hero { flex-direction: row-reverse; min-height: 155px; gap: 12px; padding: 22px 18px; margin-bottom: 0; }
+.plan-time-hero > svg:last-child { display: none; }
+.plan-reminder-dial { width: 79px; height: 79px; flex: none; color: var(--color-primary-300); }
+.plan-time-hero strong { font-size: 46px; }
+.plan-time-hero strong small { font-size: 15px; }
+.plan-time-hero > span { flex: 1; min-width: 0; }
+.plan-time-hero span > span { padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--color-hairline); }
+.plan-hero-overview { display: flex; gap: 18px; align-items: center; padding: 20px 14px; }
+.plan-overview-goal { flex: none; width: 106px; color: var(--color-primary-300); }
+.plan-overview-goal svg { width: 100%; }
+.plan-overview-goal text { fill: currentColor; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.plan-overview-goal .plan-ring-label { font-size: 12px; fill: var(--color-text-secondary); font-weight: 500; }
+.plan-hero-overview .plan-overview-figures { display: flex; flex: 1; flex-direction: column; gap: 12px; border: 0; padding: 0; }
+.plan-hero-overview .plan-overview-figures > div + div { border-left: 0; padding-left: 0; padding-top: 12px; border-top: 1px solid var(--color-hairline); }
+.plan-hero-overview .plan-overview-figures strong { font-size: 28px; display: inline-block; margin: 5px 0 0; }
+.plan-hero-overview .plan-overview-figures > div > span { display: block; }
+.plan-hero-overview .plan-overview-figures p { display: none; }
+:root[data-mode="light"] .plan-sheet-hero { background: var(--surface-solid); }
+:root[data-mode="light"] .plan-sheet-hero::before { opacity: .14; }
+@media (max-width: 380px) { .plan-time-hero strong { font-size: 40px; } .plan-reminder-dial { width: 66px; height: 66px; } .plan-overview-goal { width: 92px; } }
