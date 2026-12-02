@@ -90,7 +90,7 @@ export default function FinishPlanCard() {
         </div>
       </div>
       <div className="flex" style={{ gap: 8, marginTop: 12 }}>
-        <NocButton variant="fill" className="flex-1" onClick={() => navigate(`/member/renew?plan=${card.planId}`)}>
+        <NocButton variant="ghost" className="flex-1 today-quiet-action" onClick={() => navigate(`/member/renew?plan=${card.planId}`)}>
           {card.online ? `Pay ${peso(card.price)}` : 'See how to pay'}
         </NocButton>
         <NocButton variant="ghost" onClick={() => void notNow()} disabled={busy}>Not now</NocButton>

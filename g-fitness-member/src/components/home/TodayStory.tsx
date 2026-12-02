@@ -8,7 +8,10 @@ import TodayHeroMascot from './TodayHeroMascot';
 
 /** Motion belongs to the app's <main> scroller, never the document. All content
  * starts visible; an unavailable observer or reduced motion leaves it usable. */
-export default function TodayStory({ children }: { children: ReactNode }) {
+export default function TodayStory({ children, primaryAction }: {
+  children: ReactNode;
+  primaryAction: 'none' | 'renew' | 'checkin' | 'workout';
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -76,7 +79,7 @@ export default function TodayStory({ children }: { children: ReactNode }) {
     return () => { dispose(); preference.removeEventListener('change', setup); };
   }, []);
 
-  return <div ref={ref} className="today-story">{children}</div>;
+  return <div ref={ref} className="today-story" data-today-primary={primaryAction}>{children}</div>;
 }
 
 /** A layered, gym-colored kettlebell companion. Its face, wave and float are

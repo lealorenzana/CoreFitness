@@ -183,6 +183,9 @@ export default function Home() {
 
 
   const term = membershipTerm(home.daysLeft, home.neverExpires);
+  const checkedIn = liveCheckedIn ?? home.checkedInToday;
+  const primaryAction = home.frozen ? 'none' : home.expired ? 'renew'
+    : !checkedIn && moduleOn(gymApp, 'checkin') ? 'checkin' : 'workout';
   const plan = home.planName;
   const shortDate = (key: string) =>
     new Date(`${key}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -218,7 +221,7 @@ export default function Home() {
       title: home.expiryDate ? 'Membership expired' : 'No active membership',
       meta: 'Renew at the front desk to check in and book again.',
     });
-  } else if (liveCheckedIn ?? home.checkedInToday) {
+  } else if (checkedIn) {
     const at = home.checkedInToday && home.checkInAtToday ? ` at ${clock(home.checkInAtToday)}` : '';
     const points = extras?.checkinPoints != null && moduleOn(gymApp, 'points') ? `${extras.checkinPoints} points added. ` : '';
     entries.push({
@@ -322,11 +325,11 @@ export default function Home() {
 
   return (
     <Page className="member-calm-home today-story-page">
-      <TodayStory>
+      <TodayStory primaryAction={primaryAction}>
 
       <PinnedAnnouncementCard />
       <MemberHoursCard today />
-      <TodayHero checkedIn={liveCheckedIn ?? home.checkedInToday} unavailable={home.frozen || home.expired}
+      <TodayHero checkedIn={checkedIn} unavailable={home.frozen || home.expired}
         onContinue={() => {
           dayHeadingRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
           dayHeadingRef.current?.focus({ preventScroll: true });
@@ -403,9 +406,10 @@ export default function Home() {
           </button>
         )}
 
-        {/* Renewal is the one action worth a filled slab — only when the membership is actually ending. */}
         {(home.expired || home.expiringSoon) && !home.frozen && (
-          <NocButton variant="fill" onClick={() => navigate('/member/renew-membership')}>
+          <NocButton variant={primaryAction === 'renew' ? 'fill' : 'ghost'}
+            className={primaryAction === 'renew' ? undefined : 'today-quiet-action today-renew-soon'}
+            onClick={() => navigate('/member/renew-membership')}>
             {home.expired ? 'Renew membership' : `Renew — ${term.value} ${term.unit} left`.replace(/\s+/g, ' ')}
           </NocButton>
         )}
@@ -427,6 +431,7 @@ export default function Home() {
       {/* ── The day: Now, Today, a date, Later — each label once, at the top of its group ── */}
       <section aria-label="Your day" className="noc-rows" data-today-timeline>
         {entries.filter((entry) => entry.key !== 'end').map((e, i) => {
+          const card = e.card;
           const head = i === 0 || entries[i - 1].gutter !== e.gutter;
           const content = (
             <>
@@ -466,18 +471,21 @@ export default function Home() {
                   background: e.live ? 'var(--color-primary)' : 'var(--color-surface-high)',
                   boxShadow: e.live ? '0 0 9px var(--color-primary)' : '0 0 0 1px rgb(var(--hair-rgb, 233 233 237) / 0.18)',
                 }} />
-                {e.card ? (
-                  <WorkoutSwitcher programs={moduleOn(gymApp, 'programs')}>
-                  <div data-today-workout style={{ border: '1px solid var(--color-hairline)', borderRadius: 14,
-                    background: 'var(--color-surface)', padding: 12 }}>
-                    {content}
-                    <span className="block" style={{ marginTop: 10 }}>
-                      <NocButton variant="fill" className="w-full" onClick={e.onClick}
-                        icon={e.card.locked ? <Lock size={15} aria-label="Not on your plan" /> : <Barbell size={15} />}>
-                        {e.card.label}
-                      </NocButton>
-                    </span>
-                  </div>
+                {card ? (
+                  <WorkoutSwitcher programs={moduleOn(gymApp, 'programs')} primary={primaryAction === 'workout'}>
+                    {primary => (
+                      <div data-today-workout style={{ border: '1px solid var(--color-hairline)', borderRadius: 14,
+                        background: 'var(--color-surface)', padding: 12 }}>
+                        {content}
+                        <span className="block" style={{ marginTop: 10 }}>
+                          <NocButton variant={primary ? 'fill' : 'ghost'}
+                            className={primary ? 'w-full' : 'w-full today-quiet-action'} onClick={e.onClick}
+                            icon={card.locked ? <Lock size={15} aria-label="Not on your plan" /> : <Barbell size={15} />}>
+                            {card.label}
+                          </NocButton>
+                        </span>
+                      </div>
+                    )}
                   </WorkoutSwitcher>
                 ) : e.onClick
                   ? <button onClick={e.onClick} className="w-full text-left block">{content}</button>
@@ -486,7 +494,7 @@ export default function Home() {
             </div>
           );
         })}
-      {!entries.some(e => e.card) && moduleOn(gymApp, 'programs') && <ProgramNext />}
+      {!entries.some(e => e.card) && moduleOn(gymApp, 'programs') && <ProgramNext primary={primaryAction === 'workout'} />}
       </section>
 
       <div data-today-reveal><BookTimeRow /></div>
@@ -508,7 +516,7 @@ export default function Home() {
       {moduleOn(gymApp, 'rooms') && <DueStrip />}
       <TermsUpdateStrip />
       <FinishPlanCard />
-      <PushPrompt />
+      <PushPrompt quiet />
       </div>
       <p className="today-story-ending" data-today-reveal>{t('One day. Your own pace.')}</p>
       </TodayStory>

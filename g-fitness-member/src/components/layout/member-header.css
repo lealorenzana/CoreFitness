@@ -26,9 +26,9 @@
 .member-clean-shell .member-assistant .member-page-header { position: static; margin: 0; padding: 0; border: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root[data-mode="light"] .member-clean-shell { --member-header-glass: color-mix(in srgb, var(--color-bg) 65%, transparent); }
 
-.member-header-points { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none; align-self: center; min-height: 32px; padding: 4px 9px; border-radius: 10px; border: 1px solid var(--color-secondary); color: var(--on-secondary); background: var(--color-secondary); }
+.member-header-points { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none; align-self: center; min-height: 32px; padding: 4px 9px; border-radius: 10px; border: 1px solid var(--color-hairline); color: var(--color-primary-300); background: var(--color-primary-light); }
 .member-header-points strong { font-size: 12px; line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; }
-.member-header-points:focus-visible { outline: 2px solid var(--color-secondary); outline-offset: 2px; }
+.member-header-points:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
 /* No blur at all on this browser: a solid bar, never words showing through. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .member-clean-shell .member-page-header { background: var(--color-bg); } }

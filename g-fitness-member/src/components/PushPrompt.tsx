@@ -20,7 +20,7 @@ let dismissedThisSession = false;
  * unblock it when the phone has refused, rather than offering a button that
  * cannot work.
  */
-export default function PushPrompt() {
+export default function PushPrompt({ quiet = false }: { quiet?: boolean } = {}) {
   const t = useT();
   const [state, setState] = useState<'hidden' | 'ask' | 'blocked'>('hidden');
   const [busy, setBusy] = useState(false);
@@ -67,7 +67,8 @@ export default function PushPrompt() {
           </p>
           {state === 'ask' && (
             <div className="member-push-actions">
-              <NocButton variant="fill" disabled={busy} onClick={() => void turnOn()} style={{ height: 44, padding: '0 18px' }}>
+              <NocButton variant={quiet ? 'ghost' : 'fill'} className={quiet ? 'today-quiet-action' : undefined}
+                disabled={busy} onClick={() => void turnOn()} style={{ height: 44, padding: '0 18px' }}>
                 {busy ? t('Turning on…') : t('Turn on')}
               </NocButton>
               <NocButton variant="ghost" disabled={busy} style={{ height: 44, padding: '0 14px' }}

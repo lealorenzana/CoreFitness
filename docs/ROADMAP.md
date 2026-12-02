@@ -1,5 +1,9 @@
 # Roadmap and migration history
 
+**Today action hierarchy (2026-12-02).** The full action fill follows the next step:
+renew expired access, check in, or start the visible workout. Points takes the gym’s
+primary color, and supporting actions use neutral solid surfaces.
+
 **Today solid fills (2026-12-02).** Switched the points badge, Renew, check-in code,
 program Start, and booking row to full gym-theme fills with readable labels.
 

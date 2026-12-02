@@ -13,7 +13,7 @@ import { getCurrentMemberId } from '../../services/bookingService';
  * done yet, how far through they are, and one button to start it — the same
  * start the program screen has. Renders nothing when they follow none.
  */
-export default function ProgramNext({ onAvailable }: { onAvailable?: (available: boolean) => void } = {}) {
+export default function ProgramNext({ primary, onAvailable }: { primary: boolean; onAvailable?: (available: boolean) => void }) {
   const navigate = useNavigate();
   const [days, setDays] = useState<ProgressDay[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,7 +65,9 @@ export default function ProgramNext({ onAvailable }: { onAvailable?: (available:
             <CalendarCheck size={17} style={{ color: 'var(--color-primary-300)' }} />
             <span className="truncate">Week {next.week} · Day {next.day} — {next.workoutName}</span>
           </span>
-          <NocButton variant="fill" className="flex-none" style={{ height: 44, padding: '0 20px' }} onClick={() => void start()} disabled={busy}>{busy ? 'Starting…' : 'Start'}</NocButton>
+          <NocButton variant={primary ? 'fill' : 'ghost'}
+            className={primary ? 'flex-none' : 'flex-none today-quiet-action'}
+            style={{ height: 44, padding: '0 20px' }} onClick={() => void start()} disabled={busy}>{busy ? 'Starting…' : 'Start'}</NocButton>
         </div>
       ) : (
         <p style={{ marginTop: 12, fontSize: 13.5, color: 'var(--color-primary-300)' }}>Every day done — well finished. Pick your next one under Programs.</p>

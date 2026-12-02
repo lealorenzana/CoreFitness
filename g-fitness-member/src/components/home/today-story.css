@@ -9,20 +9,20 @@
 .today-story .today-companion { --buddy-base: var(--color-secondary); }
 .today-booking-card { position: relative; margin-top: 36px; }
 .today-story [data-book-time] {
-  background: var(--color-secondary);
-  border: 1px solid var(--color-secondary);
-  color: var(--on-secondary);
-}
-.today-story [data-book-time][data-booked="true"] {
-  background: var(--color-primary-800);
-  border-color: var(--color-primary-800);
-  color: #fff;
+  background: var(--surface-solid);
+  border: 1px solid var(--color-hairline);
+  color: var(--color-text-primary);
 }
 .today-story [data-book-time] > svg {
   flex: none;
 }
 .today-book-time-icon {
-  border: 1px solid color-mix(in srgb, currentColor 36%, transparent);
+  background: var(--color-secondary-light);
+  color: var(--color-secondary-300);
+}
+.today-story [data-book-time][data-booked="true"] .today-book-time-icon {
+  background: var(--color-primary-light);
+  color: var(--color-primary-300);
 }
 .today-booking-companion { position: absolute; right: 18px; top: -56px; width: 53px; height: 66px; pointer-events: none; z-index: 1; }
 .today-clock-companion .today-companion-body { top: 48px; height: 132px; width: 132px; border-radius: 50%; }

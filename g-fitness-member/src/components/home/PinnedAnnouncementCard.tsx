@@ -42,7 +42,7 @@ export default function PinnedAnnouncementCard({ openLinks = true }: { openLinks
       <p style={{ fontSize: 13.5, marginTop: 4, lineHeight: 1.45, whiteSpace: 'pre-line', color: 'var(--color-text-secondary)' }}>{pin.message}</p>
       {((openLinks && pin.action_url) || pin.hideable) && (
         <div className="flex flex-wrap" style={{ gap: 8, marginTop: 10 }}>
-          {openLinks && pin.action_url && <NocButton variant="action" onClick={() => navigate(pin.action_url!)}>{t('Open')}</NocButton>}
+          {openLinks && pin.action_url && <NocButton variant="ghost" className="today-quiet-action" onClick={() => navigate(pin.action_url!)}>{t('Open')}</NocButton>}
           {pin.hideable && <NocButton variant="ghost" disabled={busy} onClick={() => void hide()}>{t('Hide')}</NocButton>}
         </div>
       )}

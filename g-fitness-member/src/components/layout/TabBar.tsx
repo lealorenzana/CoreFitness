@@ -56,8 +56,8 @@ export default function TabBar() {
   // screen", and it would be untrue two levels down.
   const onRoot = TABS.some((t) => tabPath(t) === location.pathname);
 
-  const blockColour = checkedIn ? 'var(--color-primary-300)' : 'var(--color-secondary-300)';
-  const blockEdge = checkedIn ? 'var(--color-primary)' : 'var(--color-secondary)';
+  const blockColour = checkedIn ? 'var(--color-primary-300)' : 'var(--today-dock-ink, var(--color-secondary-300))';
+  const blockEdge = checkedIn ? 'var(--color-primary)' : 'var(--today-dock-edge, var(--color-secondary))';
 
   return (
     <>
@@ -139,7 +139,7 @@ export default function TabBar() {
         {scans && <button
           onClick={checkInSheet.show}
           aria-label={checkedIn ? 'Checked in today. Show my code' : 'Check in. Show my code'}
-          className="flex-none flex flex-col items-center justify-center noc-press"
+          className="member-dock-checkin flex-none flex flex-col items-center justify-center noc-press"
           style={{
             width: 92,
             marginTop: 10,
@@ -148,7 +148,7 @@ export default function TabBar() {
             border: `1px solid ${blockEdge}`,
             background: checkedIn
               ? 'color-mix(in srgb, var(--color-primary) 12%, var(--surface-solid))'
-              : 'var(--noc-action-surface)',
+              : 'var(--today-dock-fill, var(--noc-action-surface))',
             color: blockColour,
           }}
         >

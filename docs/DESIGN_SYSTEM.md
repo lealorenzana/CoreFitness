@@ -5,8 +5,10 @@
 Use solid gym-theme colors for Nocturne action buttons, including tinted surfaces for
 quieter actions. Keep action buttons free of gradients and glow, including animated
 glow. Today’s booking row and both check-in controls follow the same treatment.
-The Today points badge, Renew, Show check-in code, program Start, and Book a time
-use the full theme action color. An already booked time uses a solid primary color.
+Today reserves the full action fill for Renew when access has expired, the dock’s
+Check in before a visit, or the visible workout action after check-in. Expiring-soon
+renewal, the inline check-in shortcut, and booking use solid neutral surfaces.
+Points uses the gym’s primary color. A booked time uses the primary color on its icon.
 
 ### CoreFitness mascot
 
