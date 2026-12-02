@@ -1,5 +1,12 @@
 # Roadmap and migration history
 
+**Planner halftone artwork and Start electricity (2026-12-02).** Replaced every
+planner photo with the exact Workout halftone atlas, including floating-page mastheads.
+Added themed electrical arcs, sparks and charge pulse only around Workout’s ready
+Start action; disabled during busy/Continue/locked states and with reduced motion.
+Build and isolated fixture checks pass for planner editing/save, Start navigation,
+animated arcs and reduced motion; reviewed violet/emerald dark and emerald light.
+
 **Planner sheet visual identity (2026-12-02).** Added distinct themed photographic
 mastheads to all four sheets: schedule count, assignment strip and timeline, a time
 display with a working clock dial, and a true weekly goal ring. No decorative mascots

@@ -54,3 +54,26 @@
   from { offset-distance: 0%; }
   to { offset-distance: 100%; }
 }
+
+/* Only Workout's ready Start action has the high-energy electrical treatment. */
+.workout-ignition { position: relative; display: inline-flex; flex: none; align-self: center; border-radius: var(--radius-btn); isolation: isolate; }
+.workout-ignition > button { padding-inline: 12px !important; min-height: 46px; }
+.workout-electricity { display: none; position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); overflow: visible; pointer-events: none; z-index: 2; fill: none; color: var(--color-secondary-300); stroke: currentColor; stroke-width: 1.4; stroke-linejoin: bevel; stroke-linecap: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .workout-ignition.is-charged { animation: workout-charge-pressure 2.4s ease-in-out infinite; }
+  .is-charged .workout-electricity { display: block; filter: drop-shadow(0 0 2px var(--color-secondary)) drop-shadow(0 0 5px var(--color-secondary)); }
+  .electric-arc { stroke-dasharray: 32 8 14 18 26 110; animation: workout-arc-flow 1.35s linear infinite; }
+  .electric-arc-b { animation-delay: -.68s; animation-direction: reverse; stroke-width: 1.1; }
+  .electric-leak { animation: workout-leak-burst 1.8s ease-in-out infinite; transform-origin: center; }
+  .electric-leak-b { animation-delay: -.9s; }
+  .electric-sparks { stroke: var(--color-secondary-200); animation: workout-spark-burst 2.4s ease-out infinite; transform-origin: center; }
+  .workout-ignition.is-charged:hover { filter: brightness(1.08); }
+}
+@keyframes workout-charge-pressure {
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-secondary) 30%, transparent), 0 0 8px color-mix(in srgb, var(--color-secondary) 18%, transparent); }
+  48% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-secondary-300) 65%, transparent), 0 0 19px color-mix(in srgb, var(--color-secondary) 38%, transparent); }
+  60% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-secondary-300) 80%, transparent), 0 0 12px color-mix(in srgb, var(--color-secondary) 24%, transparent); }
+}
+@keyframes workout-arc-flow { from { stroke-dashoffset: 0; opacity: .5; } 45% { opacity: 1; } to { stroke-dashoffset: -208; opacity: .5; } }
+@keyframes workout-leak-burst { 0%, 100% { opacity: .12; transform: scale(.94); } 45%, 65% { opacity: .9; transform: scale(1.02); } }
+@keyframes workout-spark-burst { 0%, 38%, 100% { opacity: 0; transform: scale(.85); } 52% { opacity: 1; } 75% { opacity: 0; transform: scale(1.2); } }

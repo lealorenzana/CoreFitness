@@ -1,3 +1,4 @@
+import WorkoutIgnition from '../../components/workout/WorkoutIgnition';
 import './train.css';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -178,11 +179,13 @@ export default function WorkoutHome() {
                   <p>{todayMeta}</p>
                 </div>
               </div>
+              <WorkoutIgnition active={!locked && !plan.openLogId && !busy}>
               <NocButton variant="fill"
                 className={!locked && !plan.openLogId ? 'workout-start-charge' : undefined}
                 icon={<Play size={14} weight="fill" aria-hidden="true" />} disabled={busy} onClick={() => void start()}>
                 {busy ? t('Starting…') : startLabel}
               </NocButton>
+              </WorkoutIgnition>
             </div>
             {progressOn && (
               <div className="train-plan-tools">

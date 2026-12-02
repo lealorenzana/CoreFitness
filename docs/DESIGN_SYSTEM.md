@@ -36,7 +36,12 @@ the program title beside the plush mascot’s looping six-pose dumbbell curl, wi
 in a separate segmented strip below. The current
 workout has a single filled action, followed by links to the weekly plan and saved workouts.
 When a workout is ready to start, a charge loops continuously around the Start button’s edge.
-The charge stays off when reduced motion is enabled.
+The charge stays off when reduced motion is enabled. Workout's ready Start action also
+uses `WorkoutIgnition`: moving jagged arcs, short electrical leaks, sparks and a pulsing
+charge around the button. All effects follow the gym action palette, leave the label
+clear and never intercept taps. Busy, locked and Continue states do not run the effect;
+reduced motion hides the electrical layer. Other Start actions keep their existing edge
+charge only. The effect uses scalable SVG/CSS, with no sprite downloads.
 Classes shows the schedule count before the existing calendar. Coach shows upcoming
 sessions and the coach’s photo when available. Train has a solid page background.
 Workout uses rough, screen-printed lightning art on the Library tiles, tinted from
@@ -98,12 +103,12 @@ a custom name with reps and optional weight without changing the exercise catalo
 The overview fits a phone viewport without page scrolling. Use a continuous two-column,
 two-row grid flush with both screen edges, square corners and shared hairline dividers.
 Tiles show real statistics for training days, assigned workouts, reminder time and weekly
-visits. Keep Gym plan's background static and opaque. Tint photo crops with the active gym's
-primary color using a color blend layer, then apply readable mode-specific scrims.
+visits. Keep Gym plan's background static and opaque. Tint the approved Workout halftone artwork with the active gym primary palette.
 The weekly summary balances visits on the left with a goal ring and next saved training
-day/time on the right. Keep gym colors on quiet labels and filled arrow circles. Use real figures over locally hosted monochrome workout photos, with no mascots or
-glossy object illustrations. Photo scrims fade to dark in dark mode and opaque light
-surfaces in light mode; labels and numbers must stay readable.
+day/time on the right. Keep gym colors on quiet labels and filled arrow circles. Use real figures beside the exact rough halftone illustrations from Workout, with no
+mascots or glossy object illustrations. Reuse `train-power-art.webp`: checklist for
+schedule/overview, weights for workouts and lightning for reminder. Apply the gym
+primary ink through the same multiply/mask treatment used by the Library tiles.
 Each tile opens a dedicated Nocturne sheet. Days keeps weekday presets and the month
 calendar; workouts keeps the day assignments; reminder keeps presets and the AM/PM time
 picker. Weekly overview shows check-ins, streak and the plan explanation. The main Save
@@ -119,7 +124,7 @@ tappable time and quiet presets. Weekly overview shows visit/streak figures befo
 week marks; put the longer plan explanation behind a disclosure. Keep these styles
 scoped to `.gym-plan-customize` and preserve the main Save plan action.
 
-Give each sheet a gym-tinted photographic masthead using the local planner photos.
+Give each sheet a gym-tinted halftone masthead reusing the approved Workout atlas.
 Training days pairs an oversized count with its recurring schedule. Workouts shows
 assignment progress and a weekday strip before the vertical day timeline. Reminder
 pairs its large editable time with a functional clock dial that follows the selected
@@ -912,9 +917,10 @@ The owner's choices are in `design/admin-v2/DECISIONS.md`; the rules come from `
 - **Pages**: a page's own views are a quiet segmented control; the work column is on the left, a 300 to 320px
   rail of figures and tools on the right (the Attendance "desk console", `.a-v2` in `att.css`).
 
-### Gym plan photo sources
+### Previous Gym plan photo sources
 
-Decorative stock photography, not photos of the signed-in gym. Files live in
+Retained source notes for the earlier photo version, superseded by Workout halftone art.
+These photos are no longer displayed by Gym plan. Decorative stock photography, not photos of the signed-in gym. Files live in
 `g-fitness-member/public/images/planner-photos/` as optimized 600 × 800 WebP crops.
 Licensed under the [Unsplash License](https://unsplash.com/license).
 
