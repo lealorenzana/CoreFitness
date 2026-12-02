@@ -2,7 +2,7 @@
 .member-routines .routines-active-session { border: 1px solid color-mix(in srgb, var(--color-secondary) 30%, var(--color-hairline)); border-inline-start: 2px solid var(--color-secondary); border-radius: 0; padding: 16px; background: color-mix(in srgb, var(--color-secondary) 5%, var(--surface-solid)); box-shadow: none; }
 .routines-active-session [data-open-workout] { flex-wrap: wrap; gap: 8px !important; }
 .routines-active-session [data-open-workout] button { min-height: 44px; padding: 8px 12px; border-radius: 4px; }
-.routines-active-session [data-open-workout] button:first-child { border: 1px solid color-mix(in srgb, var(--color-secondary) 40%, transparent); background: color-mix(in srgb, var(--color-secondary) 8%, transparent); }
+.routines-active-session [data-open-workout] button:first-child { border: 1px solid color-mix(in srgb, var(--color-secondary) 40%, transparent); background: var(--noc-action-surface); }
 .routines-list-section { min-width: 0; }
 .routines-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .routines-list-heading p { margin-top: 3px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--color-text-secondary); }

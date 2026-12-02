@@ -33,18 +33,18 @@ export default function BookTimeRow() {
   const when = next ? `${next.date === todayKey() ? t('Today') : new Date(`${next.date}T00:00`).toLocaleDateString('en-PH', { weekday: 'short', day: 'numeric' })} · ${clock(next.starts)} – ${clock(next.ends)}` : '';
   return (
     <div className="today-booking-card">
-    <button type="button" onClick={() => navigate('/member/slots')} data-book-time
+    <button type="button" onClick={() => navigate('/member/slots')} data-book-time data-booked={!!next}
       className="w-full text-left noc-press-soft flex items-center"
-      style={{ gap: 12, padding: '12px 14px', borderRadius: 16, background: 'var(--color-surface)', border: '1px solid rgb(var(--hair-rgb, 233 233 237) / 0.1)' }}>
+      style={{ gap: 12, padding: '12px 14px', borderRadius: 16 }}>
       <span className="grid place-items-center flex-none" data-row-icon={next ? 'mine' : 'act'}
-        style={{ width: 36, height: 36, borderRadius: 11, background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)', color: 'var(--color-primary-300)' }}>
+        style={{ width: 36, height: 36, borderRadius: 11 }}>
         <Clock size={18} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block" style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>{next ? t('Your time') : t('Book a time')}</span>
         <span className="block" style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>{next ? when : t('Pick when you come in — your place is kept')}</span>
       </span>
-      <CaretRight size={14} style={{ color: 'var(--color-text-muted)' }} />
+      <CaretRight size={14} aria-hidden="true" />
     </button>
     </div>
   );

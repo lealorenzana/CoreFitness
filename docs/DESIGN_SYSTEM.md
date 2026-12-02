@@ -1,5 +1,11 @@
 # Design system
 
+### Member action buttons
+
+Use solid gym-theme colors for Nocturne action buttons, including tinted surfaces for
+quieter actions. Keep action buttons free of gradients and glow, including animated
+glow. Today’s booking row and both check-in controls follow the same treatment.
+
 ### CoreFitness mascot
 
 The default mascot is the round plush gym character with a fabric headband from the Today

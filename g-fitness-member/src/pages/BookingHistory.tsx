@@ -336,8 +336,8 @@ export default function BookingHistory() {
             style={{
               gap: 5, height: 36, padding: '0 14px', borderRadius: 999,
               fontSize: 13, fontWeight: 600,
-              color: 'var(--color-secondary)',
-              background: 'color-mix(in srgb, var(--color-secondary) 14%, transparent)',
+              color: 'var(--color-secondary-300)',
+              background: 'var(--noc-action-surface)',
               border: '1px solid color-mix(in srgb, var(--color-secondary) 35%, transparent)',
             }}
           >

@@ -760,7 +760,7 @@ export default function Register() {
                 </button>
                 <button type="button" onClick={handleContinue} disabled={isLoading || checking}
                   className="flex-1 h-12 rounded-full font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] transition-transform"
-                  style={{ background: 'var(--color-secondary)', color: '#000', boxShadow: '0 8px 24px color-mix(in srgb, var(--color-secondary) 30%, transparent)' }}>
+                  style={{ background: 'var(--color-secondary)', color: '#000' }}>
                   {checking ? 'Checking…' : step === STEPS.length ? 'Create my account' : 'Continue'}
                   {!checking && <ArrowRight size={16} />}
                 </button>

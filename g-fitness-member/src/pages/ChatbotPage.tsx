@@ -666,8 +666,8 @@ function Assistant() {
             className="grid place-items-center flex-none disabled:opacity-40"
             style={{
               width: 46, height: 46, borderRadius: 'var(--radius-btn)',
-              color: 'var(--color-secondary)', border: '1px solid var(--color-secondary)',
-              background: 'color-mix(in srgb, var(--color-secondary) 8%, transparent)',
+              color: 'var(--color-secondary-300)', border: '1px solid var(--color-secondary)',
+              background: 'var(--noc-action-surface)',
             }}
           >
             <PaperPlaneRight size={18} />

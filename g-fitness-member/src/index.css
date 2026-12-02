@@ -58,6 +58,7 @@
     --color-secondary:       #F59E0B;
     --color-secondary-light: #1F1A0A;
     --color-secondary-hover: #D97706;
+    --noc-action-surface: color-mix(in srgb, var(--color-secondary) 10%, var(--surface-solid));
 
     /* Amber ramp (#F59E0B is 500). Amber text needs no lighter step: 9.3:1. */
     --color-secondary-200:   #fde68a;
@@ -612,10 +613,6 @@ html, body {
 @keyframes noc-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes noc-grow-y { from { transform: scaleY(0.2); opacity: 0.4; } to { transform: scaleY(1); opacity: 1; } }
 @keyframes noc-sweep  { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
-@keyframes noc-breathe {
-  0%, 100% { box-shadow: 0 0 22px -9px var(--color-secondary); }
-  50%      { box-shadow: 0 0 30px -6px var(--color-secondary); }
-}
 @keyframes noc-sheet-in {
   from { opacity: 0; transform: translateY(18px); }
   to   { opacity: 1; transform: none; }
@@ -650,7 +647,6 @@ html, body {
   .noc-sweep { transform-origin: left center; animation: noc-sweep 0.8s var(--ease-out-soft) 0.12s backwards; }
   .noc-grow-x { transform-origin: left center; animation: noc-grow-x 0.9s var(--ease-out-soft) 0.18s backwards; }
   .noc-grow-y { transform-origin: bottom center; animation: noc-grow-y 0.5s var(--ease-spring) backwards; }
-  .noc-breathe { animation: noc-breathe 2.8s ease-in-out infinite; }
   .noc-sheet { animation: noc-sheet-in 0.32s var(--ease-out-soft) backwards; }
 
   /* The tab mark and the text-tab underline slide their scale, not their layout. */
@@ -998,7 +994,6 @@ html, body {
 
 .legal-top { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 25; width: 46px; height: 46px; border-radius: 50%;
   display: grid; place-items: center; color: #1a1205; background: var(--color-secondary); border: 0;
-  box-shadow: 0 12px 28px -10px color-mix(in srgb, var(--color-secondary) 85%, transparent);
   opacity: 0; transform: translateY(14px) scale(.9); pointer-events: none; transition: opacity .25s, transform .25s; }
 .legal-top.show { opacity: 1; transform: none; pointer-events: auto; }
 
@@ -1652,7 +1647,7 @@ img { -webkit-user-drag: none; user-select: none; }
 @keyframes rg-in-back { from { opacity: 0; transform: translateX(-28px); } }
 .rg-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: rgb(var(--hair-rgb, 255 255 255) / 0.06); }
 .rg-switch button { height: 40px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--color-text-secondary); transition: background-color 0.2s, color 0.2s, box-shadow 0.2s; }
-.rg-switch button.on { background: var(--fill-primary, var(--color-primary)); color: #fff; box-shadow: 0 6px 16px -8px var(--color-primary); }
+.rg-switch button.on { background: var(--fill-primary, var(--color-primary)); color: #fff; }
 .rg-list { display: flex; flex-direction: column; border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08); }
 .rg-opt { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%; padding: 14px 2px; text-align: left;
   border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08); transition: background-color 0.2s; }
@@ -1746,15 +1741,13 @@ img { -webkit-user-drag: none; user-select: none; }
   --color-separator:       rgba(20, 20, 32, 0.07);
   color-scheme: light;
 }
-/* NocButton in light (the owner, 2026-11-07): solid — the gym's deep accent, white words, a soft drop shadow. */
+/* Solid Nocturne buttons use the gym's deep accent and white text in light mode. */
 :root[data-mode="light"] {
   --nb-action-bg: var(--color-secondary);
   --nb-action-fg: #FFFFFF;
-  --nb-action-shadow: 0 8px 18px -10px color-mix(in srgb, var(--color-secondary) 70%, transparent);
   --nb-structure-bg: var(--color-primary-700);
   --nb-structure-fg: #FFFFFF;
   --nb-structure-line: var(--color-primary-700);
-  --nb-structure-shadow: 0 8px 18px -10px color-mix(in srgb, var(--color-primary) 70%, transparent);
 }
 /* Text written as "white" meant "the strongest text" — on light, that is near-black. */
 :root[data-mode="light"] .text-white { color: var(--color-text-primary); }

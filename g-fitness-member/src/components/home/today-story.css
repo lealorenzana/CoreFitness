@@ -9,17 +9,25 @@
 .today-story .today-companion { --buddy-base: var(--color-secondary); }
 .today-booking-card { position: relative; margin-top: 36px; }
 .today-story [data-book-time] {
-  background: color-mix(in srgb, var(--color-secondary) 9%, var(--color-surface)) !important;
-  border-color: color-mix(in srgb, var(--color-secondary) 28%, var(--color-hairline)) !important;
-  color: var(--color-text-primary);
+  --booking-accent: var(--color-secondary);
+  --booking-ink: var(--color-secondary-300);
+  background: var(--noc-action-surface);
+  border: 1px solid color-mix(in srgb, var(--booking-accent) 32%, var(--color-hairline));
+}
+.today-story [data-book-time][data-booked="true"] {
+  --booking-accent: var(--color-primary);
+  --booking-ink: var(--color-primary-300);
+  background: var(--surface-solid);
 }
 .today-story [data-book-time] > svg {
-  color: var(--color-secondary) !important;
+  color: var(--booking-ink);
 }
 .today-story [data-book-time] [data-row-icon] {
-  background: color-mix(in srgb, var(--color-secondary) 12%, transparent) !important;
-  color: var(--color-secondary) !important;
+  background: color-mix(in srgb, var(--booking-accent) 13%, var(--raised-solid));
+  color: var(--booking-ink);
+  box-shadow: none;
 }
+:root[data-mode="light"] .today-story [data-book-time] [data-row-icon] { box-shadow: none; }
 .today-booking-companion { position: absolute; right: 18px; top: -56px; width: 53px; height: 66px; pointer-events: none; z-index: 1; }
 .today-clock-companion .today-companion-body { top: 48px; height: 132px; width: 132px; border-radius: 50%; }
 .today-clock-bell { position: absolute; top: 29px; width: 49px; height: 28px; border-radius: 30px 30px 8px 8px; background: var(--buddy-light); box-shadow: inset -4px -4px 0 var(--buddy-base); }
@@ -97,7 +105,7 @@
 .today-story [data-today-timeline] { padding: 21px 15px 8px; margin-top: -10px; border-radius: 22px; background: var(--color-surface); border: 1px solid var(--calm-edge); }
 .today-story [data-today-timeline] > [data-today-reveal] { padding-bottom: 9px; }
 .today-story [data-today-timeline] button { min-height: 44px; }
-.member-calm-home .today-story [data-today-timeline] > div:first-child button > span:last-child { min-height: 44px; align-items: center; }
+.member-calm-home .today-story [data-today-timeline] > div:first-child button > [data-timeline-action] { min-height: 44px; align-items: center; }
 .today-story [data-today-workout] { background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface-raised)) !important; border-color: color-mix(in srgb, var(--color-primary) 20%, var(--color-hairline)) !important; padding: 16px !important; border-radius: 17px !important; }
 .today-story-section { display: flex; flex-direction: column; gap: 20px; padding-top: 4px; min-width: 0; }
 .today-story-section > .member-home-fold-body { padding: 0; }
@@ -199,15 +207,6 @@
 }
 /* Light has nothing near-black (owner, 2026-11-06): the mascot's face takes the gym's deep colour. */
 :root[data-mode="light"] .today-companion-face { background: var(--color-primary-700); }
-
-/* One strong action in the agenda; the surrounding actions stay quieter. */
-.member-calm-home .today-story [data-today-timeline] > div:first-child button > span:last-child {
-  background: transparent;
-  border: 1px solid color-mix(in srgb, var(--color-secondary) 55%, transparent);
-  color: var(--color-secondary) !important;
-  box-shadow: none;
-}
-
 
 .today-gym-updates-trigger { position: relative; isolation: isolate; display: flex; align-items: center; width: 100%; min-height: 164px; padding: 20px 16px 20px 20px; text-align: left; border: 1px solid color-mix(in srgb, var(--color-primary) 48%, var(--color-hairline)); border-radius: 20px; background: var(--raised-solid, var(--color-surface)); color: var(--color-text-primary); overflow: hidden; }
 .today-gym-updates-copy { position: relative; z-index: 1; display: block; width: 56%; }

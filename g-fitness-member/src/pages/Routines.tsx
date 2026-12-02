@@ -206,6 +206,7 @@ export default function Routines() {
                   style={{
                     color: 'var(--color-secondary-300)',
                     borderColor: 'var(--color-secondary)',
+                    background: 'var(--noc-action-surface)',
                   }} onClick={() => navigate('/member/track/routine/new')}>New routine</NocButton>
               </div>
               {routines.length === 0 ? (

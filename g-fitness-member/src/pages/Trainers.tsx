@@ -70,8 +70,8 @@ function CoachRow({ c, goal, onOpen, onBook, last }: {
       </button>
       {onBook && <button onClick={onBook} className="flex-none noc-press" style={{
         height: 36, padding: '0 14px', borderRadius: 999, fontSize: 13, fontWeight: 600,
-        color: 'var(--color-secondary)',
-        background: 'color-mix(in srgb, var(--color-secondary) 12%, transparent)',
+        color: 'var(--color-secondary-300)',
+        background: 'var(--noc-action-surface)',
         border: '1px solid color-mix(in srgb, var(--color-secondary) 35%, transparent)',
       }} aria-label={`Ask ${c.name} for a session`}>
         Ask

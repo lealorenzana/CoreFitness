@@ -197,7 +197,7 @@ export default function CredentialsSection({ trainerId }: { trainerId: string })
       {!adding && !editing && (
         <button onClick={() => { setForm(EMPTY); setAdding(true); setError(null); }} className="inline-flex items-center noc-press"
           style={{ gap: 6, height: 42, padding: '0 14px', borderRadius: 'var(--radius-btn)', fontSize: 13.5, fontWeight: 600,
-            color: 'var(--color-secondary)', border: '1px solid var(--color-secondary)', background: 'color-mix(in srgb, var(--color-secondary) 8%, transparent)' }}>
+            color: 'var(--color-secondary-300)', border: '1px solid var(--color-secondary)', background: 'var(--noc-action-surface)' }}>
           <Plus size={15} /> Add a certificate
         </button>
       )}

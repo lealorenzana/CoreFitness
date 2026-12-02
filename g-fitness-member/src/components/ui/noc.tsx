@@ -180,7 +180,7 @@ export function LineRow({
 }
 
 /**
- * The one button shape: 46px, 8px radius, line and glow rather than a slab.
+ * Nocturne buttons are 46px high and use flat theme colors.
  *
  * `fill` is the solid amber slab, kept for the single most important action on
  * a screen when a line would undersell it (Renew on an expired membership).
@@ -207,18 +207,13 @@ export function NocButton({
 }) {
   const skin: CSSProperties =
     variant === 'fill'
-      ? { background: 'var(--grad-action, var(--color-secondary))', color: 'var(--color-bg)', border: '1px solid var(--color-secondary)',
-          boxShadow: '0 0 26px -8px var(--color-secondary)' }
-      // Light mode (the owner, 2026-11-07): a solid fill with white words, not a white
-      // inside with a glow — the --nb-* variables are set only under [data-mode="light"].
+      ? { background: 'var(--color-secondary)', color: 'var(--nb-action-fg, var(--color-bg))', border: '1px solid var(--color-secondary)' }
       : variant === 'action'
-        ? { color: 'var(--nb-action-fg, var(--color-secondary))', border: '1px solid var(--color-secondary)',
-            background: 'var(--nb-action-bg, color-mix(in srgb, var(--color-secondary) 8%, transparent))',
-            boxShadow: 'var(--nb-action-shadow, 0 0 26px -10px var(--color-secondary))' }
+        ? { color: 'var(--nb-action-fg, var(--color-secondary-300))', border: '1px solid var(--color-secondary)',
+            background: 'var(--nb-action-bg, var(--noc-action-surface))' }
         : variant === 'structure'
           ? { color: 'var(--nb-structure-fg, var(--color-primary-300))', border: '1px solid var(--nb-structure-line, var(--color-primary))',
-              background: 'var(--nb-structure-bg, color-mix(in srgb, var(--color-primary) 12%, transparent))',
-              boxShadow: 'var(--nb-structure-shadow, none)' }
+              background: 'var(--nb-structure-bg, color-mix(in srgb, var(--color-primary) 12%, var(--surface-solid)))' }
           : { color: 'var(--color-text-secondary)', border: '1px solid var(--color-hairline)' };
 
   return (

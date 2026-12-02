@@ -3,7 +3,7 @@
  *
  * Proves the motion layer in index.css does what it says: screens and sections
  * animate, every animated element finishes fully opaque, the tab bar's mark and
- * icon respond, the check-in block breathes, and a member who asked for reduced
+ * icon respond, the check-in action stays flat, and a member who asked for reduced
  * motion gets none of it. Same fixture harness as nocturne-shots.js.
  *
  * Playwright runner's `filename`, member dev server on :5173.
@@ -289,12 +289,9 @@ async (page) => {
   const settled = await page.evaluate(() => {
     const els = [...document.querySelectorAll('.noc-stack > *, .noc-rows > *, .noc-screen')];
     const faint = els.filter((e) => parseFloat(getComputedStyle(e).opacity) < 0.999);
-    const running = document.getAnimations().filter((a) => a.playState === 'running')
-      .map((a) => a.animationName ?? a.constructor.name);
-    return { total: els.length, faint: faint.length, running: [...new Set(running)] };
+    return { total: els.length, faint: faint.length };
   });
   check('every animated element ends fully opaque', settled.faint === 0, `${settled.total} checked, ${settled.faint} faint`);
-  check('only the check-in breathe keeps running', settled.running.every((n) => n === 'noc-breathe'), settled.running.join(',') || 'none');
 
   // ── 2. The tab bar: the mark moves, the icon pops ──────────────────────────
   await page.getByRole('button', { name: 'Train', exact: true }).click();
@@ -321,12 +318,14 @@ async (page) => {
   });
   check('mark sits under Train only', marks[0] === 0 && marks[1] === 1 && marks[2] === 0, JSON.stringify(marks));
 
-  // ── 3. Check-in block breathes until checked in ────────────────────────────
-  const breathe = await page.evaluate(() => {
+  // ── 3. Check-in stays flat ─────────────────────────────────────────────────
+  const checkIn = await page.evaluate(() => {
     const b = document.querySelector('nav[aria-label="Main"] button[aria-label^="Check in"]');
-    return b ? getComputedStyle(b).animationName : 'no block';
+    if (!b) return null;
+    const { animationName, backgroundImage, boxShadow } = getComputedStyle(b);
+    return { animationName, backgroundImage, boxShadow };
   });
-  check('check-in block breathes', breathe === 'noc-breathe', breathe);
+  check('check-in has no pulse, gradient, or glow', !!checkIn && Object.values(checkIn).every(value => value === 'none'), JSON.stringify(checkIn));
 
   // ── 4. Reduced motion: nothing animates at all ─────────────────────────────
   await page.emulateMedia({ reducedMotion: 'reduce' });

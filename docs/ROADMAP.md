@@ -1,5 +1,9 @@
 # Roadmap and migration history
 
+**Member action buttons (2026-12-02).** Flattened shared Nocturne buttons and matching
+custom actions. Today’s booking and check-in controls use opaque theme colors, and the
+navigation check-in glow is gone.
+
 **Member Routines visual refinement (2026-12-01).** Squared off the swipe actions
 and reorganized the page around a compact toolbar and hairline-separated rows.
 
