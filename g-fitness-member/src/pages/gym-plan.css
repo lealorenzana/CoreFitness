@@ -376,3 +376,7 @@
 @media (max-width: 380px) { .plan-checkin-week { gap: 3px; } .plan-checkin-label { font-size: 12px; } }
 
 .plan-checkin-legend .is-rest { height: 1px; border-radius: 0; background: var(--color-text-muted); }
+
+.plan-checkin-day[data-checked="true"] .plan-checkin-status { background: transparent; color: var(--color-primary-300); }
+.plan-checkin-day[aria-current="date"] .plan-checkin-status { color: var(--color-primary-300); }
+.plan-checkin-legend .is-checked-bolt, .plan-checkin-legend .is-today-bolt { color: var(--color-primary-300); }

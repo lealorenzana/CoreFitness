@@ -1,5 +1,9 @@
 # Roadmap and migration history
 
+**Weekly check-in lightning (2026-12-02).** Restored lightning in the dated
+overview strip: filled for a recorded check-in and outlined for today without one.
+Updated the legend while retaining the seven-day layout and actual attendance data.
+
 **Original planner artwork and touch cues (2026-12-02).** Generated four new
 halftone illustrations: calendar, kettlebell setup, alarm clock and progress chart.
 Used them in all planner tiles and sheet headers. Kept the existing phone layout;

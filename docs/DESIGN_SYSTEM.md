@@ -939,7 +939,6 @@ tile gives a visible inset border and ink feedback. Do not add extra action rows
 on hover to communicate that these are controls.
 
 Weekly overview uses its own read-only check-in strip, not the shared WeekMarks design.
-Show all seven weekday names and dates, with a filled check for a recorded visit,
-an outlined marker for a planned day, and a dash for rest. Today gets a quiet outline
-and underline. Keep a compact legend and accessible full-day status labels. Do not
+Show all seven weekday names and dates, with a filled lightning bolt for a recorded visit,
+an outlined marker for a planned day, and a dash for rest. Today gets an outlined lightning bolt, a quiet border and underline. Keep a compact legend and accessible full-day status labels. Do not
 change other screens' WeekMarks when refining this strip.

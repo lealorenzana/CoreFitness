@@ -1,7 +1,7 @@
 import './gym-plan.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowCounterClockwise, BellSlash, CalendarCheck, CaretDown, Check, Fire, Info, Lightbulb, GearSix, ArrowUpRight } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, BellSlash, CalendarCheck, CaretDown, Check, Lightning, Fire, Info, Lightbulb, GearSix, ArrowUpRight } from '@phosphor-icons/react';
 import Notifications from '../components/Notifications';
 import { IconButton } from '../components/layout/TabHeader';
 
@@ -399,11 +399,11 @@ export default function GymPlan() {
                     aria-current={day === today ? 'date' : undefined} aria-label={`${DAY_FULL[day]} ${view.weekDayNumbers[day]}: ${status}${day === today ? ', Today' : ''}`}>
                     <span className="plan-checkin-label">{DAY_LABELS[day]}</span>
                     <strong>{view.weekDayNumbers[day]}</strong>
-                    <span className="plan-checkin-status" aria-hidden="true">{checked ? <Check size={13} weight="bold" /> : planned ? <span /> : '−'}</span>
+                    <span className="plan-checkin-status" aria-hidden="true">{checked ? <Lightning size={17} weight="fill" /> : day === today ? <Lightning size={17} weight="regular" /> : planned ? <span /> : '−'}</span>
                   </li>;
                 })}
               </ol>
-              <div className="plan-checkin-legend" aria-hidden="true"><span><i className="is-checked" />Checked in</span><span><i className="is-planned" />Planned</span><span><i className="is-today" />Today</span><span><i className="is-rest" />Rest</span></div>
+              <div className="plan-checkin-legend" aria-hidden="true"><span><Lightning size={13} weight="fill" className="is-checked-bolt" />Checked in</span><span><i className="is-planned" />Planned</span><span><Lightning size={13} weight="regular" className="is-today-bolt" />Today</span><span><i className="is-rest" />Rest</span></div>
             </> : <p className="gym-plan-hint">Check-ins could not be read just now.</p>}
             <details className="plan-overview-explainer"><summary><Info size={17} /> How your plan works<CaretDown size={15} /></summary>
             <LineRow gutterWidth={0} title="An entry on Today"
