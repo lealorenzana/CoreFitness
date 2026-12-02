@@ -36,13 +36,13 @@ export default function BookTimeRow() {
     <button type="button" onClick={() => navigate('/member/slots')} data-book-time data-booked={!!next}
       className="w-full text-left noc-press-soft flex items-center"
       style={{ gap: 12, padding: '12px 14px', borderRadius: 16 }}>
-      <span className="grid place-items-center flex-none" data-row-icon={next ? 'mine' : 'act'}
+      <span className="today-book-time-icon grid place-items-center flex-none" aria-hidden="true"
         style={{ width: 36, height: 36, borderRadius: 11 }}>
         <Clock size={18} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block" style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>{next ? t('Your time') : t('Book a time')}</span>
-        <span className="block" style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>{next ? when : t('Pick when you come in — your place is kept')}</span>
+        <span className="block" style={{ fontSize: 14, fontWeight: 700 }}>{next ? t('Your time') : t('Book a time')}</span>
+        <span className="block" style={{ fontSize: 12.5 }}>{next ? when : t('Pick when you come in — your place is kept')}</span>
       </span>
       <CaretRight size={14} aria-hidden="true" />
     </button>

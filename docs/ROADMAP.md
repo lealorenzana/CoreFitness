@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Today solid fills (2026-12-02).** Switched the points badge, Renew, check-in code,
+program Start, and booking row to full gym-theme fills with readable labels.
+
 **Member action buttons (2026-12-02).** Flattened shared Nocturne buttons and matching
 custom actions. Today’s booking and check-in controls use opaque theme colors, and the
 navigation check-in glow is gone.

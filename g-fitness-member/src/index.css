@@ -58,6 +58,7 @@
     --color-secondary:       #F59E0B;
     --color-secondary-light: #1F1A0A;
     --color-secondary-hover: #D97706;
+    --on-secondary: #111018;
     --noc-action-surface: color-mix(in srgb, var(--color-secondary) 10%, var(--surface-solid));
 
     /* Amber ramp (#F59E0B is 500). Amber text needs no lighter step: 9.3:1. */
@@ -1743,6 +1744,7 @@ img { -webkit-user-drag: none; user-select: none; }
 }
 /* Solid Nocturne buttons use the gym's deep accent and white text in light mode. */
 :root[data-mode="light"] {
+  --on-secondary: #fff;
   --nb-action-bg: var(--color-secondary);
   --nb-action-fg: #FFFFFF;
   --nb-structure-bg: var(--color-primary-700);

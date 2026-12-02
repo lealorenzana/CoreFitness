@@ -207,7 +207,7 @@ export function NocButton({
 }) {
   const skin: CSSProperties =
     variant === 'fill'
-      ? { background: 'var(--color-secondary)', color: 'var(--nb-action-fg, var(--color-bg))', border: '1px solid var(--color-secondary)' }
+      ? { background: 'var(--color-secondary)', color: 'var(--on-secondary)', border: '1px solid var(--color-secondary)' }
       : variant === 'action'
         ? { color: 'var(--nb-action-fg, var(--color-secondary-300))', border: '1px solid var(--color-secondary)',
             background: 'var(--nb-action-bg, var(--noc-action-surface))' }

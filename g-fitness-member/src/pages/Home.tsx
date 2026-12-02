@@ -405,7 +405,7 @@ export default function Home() {
 
         {/* Renewal is the one action worth a filled slab — only when the membership is actually ending. */}
         {(home.expired || home.expiringSoon) && !home.frozen && (
-          <NocButton variant={home.expired ? 'fill' : 'action'} onClick={() => navigate('/member/renew-membership')}>
+          <NocButton variant="fill" onClick={() => navigate('/member/renew-membership')}>
             {home.expired ? 'Renew membership' : `Renew — ${term.value} ${term.unit} left`.replace(/\s+/g, ' ')}
           </NocButton>
         )}

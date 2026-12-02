@@ -173,12 +173,15 @@ export function applyAccent(accent: string | null | undefined, action?: string |
   if (!action && !light) {
     ['', '-hover', '-light', '-200', '-300', '-700'].forEach((step) =>
       s.removeProperty(`--color-secondary${step}`));
+    s.removeProperty('--on-secondary');
     delete document.documentElement.dataset.accentAction;
     return;
   }
   const act = rampFor(action, 'amber');
   // On white, the action colour is used one shade deeper — as text and as a button behind white words, both 4.5:1.
   s.setProperty('--color-secondary', light ? act.c700 : act.base);
+  if (light) s.removeProperty('--on-secondary');
+  else s.setProperty('--on-secondary', contrast(act.base, '#000000') >= contrast(act.base, '#ffffff') ? '#000000' : '#ffffff');
   s.setProperty('--color-secondary-hover', light ? act.c800 : act.hover);
   s.setProperty('--color-secondary-light', light ? `color-mix(in srgb, ${act.base} 15%, #ffffff)` : act.light);
   s.setProperty('--color-secondary-200', light ? act.c800 : act.c200);
