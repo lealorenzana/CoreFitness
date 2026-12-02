@@ -107,7 +107,7 @@ export default function RoutineSwipeRow({
         onReveal(null);
         front.current?.focus();
       }}>
-      <div className="routine-swipe-rail routine-swipe-rail--right" data-visible={offset > 0} inert={side !== 'right'}>
+      <div className="routine-swipe-rail routine-swipe-rail--right" inert={side !== 'right'}>
         <button type="button" onClick={() => { if (front.current) onDelete(front.current); }} disabled={starting}>
           <Trash size={18} aria-hidden="true" />Delete
         </button>
@@ -115,7 +115,7 @@ export default function RoutineSwipeRow({
           <Play size={17} weight="fill" aria-hidden="true" />{starting ? 'Starting…' : 'Start'}
         </button>}
       </div>
-      <div className="routine-swipe-rail routine-swipe-rail--left" data-visible={offset < 0} inert={side !== 'left'}>
+      <div className="routine-swipe-rail routine-swipe-rail--left" inert={side !== 'left'}>
         <button type="button" onClick={onEdit}><PencilSimple size={18} aria-hidden="true" />Edit</button>
       </div>
       <button ref={front} type="button" className="routine-swipe-front" aria-haspopup="dialog"

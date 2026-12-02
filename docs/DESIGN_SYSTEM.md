@@ -66,6 +66,14 @@ Use a solid themed surface on moving rows so the actions stay readable as they a
 Short flicks can open a rail, and a reverse drag closes it. Keep vertical scrolling
 available and remove the settling transition with reduced motion.
 Keep the action rail square and flush with its row. Use hairlines to separate the saved rows.
+Clip each swipe rail to the revealed area during the drag and settling transition.
+
+### Member workout log
+
+The start card pairs the gym-tinted lifting mascot with the filled Start workout action.
+The autosave note sits below. During a session, the exercise picker, custom name entry,
+and Add set sit inside one panel. Recorded sets stay in rows below it. Members can log
+a custom name with reps and optional weight without changing the exercise catalogue.
 
 ### Member weekly planner
 

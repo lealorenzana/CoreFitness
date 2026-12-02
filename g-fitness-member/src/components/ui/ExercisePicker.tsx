@@ -25,10 +25,12 @@ export default function ExercisePicker({
   exercises,
   value,
   onChange,
+  customName,
 }: {
   exercises: Exercise[];
   value: string;
   onChange: (id: string) => void;
+  customName?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -81,6 +83,8 @@ export default function ExercisePicker({
                 {label(chosen.muscleGroup)}{chosen.equipment ? ` · ${chosen.equipment}` : ''}
               </span>
             </>
+          ) : customName ? (
+            <span className="block truncate" style={{ fontSize: 15, color: 'var(--color-text-primary)' }}>{customName}</span>
           ) : (
             <span style={{ fontSize: 15, color: 'var(--color-text-muted)' }}>Choose an exercise…</span>
           )}

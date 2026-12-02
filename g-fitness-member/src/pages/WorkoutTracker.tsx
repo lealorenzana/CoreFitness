@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Plus, Trash } from '@phosphor-icons/react';
+import { Check, Play, Plus, Trash } from '@phosphor-icons/react';
+import './workout-tracker.css';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { Field, TextInput } from '../components/ui/Field';
 import ExercisePicker from '../components/ui/ExercisePicker';
 import { Page, PageTitle } from '../components/ui/page';
-import { NocButton, Panel, SectionHead } from '../components/ui/noc';
+import { NocButton, SectionHead } from '../components/ui/noc';
 import FeatureLock from '../components/ui/FeatureLock';
 import { getCurrentMemberId } from '../services/bookingService';
 import {
@@ -50,12 +51,17 @@ export default function WorkoutTracker() {
 
   // The set being entered.
   const [exerciseId, setExerciseId] = useState('');
+  const [customName, setCustomName] = useState<string | null>(null);
+  const [customDraft, setCustomDraft] = useState('');
+  const [addingCustom, setAddingCustom] = useState(false);
   const [reps, setReps] = useState('');
   const [weight, setWeight] = useState('');
   const [seconds, setSeconds] = useState('');
   const [minutes, setMinutes] = useState('');
 
   const chosen = exercises.find((e) => e.id === exerciseId) ?? null;
+  const exerciseName = chosen?.name ?? customName;
+  const isTimed = chosen?.isTimed ?? false;
 
   const refreshSets = useCallback(async (id: string) => {
     setSets(await listSets(id));
@@ -100,35 +106,36 @@ export default function WorkoutTracker() {
   };
 
   /** Next set number for this exercise — so three sets of squats read 1, 2, 3. */
-  const nextSetNumber = (exId: string) =>
-    sets.filter((s) => s.exerciseId === exId).length + 1;
+  const nextSetNumber = sets.reduce((last, set) => {
+    const sameExercise = chosen ? set.exerciseId === chosen.id : !set.exerciseId && set.customName === customName;
+    return sameExercise ? Math.max(last, set.setNumber) : last;
+  }, 0) + 1;
 
   const canAdd =
-    !!chosen &&
-    (chosen.isTimed ? seconds.trim() !== '' || minutes.trim() !== '' : reps.trim() !== '');
+    !!exerciseName && !addingCustom &&
+    (isTimed ? seconds.trim() !== '' || minutes.trim() !== '' : reps.trim() !== '');
 
   const record = async () => {
-    if (!logId || !chosen || !canAdd) return;
+    if (!logId || !canAdd || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const total = chosen.isTimed
-        ? (Number(minutes || 0) * 60) + Number(seconds || 0)
-        : null;
-      await addSet(logId, {
-        exerciseId: chosen.id,
-        setNumber: nextSetNumber(chosen.id),
-        reps: chosen.isTimed ? null : Number(reps),
-        weightKg: chosen.isTimed || weight.trim() === '' ? null : Number(weight),
-        durationSeconds: total,
-      });
+      const entry = {
+        exerciseId: chosen?.id ?? null,
+        customName: chosen ? null : customName,
+        setNumber: nextSetNumber,
+        reps: isTimed ? null : Number(reps),
+        weightKg: isTimed || weight.trim() === '' ? null : Number(weight),
+        durationSeconds: isTimed ? (Number(minutes || 0) * 60) + Number(seconds || 0) : null,
+      };
+      const id = await addSet(logId, entry);
+      setSets(current => [...current, { id, ...entry, distanceM: null }]);
       // Weight is kept between sets — it usually stays the same or moves a
       // little, and retyping 62.5 for every set is how a tracker stops being
       // used. Reps and time clear, because those are what change.
       setReps('');
       setSeconds('');
       setMinutes('');
-      await refreshSets(logId);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -137,12 +144,16 @@ export default function WorkoutTracker() {
   };
 
   const remove = async (id: string) => {
-    if (!logId) return;
+    if (!logId || busy) return;
+    setBusy(true);
+    setError(null);
     try {
       await deleteSet(id);
-      await refreshSets(logId);
+      setSets(current => current.filter(set => set.id !== id));
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -158,21 +169,27 @@ export default function WorkoutTracker() {
     }
   };
 
-  // Distinct exercises, in the order they were first performed.
-  const grouped = exercises
-    .filter((e) => sets.some((s) => s.exerciseId === e.id))
-    .map((e) => ({ exercise: e, rows: sets.filter((s) => s.exerciseId === e.id) }));
+  const grouped = new Map<string, { name: string; rows: WorkoutSet[] }>();
+  for (const set of sets) {
+    const key = set.exerciseId ?? `custom:${set.customName}`;
+    const group = grouped.get(key);
+    if (group) group.rows.push(set);
+    else grouped.set(key, {
+      name: exercises.find(exercise => exercise.id === set.exerciseId)?.name ?? set.customName ?? 'Exercise',
+      rows: [set],
+    });
+  }
 
   const title = (
     <PageTitle back fallback="/member/track" title="Track a workout"
       subtitle={logId
-        ? `${grouped.length} exercise${grouped.length === 1 ? '' : 's'} · ${sets.length} set${sets.length === 1 ? '' : 's'} so far`
+        ? `${grouped.size} exercise${grouped.size === 1 ? '' : 's'} · ${sets.length} set${sets.length === 1 ? '' : 's'} so far`
         : 'Record what you lift, set by set'} />
   );
 
   if (loading) {
     return (
-      <Page>
+      <Page className="workout-log">
         {title}
         <SkeletonList count={2} />
       </Page>
@@ -185,37 +202,66 @@ export default function WorkoutTracker() {
 
   return (
     <FeatureLock feature="workout_tracker" context={<Page>{title}</Page>}>
-      <Page>
+      <Page className="workout-log">
         {title}
         {Err}
 
         {!logId ? (
           <>
-            <Panel glow="structure" filled>
-              <p style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text-primary)' }}>Start a session</p>
-              <p style={{ fontSize: 13, lineHeight: 1.6, marginTop: 8, color: 'var(--color-text-secondary)' }}>
-                Add each set as you finish it. Nothing is lost if you lock your phone — every set saves as you
-                enter it, and coming back here picks the session up where you left it.
-              </p>
-            </Panel>
-            <NocButton variant="action" onClick={begin} disabled={busy} className="w-full">
-              {busy ? 'Starting…' : 'Start workout'}
-            </NocButton>
+            <section className="workout-log-panel">
+              <div className="workout-log-start">
+                <div><h2>Start a session</h2><p>Choose an exercise and log each set as you finish it.</p></div>
+                <div className="workout-log-art" aria-hidden="true"><span /></div>
+              </div>
+              <div className="workout-log-start-action">
+                <NocButton variant="fill" icon={<Play size={15} weight="fill" aria-hidden="true" />} onClick={begin} disabled={busy || !memberId} className="w-full">
+                  {busy ? 'Starting…' : 'Start workout'}
+                </NocButton>
+              </div>
+            </section>
+            <p className="workout-log-autosave"><Check size={16} weight="bold" aria-hidden="true" />Each set saves as you go, so you can pick up where you left off.</p>
           </>
         ) : (
           <>
             {/* ── The set entry form ── */}
-            <section className="flex flex-col" style={{ gap: 12 }}>
+            <section className="workout-log-panel workout-log-entry">
               <SectionHead title="Add a set"
-                meta={chosen ? `Set ${nextSetNumber(chosen.id)} of ${chosen.name}` : undefined} />
+                meta={exerciseName ? `Set ${nextSetNumber}` : undefined} />
 
               {/* A searchable glass sheet, not a native <select> — the open list of
                   a native select is browser chrome and rendered white-on-blue. */}
               <Field label="Exercise" as="div">
-                <ExercisePicker exercises={exercises} value={exerciseId} onChange={setExerciseId} />
+                <ExercisePicker exercises={exercises} value={exerciseId} customName={customName} onChange={id => {
+                  setExerciseId(id);
+                  setCustomName(null);
+                  setAddingCustom(false);
+                }} />
               </Field>
+              {addingCustom ? (
+                <form className="workout-log-custom" onSubmit={event => {
+                  event.preventDefault();
+                  const name = customDraft.trim();
+                  if (!name) return;
+                  setExerciseId('');
+                  setCustomName(name);
+                  setAddingCustom(false);
+                }}>
+                  <Field label="Exercise name">
+                    <TextInput value={customDraft} onChange={event => setCustomDraft(event.target.value)} maxLength={80} required autoFocus />
+                  </Field>
+                  <div className="workout-log-custom-actions">
+                    <NocButton variant="ghost" onClick={() => setAddingCustom(false)}>Cancel</NocButton>
+                    <NocButton type="submit" variant="structure" disabled={!customDraft.trim()}>Use exercise</NocButton>
+                  </div>
+                </form>
+              ) : (
+                <button type="button" className="workout-log-custom-link" onClick={() => {
+                  setCustomDraft(customName ?? '');
+                  setAddingCustom(true);
+                }}><Plus size={15} aria-hidden="true" /> Add your own exercise</button>
+              )}
 
-              {chosen && (chosen.isTimed ? (
+              {exerciseName && !addingCustom && (isTimed ? (
                 <div className="grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
                   <Field label="Minutes">
                     <TextInput inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} placeholder="0" />
@@ -235,15 +281,15 @@ export default function WorkoutTracker() {
                 </div>
               ))}
 
-              <NocButton variant="action" onClick={record} disabled={!canAdd || busy} icon={<Plus size={15} />} className="w-full">
+              <NocButton variant="fill" onClick={record} disabled={!canAdd || busy} icon={<Plus size={15} aria-hidden="true" />} className="w-full">
                 Add set
               </NocButton>
             </section>
 
             {/* ── What has been recorded ── */}
-            {grouped.map(({ exercise, rows }) => (
-              <section key={exercise.id}>
-                <SectionHead title={exercise.name} meta={`${rows.length} set${rows.length === 1 ? '' : 's'}`} />
+            {[...grouped].map(([key, { name, rows }]) => (
+              <section key={key}>
+                <SectionHead title={name} meta={`${rows.length} set${rows.length === 1 ? '' : 's'}`} />
                 <div style={{ marginTop: 2 }}>
                   {rows.map((s, i) => (
                     <div key={s.id}>
@@ -256,7 +302,7 @@ export default function WorkoutTracker() {
                             ? `${Math.floor(s.durationSeconds / 60)}m ${s.durationSeconds % 60}s`
                             : `${s.reps} reps${s.weightKg != null ? ` × ${s.weightKg} kg` : ''}`}
                         </span>
-                        <button onClick={() => remove(s.id)} aria-label={`Remove set ${s.setNumber} of ${exercise.name}`}
+                        <button onClick={() => remove(s.id)} disabled={busy} aria-label={`Remove set ${s.setNumber} of ${name}`}
                           className="grid place-items-center flex-none"
                           style={{ width: 44, height: 44, marginRight: -12, color: 'var(--color-text-muted)' }}>
                           <Trash size={15} />

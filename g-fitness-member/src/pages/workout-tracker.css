@@ -1,0 +1,57 @@
+.workout-log-panel {
+  overflow: hidden;
+  border: 1px solid var(--color-hairline);
+  border-radius: 16px;
+  background: var(--surface-solid);
+}
+
+.workout-log-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(92px, 29vw, 112px);
+}
+
+.workout-log-start > :first-child { align-self: center; padding: 18px 12px 18px 16px; }
+.workout-log-start h2 { font-size: 22px; font-weight: 800; line-height: 1.1; letter-spacing: -.035em; }
+.workout-log-start p { margin-top: 8px; font-size: 13px; color: var(--color-text-secondary); }
+.workout-log-art {
+  display: grid;
+  place-items: center;
+  border-inline-start: 1px solid var(--color-hairline);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--raised-solid));
+}
+.workout-log-art span {
+  --lift-sprite: url('/images/train-workout-thunder-curl.webp');
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 106px);
+  aspect-ratio: 1;
+  background: var(--lift-sprite) 0 100% / 300% 200% no-repeat;
+}
+.workout-log-art span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-primary);
+  opacity: .47;
+  mix-blend-mode: color;
+  mask: var(--lift-sprite) 0 100% / 300% 200% no-repeat;
+}
+.workout-log-start-action { padding: 14px 16px; border-top: 1px solid var(--color-hairline); }
+.workout-log-autosave { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--color-text-secondary); }
+.workout-log-autosave svg { flex: none; margin-top: 2px; color: var(--color-primary-300); }
+
+.workout-log-entry, .workout-log-custom { display: grid; gap: 12px; min-width: 0; }
+.workout-log-entry { padding: 16px; }
+.workout-log-custom-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.workout-log-custom-link {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 4px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--color-primary-300);
+}
+.workout-log-custom-link:focus-visible { outline: 2px solid var(--color-primary-300); }
