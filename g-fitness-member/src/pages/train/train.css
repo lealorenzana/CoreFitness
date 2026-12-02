@@ -9,15 +9,26 @@
 }
 .member-clean-shell main:has(.member-train) { background-color: var(--color-bg) !important; }
 .member-clean-shell main:has(.train-workout)::before {
+  --bolt-repeat-x: 152px;
+  --bolt-repeat-y: calc(var(--bolt-repeat-x) * 2);
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
   background: var(--color-primary-300);
   opacity: .21;
-  mask: url('/images/train-power-pattern.webp') -10px -12px / 67px 67px repeat luminance;
+  mask: url('/images/train-power-pattern.webp') -10px -12px / var(--bolt-repeat-x) var(--bolt-repeat-y) repeat luminance;
 }
 :root[data-mode="light"] .member-clean-shell main:has(.train-workout)::before { opacity: .13; }
+@media (prefers-reduced-motion: no-preference) {
+  .member-clean-shell main:has(.train-workout)::before {
+    inset: 0 0 calc(-1 * var(--bolt-repeat-y)) calc(-1 * var(--bolt-repeat-x));
+    animation: noc-workout-lightning-drift 52s linear infinite;
+  }
+}
+@keyframes noc-workout-lightning-drift {
+  to { transform: translate(var(--bolt-repeat-x), calc(-1 * var(--bolt-repeat-y))); }
+}
 .train-tabs { margin-bottom: 18px; border-bottom: 1px solid var(--train-edge); }
 .member-train .train-tabs [role="tab"] { display: grid; place-content: center; min-height: 48px; padding: 0 5px !important; }
 .member-clean-shell main .train-tabs > [role="tablist"] { padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; }
