@@ -8,6 +8,7 @@ gym-tinted lightning at the peak of the lift. Removed the separate backdrop behi
 
 **Member Routines (2026-12-02).** Matched Workout’s lightning, glass surfaces, split
 mascot panel, and Start animation while keeping the saved routine swipe actions.
+Shaped the upper corners of the introduction and saved-routines panels and widened them on phones.
 
 **Member Workout glass cards (2026-12-02).** Frosted the plan, current workout,
 shortcut, and Library cards in dark mode so the moving lightning shows through.

@@ -53,8 +53,9 @@ holds the starting pose.
 ### Member routine rows
 
 Routines shares the Workout tab’s drifting lightning and frosted dark-mode surfaces.
-The introduction pairs the title with gym-tinted mascot art. Saved routines stay in
-one panel, and the revealed Start action shares Workout’s continuous edge charge.
+The introduction pairs the title with gym-tinted mascot art. It shares clipped upper
+corners and near-edge alignment on phones with the saved-routines panel. Saved routines stay in one panel, and the
+revealed Start action shares Workout’s continuous edge charge.
 
 Keep the frosted Routines header. Use a compact plush-mascot introduction and a list of
 saved routines with exercise summaries and source labels. Swipe an individual row left
