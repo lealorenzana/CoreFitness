@@ -203,3 +203,29 @@
 @media (hover: hover) { .gym-plan-tile:hover { background: var(--color-primary-light); } }
 :root[data-mode="light"] .member-gym-plan:has(> .gym-plan-tile-grid) > .gym-plan-week { background: var(--raised-solid); }
 :root[data-mode="light"] .gym-plan-tile-grid { background: var(--surface-solid); }
+
+/* Editorial photo crops, locally hosted; plan data stays above the scrim. */
+.gym-plan-tile { isolation: isolate; overflow: hidden; }
+.gym-plan-tile > .gym-plan-tile-photo {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
+  object-fit: cover; padding: 0; z-index: -2; filter: grayscale(1); opacity: .72;
+}
+.gym-plan-tile::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgb(8 8 14 / .38), rgb(8 8 14 / .16) 25%, rgb(8 8 14 / .88) 62%, #08080e 100%); }
+.gym-plan-tile-grid .gym-plan-tile-stat { justify-content: flex-end; padding-bottom: 16px; }
+.gym-plan-tile-grid .gym-plan-tile-stat b { color: #f4f1fa; font-size: 38px; }
+.gym-plan-tile-grid .gym-plan-tile-stat > span { color: #c8c4d3; }
+.gym-plan-tile-grid .gym-plan-tile-tag { color: #fff !important; font-size: 12px; text-shadow: 0 1px 6px #0008; }
+.gym-plan-tile-grid .gym-plan-tile strong { color: #f4f1fa; }
+.gym-plan-tile-grid .gym-plan-tile-bottom { color: #b8b4c5; }
+.gym-plan-tile-grid .gym-plan-tile-marks { display: none; }
+.gym-plan-tile:nth-child(2) > .gym-plan-tile-photo { object-position: 42% center; }
+.gym-plan-tile:nth-child(3) > .gym-plan-tile-photo { object-position: 52% 32%; }
+:root[data-mode="light"] .gym-plan-tile > .gym-plan-tile-photo { opacity: .5; }
+:root[data-mode="light"] .gym-plan-tile::after { background: linear-gradient(180deg, rgb(247 247 250 / .35), rgb(247 247 250 / .15) 20%, #f7f7fa 66%); }
+:root[data-mode="light"] .gym-plan-tile-grid .gym-plan-tile-stat b,
+:root[data-mode="light"] .gym-plan-tile-grid .gym-plan-tile strong { color: var(--color-text-primary); }
+:root[data-mode="light"] .gym-plan-tile-grid .gym-plan-tile-stat > span,
+:root[data-mode="light"] .gym-plan-tile-grid .gym-plan-tile-bottom { color: var(--color-text-secondary); }
+:root[data-mode="light"] .gym-plan-tile-grid .gym-plan-tile-tag { color: #191722 !important; text-shadow: 0 1px 4px #fff8; }
+@media (max-height: 740px) { .gym-plan-tile-grid .gym-plan-tile-stat { padding-block: 8px; } .gym-plan-tile-grid .gym-plan-tile-stat b { font-size: 30px; } }

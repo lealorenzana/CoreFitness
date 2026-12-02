@@ -100,7 +100,9 @@ two-row grid flush with both screen edges, square corners and shared hairline di
 Tiles show real statistics for training days, assigned workouts, reminder time and weekly
 visits. Share Workout's drifting lightning and frosted dark surfaces through
 `train/workout-theme.css`. Keep the continuous grid transparent behind its glass tiles,
-use gym colors for quiet labels and filled arrow circles, and keep light tiles opaque. Use numbers and weekday indicators, with no mascots or decorative illustrations.
+use gym colors for quiet labels and filled arrow circles, and keep light tiles opaque. Use real figures over locally hosted monochrome workout photos, with no mascots or
+glossy object illustrations. Photo scrims fade to dark in dark mode and opaque light
+surfaces in light mode; labels and numbers must stay readable.
 Each tile opens a dedicated Nocturne sheet. Days keeps weekday presets and the month
 calendar; workouts keeps the day assignments; reminder keeps presets and the AM/PM time
 picker. Weekly overview shows check-ins, streak and the plan explanation. The main Save
@@ -890,3 +892,14 @@ The owner's choices are in `design/admin-v2/DECISIONS.md`; the rules come from `
 - **Figures** are one box split by hairlines with one hero number, never a row of identical cards.
 - **Pages**: a page's own views are a quiet segmented control; the work column is on the left, a 300 to 320px
   rail of figures and tools on the right (the Attendance "desk console", `.a-v2` in `att.css`).
+
+### Gym plan photo sources
+
+Decorative stock photography, not photos of the signed-in gym. Files live in
+`g-fitness-member/public/images/planner-photos/` as optimized 600 × 800 WebP crops.
+Licensed under the [Unsplash License](https://unsplash.com/license).
+
+- Schedule: [dumbbell rack photo](https://images.unsplash.com/photo-1576678927484-cc907957088c).
+- Workouts: [Ambitious Studio / Rick Barrett](https://unsplash.com/photos/a-row-of-dumbs-sitting-next-to-each-other-edaNcXqtxIw).
+- Reminder: [Raka Rachgo](https://unsplash.com/photos/person-wearing-running-shoes-Ce61h5obKHw).
+- Weekly overview: [Redd Francisco](https://unsplash.com/photos/a-man-lifting-a-barbell-in-a-dark-gym-t9DxAo7VOCg).

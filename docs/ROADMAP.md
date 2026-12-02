@@ -1,5 +1,11 @@
 # Roadmap and migration history
 
+**Gym plan photography (2026-12-02).** Added locally hosted workout photo crops
+behind the four statistics tiles. Owner rejected glossy object illustrations; the
+final design uses monochrome stock photography with mode-specific scrims. Sources
+are in DESIGN_SYSTEM. Verified light/dark, both phone sizes, no page scrolling and
+the customization/save flow against isolated fixtures. Production build passes.
+
 **Gym plan Workout theme (2026-12-02).** Shared the Workout lightning and dark glass
 surfaces with the full-bleed statistics grid. Simplified labels and strengthened tile
 arrows. Light tiles stay opaque. Build and isolated phone fixtures pass at 393 × 852

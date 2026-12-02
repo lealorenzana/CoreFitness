@@ -185,14 +185,15 @@ export default function GymPlan() {
 
           <div className="gym-plan-tile-grid" aria-label="Customize your plan">
             {([
-              { id: 'days', title: 'Training days', detail: days.length ? WEEKDAYS.filter(day => days.includes(day)).map(day => DAY_LABELS[day]).join(' · ') : 'Choose your weekdays', figure: String(days.length), unit: 'days a week', tag: 'Schedule' },
-              { id: 'workouts', title: 'Workouts by day', detail: 'Match routines to your days', figure: String(days.filter(day => routineByDay[day]).length), unit: `of ${days.length} days assigned`, tag: 'Training' },
-              { id: 'reminder', title: 'Your reminder', detail: days.length ? 'On every training day' : 'Choose training days first', figure: formatRemindAt(remindAt).split(' ')[0], unit: formatRemindAt(remindAt).split(' ')[1], tag: 'Your time' },
-              { id: 'guide', title: 'Weekly overview', detail: 'Your progress and plan', figure: view.weekCheckIns ? String(visitsThisWeek) : '—', unit: 'visits this week', tag: 'Progress' },
+              { id: 'days', title: 'Training days', detail: days.length ? WEEKDAYS.filter(day => days.includes(day)).map(day => DAY_LABELS[day]).join(' · ') : 'Choose your weekdays', photo: 'schedule', figure: String(days.length), unit: 'days a week', tag: 'Schedule' },
+              { id: 'workouts', title: 'Workouts by day', detail: 'Match routines to your days', photo: 'workouts', figure: String(days.filter(day => routineByDay[day]).length), unit: `of ${days.length} days assigned`, tag: 'Training' },
+              { id: 'reminder', title: 'Your reminder', detail: days.length ? 'On every training day' : 'Choose training days first', photo: 'reminder', figure: formatRemindAt(remindAt).split(' ')[0], unit: formatRemindAt(remindAt).split(' ')[1], tag: 'Your time' },
+              { id: 'guide', title: 'Weekly overview', detail: 'Your progress and plan', photo: 'overview', figure: view.weekCheckIns ? String(visitsThisWeek) : '—', unit: 'visits this week', tag: 'Progress' },
             ] as const).map(tile => (
               <button key={tile.id} type="button" className="gym-plan-tile noc-press-soft" aria-haspopup="dialog"
                 onClick={event => { panelTrigger.current = event.currentTarget; setPanel(tile.id); }}>
                 <span className="gym-plan-tile-tag">{tile.tag}</span>
+                <img className="gym-plan-tile-photo" src={`/images/planner-photos/${tile.photo}.webp`} alt="" />
                 <span className="gym-plan-tile-stat"><b>{tile.figure}</b><span>{tile.unit}</span></span>
                 <span className="gym-plan-tile-marks" aria-hidden="true">
                   {WEEKDAYS.map(day => <i key={day} className={(tile.id === 'guide' ? view.weekCheckIns?.[day] : tile.id === 'workouts' ? days.includes(day) && !!routineByDay[day] : days.includes(day)) ? 'is-on' : ''} />)}
