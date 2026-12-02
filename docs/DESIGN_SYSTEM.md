@@ -32,7 +32,7 @@ uses the still standing pose.
 ### Member Train workout
 
 Train uses one flat tab rail and a themed lead panel on each tab. Workout shows actual
-the program title beside the plush mascot’s six-pose dumbbell curl, with actual completion
+the program title beside the plush mascot’s looping six-pose dumbbell curl, with actual completion
 in a separate segmented strip below. The current
 workout has a single filled action, followed by links to the weekly plan and saved workouts.
 When a workout is ready to start, a charge loops continuously around the Start button’s edge.
@@ -46,7 +46,8 @@ pattern drifts from lower left to upper right and stays still with reduced motio
 The six Workout cards use translucent surfaces and a soft inset edge highlight so the
 lightning can show through as a blur. Train cards keep neutral hairlines and use solid
 surfaces in light mode.
-Reduced motion shows the mascot’s resting pose.
+The curl shows the mascot brace, strain through the lift, and lower the weight. Lightning
+builds toward the peak. Reduced motion holds the starting pose.
 
 ### Member routine rows
 

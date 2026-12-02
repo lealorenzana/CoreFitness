@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Member Workout mascot (2026-12-02).** Added a looping curl with visible exertion and
+gym-tinted lightning at the peak of the lift.
+
 **Member Routines (2026-12-02).** Matched Workout’s lightning, glass surfaces, split
 mascot panel, and Start animation while keeping the saved routine swipe actions.
 

@@ -112,7 +112,7 @@
   .member-train .train-hero > :is(.classes-welcome-art,.coach-welcome-art) { right: 0; scale: .8; transform-origin: right center; }
 }
 .noc-train-workout-mascot {
-  --sprite: url('/images/train-workout-mascot.webp');
+  --sprite: url('/images/train-workout-thunder-curl.webp');
   --pose: 0 0;
   position: relative;
   isolation: isolate;
@@ -131,15 +131,15 @@
   mask: var(--sprite) var(--pose) / 300% 200% no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .noc-train-workout-mascot { animation: noc-train-dumbbell-curl 3800ms step-end both; }
+  .noc-train-workout-mascot { animation: noc-train-dumbbell-curl 3.2s step-end infinite; }
 }
 @keyframes noc-train-dumbbell-curl {
   0% { --pose: 0 0; }
-  26% { --pose: 50% 0; }
-  33% { --pose: 100% 0; }
+  16% { --pose: 50% 0; }
+  27% { --pose: 100% 0; }
   40% { --pose: 0 100%; }
-  60% { --pose: 50% 100%; }
-  68%, 100% { --pose: 100% 100%; }
+  63% { --pose: 50% 100%; }
+  83%, 100% { --pose: 100% 100%; }
 }
 .train-next-workout-heading { display: grid; min-width: 0; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 9px; }
 .train-next-workout-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 7px; background: var(--color-primary-light); color: var(--color-primary-300); }
@@ -185,7 +185,14 @@
   position: absolute;
   place-self: center;
   width: min(100%, 148px);
-  opacity: .77;
+  opacity: .48;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .train-power-stamp--hero { animation: noc-train-thunder-swell 3.2s ease-in-out infinite; }
+}
+@keyframes noc-train-thunder-swell {
+  0%, 100% { opacity: .48; }
+  40%, 54% { opacity: .88; }
 }
 .train-power-stamp--workouts { --power-frame: 50%; --power-ink: var(--color-primary-300); }
 .train-power-stamp--programs { --power-frame: 100%; --power-ink: var(--color-secondary-300); }
