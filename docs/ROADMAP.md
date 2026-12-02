@@ -5,7 +5,7 @@ custom exercise names using the existing set storage, and clipped the Routines
 swipe controls to the area exposed by the gesture.
 
 **Member Routines dashboard (2026-12-02).** Added a saved count and stacked routine
-previews above the quick actions and swipeable list.
+previews above the quick actions and swipeable list. The overview sits directly on the page.
 
 **Member Train scrolling (2026-12-02).** Kept the header and tab rail in place while
 longer content scrolls inside the active tab.

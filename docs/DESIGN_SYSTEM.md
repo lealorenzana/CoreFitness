@@ -53,8 +53,8 @@ holds the starting pose.
 ### Member routine rows
 
 Routines shares the Workout tab’s drifting lightning and frosted dark-mode surfaces.
-The overview pairs the saved count with gym-tinted mascot art and up to three real
-routine names in stacked previews. New routine and Log a workout sit above the list,
+The overview places the saved count, gym-tinted mascot, and up to three stacked
+routine previews directly on the page. New routine and Log a workout sit above the list,
 with Resume workout leading when a session is open. The revealed Start action shares
 Workout’s continuous edge charge.
 

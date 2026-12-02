@@ -8,11 +8,7 @@
 .routines-intro {
   display: grid;
   gap: 12px;
-  overflow: hidden;
   padding: 16px 16px 0;
-  border: 1px solid var(--routine-edge);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--raised-solid));
 }
 .routines-dashboard-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(92px, 38%); align-items: center; min-height: 128px; }
 .routines-dashboard-count { min-width: 0; padding: 4px 0 12px; }
@@ -39,7 +35,7 @@
 }
 .routines-preview-stack li + li { margin-top: -8px; }
 .routines-preview-stack li:nth-last-child(2) { margin-inline: 8px; }
-.routines-preview-stack li:last-child { margin-inline: 0; padding-bottom: 11px; background: color-mix(in srgb, var(--color-primary) 22%, var(--raised-solid)); }
+.routines-preview-stack li:last-child { margin-inline: 0; padding-bottom: 11px; border-radius: 10px; background: color-mix(in srgb, var(--color-primary) 22%, var(--raised-solid)); }
 .routines-preview-stack svg { flex: none; color: var(--color-primary-300); }
 .routines-preview-stack span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .routines-quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -110,9 +106,4 @@
 .routine-sheet-note { font-size: 13px; color: var(--color-text-secondary); }
 .member-routines button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
 .member-routines .routine-swipe-front:focus-visible, .member-routines .routine-swipe-rail button:focus-visible { outline-offset: -3px; }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root:not([data-mode="light"]) .member-routines .routines-intro {
-    --workout-glass-fill: linear-gradient(155deg, color-mix(in srgb, var(--color-primary) 24%, var(--raised-solid)), color-mix(in srgb, var(--color-primary) 14%, transparent));
-  }
-}
 @media (prefers-reduced-motion: reduce) { .member-routines * { animation: none !important; transition: none !important; } }
