@@ -50,6 +50,13 @@ The curl shows the mascot brace, strain through the lift, and lower the weight. 
 sprite sits directly on the card and shows lightning at peak effort. Reduced motion
 holds the starting pose.
 
+### Exercise picker categories
+
+The shared member and trainer exercise picker offers All and muscle group buttons
+above its scrolling results. Categories come from the supplied exercise catalogue.
+Search narrows the selected category; reopening resets to All. Keep category touch
+targets at least 44px and avoid opening the phone keyboard until search is tapped.
+
 ### Member Edit routine
 
 Existing member routines share Workout's drifting lightning, gym colors and frosted

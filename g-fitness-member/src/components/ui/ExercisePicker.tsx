@@ -34,6 +34,8 @@ export default function ExercisePicker({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<string | null>(null);
+  const categories = useMemo(() => [...new Set(exercises.map((e) => e.muscleGroup || 'Other'))], [exercises]);
   const searchRef = useRef<HTMLInputElement>(null);
   const chosen = exercises.find((e) => e.id === value) ?? null;
 
@@ -42,24 +44,27 @@ export default function ExercisePicker({
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     window.addEventListener('keydown', onKey);
     // Focus after the sheet has started to arrive, so the keyboard does not fight it.
-    const t = setTimeout(() => searchRef.current?.focus(), 260);
+    const t = setTimeout(() => {
+      if (window.matchMedia('(pointer: fine)').matches) searchRef.current?.focus();
+    }, 260);
     return () => { window.removeEventListener('keydown', onKey); clearTimeout(t); };
   }, [open]);
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const available = category === null ? exercises : exercises.filter((e) => (e.muscleGroup || 'Other') === category);
     const hits = q
-      ? exercises.filter((e) => `${e.name} ${e.muscleGroup} ${e.equipment}`.toLowerCase().includes(q))
-      : exercises;
+      ? available.filter((e) => `${e.name} ${e.muscleGroup} ${e.equipment}`.toLowerCase().includes(q))
+      : available;
     const byGroup = new Map<string, Exercise[]>();
     for (const e of hits) {
       const key = e.muscleGroup || 'Other';
       byGroup.set(key, [...(byGroup.get(key) ?? []), e]);
     }
     return [...byGroup.entries()];
-  }, [exercises, query]);
+  }, [exercises, query, category]);
 
-  const close = () => { setOpen(false); setQuery(''); };
+  const close = () => { setOpen(false); setQuery(''); setCategory(null); };
   const swipe = useSwipeToClose(close);
   const pick = (id: string) => { onChange(id); close(); };
   const root = document.getElementById('phone-overlay-root');
@@ -69,7 +74,7 @@ export default function ExercisePicker({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => { setQuery(''); setCategory(null); setOpen(true); }}
         aria-haspopup="dialog"
         aria-expanded={open}
         className="field-input w-full flex items-center text-left noc-press-soft"
@@ -137,9 +142,28 @@ export default function ExercisePicker({
                         placeholder="Search by name, muscle or equipment"
                         aria-label="Search exercises"
                         className="field-input"
-                        style={{ paddingLeft: 38, background: 'rgba(8, 8, 14, 0.45)' }}
+                        style={{ paddingLeft: 38, fontSize: 16, background: 'var(--color-surface)' }}
                       />
                     </label>
+                  </div>
+
+                  <div role="group" aria-label="Exercise categories" className="flex flex-wrap flex-none" style={{ gap: 8, padding: '0 var(--gutter) 12px', maxHeight: 168, overflowY: 'auto' }}>
+                    {[null, ...categories].map((group) => {
+                      const selected = category === group;
+                      return (
+                        <button key={group ?? 'all'} type="button" aria-pressed={selected}
+                          className="noc-press-soft"
+                          onClick={() => setCategory(group)}
+                          style={{
+                            minHeight: 44, padding: '8px 14px', borderRadius: 10, fontSize: 13, fontWeight: 600,
+                            border: `1px solid ${selected ? 'var(--color-primary-300)' : 'var(--color-hairline)'}`,
+                            color: selected ? 'var(--color-primary-300)' : 'var(--color-text-secondary)',
+                            background: selected ? 'var(--color-primary-light)' : 'var(--color-surface)',
+                          }}>
+                          {group === null ? 'All' : label(group)}
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide" style={{ padding: '0 var(--gutter) 18px' }}>

@@ -1,5 +1,10 @@
 # Roadmap and migration history
 
+**Exercise category picking (2026-12-02).** Added muscle group filter buttons and
+All to the shared exercise picker, with search within the selected category. Phone
+users can browse categories before opening the keyboard. Build and isolated fixture
+checks passed for filtering, combined search, selection and reset on reopening.
+
 **Member Edit routine (2026-12-02).** Shared Workout lightning and theme, clearer
 exercise hierarchy, larger touch controls, and a fixed save action above navigation.
 Preserved timed fields and the shared trainer editor. Verified at 393 × 852 with
