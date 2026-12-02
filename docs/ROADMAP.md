@@ -1,5 +1,10 @@
 # Roadmap and migration history
 
+**Gym plan theme and summary (2026-12-02).** Tinted photos with the gym primary
+color, removed the moving planner background, and filled the weekly summary with
+a real goal ring and next saved training day/time. Verified light/dark gym themes,
+phone sizing, customization and save payloads with isolated fixtures.
+
 **Gym plan photography (2026-12-02).** Added locally hosted workout photo crops
 behind the four statistics tiles. Owner rejected glossy object illustrations; the
 final design uses monochrome stock photography with mode-specific scrims. Sources

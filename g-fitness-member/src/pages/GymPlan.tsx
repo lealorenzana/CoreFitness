@@ -146,6 +146,10 @@ export default function GymPlan() {
     ? saved.filter((d) => d <= today && view.weekCheckIns![d]).length : null;
   const visitsThisWeek = view?.weekCheckIns?.filter(Boolean).length ?? 0;
   const suggestion = view?.usualCheckIn ? suggestReminder(view.usualCheckIn) : null;
+  const weekProgress = saved.length && view?.weekCheckIns ? Math.min(1, visitsThisWeek / saved.length) : null;
+  const nextOffset = Array.from({ length: 8 }, (_, offset) => offset).find(offset =>
+    saved.includes((today + offset) % 7) && !(offset === 0 && view?.weekCheckIns?.[today]));
+  const nextDay = nextOffset === undefined ? null : nextOffset === 0 ? 'Today' : nextOffset === 1 ? 'Tomorrow' : DAY_FULL[(today + nextOffset) % 7];
 
   return (
     <Page className="member-gym-plan">
@@ -175,6 +179,19 @@ export default function GymPlan() {
               {streaksOn && view.streakWeeks != null && view.streakWeeks > 0 && (
                 <p className="gym-plan-streak"><Fire size={14} weight="fill" /> {view.streakWeeks} {view.streakWeeks === 1 ? 'week' : 'weeks'} in a row</p>
               )}
+            </div>
+            <div className="gym-plan-week-detail">
+              <svg className="gym-plan-goal-ring" viewBox="0 0 64 64" role="img"
+                aria-label={weekProgress === null ? 'Weekly progress unavailable' : `${Math.round(weekProgress * 100)} percent of weekly goal`}>
+                <circle cx="32" cy="32" r="26" fill="none" stroke="var(--color-hairline)" strokeWidth="5" />
+                <circle cx="32" cy="32" r="26" fill="none" stroke="var(--color-primary-300)" strokeWidth="5"
+                  strokeDasharray="163.36" strokeDashoffset={163.36 * (1 - (weekProgress ?? 0))}
+                  strokeLinecap="round" transform="rotate(-90 32 32)" />
+                <text x="32" y="36" textAnchor="middle">{weekProgress === null ? '—' : `${Math.round(weekProgress * 100)}%`}</text>
+              </svg>
+              <div><span>Next planned</span><strong>{nextDay ?? 'No days set'}</strong>
+                {nextDay && <small>{formatRemindAt(view.remindAt)}</small>}
+              </div>
             </div>
             {saved.length > 0 && view.weekCheckIns && (
               <div className="gym-plan-week-marks">

@@ -229,3 +229,23 @@
 :root[data-mode="light"] .gym-plan-tile-grid .gym-plan-tile-bottom { color: var(--color-text-secondary); }
 :root[data-mode="light"] .gym-plan-tile-grid .gym-plan-tile-tag { color: #191722 !important; text-shadow: 0 1px 4px #fff8; }
 @media (max-height: 740px) { .gym-plan-tile-grid .gym-plan-tile-stat { padding-block: 8px; } .gym-plan-tile-grid .gym-plan-tile-stat b { font-size: 30px; } }
+
+/* Static gym-colored photo duotones and a balanced weekly summary. */
+.gym-plan-tile::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--color-primary); mix-blend-mode: color; opacity: .88; }
+.gym-plan-tile > .gym-plan-tile-photo { z-index: -2; }
+.gym-plan-tile::after { z-index: 0; }
+.gym-plan-tile > :not(.gym-plan-tile-photo) { position: relative; z-index: 1; }
+.member-gym-plan:has(> .gym-plan-tile-grid) > .gym-plan-week {
+  display: grid; grid-template-columns: .95fr 1.05fr; align-items: center; gap: 10px;
+  background: var(--surface-solid) !important; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.gym-plan-week-detail { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.gym-plan-goal-ring { width: 58px; height: 58px; flex: none; }
+.gym-plan-goal-ring text { fill: var(--color-primary-300); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gym-plan-week-detail > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gym-plan-week-detail span, .gym-plan-week-detail small { color: var(--color-text-muted); font-size: 12px; line-height: 1.3; }
+.gym-plan-week-detail strong { color: var(--color-text-primary); font-size: 13px; line-height: 1.3; }
+@media (max-width: 380px) { .gym-plan-goal-ring { width: 48px; height: 48px; } .gym-plan-week-detail { gap: 6px; } }
+
+.member-clean-shell #phone-screen:has(.gym-plan-tile-grid) { background: var(--color-bg) !important; }

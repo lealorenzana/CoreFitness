@@ -98,9 +98,10 @@ a custom name with reps and optional weight without changing the exercise catalo
 The overview fits a phone viewport without page scrolling. Use a continuous two-column,
 two-row grid flush with both screen edges, square corners and shared hairline dividers.
 Tiles show real statistics for training days, assigned workouts, reminder time and weekly
-visits. Share Workout's drifting lightning and frosted dark surfaces through
-`train/workout-theme.css`. Keep the continuous grid transparent behind its glass tiles,
-use gym colors for quiet labels and filled arrow circles, and keep light tiles opaque. Use real figures over locally hosted monochrome workout photos, with no mascots or
+visits. Keep Gym plan's background static and opaque. Tint photo crops with the active gym's
+primary color using a color blend layer, then apply readable mode-specific scrims.
+The weekly summary balances visits on the left with a goal ring and next saved training
+day/time on the right. Keep gym colors on quiet labels and filled arrow circles. Use real figures over locally hosted monochrome workout photos, with no mascots or
 glossy object illustrations. Photo scrims fade to dark in dark mode and opaque light
 surfaces in light mode; labels and numbers must stay readable.
 Each tile opens a dedicated Nocturne sheet. Days keeps weekday presets and the month
