@@ -164,7 +164,7 @@ export default function Routines() {
             <h2>Your workout library</h2>
             <p>Pick a saved workout or build one for next time.</p>
           </div>
-          <span className="routines-intro-art" aria-hidden="true" />
+          <div className="routines-intro-art-panel" aria-hidden="true"><span className="routines-intro-art" /></div>
         </section>
 
         {error && <p role="alert" style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{error}</p>}

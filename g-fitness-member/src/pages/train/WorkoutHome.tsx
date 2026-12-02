@@ -180,7 +180,7 @@ export default function WorkoutHome() {
                 </div>
               </div>
               <NocButton variant="fill"
-                className={!locked && !plan.openLogId ? 'train-start-charge' : undefined}
+                className={!locked && !plan.openLogId ? 'workout-start-charge' : undefined}
                 icon={<Play size={14} weight="fill" aria-hidden="true" />} disabled={busy} onClick={() => void start()}>
                 {busy ? t('Starting…') : startLabel}
               </NocButton>

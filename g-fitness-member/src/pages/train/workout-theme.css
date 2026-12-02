@@ -1,0 +1,56 @@
+.member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines)) { background: var(--color-bg); }
+.member-clean-shell #phone-screen > main:has(:is(.train-workout, .member-routines)) {
+  z-index: 1;
+  background-color: transparent !important;
+}
+.member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines))::before {
+  --bolt-tile: 288px;
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--color-primary-300);
+  opacity: .21;
+  mask: url('/images/train-rounded-lightning-pattern.webp') 0 0 / var(--bolt-tile) var(--bolt-tile) repeat luminance;
+}
+:root[data-mode="light"] .member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines))::before { opacity: .13; }
+@media (prefers-reduced-motion: no-preference) {
+  .member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines))::before {
+    inset: 0 0 calc(-1 * var(--bolt-tile)) calc(-1 * var(--bolt-tile));
+    animation: noc-workout-lightning-drift 56s linear infinite;
+  }
+}
+@keyframes noc-workout-lightning-drift {
+  to { transform: translate(var(--bolt-tile), calc(-1 * var(--bolt-tile))); }
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:not([data-mode="light"]) :is(.train-workout :is(.train-workout-hero, [data-train-today], .train-plan-tools > button, [data-library-tile]), .member-routines :is(.routines-intro, .routines-active-session, .routines-list-section, .routines-free-log)) {
+    background: color-mix(in srgb, var(--raised-solid) 42%, transparent) !important;
+    -webkit-backdrop-filter: blur(9px) saturate(145%);
+    backdrop-filter: blur(9px) saturate(145%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .13), inset 1px 0 0 rgb(255 255 255 / .05);
+  }
+}
+
+@supports (offset-path: inset(1px round 8px)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .workout-start-charge { position: relative; overflow: hidden; }
+    .workout-start-charge:enabled::after {
+      content: '';
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 21px;
+      height: 3px;
+      border-radius: 50%;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-secondary-300) 45%, white), transparent);
+      offset-path: inset(1px round var(--radius-btn));
+      animation: noc-train-start-charge 1.8s linear infinite;
+    }
+  }
+}
+@keyframes noc-train-start-charge {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}

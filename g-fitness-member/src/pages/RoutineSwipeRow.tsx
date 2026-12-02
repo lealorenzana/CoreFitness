@@ -111,7 +111,7 @@ export default function RoutineSwipeRow({
         <button type="button" onClick={() => { if (front.current) onDelete(front.current); }} disabled={starting}>
           <Trash size={18} aria-hidden="true" />Delete
         </button>
-        {onStart && <button type="button" className="routine-swipe-start" onClick={onStart} disabled={disabled}>
+        {onStart && <button type="button" className={`routine-swipe-start${side === 'right' ? ' workout-start-charge' : ''}`} onClick={onStart} disabled={disabled}>
           <Play size={17} weight="fill" aria-hidden="true" />{starting ? 'Starting…' : 'Start'}
         </button>}
       </div>

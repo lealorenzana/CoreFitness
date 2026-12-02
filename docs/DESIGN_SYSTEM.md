@@ -50,6 +50,10 @@ Reduced motion shows the mascot’s resting pose.
 
 ### Member routine rows
 
+Routines shares the Workout tab’s drifting lightning and frosted dark-mode surfaces.
+The introduction pairs the title with gym-tinted mascot art. Saved routines stay in
+one panel, and the revealed Start action shares Workout’s continuous edge charge.
+
 Keep the frosted Routines header. Use a compact plush-mascot introduction and a list of
 saved routines with exercise summaries and source labels. Swipe an individual row left
 for Edit or right for Delete and Start. Reveal one row at a time. Tapping a closed row
