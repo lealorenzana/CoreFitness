@@ -39,7 +39,7 @@ Classes shows the schedule count before the existing calendar. Coach shows upcom
 sessions and the coach’s photo when available. Train has a solid page background.
 Workout uses rough, screen-printed lightning art around the mascot and on the Library
 tiles, tinted from the gym’s primary and secondary palettes. The Workout page has
-a low-opacity pattern of small, rounded bolts over its solid background. The staggered
+a low-opacity pattern of rounded bolts over its solid background. The widely spaced
 pattern drifts from lower left to upper right and stays still with reduced motion.
 Cards use 24px backdrop blur and neutral hairlines, with solid
 surfaces in light mode.

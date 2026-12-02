@@ -1,8 +1,9 @@
 # Roadmap and migration history
 
-**Member Workout background (2026-12-02).** Added small, rounded lightning bolts in a
+**Member Workout background (2026-12-02).** Added rounded lightning bolts in a
 widely spaced pattern tinted with the gym’s primary color. The pattern drifts from
-lower left to upper right and stays still with reduced motion.
+lower left to upper right and stays still with reduced motion. Enlarged the artwork
+within each tile while keeping the spacing.
 
 **Member Workout plan card (2026-12-02).** Separated the program title and illustrated mascot
 from the completion count and segmented progress strip.
