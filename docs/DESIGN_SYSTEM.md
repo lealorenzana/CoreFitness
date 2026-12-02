@@ -38,7 +38,8 @@ workout has a single filled action, followed by links to the weekly plan and sav
 Classes shows the schedule count before the existing calendar. Coach shows upcoming
 sessions and the coach’s photo when available. Train has a solid page background.
 Workout uses rough, screen-printed lightning art around the mascot and on the Library
-tiles, tinted from the gym’s primary and secondary palettes.
+tiles, tinted from the gym’s primary and secondary palettes. The Workout page has
+a low-opacity repeat of the same bolt over its solid background.
 Cards use 24px backdrop blur and neutral hairlines, with solid
 surfaces in light mode.
 Reduced motion shows the mascot’s resting pose.

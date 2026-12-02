@@ -1,5 +1,8 @@
 # Roadmap and migration history
 
+**Member Workout background (2026-12-02).** Repeated the rough lightning artwork across
+the Workout viewport using the gym’s primary tint.
+
 **Member Workout plan card (2026-12-02).** Separated the program title and illustrated mascot
 from the completion count and segmented progress strip.
 

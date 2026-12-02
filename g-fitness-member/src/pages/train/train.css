@@ -8,6 +8,16 @@
   isolation: isolate;
 }
 .member-clean-shell main:has(.member-train) { background-color: var(--color-bg) !important; }
+.member-clean-shell main:has(.train-workout)::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: var(--color-primary-300);
+  opacity: .21;
+  mask: url('/images/train-power-pattern.webp') -10px -12px / 67px 67px repeat luminance;
+}
+:root[data-mode="light"] .member-clean-shell main:has(.train-workout)::before { opacity: .13; }
 .train-tabs { margin-bottom: 18px; border-bottom: 1px solid var(--train-edge); }
 .member-train .train-tabs [role="tab"] { display: grid; place-content: center; min-height: 48px; padding: 0 5px !important; }
 .member-clean-shell main .train-tabs > [role="tablist"] { padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; }
