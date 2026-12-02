@@ -53,7 +53,9 @@ holds the starting pose.
 ### Exercise picker categories
 
 The shared member and trainer exercise picker offers All and muscle group buttons
-above its scrolling results. Categories come from the supplied exercise catalogue.
+above its scrolling results in a three-column grid. Each category shows its catalogue
+count; selection uses the gym color, an inset edge and a checkmark. Display muscle
+names as words, including Full body. Categories come from the supplied exercise catalogue.
 Search narrows the selected category; reopening resets to All. Keep category touch
 targets at least 44px and avoid opening the phone keyboard until search is tapped.
 

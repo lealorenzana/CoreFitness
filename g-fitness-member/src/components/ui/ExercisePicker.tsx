@@ -5,6 +5,7 @@ import { CaretDown, Check, MagnifyingGlass, X } from '@phosphor-icons/react';
 import type { Exercise } from '../../lib/api/workoutSets';
 import { useSwipeToClose } from '../../lib/useSwipeToClose';
 import { GLASS, SCRIM } from './glass';
+import './exercise-picker.css';
 
 /**
  * Choose an exercise — a field that opens a searchable glass sheet.
@@ -68,7 +69,10 @@ export default function ExercisePicker({
   const swipe = useSwipeToClose(close);
   const pick = (id: string) => { onChange(id); close(); };
   const root = document.getElementById('phone-overlay-root');
-  const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const label = (s: string) => {
+    const words = s.replace(/_/g, ' ');
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  };
 
   return (
     <>
@@ -147,23 +151,24 @@ export default function ExercisePicker({
                     </label>
                   </div>
 
-                  <div role="group" aria-label="Exercise categories" className="flex flex-wrap flex-none" style={{ gap: 8, padding: '0 var(--gutter) 12px', maxHeight: 168, overflowY: 'auto' }}>
-                    {[null, ...categories].map((group) => {
-                      const selected = category === group;
-                      return (
-                        <button key={group ?? 'all'} type="button" aria-pressed={selected}
-                          className="noc-press-soft"
-                          onClick={() => setCategory(group)}
-                          style={{
-                            minHeight: 44, padding: '8px 14px', borderRadius: 10, fontSize: 13, fontWeight: 600,
-                            border: `1px solid ${selected ? 'var(--color-primary-300)' : 'var(--color-hairline)'}`,
-                            color: selected ? 'var(--color-primary-300)' : 'var(--color-text-secondary)',
-                            background: selected ? 'var(--color-primary-light)' : 'var(--color-surface)',
-                          }}>
-                          {group === null ? 'All' : label(group)}
-                        </button>
-                      );
-                    })}
+                  <div className="exercise-category-area flex-none">
+                    <p className="exercise-category-caption">Browse by muscle group</p>
+                    <div role="group" aria-label="Exercise categories" className="exercise-category-grid">
+                      {[null, ...categories].map((group) => {
+                        const selected = category === group;
+                        const count = group === null ? exercises.length : exercises.filter((e) => (e.muscleGroup || 'Other') === group).length;
+                        return (
+                          <button key={group ?? 'all'} type="button" aria-pressed={selected}
+                            aria-label={group === null ? 'All' : label(group)}
+                            className="exercise-category noc-press-soft"
+                            onClick={() => setCategory(group)}>
+                            <span className="exercise-category-name">{group === null ? 'All' : label(group)}</span>
+                            <span className="exercise-category-count" aria-hidden="true">{count}</span>
+                            {selected && <Check size={12} weight="bold" className="exercise-category-check" aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide" style={{ padding: '0 var(--gutter) 18px' }}>

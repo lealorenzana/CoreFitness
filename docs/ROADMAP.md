@@ -1,5 +1,10 @@
 # Roadmap and migration history
 
+**Exercise category design (2026-12-02).** Refined filters into a three-column grid
+with catalogue counts, a themed selection edge and checkmark, and readable muscle
+names. Verified at 393 × 852 in dark and light with nine filters; build and picker
+filtering, search, selection and reset checks pass.
+
 **Exercise category picking (2026-12-02).** Added muscle group filter buttons and
 All to the shared exercise picker, with search within the selected category. Phone
 users can browse categories before opening the keyboard. Build and isolated fixture
