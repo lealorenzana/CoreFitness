@@ -249,3 +249,57 @@
 @media (max-width: 380px) { .gym-plan-goal-ring { width: 48px; height: 48px; } .gym-plan-week-detail { gap: 6px; } }
 
 .member-clean-shell #phone-screen:has(.gym-plan-tile-grid) { background: var(--color-bg) !important; }
+
+/* Planner customization sheets: shared hierarchy and quiet, deliberate controls. */
+.gym-plan-customize::before { opacity: .35; }
+.gym-plan-customize .cf-sheet-head + div[aria-hidden] { background: var(--color-hairline) !important; opacity: 1 !important; }
+.gym-plan-customize .cf-sheet-head { padding-bottom: 16px !important; }
+.plan-sheet-summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 2px 0 20px; border-bottom: 1px solid var(--color-hairline); }
+.plan-sheet-summary > div { display: flex; flex-direction: column; gap: 5px; }
+.plan-sheet-summary strong { font-size: 38px; line-height: 1; font-weight: 750; letter-spacing: -1.5px; color: var(--color-primary-300); font-variant-numeric: tabular-nums; }
+.plan-sheet-summary strong small { font-size: 19px; color: var(--color-text-muted); letter-spacing: -.3px; font-weight: 500; }
+.plan-sheet-summary span, .plan-sheet-summary p { font-size: 13px; color: var(--color-text-secondary); }
+.plan-sheet-summary p { text-align: right; font-weight: 600; }
+.plan-sheet-summary p small { display: block; margin-top: 6px; font-size: 12px; font-weight: 400; color: var(--color-text-muted); }
+.plan-control-label { margin: 18px 0 10px; font-size: 12px; font-weight: 600; color: var(--color-text-secondary); }
+.gym-plan-customize .gym-plan-weekdays { gap: 4px; margin-top: 0; }
+.gym-plan-customize .gym-plan-weekdays button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; height: 66px; border-color: var(--color-hairline); background: var(--color-surface); border-radius: 12px; }
+.gym-plan-customize .gym-plan-weekdays button[aria-pressed="true"] { background: var(--color-primary-light); border-color: var(--color-primary-300); }
+.plan-day-status { display: grid; place-items: center; width: 17px; height: 17px; color: var(--color-text-muted); }
+[aria-pressed="true"] .plan-day-status { color: var(--color-primary-300); }
+.plan-preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.plan-preset-grid > button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 55px; padding: 12px; border: 1px solid var(--color-hairline); border-radius: 11px; color: var(--color-text-secondary); background: var(--color-surface); text-align: left; font-size: 12px; font-weight: 600; }
+.plan-preset-grid small { display: block; margin-top: 5px; font-size: 12px; font-weight: 400; color: var(--color-text-muted); }
+.plan-preset-check { display: grid; place-items: center; width: 17px; height: 17px; flex: none; border: 1px solid var(--color-hairline); border-radius: 50%; }
+.plan-preset-grid > button[aria-pressed="true"] { border-color: var(--color-primary-300); color: var(--color-primary-300); background: var(--color-primary-light); }
+.plan-preset-grid [aria-pressed="true"] .plan-preset-check { border-color: var(--color-primary-300); }
+.plan-sheet-footer { display: flex; flex-direction: column; gap: 10px; }
+.plan-sheet-footer p { font-size: 12px; color: var(--color-text-muted); text-align: center; }
+.gym-plan-customize .plan-sheet-done { min-height: 48px; background: var(--color-primary-light) !important; color: var(--color-primary-300) !important; border: 1px solid var(--color-hairline) !important; box-shadow: none !important; }
+.plan-assignment-summary { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; color: var(--color-text-secondary); padding: 0 0 14px; }
+.plan-assignment-summary strong { color: var(--color-primary-300); font-size: 24px; font-variant-numeric: tabular-nums; }
+.plan-assignment-summary > small { font-size: 12px; color: var(--color-text-muted); }
+.plan-workout-entry { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 90px; padding: 14px 0; border-top: 1px solid var(--color-hairline); text-align: left; }
+.plan-workout-day { display: grid; place-items: center; flex: none; width: 46px; height: 50px; border-radius: 10px; background: var(--color-primary-light); color: var(--color-primary-300); font-size: 13px; font-weight: 700; }
+.plan-workout-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
+.plan-workout-copy small { color: var(--color-text-muted); font-size: 12px; }
+.plan-workout-copy strong { font-size: 16px; line-height: 1.3; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.plan-workout-entry > svg { flex: none; color: var(--color-primary-300); }
+.plan-time-hero { display: flex; width: 100%; align-items: center; gap: 15px; border: 1px solid var(--color-hairline); border-radius: 15px; padding: 20px 16px; background: var(--color-primary-light); color: var(--color-primary-300); text-align: left; }
+.plan-time-hero > span { flex: 1; }
+.plan-time-hero strong { display: flex; align-items: baseline; gap: 8px; font-size: 38px; font-weight: 750; letter-spacing: -1.3px; line-height: 1; font-variant-numeric: tabular-nums; }
+.plan-time-hero strong small { font-size: 14px; letter-spacing: 0; }
+.plan-time-hero span > span { display: block; color: var(--color-text-secondary); font-size: 12px; margin-top: 8px; }
+.gym-plan-reminder > .plan-control-label:first-child { margin-top: 0; }
+.plan-overview-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--color-hairline); padding-bottom: 20px; gap: 18px; }
+.plan-overview-figures > div + div { border-left: 1px solid var(--color-hairline); padding-left: 18px; }
+.plan-overview-figures span { font-size: 12px; color: var(--color-text-secondary); }
+.plan-overview-figures strong { display: block; margin: 10px 0 6px; font-size: 34px; line-height: 1; font-weight: 750; color: var(--color-primary-300); font-variant-numeric: tabular-nums; }
+.plan-overview-figures strong small { font-size: 14px; font-weight: 500; color: var(--color-text-muted); }
+.plan-overview-figures p { font-size: 12px; line-height: 1.4; color: var(--color-text-muted); }
+.gym-plan-customize .orb-cell { background: var(--color-surface) !important; box-shadow: none !important; }
+.plan-overview-explainer { margin-top: 22px; border-top: 1px solid var(--color-hairline); }
+.plan-overview-explainer summary { display: flex; align-items: center; gap: 9px; min-height: 52px; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; list-style: none; }
+.plan-overview-explainer summary::-webkit-details-marker { display: none; }
+.plan-overview-explainer summary > svg:last-child { margin-left: auto; }
+.plan-overview-explainer[open] summary > svg:last-child { transform: rotate(180deg); }

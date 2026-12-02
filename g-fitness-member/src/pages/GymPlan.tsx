@@ -21,7 +21,7 @@ import {
 import { Page, PageTitle } from '../components/ui/page';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
-import { Chip, LineRow, NocButton, SectionHead } from '../components/ui/noc';
+import { LineRow, NocButton } from '../components/ui/noc';
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 
@@ -151,6 +151,11 @@ export default function GymPlan() {
     saved.includes((today + offset) % 7) && !(offset === 0 && view?.weekCheckIns?.[today]));
   const nextDay = nextOffset === undefined ? null : nextOffset === 0 ? 'Today' : nextOffset === 1 ? 'Tomorrow' : DAY_FULL[(today + nextOffset) % 7];
 
+  const sheetFooter = <div className="plan-sheet-footer">
+    <p>{panel === 'guide' ? 'Progress reflects your saved plan.' : 'Changes stay in your draft until you save the plan.'}</p>
+    <NocButton className="w-full plan-sheet-done" onClick={closePanel}>Done</NocButton>
+  </div>;
+
   return (
     <Page className="member-gym-plan">
       <PageTitle back fallback="/member/book-class?tab=workout" title="Plan your week"
@@ -224,20 +229,24 @@ export default function GymPlan() {
           {/* ── Days ── */}
           <GlassSheet open={panel === 'days' && picker === null} onClose={closePanel} title="Training days"
             subtitle="Choose the weekdays you train" className="member-gym-plan gym-plan-customize"
-            footer={<NocButton className="w-full" onClick={closePanel}>Done</NocButton>}>
+            footer={sheetFooter}>
           <section className="gym-plan-days">
-            <SectionHead title="Training days" meta={<span aria-live="polite">{days.length} selected</span>} />
-            <p className="gym-plan-hint">Choose the weekdays you train. They repeat every week.</p>
+            <div className="plan-sheet-summary" aria-live="polite">
+              <div><strong>{days.length}<small> / 7</small></strong><span>training days</span></div>
+              <p>{days.length ? WEEKDAYS.filter(day => days.includes(day)).map(day => DAY_LABELS[day]).join(' · ') : 'Choose your first day'}<small>Repeats every week</small></p>
+            </div>
+            <p className="plan-control-label">Your weekly rhythm</p>
             <div className="gym-plan-weekdays" role="group" aria-label="Choose recurring weekdays">
               {WEEKDAYS.map(day => (
                 <button key={day} type="button" aria-label={DAY_FULL[day]} aria-pressed={days.includes(day)}
-                  onClick={() => toggleDay(day)}>{DAY_LABELS[day]}</button>
+                  onClick={() => toggleDay(day)}><span>{DAY_LABELS[day]}</span><span className="plan-day-status" aria-hidden="true">{days.includes(day) ? <Check size={14} weight="bold" /> : '·'}</span></button>
               ))}
             </div>
-            <div className="flex flex-wrap" style={{ gap: 8, marginTop: 12 }}>
-              {DAY_PRESETS.map((p) => (
-                <Chip key={p.label} label={p.label} on={samePreset(p.days)} onClick={() => applyPreset(p.days)} />
-              ))}
+            <p className="plan-control-label">Quick schedules</p>
+            <div className="plan-preset-grid" role="group" aria-label="Quick schedules">
+              {DAY_PRESETS.map(p => <button key={p.label} type="button" aria-pressed={samePreset(p.days)} onClick={() => applyPreset(p.days)}>
+                <span>{p.label}<small>{p.days.length} days a week</small></span><span className="plan-preset-check" aria-hidden="true">{samePreset(p.days) && <Check size={13} weight="bold" />}</span>
+              </button>)}
             </div>
             <details className="gym-plan-month">
               <summary>Month calendar <CaretDown size={15} aria-hidden="true" /></summary>
@@ -266,32 +275,32 @@ export default function GymPlan() {
           {/* ── What you train on each day (0089) ── */}
           <GlassSheet open={panel === 'workouts' && picker === null} onClose={closePanel} title="Workouts by day"
             subtitle="Match a saved routine to each training day" className="member-gym-plan gym-plan-customize"
-            footer={<NocButton className="w-full" onClick={closePanel}>Done</NocButton>}>
+            footer={sheetFooter}>
           {days.length === 0 && <p className="gym-plan-hint">Choose your training days first, then assign a workout to each one.</p>}
           {!view.routinesSupported && <p className="gym-plan-hint">Workout assignments are unavailable right now.</p>}
           {days.length > 0 && view.routinesSupported && (
             <section className="gym-plan-routines">
-              <SectionHead title="Workouts by day" meta="Optional" />
+              <div className="plan-assignment-summary"><span><strong>{days.filter(day => routineByDay[day]).length}</strong> of {days.length} days assigned</span><small>Optional</small></div>
               {routines && routines.length > 0 ? (
                 <>
                   <div className="gym-plan-routine-list">
                     {WEEKDAYS.filter(day => days.includes(day)).map(day => {
                       const routineId = routineByDay[day];
-                      const workoutName = routines.find(routine => routine.id === routineId)?.name
+                      const routine = routines.find(routine => routine.id === routineId);
+                      const workoutName = routine?.name
                         ?? (routineId ? 'Unavailable workout' : 'Any workout');
                       return (
-                        <div key={day} className="gym-plan-routine-row" data-plan-day={day}>
-                          <div>
-                            <strong>{DAY_FULL[day]}</strong>
-                            {coachSet(day) && <small>Set by the coach</small>}
-                          </div>
-                          <button type="button" aria-haspopup="dialog" aria-expanded={picker === day}
-                            aria-label={`Workout on ${DAY_FULL[day]}: ${workoutName}`}
-                            onClick={event => openPicker(day, event.currentTarget)}>
-                            <span>{workoutName}</span>
-                            <CaretDown size={14} aria-hidden="true" />
-                          </button>
-                        </div>
+                        <button key={day} type="button" className="plan-workout-entry" data-plan-day={day}
+                          aria-haspopup="dialog" aria-expanded={picker === day}
+                          aria-label={`Workout on ${DAY_FULL[day]}: ${workoutName}`}
+                          onClick={event => openPicker(day, event.currentTarget)}>
+                          <span className="plan-workout-day">{DAY_LABELS[day]}</span>
+                          <span className="plan-workout-copy"><small>{DAY_FULL[day]}{coachSet(day) ? ' · Set by the coach' : ''}</small>
+                            <strong>{workoutName}</strong>
+                            <small>{routine ? `${routine.exercises.length} exercises` : routineId ? 'Choose another routine' : 'Pick a routine or leave this day open'}</small>
+                          </span>
+                          <CaretDown size={16} aria-hidden="true" />
+                        </button>
                       );
                     })}
                   </div>
@@ -316,23 +325,22 @@ export default function GymPlan() {
           {/* ── Reminder ── */}
           <GlassSheet open={panel === 'reminder' && picker === null} onClose={closePanel} title="Your reminder"
             subtitle="Same time on each training day" className="member-gym-plan gym-plan-customize"
-            footer={<NocButton className="w-full" onClick={closePanel}>Done</NocButton>}>
+            footer={sheetFooter}>
           <section className="gym-plan-reminder" id="reminder">
-            <SectionHead title="Reminder" />
-            <p className="gym-plan-hint">Same time on each training day.</p>
-            <div className="gym-plan-time-row">
-              <span>Remind me at</span>
-              <button type="button" aria-haspopup="dialog" aria-expanded={picker === 'time'} aria-label={`Reminder time: ${formatRemindAt(remindAt)}`}
-                onClick={event => openPicker('time', event.currentTarget)}>
-                <span>{formatRemindAt(remindAt)}</span>
-                <Clock size={16} aria-hidden="true" />
-              </button>
+            <p className="plan-control-label">Your training time</p>
+            <button type="button" className="plan-time-hero" aria-haspopup="dialog" aria-expanded={picker === 'time'} aria-label={`Reminder time: ${formatRemindAt(remindAt)}`}
+              onClick={event => openPicker('time', event.currentTarget)}>
+              <Clock size={27} weight="duotone" aria-hidden="true" />
+              <span><strong>{formatRemindAt(remindAt).split(' ')[0]}<small>{formatRemindAt(remindAt).split(' ')[1]}</small></strong><span>Tap to change time</span></span>
+              <CaretDown size={17} aria-hidden="true" />
+            </button>
+            <p className="plan-control-label">Quick times</p>
+            <div className="plan-preset-grid" role="group" aria-label="Quick reminder times">
+              {TIME_PRESETS.map(t => <button type="button" key={t.value} aria-pressed={remindAt === t.value} onClick={() => pickTime(t.value)}>
+                <span>{t.label}</span><span className="plan-preset-check" aria-hidden="true">{remindAt === t.value && <Check size={13} weight="bold" />}</span>
+              </button>)}
             </div>
-            <div className="flex flex-wrap" style={{ gap: 8, marginTop: 12 }}>
-              {TIME_PRESETS.map((t) => (
-                <Chip key={t.value} label={t.label} on={remindAt === t.value} onClick={() => pickTime(t.value)} />
-              ))}
-            </div>
+            {!days.length && <p className="gym-plan-hint">Choose training days to enable reminders.</p>}
             {view.usualCheckIn && suggestion && (
               <div className="flex items-start" style={{ gap: 10, marginTop: 10 }}>
                 <Lightbulb size={16} weight="fill" style={{ color: 'var(--color-secondary)', flex: 'none', marginTop: 2 }} aria-hidden />
@@ -356,16 +364,21 @@ export default function GymPlan() {
           {/* ── How it works ── */}
           <GlassSheet open={panel === 'guide'} onClose={closePanel} title="Weekly overview"
             leading={<Info size={22} />} className="member-gym-plan gym-plan-customize"
-            footer={<NocButton className="w-full" onClick={closePanel}>Done</NocButton>}>
-            {view.weekCheckIns && <WeekMarks days={view.weekCheckIns} dayNumbers={view.weekDayNumbers} todayIndex={today} planned={saved} />}
-            <LineRow gutterWidth={0} title="Visits this week" meta={view.weekCheckIns ? `${visitsThisWeek} visits · ${saved.length} planned days` : 'Check-ins could not be read just now'} />
-            {streaksOn && view.streakWeeks != null && <LineRow gutterWidth={0} title="Current streak" meta={`${view.streakWeeks} ${view.streakWeeks === 1 ? 'week' : 'weeks'} in a row`} />}
+            footer={sheetFooter}>
+            <div className="plan-overview-figures">
+              <div><span>Visits this week</span><strong>{view.weekCheckIns ? visitsThisWeek : '—'}<small> / {saved.length}</small></strong><p>planned weekly goal</p></div>
+              {streaksOn && <div><span>Current streak</span><strong>{view.streakWeeks ?? '—'}<small> weeks</small></strong><p>meeting your weekly goal</p></div>}
+            </div>
+            <p className="plan-control-label">This week's check-ins</p>
+            {view.weekCheckIns ? <WeekMarks days={view.weekCheckIns} dayNumbers={view.weekDayNumbers} todayIndex={today} planned={saved} /> : <p className="gym-plan-hint">Check-ins could not be read just now.</p>}
+            <details className="plan-overview-explainer"><summary><Info size={17} /> How your plan works<CaretDown size={15} /></summary>
             <LineRow gutterWidth={0} title="An entry on Today"
               meta="Every chosen day, with the time, the workout if you set one, and whether you have checked in." />
             <LineRow gutterWidth={0} title="One notification after your time"
               meta="Only if you have not checked in that day, and only within three hours of it." />
             <LineRow gutterWidth={0} title="Weeks in a row" last
               meta="A week counts when you visit at least as many days as your plan has — any days. It is measured against the plan you have now." />
+            </details>
           </GlassSheet>
 
           {/* ── Unsaved changes — sticks to the bottom of the screen while there

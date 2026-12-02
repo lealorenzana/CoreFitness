@@ -1,5 +1,13 @@
 # Roadmap and migration history
 
+**Planner customization sheets (2026-12-02).** Refined all four sheets together:
+selected-day summary and quiet presets, full-width workout assignments, a prominent
+reminder time, and a statistics-first weekly overview with a folded explanation.
+Removed duplicate headings and clarified draft behavior in the pinned footers. Build
+and isolated fixture checks pass for presets, day changes, assignment, time editing,
+save payload, overview disclosure and reminder deep link; visually reviewed in violet
+and emerald dark plus emerald light.
+
 **Gym plan theme and summary (2026-12-02).** Tinted photos with the gym primary
 color, removed the moving planner background, and filled the weekly summary with
 a real goal ring and next saved training day/time. Verified light/dark gym themes,

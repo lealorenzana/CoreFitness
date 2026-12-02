@@ -111,6 +111,15 @@ plan action persists drafts across sheets. Closing a sheet does not save. Honor 
 colors and reduced motion, and keep light surfaces opaque. The reminder deep link opens
 its sheet directly.
 
+Planner sheets use one title, a quiet hairline and a pinned Done action with an explicit
+draft note. Training days leads with the selected count and recurring-day summary, then
+tall weekday toggles and solid, low-emphasis presets. Workouts uses full-width day rows
+with a weekday marker, routine name and exercise count. Reminder leads with a large
+tappable time and quiet presets. Weekly overview shows visit/streak figures before the
+week marks; put the longer plan explanation behind a disclosure. Keep these styles
+scoped to `.gym-plan-customize` and preserve the main Save plan action.
+
+
 ### Member Check in sheet
 
 The Check in sheet slides up from the bottom navigation. Swipe its handle up to expand, or down
