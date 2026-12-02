@@ -1,4 +1,16 @@
-.member-train { --train-edge: color-mix(in srgb, var(--color-primary) 22%, var(--color-hairline)); min-width: 0; position: relative; }
+.member-train {
+  --train-edge: var(--color-hairline);
+  --train-card-surface: var(--raised-solid);
+  --class-edge: var(--train-edge);
+  --coach-edge: var(--train-edge);
+  min-width: 0;
+  position: relative;
+}
+:root:not([data-mode="light"]) .member-clean-shell main:has(.member-train) {
+  background-image:
+    radial-gradient(ellipse 340px 300px at 92% 17%, color-mix(in srgb, var(--color-primary) 45%, transparent), transparent 78%),
+    radial-gradient(ellipse 250px 360px at 0% 58%, color-mix(in srgb, var(--color-primary-800) 36%, transparent), transparent 80%);
+}
 .train-tabs { margin-bottom: 18px; border-bottom: 1px solid var(--train-edge); }
 .member-train .train-tabs [role="tab"] { display: grid; place-content: center; min-height: 48px; padding: 0 5px !important; }
 .member-clean-shell main .train-tabs > [role="tablist"] { padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; }
@@ -17,15 +29,6 @@
   border-radius: 19px;
   background: var(--raised-solid);
 }
-.member-train .train-hero::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 0 62%;
-  background: radial-gradient(ellipse at 95% 45%, color-mix(in srgb, var(--color-primary) 38%, transparent), transparent 72%);
-  content: '';
-}
-:root[data-mode="light"] .member-train .train-hero { background: color-mix(in srgb, var(--color-primary) 7%, var(--surface-solid)); }
-:root[data-mode="light"] .member-train .train-hero::before { display: none; }
 .member-train .train-hero > .train-hero-copy { position: relative; z-index: 1; max-width: 63%; }
 .member-train .train-hero-label { color: var(--color-primary-300); font-size: 12px; font-weight: 700; }
 .member-train .train-hero h2 { color: var(--color-text-primary); font-size: clamp(24px, 7.2vw, 32px); line-height: 1.08; font-weight: 800; letter-spacing: -.045em; margin-top: 5px; overflow-wrap: anywhere; }
@@ -153,3 +156,18 @@
 .today-dumbbell-companion .today-companion-foot.is-right { right: 20px; }
 .today-dumbbell-companion .today-companion-arm.is-left { left: -5px; top: 110px; }
 .today-dumbbell-companion .today-companion-arm.is-wave { right: -10px; top: 107px; }
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:not([data-mode="light"]) .member-train {
+    --train-card-surface: color-mix(in srgb, var(--raised-solid) 61%, transparent);
+    --train-card-filter: blur(24px) saturate(130%);
+  }
+}
+:root[data-mode="light"] .member-train { --train-card-surface: var(--surface-solid); }
+.member-train :is(.train-hero,[data-train-today],.train-plan-tools > button,[data-library-tile],.classes-allowance,.classes-calendar-card,.classes-day-sessions),
+.member-train .member-coach :is([data-coaching="active"],[data-coach-sessions],[data-suggested-times],[data-training-choices] > *) {
+  border-color: var(--train-edge) !important;
+  background: var(--train-card-surface) !important;
+  -webkit-backdrop-filter: var(--train-card-filter, none);
+  backdrop-filter: var(--train-card-filter, none);
+}
