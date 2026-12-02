@@ -1,3 +1,5 @@
+@import './train/workout-theme.css';
+
 .member-gym-plan { --plan-edge: color-mix(in srgb, var(--color-primary) 22%, var(--color-hairline)); }
 .member-gym-plan .gym-plan-week { border-radius: 21px; border-color: var(--plan-edge); background: var(--color-surface); box-shadow: none; padding: 17px; }
 .gym-plan-days, .gym-plan-routines, .gym-plan-reminder { padding: 18px 16px; border-radius: 22px; border: 1px solid var(--plan-edge); background: var(--color-surface); }
@@ -186,3 +188,18 @@
   .member-gym-plan:has(> [aria-label="Unsaved changes"]) .gym-plan-tile-tag,
   .member-gym-plan:has(> [aria-label="Unsaved changes"]) .gym-plan-tile-marks { display: none; }
 }
+
+/* Workout's shared lightning and glass, on the continuous planner grid. */
+:root:not([data-mode="light"]) .gym-plan-tile-grid { background: transparent; }
+.member-gym-plan:has(> .gym-plan-tile-grid) .gym-plan-tile-tag {
+  border: 0; padding: 0; border-radius: 0; color: var(--color-primary-300);
+  font-size: 12px; font-weight: 600;
+}
+.gym-plan-tile-stat b { letter-spacing: -.055em; }
+.gym-plan-tile-marks { gap: 5px; }
+.gym-plan-tile-marks i { height: 4px; border-radius: 2px; }
+.gym-plan-tile-bottom svg { width: 32px; height: 32px; padding: 7px; background: var(--color-primary-light); border-color: transparent; }
+.gym-plan-tile:active { background: var(--color-primary-light); }
+@media (hover: hover) { .gym-plan-tile:hover { background: var(--color-primary-light); } }
+:root[data-mode="light"] .member-gym-plan:has(> .gym-plan-tile-grid) > .gym-plan-week { background: var(--raised-solid); }
+:root[data-mode="light"] .gym-plan-tile-grid { background: var(--surface-solid); }

@@ -1,9 +1,9 @@
-.member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines, .member-routine-editor)) { background: var(--color-bg); }
-.member-clean-shell #phone-screen > main:has(:is(.train-workout, .member-routines, .member-routine-editor)) {
+.member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines, .member-routine-editor, .gym-plan-tile-grid)) { background: var(--color-bg); }
+.member-clean-shell #phone-screen > main:has(:is(.train-workout, .member-routines, .member-routine-editor, .gym-plan-tile-grid)) {
   z-index: 1;
   background-color: transparent !important;
 }
-.member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines, .member-routine-editor))::before {
+.member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines, .member-routine-editor, .gym-plan-tile-grid))::before {
   --bolt-tile: 288px;
   content: '';
   position: absolute;
@@ -13,9 +13,9 @@
   opacity: .21;
   mask: url('/images/train-rounded-lightning-pattern.webp') 0 0 / var(--bolt-tile) var(--bolt-tile) repeat luminance;
 }
-:root[data-mode="light"] .member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines, .member-routine-editor))::before { opacity: .13; }
+:root[data-mode="light"] .member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines, .member-routine-editor, .gym-plan-tile-grid))::before { opacity: .13; }
 @media (prefers-reduced-motion: no-preference) {
-  .member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines, .member-routine-editor))::before {
+  .member-clean-shell #phone-screen:has(:is(.train-workout, .member-routines, .member-routine-editor, .gym-plan-tile-grid))::before {
     inset: 0 0 calc(-1 * var(--bolt-tile)) calc(-1 * var(--bolt-tile));
     animation: noc-workout-lightning-drift 56s linear infinite;
   }
@@ -25,7 +25,7 @@
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root:not([data-mode="light"]) :is(.train-workout :is(.train-workout-hero, [data-train-today], .train-plan-tools > button, [data-library-tile]), .member-routines :is(.routines-active-session, .routines-list-section)) {
+  :root:not([data-mode="light"]) :is(.train-workout :is(.train-workout-hero, [data-train-today], .train-plan-tools > button, [data-library-tile]), .member-routines :is(.routines-active-session, .routines-list-section), .member-gym-plan:has(> .gym-plan-tile-grid) :is(.gym-plan-week, .gym-plan-tile)) {
     background: color-mix(in srgb, var(--raised-solid) 42%, transparent) !important;
     -webkit-backdrop-filter: blur(9px) saturate(145%);
     backdrop-filter: blur(9px) saturate(145%);

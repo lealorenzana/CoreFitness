@@ -1,5 +1,10 @@
 # Roadmap and migration history
 
+**Gym plan Workout theme (2026-12-02).** Shared the Workout lightning and dark glass
+surfaces with the full-bleed statistics grid. Simplified labels and strengthened tile
+arrows. Light tiles stay opaque. Build and isolated phone fixtures pass at 393 × 852
+and 360 × 640, including editing, saving and the reminder deep link.
+
 **Gym plan statistic tiles (2026-12-02).** Replaced inline customization and mascot
 with an edge-to-edge two-by-two statistics grid. Each tile opens its dedicated sheet;
 days, workouts and reminder retain a shared draft and explicit Save plan. Verified
