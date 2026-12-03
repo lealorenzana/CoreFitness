@@ -1,5 +1,11 @@
 # Roadmap and migration history
 
+**Coach choices in two columns (2026-12-03).** One session and Coaching package
+now sit side by side on phones, with matching card heights, compact badges and
+aligned action buttons. A single offered option fills the row. Lab fixtures verify
+360/393px, light/dark, both action routes and the single-option setting. Member
+build passes; booking/coaching behavior is unchanged.
+
 **New routine matches Routines (2026-12-03).** Extended the existing member editor
 theme to creation: Workout lightning, frosted name/exercise panels, a guided empty
 state, themed exercise picker and fixed save controls with live exercise/set totals.

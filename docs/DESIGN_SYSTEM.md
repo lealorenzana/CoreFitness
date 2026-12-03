@@ -1,5 +1,13 @@
 # Design system
 
+### Coach training choices
+
+Choose how to train uses two equal columns on phones as well as larger screens.
+Cards stretch equally, their 1:1/Plan badges stay clear of wrapping titles, and
+56px minimum-height action buttons align at the bottom. Keep the gym's own
+availability, wording and destination routes. A single offered option spans both
+columns. Scope to `.member-coach [data-training-choices]`.
+
 ### Classes notebook (2026-12-03)
 
 Only Train's active Classes tab uses notebook stationery. Keep the shell's tab
