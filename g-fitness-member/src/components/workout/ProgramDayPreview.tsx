@@ -26,7 +26,7 @@ export default function ProgramDayPreview({ day, open, done, next, busy, followi
   return <article className="program-day-card" data-open={open} data-next={next}>
     <button type="button" className="program-day-trigger" aria-expanded={open} aria-controls={id} onClick={onToggle}>
       <span className="program-day-mark">{done ? <CheckCircle size={23} weight="fill" aria-label="Completed" /> : DAY[day.day] || `Day ${day.day}`}</span>
-      <span className="program-day-heading"><strong>{day.workoutName}</strong><small>{next ? 'Up next · ' : ''}{routine ? `${routine.exercises.length} exercises · ${routine.exercises.reduce((sum, ex) => sum + ex.targetSets, 0)} sets` : 'See exercises & targets'}</small></span>
+      <span className="program-day-heading"><strong>{day.workoutName}</strong><small>{next ? 'Up next · ' : ''}{routine ? `${routine.exercises.length} ${routine.exercises.length === 1 ? 'exercise' : 'exercises'} · ${routine.exercises.reduce((sum, ex) => sum + ex.targetSets, 0)} sets` : 'See exercises & targets'}</small></span>
       <CaretDown size={17} className="program-day-chevron" aria-hidden="true" />
     </button>
     {open && <div id={id} className="program-day-content">

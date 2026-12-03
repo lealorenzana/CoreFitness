@@ -35,6 +35,13 @@ Train uses one fixed tab rail. Longer content scrolls inside the active tab. Wor
 the program title beside the plush mascot’s looping six-pose dumbbell curl, with actual completion
 in a separate segmented strip below. The current
 workout has a single filled action, followed by links to the weekly plan and saved workouts.
+The hero is labelled Your program and is one button with a clear chevron. It opens
+a glass sheet with real completion progress, the next program day's exercise
+preview, a View program details link and a pinned Start next workout action.
+The routine/manual-workout row is independent and never silently starts a program
+day. Re-read open-session state before starting from the sheet; continue an existing
+workout instead of opening another. No program offers Find a program; a completed
+program offers its details and other programs. Hide the hero if Programs is off.
 When a workout is ready to start, a charge loops continuously around the Start button’s edge.
 The charge stays off when reduced motion is enabled. Workout's ready Start action also
 uses `WorkoutIgnition`: a soft 16px button with a smiling lightning buddy, a tiny

@@ -1,5 +1,16 @@
 # Roadmap and migration history
 
+**Your program sheet and independent workout action (2026-12-03).** Renamed the
+Workout hero to Your program and made the whole card open a glass sheet. It shows
+progress, the next day's actual exercises, full program details and a pinned Start
+next workout action. The separate workout row now starts a routine or opens manual
+logging, without falling back to a program day. The sheet rechecks/resumes an open
+session and handles no-program/completed states. Isolated Core Fitness Lab fixtures
+verify sheet/start/details navigation, independent workout action, resume safety
+and empty/completed states; light/dark phone layouts reviewed.
+The pinned action is visible at 360 × 640 as well as 393 × 852. Member build and
+changed-file lint pass.
+
 **Exercise learning library (2026-12-03).** `/member/workouts` now focuses on free
 exercise guides, videos and credited resources. Removed its program list and week
 builder promotion; those remain in their dedicated flows. Renamed the Workout tile

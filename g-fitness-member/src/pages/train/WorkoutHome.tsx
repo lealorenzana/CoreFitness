@@ -5,7 +5,11 @@ import { useNavigate } from 'react-router-dom';
 import { Barbell, Books, CalendarCheck, CalendarDots, CaretRight, ListChecks, Lock, Play, type Icon } from '@phosphor-icons/react';
 import { agoLabel as ago } from '../../utils/dates';
 import { supabase } from '../../lib/supabaseClient';
-import { NocButton, SectionHead } from '../../components/ui/noc';
+import { NocButton, ProgressBar, SectionHead } from '../../components/ui/noc';
+import GlassSheet from '../../components/ui/GlassSheet';
+import ProgramDayPreview from '../../components/workout/ProgramDayPreview';
+import '../program-detail.css';
+import './program-sheet.css';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import { toast } from '../../components/ui/Toast';
 import { getCurrentMemberId } from '../../services/bookingService';
@@ -25,7 +29,7 @@ interface Plan {
   /** The weekdays the member trains (gym_plans), Monday first; empty when none are set. */
   days: number[];
   /** The gym program they follow (0122): its name, the next day not done, and how many weeks. */
-  program: { name: string; next: ProgressDay | null; weeks: number; completed: number; total: number } | null;
+  program: { id: string; name: string; next: ProgressDay | null; weeks: number; completed: number; total: number } | null;
   /** Today's planned routine, read the same way Today reads it. */
   routine: Routine | null;
   /** A workout already under way — "Continue", not a second start. */
@@ -40,10 +44,9 @@ interface Plan {
  * Train → Workout (simplify, 2026-10-28; the tab Train opens on). Five places
  * for "what do I do today" became two sections:
  *
- *   Your plan   your week and the program you follow, today's workout with
- *               its Start (a planned routine, else the program's next day),
- *               and your own saved workouts
- *   Library     free workouts (never gated) and programs to start
+ *   Your program  followed plan, progress and a sheet for the program's next day
+ *   Your workout  today's routine or an empty session, independent of the program
+ *   Library       free exercise learning and programs to explore
  *
  * Nothing new is read: the week is gym_plans, today's routine is the same
  * `getTodayExtras` Today uses, the program is `programProgress`.
@@ -57,6 +60,8 @@ export default function WorkoutHome() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [programOpen, setProgramOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(true);
   const programsOn = moduleOn(app, 'programs');
   const progressOn = moduleOn(app, 'progress');
 
@@ -79,7 +84,7 @@ export default function WorkoutHome() {
         setPlan({
           days: week.filter(d => d.active).map((d) => d.day_of_week).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)),
           program: prog.length > 0 ? {
-            name: prog[0].programName, next: prog.find((d) => !d.done) ?? null,
+            id: prog[0].programId, name: prog[0].programName, next: prog.find((d) => !d.done) ?? null,
             weeks: Math.max(...prog.map((d) => d.week)),
             completed: prog.filter(d => d.done).length,
             total: prog.length,
@@ -104,7 +109,6 @@ export default function WorkoutHome() {
     setBusy(true);
     try {
       if (r) navigate(await startPlannedRoutine(memberId, r.id));
-      else if (next) navigate(`/member/track/session/${await startProgramDay(next.dayId)}`);
       else navigate('/member/track');
     } catch (err) {
       toast.error(errorMessage(err, 'Could not start that workout'));
@@ -114,6 +118,19 @@ export default function WorkoutHome() {
     }
   };
 
+  const startProgramWorkout = async () => {
+    if (!plan || !memberId || busy) return;
+    setBusy(true);
+    try {
+      // Re-read before starting: the member may have opened a session elsewhere.
+      const open = await getOpenRoutineSession(memberId);
+      if (open) { navigate(`/member/track/session/${open.logId}`); return; }
+      if (next) navigate(`/member/track/session/${await startProgramDay(next.dayId)}`);
+      else if (program) navigate(`/member/program/${program.id}`);
+    } catch (err) { toast.error(errorMessage(err, 'Could not start the program workout')); }
+    finally { setBusy(false); }
+  };
+
   const weekTitle = plan && plan.days.length > 0 ? plan.days.map((d) => t(DAY_LABELS[d])).join(' · ') : t('Plan your week');
   const weekMeta = program
     ? program.next ? `${t('Week')} ${program.next.week} ${t('of')} ${program.weeks}` : t('every day done')
@@ -121,14 +138,13 @@ export default function WorkoutHome() {
 
   const todayTitle = plan?.openLogId ? t('A workout is under way')
     : r ? `${t('Today')}: ${r.name}`
-    : next ? `${t('Next')}: ${next.workoutName}`
-    : t('Nothing planned today');
+    : t('Start a workout');
   const todayMeta = plan?.openLogId ? t('Pick up where you left off') : [
     r ? `${r.exercises.length} ${r.exercises.length === 1 ? t('exercise') : t('exercises')}`
-      : next ? `${t('Week')} ${next.week} · ${t('Day')} ${next.day}` : t('Start one of your workouts, or an empty one'),
+      : t('Choose a routine, or log your own session'),
     plan?.last ? `${t('last time')} ${ago(plan.last.at)}` : null,
   ].filter(Boolean).join(' · ');
-  const startLabel = locked ? t('See workouts') : plan?.openLogId ? t('Continue') : r || next ? t('Start') : t('Start one');
+  const startLabel = locked ? t('See workouts') : plan?.openLogId ? t('Continue') : r ? t('Start') : t('Start one');
 
   const library: { label: string; blurb: string; path: string; icon: Icon; on: boolean }[] = [
     { label: 'Exercise library', blurb: 'Guides, videos & resources', path: '/member/workouts', icon: Books, on: true },
@@ -137,13 +153,13 @@ export default function WorkoutHome() {
 
   return (
     <div className="train-workout">
-      <section aria-label={t('Your plan')} data-your-plan>
-        <header className="train-workout-hero">
+      <section aria-label={t('Your training')} data-your-plan>
+        {programsOn && <button type="button" className="train-workout-hero train-program-trigger" aria-haspopup="dialog" aria-label={program ? `Your program: ${program.name}. View details and start` : 'Choose a program'} disabled={plan === null} onClick={() => { setPreviewOpen(true); setProgramOpen(true); }}>
           <div className="train-workout-hero-main">
             <div className="train-workout-hero-copy">
-              <div className="train-hero-label">{t('Your plan')}</div>
-              <h2>{program?.name ?? t('Find your next workout')}</h2>
-              {!program && <p>{t('Follow your plan or choose something to try.')}</p>}
+              <div className="train-hero-label train-program-label">{t('Your program')}<CaretRight size={15} aria-hidden="true" /></div>
+              <h2>{program?.name ?? t('Find your next program')}</h2>
+              {!program && <p>{t('Choose a multi-week plan to follow.')}</p>}
             </div>
             <div className="train-workout-hero-art" aria-hidden="true">
               <span className="noc-train-workout-mascot" />
@@ -151,7 +167,7 @@ export default function WorkoutHome() {
           </div>
           {program && (
             <div className="train-workout-progress" role="progressbar"
-              aria-label={t('Your plan')} aria-valuemin={0} aria-valuemax={program.total} aria-valuenow={program.completed}
+              aria-label={t('Your program')} aria-valuemin={0} aria-valuemax={program.total} aria-valuenow={program.completed}
               aria-valuetext={`${program.completed} ${t('of')} ${program.total} ${t('days done')}`}>
               <span className="train-workout-progress-count" aria-hidden="true">
                 <strong>{program.completed}</strong><span>/{program.total}</span>
@@ -166,7 +182,7 @@ export default function WorkoutHome() {
               </div>
             </div>
           )}
-        </header>
+        </button>}
         {plan == null ? <SkeletonList count={3} /> : (
           <>
             <div data-train-today>
@@ -223,6 +239,20 @@ export default function WorkoutHome() {
           })}
         </div>
       </section>
+      <GlassSheet open={programOpen} onClose={() => setProgramOpen(false)} title={program?.name ?? 'Your next program'} subtitle={program ? 'Your program · one workout at a time' : 'Build a routine over several weeks'} className="train-program-sheet"
+        footer={<NocButton variant="fill" className="w-full" disabled={busy} icon={program && (next || plan?.openLogId) ? <Play size={15} weight="fill" /> : <CalendarDots size={16} />} onClick={() => {
+          if (program && (next || plan?.openLogId)) void startProgramWorkout(); else navigate('/member/programs');
+        }}>{busy ? 'Starting…' : program && plan?.openLogId ? 'Continue current workout' : next ? 'Start next workout' : program ? 'Explore other programs' : 'Find a program'}</NocButton>}>
+        {program ? <>
+          <div className="train-program-summary"><div><strong>{program.completed}<span> / {program.total}</span></strong><small>workouts complete</small></div><span>{program.weeks} {program.weeks === 1 ? 'week' : 'weeks'}</span><ProgressBar fraction={program.total ? program.completed / program.total : 0} /></div>
+          {plan?.openLogId && <p className="train-program-note">A workout is already in progress. Continue it before starting your next program day.</p>}
+          {next ? <>
+            <div className="train-program-next-label">Next in your program <span>Week {next.week} · Day {next.day}</span></div>
+            <ProgramDayPreview key={next.dayId} day={{ id: next.dayId, week: next.week, day: next.day, workoutId: next.workoutId, workoutName: next.workoutName }} open={previewOpen} onToggle={() => setPreviewOpen(value => !value)} done={false} next following={false} busy={busy} onStart={() => void startProgramWorkout()} />
+          </> : <p className="train-program-note">Every workout in this program is complete. You can revisit its details or choose your next program.</p>}
+          <button type="button" className="train-program-details" disabled={busy} onClick={() => navigate(`/member/program/${program.id}`)}><span><strong>View program details</strong><small>All weeks, exercises and your progress</small></span><CaretRight size={18} /></button>
+        </> : <div className="train-program-empty"><CalendarDots size={38} weight="duotone" /><h3>A plan to keep you moving</h3><p>A program connects several weeks of workouts. Choose one to see your next session and track progress across the whole plan.</p></div>}
+      </GlassSheet>
     </div>
   );
 }
