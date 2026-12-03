@@ -131,7 +131,7 @@ export default function WorkoutHome() {
   const startLabel = locked ? t('See workouts') : plan?.openLogId ? t('Continue') : r || next ? t('Start') : t('Start one');
 
   const library: { label: string; blurb: string; path: string; icon: Icon; on: boolean }[] = [
-    { label: 'Free workouts', blurb: 'No plan needed', path: '/member/workouts', icon: Books, on: true },
+    { label: 'Exercise library', blurb: 'Guides, videos & resources', path: '/member/workouts', icon: Books, on: true },
     { label: 'Programs', blurb: 'Multi-week plans to follow', path: '/member/programs', icon: CalendarDots, on: programsOn },
   ];
 

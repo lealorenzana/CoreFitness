@@ -121,7 +121,7 @@ export default function WorkoutsToday() {
         Nothing is planned for today. Pick something to do, or let someone build you a plan.
       </p>
       <div style={{ marginTop: 8 }}>
-        <LineRow gutter={<Books size={20} />} gutterWidth={36} title="Browse the free library" meta="Workouts and exercises — always free"
+        <LineRow gutter={<Books size={20} />} gutterWidth={36} title="Exercise library" meta="Guides, videos and resources — always free"
           onClick={() => navigate('/member/workouts')} last={!coach && gymPrograms === 0} />
         {coach && (
           <LineRow gutter={<Sparkle size={20} />} gutterWidth={36} title="Ask the assistant to build one" meta="A routine or a program around your goals"

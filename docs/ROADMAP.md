@@ -1,5 +1,15 @@
 # Roadmap and migration history
 
+**Exercise learning library (2026-12-03).** `/member/workouts` now focuses on free
+exercise guides, videos and credited resources. Removed its program list and week
+builder promotion; those remain in their dedicated flows. Renamed the Workout tile
+to Exercise library. Redesigned the header, Guides/Resources/Saved navigation,
+resource topic/format filters, search and list cards. Kept guide media, bookmark
+and done-state APIs, level matching, attribution and existing tab URLs.
+Core Fitness Lab fixtures verify no program reads on this page, free guide access,
+exercise search, video/topic filters, save/done/unsave and empty states. Phone
+light/dark themes reviewed; member build and changed-file lint pass.
+
 **Program collections and exercise previews (2026-12-03).** Gym/coach and Assistant
 plans now occupy separate decks. Downward card swipes select Assistant in the gym's
 secondary palette; upward swipes return to Gym in its primary palette. Collection

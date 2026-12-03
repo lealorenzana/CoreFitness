@@ -58,6 +58,20 @@ The curl shows the mascot brace, strain through the lift, and lower the weight. 
 sprite sits directly on the card and shows lightning at peak effort. Reduced motion
 holds the starting pose.
 
+### Exercise learning library
+
+`/member/workouts` is the free Exercise library, not another programs screen.
+Keep program cards and the AI week builder out of it. The Workout tab links here
+as Exercise library with the description Guides, videos & resources. Default to
+Guides; Resources contains credited external links and Saved retains the member's
+bookmarks and done state. Existing `?tab=exercises`, `?tab=library` and `?tab=saved`
+links remain supported. Guides keep muscle filters, search and exercise media/cues.
+Resources offer search, actual topic counts, video-link/other-link filters, level
+matching and optional recommendations. Classify video links by known video hosts
+or direct video files, never by guessing from the title. Use a compact learning
+header, quiet segmented tabs, readable list cards and full-width search controls.
+Keep browsing ungated, creator attribution and external destinations visible.
+
 ### Member program deck
 
 Programs uses its own compact Training library header, a large title and the actual
