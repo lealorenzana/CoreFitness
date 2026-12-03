@@ -75,23 +75,23 @@ export async function listExercises(): Promise<Exercise[]> {
  * workout, locks their phone between sets and comes back would start a second
  * session and split one workout in two.
  */
-export async function getOpenSession(memberId: string): Promise<{ id: string; performedOn: string } | null> {
+export async function getOpenSession(memberId: string): Promise<{ id: string; performedOn: string; startedAt: string | null } | null> {
   const { data, error } = await supabase
     .from('workout_logs')
-    .select('id, performed_on')
+    .select('id, performed_on, created_at')
     .eq('member_id', memberId)
     .is('completed_at', null)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw error;
-  return data ? { id: data.id as string, performedOn: data.performed_on as string } : null;
+  return data ? { id: data.id as string, performedOn: data.performed_on as string, startedAt: data.created_at as string | null } : null;
 }
 
-export async function startSession(memberId: string, planId?: string | null): Promise<string> {
+export async function startSession(memberId: string, planId?: string | null, performedOn?: string): Promise<string> {
   const { data, error } = await supabase
     .from('workout_logs')
-    .insert({ member_id: memberId, activity: 'Weights', plan_id: planId ?? null })
+    .insert({ member_id: memberId, activity: 'Weights', plan_id: planId ?? null, ...(performedOn ? { performed_on: performedOn } : {}) })
     .select('id')
     .single();
   if (error) throw error;

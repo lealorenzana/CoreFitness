@@ -1,5 +1,25 @@
 # Roadmap and migration history
 
+**Manual workout modes, draft recovery and aligned routines (2026-12-03).**
+Log a workout now offers Train now and Already finished, with the guided player's
+full-screen presentation. Quick entry accepts a past date, optional duration and
+up to 20 identical sets per entry. Both retain selected exercises and unfinished
+measurements across switching/reload, and share the guided completion celebration.
+Unlogged entries prompt before finishing; failed completion remains editable.
+Routines uses a shared gutter and consistent panel/action sizes and 14px gaps.
+Verified using isolated Core Fitness Lab fixtures; no production gym data used.
+Phone checks cover 393 × 852 light/dark and violet/emerald themes, a 360 × 640
+quick-entry screen, the rest countdown, reduced motion, draft/batch recovery,
+completion failures and the guided completion regression. Member build and lint
+of the changed TypeScript files pass.
+
+**Manual workout progression and routine categories (2026-12-02).** Manual logging
+now focuses on one exercise with the guided player’s backdrop and numbered set rows.
+After saving, Add set continues the same exercise and Add exercise opens a new choice.
+Added source filters All/Yours/Coaches/Assistant and removed the swipe hint. Isolated
+fixtures pass repeated sets and weight retention, timed/custom exercises, navigation,
+resume, and all four filters. Light/dark phone layouts reviewed; member build passes.
+
 **Workout logger open start screen (2026-12-02).** Removed the idle session card
 and centered a newly generated halftone headband mascot above the copy and single
 Start workout action. Gym tint and responsive illustration sizing cover light/dark

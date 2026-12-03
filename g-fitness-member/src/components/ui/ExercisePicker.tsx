@@ -27,13 +27,15 @@ export default function ExercisePicker({
   value,
   onChange,
   customName,
+  autoOpen = false,
 }: {
   exercises: Exercise[];
   value: string;
   onChange: (id: string) => void;
   customName?: string | null;
+  autoOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoOpen);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const categories = useMemo(() => [...new Set(exercises.map((e) => e.muscleGroup || 'Other'))], [exercises]);

@@ -1,3 +1,4 @@
+import { clearManualWorkoutDrafts } from './manualWorkoutDraft';
 import { clearPageCache } from './pageCache';
 import { clearHubMemory } from '../components/layout/memberNav';
 import { clearScrollMemory } from '../hooks/useScrollMemory';
@@ -58,6 +59,7 @@ import { clearBookingModes } from '../hooks/useBookingModes';
  */
 export function clearMemberCaches(): void {
   clearPageCache();
+  clearManualWorkoutDrafts();
   clearScrollMemory();
   clearNavTrail();
   clearHubMemory();

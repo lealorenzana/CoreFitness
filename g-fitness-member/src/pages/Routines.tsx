@@ -36,6 +36,7 @@ export default function Routines() {
   const trainerWord = word(useGymApp(), 'trainer', true);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [routines, setRoutines] = useState<Routine[]>([]);
+  const [source, setSource] = useState<'all' | Routine['source']>('all');
   const [open, setOpen] = useState<Awaited<ReturnType<typeof getOpenRoutineSession>>>(null);
   const [loading, setLoading] = useState(true);
   /** When each routine was last finished (wave 2): routine id → ISO time. */
@@ -151,6 +152,8 @@ export default function Routines() {
 
   const edit = (routine: Routine) => navigate(`/member/track/routine/${routine.id}`);
 
+  const visibleRoutines = source === 'all' ? routines : routines.filter(routine => routine.source === source);
+
   const title = (
     <PageTitle back fallback="/member/book-class?tab=workout" title="Routines" />
   );
@@ -197,6 +200,11 @@ export default function Routines() {
 
             <section className="routines-list-section">
               <SectionHead title="Your routines" />
+              <div className="routine-source-filters" role="group" aria-label="Routine categories">
+                {([['all', 'All'], ['member', 'Yours'], ['trainer', 'Coaches'], ['coach', 'Assistant']] as const).map(([key, label]) => <button key={key} type="button" aria-label={label} aria-pressed={source === key} onClick={() => { setSource(key); setRevealed(null); }}>
+                  <span>{label}</span><small>{key === 'all' ? routines.length : routines.filter(routine => routine.source === key).length}</small>
+                </button>)}
+              </div>
               {routines.length === 0 ? (
                 <div style={{ padding: '14px 0 4px' }}>
                   <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>No routines yet</p>
@@ -206,12 +214,8 @@ export default function Routines() {
                 </div>
               ) : (
                 <>
-                  <p className="routines-swipe-hint">
-                    <span className="sr-only">Swipe left to edit or right for Delete and Start.</span>
-                    <span aria-hidden="true">‹ Edit <span>·</span> Delete / Start ›</span>
-                  </p>
                   <ul className="routines-swipe-list" aria-label="Saved routines">
-                    {routines.map(routine => {
+                    {visibleRoutines.map(routine => {
                       const completed = lastDone.get(routine.id);
                       const exerciseCount = routine.exercises.length;
                       const stats = exerciseCount > 0 ? routineStats(routine) : null;
@@ -247,6 +251,7 @@ export default function Routines() {
                       );
                     })}
                   </ul>
+                  {visibleRoutines.length === 0 && <p className="routine-category-empty">No routines in this category yet.</p>}
                 </>
               )}
             </section>

@@ -55,6 +55,34 @@ The curl shows the mascot brace, strain through the lift, and lower the weight. 
 sprite sits directly on the card and shows lightning at peak effort. Reduced motion
 holds the starting pose.
 
+### Routine source filters
+
+Routines offers All, Yours, Coaches and Assistant filters with real source counts.
+Member routines use source member, coaches use trainer and Assistant uses coach.
+Keep the open-workout resume panel visible while filtering. Remove the old swipe
+instruction line; preserve the actual swipe rails and accessible row action menus.
+Align the resume panel, two equal-width actions and routine list to the same page
+gutter. Use 14px section gaps, 12px panel corners, 16px panel padding and actions
+at least 48px tall. Do not pull the list or actions outward with negative margins.
+
+### Manual workout modes
+
+Log a workout offers Train now and Already finished. Both use the guided player's
+full-screen shell, gym-colored exercise backdrop, exercise navigation and numbered
+set rows. Train now shows elapsed time and an optional 60-second rest. Saving a set
+reveals clear Add set, Add exercise and Finish workout actions; no routine is required.
+Already finished accepts the actual date and optional duration, with one entry for
+up to 20 identical sets. Different results can be added separately. Never substitute
+the entry timer for a completed workout's duration.
+
+Keep selected exercises and unfinished measurements in an account/session-scoped
+phone draft, including exercises with no saved sets. Preserve drafts when switching
+and reloading; clear them on completion or account/gym changes. Confirm before
+finishing with unlogged measurements. Both modes reuse the guided completion
+celebration and its real saved statistics, personal records and server-paid points.
+Unknown duration stays unknown; failed saves stay in the logger. Keep light surfaces
+opaque and disable decorative motion when reduced motion is enabled.
+
 ### Exercise picker categories
 
 The shared member and trainer exercise picker offers All and muscle group buttons
@@ -97,9 +125,14 @@ Before a session, use an open composition with no surrounding card: a large orig
 halftone headband mascot, a short heading and description, one Start workout button,
 and the autosave note below. Tint `workout-log-mascot-ink.webp` using the gym primary
 palette. Keep the illustration static and resize it for shorter phones. Artwork
-generation prompts are in `design/member-workout-log/INK-PROMPT.md`. During a session, the exercise picker, custom name entry,
-and Add set sit inside one panel. Recorded sets stay in rows below it. Members can log
-a custom name with reps and optional weight without changing the exercise catalogue.
+generation prompts are in `design/member-workout-log/INK-PROMPT.md`.
+During a session, focus on one exercise using the guided player's backdrop, large
+exercise title, exercise navigation and numbered glass set rows. Choosing an exercise
+is a separate step. Saving a set closes the entry form; Add set reopens it for the same
+exercise, while Add exercise explicitly starts another choice. Restore recorded sets
+when resuming and allow navigation back to earlier exercises. Keep timed fields,
+custom exercises, optional weight and individual set saving. Log set is the filled
+action during entry; Add exercise becomes the filled action after a set is saved.
 
 ### Member weekly planner
 
