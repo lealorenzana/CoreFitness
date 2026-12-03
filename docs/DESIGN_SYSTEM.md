@@ -58,6 +58,19 @@ The curl shows the mascot brace, strain through the lift, and lower the weight. 
 sprite sits directly on the card and shows lightning at peak effort. Reduced motion
 holds the starting pose.
 
+### Member program deck
+
+Programs uses its own compact Training library header, a large title and the actual
+plan count. Present one program in front, with the previous/next programs behind it
+at a smaller scale, offset and blur. Swiping, previous/next controls and arrow keys
+cycle through every published program. Keep the following program first, real
+progress, sources, levels, duration, covers and Premium labels. Only the front card
+accepts taps or keyboard focus; opening it keeps the existing program detail route.
+Cancel vertical gestures without stealing page scroll, and suppress taps after a
+swipe. Use eased transforms and blur for the stack; reduced motion changes cards
+immediately. Glass is translucent in dark mode and opaque/readable in light mode.
+Use actual week counts as the graphic when a program has no cover.
+
 ### Routine source filters
 
 Routines offers All, Yours, Coaches and Assistant filters with real source counts.

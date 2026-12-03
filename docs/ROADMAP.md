@@ -1,5 +1,14 @@
 # Roadmap and migration history
 
+**Programs glass card deck (2026-12-03).** Replaced the program list with a cycling
+swipe deck: a sharp front card and blurred, tilted previous/next cards behind it.
+Redesigned the header and card hierarchy around real weeks, source, level and
+following progress. Preserved published-plan reads, Premium labels, covers and
+program detail navigation. Added arrow buttons/keys and reduced-motion handling.
+Core Fitness Lab fixtures verify swipes, wrapping, rear blur, following order,
+Premium labels, detail navigation, single/empty states, keyboard/reduced motion,
+393 × 852 light/dark themes and 360 × 640 layout. Member build and lint pass.
+
 **Playful Workout Start button (2026-12-03).** Added a smiling lightning buddy,
 soft corners, charging dots and a tactile press. Refined electricity into a smooth
 rounded orbit with one small traveling bolt, two short trails and sparse staggered
