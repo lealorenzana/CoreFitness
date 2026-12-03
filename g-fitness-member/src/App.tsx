@@ -78,6 +78,7 @@ const GymMap = lazyPage(() => import('./pages/GymMap'));
 const Equipment = lazyPage(() => import('./pages/Equipment'));
 const BookingHistory = lazyPage(() => import('./pages/BookingHistory'));
 const TrainerProfilePage = lazyPage(() => import('./pages/TrainerProfile'));
+const CoachingHistory = lazyPage(() => import('./pages/CoachingHistory'));
 const CoachingPackage = lazyPage(() => import('./pages/CoachingPackage'));
 const CoachInbox = lazyPage(() => import('./pages/CoachInbox'));
 const Trainers = lazyPage(() => import('./pages/Trainers'));
@@ -377,6 +378,7 @@ function App() {
           <Route path="chatbot" element={<ChatbotPage />} />
           <Route path="events" element={<Events />} />
           <Route path="trainers" element={<Trainers />} />
+          <Route path="coaching-history" element={<CoachingHistory />} />
           <Route path="coaching-packages" element={<Trainers packageMode />} />
           <Route path="coaching-packages/:trainerId" element={<CoachingPackage />} />
           {/* Your coach, My bookings and Rooms became Train → Coach (simplify, 2026-10-28). */}

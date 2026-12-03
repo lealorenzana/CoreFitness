@@ -1,5 +1,24 @@
 # Roadmap and migration history
 
+**Coaching navigation and compact controls (2026-12-04).** Tightened the fixed
+swipe-page viewport and indicator/action spacing in the two coaching-choice cards.
+Redesigned the sessions monthly overview and combined status/type controls with
+separate count badges; booking/history behavior is retained. Package coaches now
+has a compact header, flow cue, horizontal focus filters and portrait-led coach
+passes, preserving goal matching, search, sorting and dedicated package routes.
+Past packages moved from inline expansion to `/member/coaching-history`, with
+search and 20-record pagination; Coach keeps one bounded count/link.
+
+Messages now uses the compact header and swipeable conversation cards with
+Mark read, Mute/Unmute and View coach actions; new contacts offer Message instead
+of conversation-only mutations. Accessible action buttons and Escape complement
+the gesture, with drag/tap suppression. Merely browsing/swiping never writes data.
+Core Fitness Lab fixtures verify actual row dragging, mutation RPCs, normal chat
+routing, a 45-record paginated/searchable package history, compact headers,
+directory search/goal/sort/package selection, fixed card height and session
+filters/actions. Light/dark blue, emerald and small-phone layouts were reviewed.
+Member build and changed-file lint pass.
+
 **Member phone refinements and sessions schedule (2026-12-03).**
 
 - Moved new gym-visit reservations into More → Your gym. Today only shows an

@@ -1,4 +1,10 @@
 /* Shared member chrome. Trainer and full-screen activity shells stay separate. */
+.member-clean-shell .member-compact-page > .member-page-header { display: grid; grid-template-columns: 32px minmax(0,1fr); align-items: center; gap: 10px !important; min-height: 66px; padding: 10px var(--gutter) !important; }
+.member-clean-shell .member-compact-page > .member-page-header > button { width: 32px; min-width: 32px; height: 44px !important; font-size: 0 !important; gap: 0 !important; }
+.member-compact-page > .member-page-header > button svg { width: 18px; height: 18px; }
+.member-clean-shell .member-compact-page .member-title-row { align-items: center; }
+.member-compact-page .member-title-row h1 { font-size: 20px !important; line-height: 1.2 !important; font-weight: 750 !important; }
+.member-compact-page .member-title-row > .member-title-art { display: none; }
 .member-clean-shell { --member-header-glass: color-mix(in srgb, var(--color-bg) 35%, transparent); --member-header-line: color-mix(in srgb, var(--color-primary-300) 13%, transparent); }
 .member-clean-shell .member-tab-header { position: relative; z-index: 3; padding-top: 10px !important; background: var(--member-header-glass); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); border-bottom: 1px solid var(--member-header-line); box-shadow: inset 0 1px 0 rgb(255 255 255 / .06); }
 .member-clean-shell.member-tabbed #phone-screen > main { margin-top: calc(-1 * var(--member-header-height, 0px)); padding-top: calc(var(--member-header-height, 0px) + 8px) !important; scroll-padding-top: calc(var(--member-header-height, 0px) + 18px); }

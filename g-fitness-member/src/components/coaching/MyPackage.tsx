@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Avatar from '../ui/Avatar';
 import CoachChoicePages from './CoachChoicePages';
-import { ArrowsLeftRight, CalendarCheck, UserCircle, UserSwitch, XCircle } from '@phosphor-icons/react';
+import { ArrowsLeftRight, CalendarCheck, CaretRight, UserCircle, UserSwitch, XCircle } from '@phosphor-icons/react';
 import { SkeletonList } from '../ui/Skeleton';
 import { toast } from '../ui/Toast';
 import { Field, TextInput } from '../ui/Field';
@@ -73,7 +73,6 @@ export default function MyPackage({ next, onCurrent }: {
   const [endReason, setEndReason] = useState('');
   /** Unread messages from the package's coach, for the chat row. */
   const [unread, setUnread] = useState(0);
-  const [pastLimit, setPastLimit] = useState(5);
 
   const ptMode = useBookingModes()?.ptMode ?? null;
   const ptOff = ptMode === 'off';
@@ -304,14 +303,9 @@ export default function MyPackage({ next, onCurrent }: {
       )}
 
       {past.length > 0 && (
-        <details data-package-history>
-          <summary>Past packages · {past.length}</summary>
-          {past.slice(0, pastLimit).map((c, i) => (
-            <LineRow key={c.id} title={c.trainerName} last={i === Math.min(past.length, pastLimit) - 1}
-              meta={`${STATUS_WORDS[c.status]}${c.startsOn ? ` · Original term: ${fmt(c.startsOn)} – ${fmt(c.endsOn)}` : ''}`} />
-          ))}
-          {pastLimit < past.length && <NocButton variant="ghost" onClick={() => setPastLimit(n => n + 5)}>Show more packages</NocButton>}
-        </details>
+        <button type="button" data-package-history className="coach-package-history-link" onClick={() => navigate('/member/coaching-history')}>
+          <span>Past packages <small>{past.length}</small></span><CaretRight size={16} aria-hidden="true" />
+        </button>
       )}
 
       {current && (

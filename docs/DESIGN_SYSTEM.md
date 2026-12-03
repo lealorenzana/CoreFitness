@@ -17,7 +17,10 @@ booking prompt or spacer. Keep existing capacity, booking and cancellation rules
 ### Your sessions
 
 Use the supplied schedule reference: a compact 66px header, 20px title and one
-Book action, then a restrained monthly summary, status/kind filters and date-gutter
+Book action, then a monthly overview with the actual month, total bookings and
+check-in/cancellation breakdown. “With check-in” reflects check-in evidence,
+not an invented attendance mark. Status tabs have separate count badges, and
+the quieter session-type choices sit in the same filter panel. Keep date-gutter
 timeline cards. Do not show a large empty-upcoming hero in history. Each card
 keeps the actual coach, duration, payment and attendance/cancellation information.
 Calendar export, cancellation/withdrawal, repeat controls, evaluation, rebooking,
@@ -46,6 +49,12 @@ search and All/Unread filters. Opening a row uses the full Messenger-style chat
 even for package conversations, retaining their room context. Preserve old message
 notification links. The inner search input has no glow/outline; its container gets
 a subtle focus border, while other controls retain visible keyboard focus.
+Messages uses the compact 66px pushed-page header. Conversation rows swipe left
+to reveal Mark read and Mute/Unmute for existing conversations; read rows offer
+View coach instead of Mark read. Contacts without a conversation offer View coach
+and Message. A visible actions button provides keyboard access, and Escape closes
+the rail. Swiping never opens chat or writes data. Use opaque row fronts so hidden
+actions do not show through in light mode. Do not add unsupported delete/archive.
 Use actual coach photos where available, and generic equipment photography as
 the fallback, never a stock person's photo presented as the named coach. Existing
 licensed planner photography supplies the generic imagery. Keep the shared header
@@ -53,6 +62,8 @@ size. The two choice cards use circular icons, aligned solid-color
 actions and horizontally swipeable overview/details pages instead of expanding
 approval/payment/term copy. The card height stays fixed while its body snaps
 between pages; small page controls and keyboard arrows offer the same access.
+The content viewport is 120px on standard phones and 138px on narrow phones;
+keep its indicator and action spacing compact without changing height on swipe.
 Sessions, conversations, package history and active-package controls share the
 glass surface. Light mode has opaque pale surfaces; without backdrop-filter use
 opaque raised surfaces. Dragging follows the finger; departing cards shrink and
@@ -70,13 +81,20 @@ Coach flow keeps single sessions and packages separate. One session opens
 `/member/book-session`; package picking opens `/member/coaching-packages`, then
 `/member/coaching-packages/:trainerId` for duration, cost and request submission.
 Reuse the existing package approval/payment rules, never the slot-request action.
+The package-coach directory has the compact 66px header, a three-step flow cue,
+swipeable goal filters, search/sort and portrait-led coach passes with one package
+options action. Use only actual coach photos or initials. Keep specialties,
+experience and ratings grounded in directory data. Single-session directory
+presentation and destinations remain unchanged.
 An existing open package/request blocks another request; an unreadable package
 status must not be treated as no package.
 
 The hub summary reflects active package, pending package, next single session,
 or choosing how to train. Active packages take priority over newer requests and
-retain package management. Past packages start collapsed, with five records at a
-time; their dates are labelled original term, not the actual early-end date.
+retain package management. Past packages are one compact count/link on Coach,
+opening `/member/coaching-history`, with search and 20 records per page. Never
+expand the full history inline. Its dates are labelled original term, not the
+actual early-end date. Keep historical terms separate from shared conversations.
 Session rows open their booking details. Show shared single-session conversations
 once per coach, independently of session history; only a current active package
 can redirect that coach's chat into its package room. Ended rooms cannot capture

@@ -14,6 +14,7 @@ const ROUTES: [string, FeatureKey][] = [
   ['/member/chatbot', 'assistant'],
   ['/member/events', 'events'],
   ['/member/trainers', 'coaching'],
+  ['/member/coaching-history', 'coaching'],
   ['/member/book-session', 'coaching'],
   ['/member/chat/', 'coaching'],
   ['/member/equipment', 'equipment'],

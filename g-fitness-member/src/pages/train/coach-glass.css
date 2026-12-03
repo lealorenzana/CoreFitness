@@ -37,6 +37,8 @@
 .member-train[data-train-tab="coach"] .member-coach [data-coaching="active"] { background: radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--color-primary) 23%,transparent),transparent 65%),var(--coach-glass) !important; }
 .member-train[data-train-tab="coach"] .member-coach .coach-pass-glow { display: block; opacity: .45; }
 .member-train[data-train-tab="coach"] .member-coach [data-package-history] { padding-bottom: 16px !important; }
+.member-coach .coach-package-history-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; min-height: 58px; }
+.coach-package-history-link small { margin-left: 5px; color: var(--color-primary-300); }
 .member-train[data-train-tab="coach"] [data-package-history] summary { min-height: 30px; display: flex; align-items: center; justify-content: space-between; color: var(--color-text-secondary); font-size: 13px; cursor: pointer; list-style: none; }
 .member-train[data-train-tab="coach"] [data-package-history] summary::after { content: '+'; font-size: 20px; color: var(--color-primary-300); }
 .member-train[data-train-tab="coach"] [data-package-history][open] summary::after { content: '−'; }

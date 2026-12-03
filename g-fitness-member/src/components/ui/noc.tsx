@@ -293,7 +293,7 @@ export function TextTabs<T extends string>({
   gap = 22,
 }: {
   /** An optional icon sits before the label (Train's tabs). */
-  tabs: { id: T; label: string; icon?: ReactNode }[];
+  tabs: { id: T; label: string; icon?: ReactNode; count?: number }[];
   active: T;
   onChange: (id: T) => void;
   label: string;
@@ -340,6 +340,7 @@ export function TextTabs<T extends string>({
             <span className="inline-flex items-center" style={{ gap: 6 }}>
               {t.icon && <span aria-hidden className="inline-flex" style={{ color: on ? 'var(--color-primary-300)' : 'var(--color-text-muted)' }}>{t.icon}</span>}
               {t.label}
+              {t.count != null && <span className="noc-tab-count">{t.count}</span>}
             </span>
             {/* The underline scales in from the left rather than appearing, so
                 switching tabs reads as the selection moving. */}

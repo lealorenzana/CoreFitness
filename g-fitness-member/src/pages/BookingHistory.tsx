@@ -4,7 +4,7 @@ import { usePaged } from '../hooks/usePaging';
 import Pager from '../components/ui/Pager';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowClockwise, Barbell, CalendarPlus, Check, Clock, Plus, Repeat as RepeatIcon, Star, UsersThree, WarningCircle,
+  ArrowClockwise, Barbell, CalendarBlank, CalendarPlus, Check, Clock, Plus, Repeat as RepeatIcon, Star, UsersThree, WarningCircle, XCircle,
 } from '@phosphor-icons/react';
 import RepeatDialog from '../components/booking/RepeatDialog';
 import {
@@ -26,7 +26,7 @@ import { listMemberAttendance } from '../lib/api/attendance';
 import { canRate, getMyRating, currentPeriod } from '../lib/api/trainerRatings';
 import type { BookingStatus } from '../types/db';
 import { Page, PageTitle } from '../components/ui/page';
-import { Chip, InlineStat, NocButton, Panel, StatusPill, TextTabs } from '../components/ui/noc';
+import { NocButton, Panel, StatusPill, TextTabs } from '../components/ui/noc';
 import './sessions.css';
 import CancelBookingDialog from '../components/ui/CancelBookingDialog';
 import { useGymApp } from '../hooks/useGymApp';
@@ -364,29 +364,31 @@ export default function BookingHistory() {
             </Panel>
           )}
           {/* ── This month ── */}
-          <div className="sessions-month-summary grid" aria-label="This month" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
-            <InlineStat value={inMonth.length} label="this month" />
-            <InlineStat value={attended} label="attended" />
-            <InlineStat value={cancelledCount} label="cancelled or declined" />
-          </div>
+          <section className="sessions-overview" aria-label="This month">
+            <div className="sessions-overview-heading"><CalendarBlank size={18} weight="duotone" aria-hidden="true" /><div><h2>This month</h2><span>{new Date(now).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span></div></div>
+            <div className="sessions-overview-stats"><div className="sessions-overview-total"><strong>{inMonth.length}</strong><span>{inMonth.length === 1 ? 'booking' : 'bookings'}</span></div><div className="sessions-overview-breakdown"><p><Check size={14} aria-hidden="true" /><span>With check-in</span><strong>{attended}</strong></p><p><XCircle size={14} aria-hidden="true" /><span>Cancelled / declined</span><strong>{cancelledCount}</strong></p></div></div>
+          </section>
 
+          <div className="sessions-filter-panel">
           <TextTabs<Tab>
             label="Your sessions"
             tabs={[
-              { id: 'upcoming', label: `Upcoming · ${upcoming.length}` },
-              { id: 'past', label: `Past · ${past.length}` },
-              { id: 'cancelled', label: `Cancelled · ${cancelled.length}` },
+              { id: 'upcoming', label: 'Upcoming', count: upcoming.length },
+              { id: 'past', label: 'Past', count: past.length },
+              { id: 'cancelled', label: 'Cancelled', count: cancelled.length },
             ]}
             active={tab}
             onChange={setTab}
           />
 
           {/* Classes and 1-on-1 apart only where there are classes to tell apart (simplify, 2026-10-28). */}
-          {(classesOn || rows.some((r) => r.kind === 'class')) && <div className="flex" style={{ gap: 8, marginTop: -8 }}>
-            <Chip label="All" on={kind === 'all'} onClick={() => setKind('all')} />
-            <Chip label="Classes" on={kind === 'class'} onClick={() => setKind('class')} icon={<UsersThree size={13} weight="bold" />} />
-            <Chip label="1-on-1" on={kind === 'pt'} onClick={() => setKind('pt')} icon={<Barbell size={13} weight="bold" />} />
+          {(classesOn || rows.some((r) => r.kind === 'class')) && <div className="sessions-kind-filters" role="group" aria-label="Session type">
+            <span>Show</span>
+            <button type="button" aria-pressed={kind === 'all'} onClick={() => setKind('all')}>All</button>
+            <button type="button" aria-pressed={kind === 'class'} onClick={() => setKind('class')}><UsersThree size={13} aria-hidden="true" />Classes</button>
+            <button type="button" aria-pressed={kind === 'pt'} onClick={() => setKind('pt')}><Barbell size={13} aria-hidden="true" />1-on-1</button>
           </div>}
+          </div>
 
           {tab === 'upcoming' && repeats.length > 0 && (
             <section data-my-repeats>

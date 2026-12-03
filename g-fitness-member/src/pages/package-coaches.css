@@ -1,0 +1,51 @@
+.package-coaches-page, .package-history-page { --stack: 17px; }
+.package-directory-intro { position: relative; isolation: isolate; overflow: hidden; padding: 20px 20px 15px; border: 1px solid var(--color-hairline); border-radius: 24px; background: radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--color-primary) 23%,transparent),transparent 75%),var(--color-surface); }
+.package-directory-intro::after { content: ''; position: absolute; z-index: -1; width: 160px; height: 160px; right: -70px; top: -65px; border: 1px solid color-mix(in srgb,var(--color-primary-300) 12%,transparent); border-radius: 50%; box-shadow: 0 0 0 18px color-mix(in srgb,var(--color-primary) 5%,transparent); }
+.package-directory-intro > span { font-size: 11px; color: var(--color-primary-300); font-weight: 650; }
+.package-directory-intro h2 { font-size: 27px; font-weight: 750; line-height: 1.1; letter-spacing: -.045em; margin-top: 10px; }
+.package-directory-intro > p { font-size: 12px; line-height: 1.5; color: var(--color-text-secondary); margin-top: 10px; }
+.package-directory-steps { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--color-hairline); margin-top: 19px; padding-top: 13px; font-size: 10px; color: var(--color-text-muted); }
+.package-directory-steps > :is(strong,span) { display: flex; align-items: center; gap: 5px; }
+.package-directory-steps strong { color: var(--color-primary-300); font-weight: 650; }
+.package-directory-steps b { font-size: 9px; opacity: .65; font-variant-numeric: tabular-nums; }
+.package-directory-focus > div:first-child { display: flex; justify-content: space-between; align-items: center; min-height: 30px; }
+.package-directory-focus h2, .package-directory-results h2 { font-size: 14px; font-weight: 700; }
+.package-directory-focus > div > button { display: flex; gap: 4px; align-items: center; min-height: 36px; font-size: 11px; color: var(--color-primary-300); }
+.package-focus-rail { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; margin-top: 7px; }
+.package-focus-rail::-webkit-scrollbar { display: none; }
+.package-focus-rail button { flex: none; min-height: 42px; padding: 0 13px; border-radius: 12px; border: 1px solid var(--color-hairline); color: var(--color-text-secondary); font-size: 11px; }
+.package-focus-rail [aria-pressed="true"] { border-color: color-mix(in srgb,var(--color-primary-300) 50%,transparent); background: var(--color-primary-light); color: var(--color-primary-300); }
+.package-coach-search { display: flex; align-items: center; gap: 10px; padding: 0 13px; border: 1px solid var(--color-hairline); border-radius: 14px; background: var(--color-surface); color: var(--color-text-muted); }
+.package-coach-search input { height: 46px; min-width: 0; width: 100%; padding: 0; border: 0; background: none; font-size: 14px; }
+.package-coach-search input:is(:focus,:focus-visible) { outline: none !important; box-shadow: none !important; border: 0 !important; }
+.package-coach-search:focus-within { border-color: var(--color-text-muted); }
+.package-directory-results { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.package-directory-results h2 span { margin-left: 8px; color: var(--color-text-muted); font-size: 11px; font-weight: 500; }
+.package-directory-results select { width: auto; max-width: 145px; min-height: 42px; padding: 0 28px 0 10px; font-size: 11px; }
+.package-directory-match-note { margin-top: -10px; font-size: 11px; line-height: 1.5; color: var(--color-text-muted); }
+.package-coach-roster { display: grid; gap: 13px; }
+.package-coach-pass { display: block; width: 100%; min-width: 0; overflow: hidden; text-align: left; border: 1px solid var(--color-hairline); border-radius: 22px; background: var(--color-surface); }
+.package-coach-pass-main { display: grid; grid-template-columns: 102px minmax(0,1fr); gap: 15px; align-items: center; padding: 13px; }
+.package-coach-portrait { position: relative; display: grid; place-items: center; min-height: 119px; border-radius: 15px; background: radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--color-primary) 28%,transparent),transparent 85%),var(--color-primary-light); }
+.package-coach-index { position: absolute; top: 7px; left: 8px; color: var(--color-primary-300); font-size: 9px; opacity: .65; }
+.package-coach-pass-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.package-coach-pass-copy > strong { font-size: 17px; line-height: 1.2; letter-spacing: -.02em; font-weight: 750; overflow-wrap: anywhere; }
+.package-coach-pass-copy > span { font-size: 12px; line-height: 1.4; color: var(--color-text-secondary); }
+.package-coach-pass-copy > small { font-size: 10px; color: var(--color-text-muted); }
+.package-coach-pass-copy > em { font-size: 9px; font-style: normal; padding: 3px 6px; border-radius: 5px; background: var(--color-primary-light); color: var(--color-primary-300); }
+.package-coach-pass-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 45px; padding: 0 15px; border-top: 1px solid var(--color-hairline); color: var(--color-primary-300); font-size: 11px; font-weight: 650; }
+.package-directory-empty { font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); padding: 14px 0; }
+.package-directory-empty button { min-height: 44px; color: var(--color-primary-300); }
+.package-history-intro { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.package-history-intro > p { font-size: 14px; font-weight: 650; }
+.package-history-intro > span { font-size: 11px; color: var(--color-text-muted); }
+.package-history-list { display: grid; gap: 12px; }
+.package-history-card { padding: 15px; border: 1px solid var(--color-hairline); border-radius: 18px; background: var(--color-surface); }
+.package-history-coach { display: flex; align-items: center; gap: 11px; }
+.package-history-copy { flex: 1; min-width: 0; }
+.package-history-coach h2 { font-size: 15px; font-weight: 700; }
+.package-history-coach p { font-size: 11px; color: var(--color-text-secondary); margin-top: 3px; }
+.package-history-term { display: grid; gap: 4px; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--color-hairline); font-size: 11px; color: var(--color-text-secondary); }
+.package-history-term > span { font-size: 10px; color: var(--color-text-muted); }
+.package-coaches-page button:focus-visible, .package-history-page button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+@media (hover: hover) { .package-coach-pass:hover { border-color: var(--color-primary-300); } }

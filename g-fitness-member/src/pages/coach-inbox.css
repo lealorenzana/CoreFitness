@@ -3,18 +3,19 @@
 .coach-inbox-search input { min-width: 0; width: 100%; height: 46px; background: transparent; border: 0; padding: 0; font-size: 15px; }
 .coach-inbox .coach-inbox-search input:is(:focus,:focus-visible) { outline: none !important; box-shadow: none !important; border: 0 !important; }
 .coach-inbox-search:focus-within { border-color: var(--color-text-muted); }
-.coach-inbox-filters { display: flex; gap: 8px; }
-.coach-inbox-filters button { min-height: 44px; padding: 9px 16px; display: flex; gap: 7px; align-items: center; border: 1px solid var(--color-hairline); border-radius: 24px; font-size: 13px; color: var(--color-text-secondary); }
+.coach-inbox-filters { display: inline-flex; align-self: flex-start; gap: 3px; padding: 4px; border: 1px solid var(--color-hairline); border-radius: 16px; background: var(--color-surface); }
+.coach-inbox-filters button { min-height: 40px; padding: 8px 15px; display: flex; gap: 7px; align-items: center; border: 0; border-radius: 11px; font-size: 12px; color: var(--color-text-secondary); }
 .coach-inbox-filters button[aria-pressed="true"] { background: var(--color-primary-light); color: var(--color-primary-300); border-color: var(--color-primary-300); }
 .coach-inbox-filters span { opacity: .75; font-size: 12px; }
-.coach-inbox-list { padding: 0; margin: 0; list-style: none; }
-.coach-inbox-row { position: relative; display: flex; align-items: center; gap: 13px; width: 100%; text-align: left; padding: 17px 0; min-height: 90px; border-bottom: 1px solid var(--color-hairline); }
+.coach-inbox-list { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.coach-inbox-row { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 15px 43px 15px 12px; min-height: 92px; }
 .coach-inbox-copy { flex: 1; min-width: 0; display: grid; gap: 5px; }
 .coach-inbox-name { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .coach-inbox-name strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .coach-inbox-name time { flex: none; font-size: 11px; color: var(--color-text-muted); }
 .coach-inbox-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.45; color: var(--color-text-muted); }
 .coach-inbox-copy small { color: var(--color-primary-300); font-size: 10px; }
+.coach-inbox-copy .coach-inbox-muted { display: flex; align-items: center; gap: 4px; color: var(--color-text-muted); }
 .coach-inbox-row[data-unread] strong { font-weight: 750; }
 .coach-inbox-row[data-unread] .coach-inbox-preview { color: var(--color-text-primary); font-weight: 550; }
 .coach-inbox-unread { display: grid; place-items: center; min-width: 21px; height: 21px; padding: 0 5px; flex: none; border-radius: 20px; background: var(--color-primary-700); color: #fff; font-size: 11px; font-weight: 700; }
@@ -23,3 +24,13 @@
 .coach-inbox-empty p { font-size: 13px; line-height: 1.6; max-width: 32ch; }
 .coach-inbox :is(button,input):focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
 .coach-inbox-row:active { background: var(--color-surface); }
+.coach-inbox-list-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: -6px; }
+.coach-inbox-list-heading h2 { font-size: 13px; font-weight: 650; }
+.coach-inbox-list-heading span { color: var(--color-text-muted); font-size: 10px; }
+.message-swipe-row { position: relative; overflow: hidden; border: 1px solid var(--color-hairline); border-radius: 18px; background: var(--color-primary-light); }
+.message-swipe-front { position: relative; background: var(--surface-solid, var(--color-surface)); }
+.message-swipe-actions { position: absolute; right: 0; top: 0; bottom: 0; width: 148px; display: flex; }
+.message-swipe-actions button { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px 4px; font-size: 10px; font-weight: 650; color: var(--color-primary-300); }
+.message-swipe-actions button + button { border-left: 1px solid var(--color-hairline); }
+.message-row-menu { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 44px; color: var(--color-text-muted); }
+.message-swipe-row button:disabled { opacity: .5; }

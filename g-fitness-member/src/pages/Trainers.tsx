@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarBlank, MagnifyingGlass, Target, X } from '@phosphor-icons/react';
+import { ArrowUpRight, CalendarBlank, CaretRight, MagnifyingGlass, Target, X } from '@phosphor-icons/react';
 import Avatar from '../components/ui/Avatar';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
@@ -14,6 +14,7 @@ import {
 import { Page, PageTitle } from '../components/ui/page';
 import { Chip, Eyebrow, Panel, StatusPill } from '../components/ui/noc';
 import { useBookingModes } from '../hooks/useBookingModes';
+import './package-coaches.css';
 
 /**
  * The gym's coaching team, as a member sees it (reworked 2026-09-19).
@@ -85,6 +86,7 @@ export default function Trainers({ packageMode = false }: { packageMode?: boolea
   const ptOff = useBookingModes()?.ptMode === 'off';
   const [cards, setCards] = useState<CoachCard[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [goalId, setGoalId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>('recommended');
@@ -98,7 +100,7 @@ export default function Trainers({ packageMode = false }: { packageMode?: boolea
         const list = await loadCoachDirectory(id);
         if (!cancelled) setCards(list);
       } catch (err) {
-        if (!cancelled) toast.error(errorMessage(err, 'Could not load the coaches'));
+        if (!cancelled) { setFailed(true); toast.error(errorMessage(err, 'Could not load the coaches')); }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -132,6 +134,21 @@ export default function Trainers({ packageMode = false }: { packageMode?: boolea
   const book = (c: CoachCard) => navigate('/member/book-session', { state: { trainerId: c.trainer.id } });
   const open = (c: CoachCard) => navigate(packageMode ? `/member/coaching-packages/${c.trainer.id}` : `/member/trainer/${c.trainer.id}`);
   const plain = !goal && !q;
+
+  if (packageMode) return <Page className="member-compact-page package-coaches-page">
+    <PageTitle back hub={false} fallback="/member/book-class?tab=coach" title="Package coaches" />
+    <section className="package-directory-intro"><span>Ongoing coaching</span><h2>A coach for your<br />next chapter.</h2><p>Find your fit. Explore their package options.</p><div className="package-directory-steps"><strong><b>01</b>Coach</strong><CaretRight size={12} aria-hidden="true" /><span><b>02</b>Length</span><CaretRight size={12} aria-hidden="true" /><span><b>03</b>Request</span></div></section>
+    {loading ? <SkeletonList count={3} /> : failed ? <div role="alert" className="package-directory-empty"><p>The coaching team could not be loaded.</p><button type="button" onClick={() => window.location.reload()}>Try again</button></div> : cards.length === 0 ? <p className="package-directory-empty">The gym has not added its coaching team yet.</p> : <>
+      <section className="package-directory-focus"><div><h2>Your focus</h2>{goal && <button type="button" onClick={() => setGoalId(null)}>Clear <X size={12} aria-hidden="true" /></button>}</div><div className="package-focus-rail" aria-label="Coaching goals"><button type="button" aria-pressed={!goal} onClick={() => setGoalId(null)}>All focuses</button>{GOALS.map(g => <button type="button" key={g.id} aria-pressed={goalId === g.id} onClick={() => setGoalId(goalId === g.id ? null : g.id)}>{g.label}</button>)}</div></section>
+      <label className="package-coach-search"><MagnifyingGlass size={18} aria-hidden="true" /><TextInput aria-label="Search coaches" placeholder="Name, specialty or focus" value={query} onChange={event => setQuery(event.target.value)} /></label>
+      <div className="package-directory-results"><h2>{goal ? goal.label : 'Meet the team'}<span>{ranked.length}</span></h2><Select aria-label="Sort coaches" value={sort} onChange={event => setSort(event.target.value as Sort)}><option value="recommended">{goal ? 'Best match' : 'Recommended'}</option><option value="rated">Top rated</option><option value="name">A–Z</option></Select></div>
+      {goal && <p className="package-directory-match-note">Matched to the coach’s own specialties and focus areas.</p>}
+      {ranked.length === 0 ? <p className="package-directory-empty">No coach matches these filters. Try another focus or search.</p> : <div className="package-coach-roster">{ranked.map((c, index) => <button type="button" key={c.trainer.id} className="package-coach-pass" onClick={() => open(c)} aria-label={`${c.name}, ${c.trainer.specialization ?? 'coach'}. Choose coaching package`}>
+        <span className="package-coach-pass-main"><span className="package-coach-portrait"><span className="package-coach-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><Avatar name={c.name} photoUrl={c.trainer.photo_url} size={76} /></span><span className="package-coach-pass-copy"><strong>{c.name}</strong><span>{c.trainer.specialization ?? 'General training'}</span><small>{c.trainer.years_experience ? `${c.trainer.years_experience} years coaching` : 'Gym coaching team'}</small><RatingLine average={c.rating?.average_stars ?? null} count={c.rating?.rating_count ?? 0} size={12} />{c.yours && <em>In your sessions</em>}</span></span>
+        <span className="package-coach-pass-footer"><span>View package options</span><ArrowUpRight size={17} aria-hidden="true" /></span>
+      </button>)}</div>}
+    </>}
+  </Page>;
 
   return (
     <Page>
