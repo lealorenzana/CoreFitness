@@ -13,6 +13,48 @@
 .member-routine-editor .routine-edit-empty h3 { font-size: 17px; font-weight: 700; }
 .member-routine-editor .routine-edit-empty p { font-size: 13px; line-height: 1.6; max-width: 30ch; color: var(--color-text-secondary); margin-top: 7px; }
 .member-routine-editor .routine-edit-picker { padding-top: 16px; }
+.routine-edit-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.routine-edit-toolbar button { min-height: 44px; padding: 8px 10px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; border-radius: 8px; }
+.routine-edit-toolbar > div { display: flex; border: 1px solid var(--color-hairline); border-radius: 9px; overflow: hidden; }
+.routine-edit-toolbar [aria-pressed="true"] { color: var(--color-primary-300); background: var(--color-primary-light); }
+.routine-bulk-weight { border: 1px solid var(--color-hairline); color: var(--color-primary-300); background: var(--color-primary-light); }
+.routine-bulk-weight:disabled { opacity: .45; }
+.member-routine-editor .routine-edit-card[data-expanded="false"] :is(.routine-edit-fields,.routine-edit-rest,.routine-edit-card-head > button) { display: none; }
+.routine-target-summary { font-size: 13px; line-height: 1.5; color: var(--color-text-secondary); margin-top: 10px; font-variant-numeric: tabular-nums; }
+.routine-target-summary small { display: block; margin-top: 3px; font-size: 12px; color: var(--color-text-muted); }
+.routine-card-actions { display: flex; gap: 8px; margin-top: 12px; }
+.routine-card-actions > button { min-height: 44px; padding: 6px 10px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--color-hairline); background: var(--color-surface); border-radius: 8px; color: var(--color-primary-300); font-size: 12px; flex: 1; }
+.routine-card-actions [aria-expanded="true"] > svg { rotate: 180deg; }
+.member-routine-editor [data-routine-view="list"] .routine-edit-card[data-expanded="false"] { display: grid; grid-template-columns: minmax(0,1fr) 84px; column-gap: 10px; }
+.member-routine-editor [data-routine-view="list"] .routine-edit-card[data-expanded="false"] .routine-edit-card-head { grid-column: 1; flex-wrap: nowrap; }
+.member-routine-editor [data-routine-view="list"] .routine-edit-card[data-expanded="false"] .routine-edit-name { font-size: 15px !important; flex-basis: auto; }
+.member-routine-editor [data-routine-view="list"] .routine-edit-card[data-expanded="false"] .routine-target-summary { grid-column: 1; font-size: 12px; margin-top: 6px; }
+.member-routine-editor [data-routine-view="list"] .routine-edit-card[data-expanded="false"] .routine-card-actions { grid-column: 2; grid-row: 1 / 3; flex-direction: column; margin-top: 0; gap: 6px; }
+.member-routine-editor [data-routine-view="list"] .routine-edit-card[data-expanded="false"] .routine-card-actions > button { padding-inline: 5px; flex: none; }
+.member-routine-editor [data-routine-view="tiles"] .routine-exercise-collection { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+.member-routine-editor [data-routine-view="tiles"] .routine-edit-card { padding: 12px !important; min-width: 0; height: 100%; }
+.member-routine-editor [data-routine-view="tiles"] .routine-edit-card[data-expanded="true"] { grid-column: 1 / -1; }
+.member-routine-editor [data-routine-view="tiles"] .routine-edit-card[data-expanded="false"] .routine-edit-card-head { align-items: start; flex-direction: column; }
+.member-routine-editor [data-routine-view="tiles"] .routine-edit-card[data-expanded="false"] { display: flex; flex-direction: column; }
+.member-routine-editor [data-routine-view="tiles"] .routine-edit-card[data-expanded="false"] .routine-card-actions { margin-top: auto; padding-top: 12px; }
+.member-routine-editor [data-routine-view="tiles"] .routine-edit-card[data-expanded="false"] .routine-edit-name { font-size: 15px !important; flex-basis: auto; min-height: 39px; }
+.member-routine-editor [data-routine-view="tiles"] .routine-card-actions { flex-wrap: wrap; gap: 6px; }
+.member-routine-editor [data-routine-view="tiles"] .routine-card-actions > button { padding-inline: 5px; }
+.routine-weight-sheet .cf-sheet-head p { white-space: normal; }
+.routine-weight-presets { display: flex; gap: 8px; margin-top: 12px; }
+.routine-weight-presets button { flex: 1; min-height: 44px; border: 1px solid var(--color-hairline); border-radius: 9px; font-size: 13px; }
+.routine-weight-presets button[aria-pressed="true"] { background: var(--color-primary-light); color: var(--color-primary-300); border-color: var(--color-primary-300); }
+.routine-weight-selection { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; font-size: 13px; }
+.routine-weight-selection strong { margin-right: auto; }
+.routine-weight-selection button { min-height: 44px; color: var(--color-primary-300); }
+.routine-weight-hint { color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; margin: 8px 0 12px; }
+.routine-weight-options { display: grid; gap: 8px; }
+.routine-weight-options label { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px; border: 1px solid var(--color-hairline); border-radius: 10px; background: var(--color-surface); }
+.routine-weight-options label:has(:checked) { border-color: var(--color-primary-300); }
+.routine-weight-options input { width: 20px; height: 20px; flex: none; accent-color: var(--color-primary); }
+.routine-weight-options strong { font-size: 14px; display: block; }
+.routine-weight-options small { display: block; margin-top: 3px; font-size: 12px; color: var(--color-text-secondary); }
+.routine-weight-options [data-timed] { opacity: .55; }
 .member-routine-editor .routine-edit-picker button[aria-haspopup="dialog"] { min-height: 50px; border: 1px dashed color-mix(in srgb,var(--color-primary) 55%,var(--color-hairline)); background: var(--color-primary-light); border-radius: 10px; }
 .member-routine-editor .routine-edit-picker button[aria-haspopup="dialog"] > span > span { color: var(--color-primary-300) !important; font-weight: 600; }
 .member-clean-shell:has(.member-routine-editor) div:has(> [data-floating-chathead]) { bottom: 96px !important; }

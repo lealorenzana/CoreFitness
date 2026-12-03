@@ -1,5 +1,15 @@
 # Roadmap and migration history
 
+**Routine progression and viewing modes (2026-12-03).** Added bulk and per-exercise
+weight increases with selection, decimal kg presets/custom entry and before/after
+previews. Only existing weighted exercises start selected; adding a starting
+weight requires selection, and timed targets are excluded. Apply updates the draft;
+Save routine persists it. Added remembered List/Tiles controls, compact summaries
+and expandable targets; tile details span both columns. Lab fixtures cover bulk/
+specific/start-weight changes, cancellation, invalid increments, untouched timed
+targets, view persistence, 360/393px layout, reordering/saving and trainer scope.
+New-routine and existing-editor flows, member build and changed-file lint pass.
+
 **Coach choices in two columns (2026-12-03).** One session and Coaching package
 now sit side by side on phones, with matching card heights, compact badges and
 aligned action buttons. A single offered option fills the row. Lab fixtures verify

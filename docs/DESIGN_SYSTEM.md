@@ -231,6 +231,18 @@ directly below it. New routine uses the same fixed save bar and target controls 
 Edit routine; blank/invalid routines stay unsavable. Keep the assistant orb above
 the save controls. Picking appends a movement and clears the picker.
 
+Member editors offer a remembered List/Tiles preference. List shows compact rows;
+Tiles shows two summary cards per row. Targets expands a card to expose all
+existing fields and order/remove controls, spanning both columns in tile view.
+Adding an exercise opens its targets. Timed cards keep seconds and rest fields.
+
+Add weight opens a preview sheet for all currently weighted rep-based exercises;
+each rep-based card also has a specific Weight shortcut. Members can change the
+selection and enter a positive kg increase or choose a preset. Unweighted exercises
+are opt-in; timed exercises are excluded. Applying changes only the draft targets;
+Save routine persists them. Past logs are never rewritten. Preserve decimal kg
+values and the original reps, sets, time and rest unless explicitly edited.
+
 ### Member routine rows
 
 Routines shares the Workout tab’s drifting lightning and frosted dark-mode surfaces.

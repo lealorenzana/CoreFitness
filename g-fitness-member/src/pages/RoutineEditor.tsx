@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Barbell, Trash } from '@phosphor-icons/react';
+import { ArrowDown, ArrowUp, Barbell, CaretDown, ListBullets, SquaresFour, Trash } from '@phosphor-icons/react';
+import RoutineWeightAdjuster from '../components/workout/RoutineWeightAdjuster';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { Page, PageTitle } from '../components/ui/page';
 import { NocButton, SectionHead } from '../components/ui/noc';
@@ -79,6 +80,15 @@ export default function RoutineEditor() {
   // Earlier versions (0174): a coach's edit keeps the one before, and the member can put it back.
   const [versions, setVersions] = useState<RoutineVersion[]>([]);
   const [reload, setReload] = useState(0);
+  const [view, setView] = useState<'list' | 'tiles'>(() => {
+    try { return localStorage.getItem('cf-routine-editor-view') === 'tiles' ? 'tiles' : 'list'; } catch { return 'list'; }
+  });
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const [weightEdit, setWeightEdit] = useState<{ index: number | null } | null>(null);
+  const changeView = (next: 'list' | 'tiles') => {
+    setView(next); setExpanded(null);
+    try { localStorage.setItem('cf-routine-editor-view', next); } catch { /* View remains usable without storage. */ }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -130,6 +140,7 @@ export default function RoutineEditor() {
   const add = (exerciseId: string) => {
     const ex = catalogue.find((e) => e.id === exerciseId);
     if (!ex) return;
+    setExpanded(items.length);
     setItems((prev) => [...prev, {
       exerciseId: ex.id, customName: null, name: ex.name, isTimed: ex.isTimed,
       targetSets: 3, targetReps: ex.isTimed ? null : 10, targetWeightKg: null,
@@ -139,7 +150,8 @@ export default function RoutineEditor() {
 
   const patch = (i: number, p: Partial<RoutineExercise>) =>
     setItems((prev) => prev.map((e, j) => (j === i ? { ...e, ...p } : e)));
-  const move = (i: number, d: -1 | 1) =>
+  const move = (i: number, d: -1 | 1) => {
+    setExpanded(i + d);
     setItems((prev) => {
       const next = [...prev];
       const j = i + d;
@@ -147,7 +159,8 @@ export default function RoutineEditor() {
       [next[i], next[j]] = [next[j], next[i]];
       return next;
     });
-  const remove = (i: number) => setItems((prev) => prev.filter((_, j) => j !== i));
+  };
+  const remove = (i: number) => { setExpanded(null); setItems((prev) => prev.filter((_, j) => j !== i)); };
 
   const valid = name.trim().length > 0 && items.length > 0
     && items.every((e) => (e.isTimed ? (e.targetSeconds ?? 0) > 0 : (e.targetReps ?? 0) > 0));
@@ -206,8 +219,12 @@ export default function RoutineEditor() {
               </Field>
             </div>
 
-            <section className={memberEditor ? "routine-edit-exercises" : undefined}>
+            <section className={memberEditor ? "routine-edit-exercises" : undefined} data-routine-view={memberEditor ? view : undefined}>
               <SectionHead title="Exercises" meta={memberEditor ? `${items.length} added` : items.length > 0 ? `${items.length}` : undefined} />
+              {memberEditor && <div className="routine-edit-toolbar">
+                <button type="button" className="routine-bulk-weight" disabled={!items.some(e => !e.isTimed)} onClick={() => setWeightEdit({ index: null })}><Barbell size={17} />Add weight</button>
+                <div role="group" aria-label="Exercise view"><button type="button" aria-pressed={view === 'list'} onClick={() => changeView('list')}><ListBullets size={16} />List</button><button type="button" aria-pressed={view === 'tiles'} onClick={() => changeView('tiles')}><SquaresFour size={16} />Tiles</button></div>
+              </div>}
               {items.length === 0 && (memberEditor ? <div className="routine-edit-empty">
                 <span aria-hidden="true"><Barbell size={32} weight="duotone" /></span>
                 <h3>Build your exercise list</h3>
@@ -215,9 +232,10 @@ export default function RoutineEditor() {
               </div> : <p style={{ fontSize: 12.5, marginTop: 8, color: 'var(--color-text-muted)' }}>
                 Add the first exercise below. You can reorder them any time.
               </p>)}
-              <div className="flex flex-col noc-rows" style={{ gap: 12, marginTop: 12 }}>
+              <div className="flex flex-col noc-rows routine-exercise-collection" style={{ gap: 12, marginTop: 12 }}>
                 {items.map((e, i) => (
                   <div key={`${e.exerciseId ?? e.customName}-${i}`} className="orb-cell routine-edit-card"
+                    data-expanded={memberEditor ? expanded === i : undefined}
                     style={{ borderRadius: 14, padding: 14 }}>
                     <div className="flex items-center routine-edit-card-head" style={{ gap: 10 }}>
                       <span className="flex-none grid place-items-center routine-edit-order" style={{
@@ -238,6 +256,14 @@ export default function RoutineEditor() {
                         <Trash size={15} />
                       </button>
                     </div>
+
+                    {memberEditor && <>
+                      <p className="routine-target-summary">{e.targetSets} sets · {e.isTimed ? `${e.targetSeconds ?? '—'} sec` : `${e.targetReps ?? '—'} reps`}{!e.isTimed && e.targetWeightKg != null ? ` · ${e.targetWeightKg} kg` : ''}<small>{restLabel(e.restSeconds)}</small></p>
+                      <div className="routine-card-actions">
+                        {!e.isTimed && <button type="button" aria-label={`Add weight to ${e.name}`} onClick={() => setWeightEdit({ index: i })}>+ Weight</button>}
+                        <button type="button" aria-label={`${expanded === i ? 'Collapse' : 'Edit'} targets for ${e.name}`} aria-expanded={expanded === i} onClick={() => setExpanded(expanded === i ? null : i)}>Targets <CaretDown size={14} /></button>
+                      </div>
+                    </>}
 
                     <div className={`grid routine-edit-fields${e.isTimed ? " is-timed" : ""}`} style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 12 }}>
                       <Stepper label="Sets" value={e.targetSets} min={1} max={20} onChange={(n) => patch(i, { targetSets: n })} />
@@ -307,6 +333,9 @@ export default function RoutineEditor() {
           </>
         )}
 
+        {memberEditor && weightEdit && <RoutineWeightAdjuster items={items} initialIndex={weightEdit.index} onClose={() => setWeightEdit(null)} onApply={(indices, amount) => {
+          setItems(prev => prev.map((e, i) => indices.includes(i) && !e.isTimed ? { ...e, targetWeightKg: Math.round(((e.targetWeightKg ?? 0) + amount) * 1000) / 1000 } : e));
+        }} />}
         <Modal
           isOpen={confirmDelete}
           onClose={() => setConfirmDelete(false)}
