@@ -1,5 +1,16 @@
 # Roadmap and migration history
 
+**Pinned library navigation, glass cards and scroll controls (2026-12-03).** Pinned
+the title and section tabs together, added the shared Workout lightning background
+and frosted dark-mode cards, and strengthened muscle-card names/counts/tap arrows.
+Removed the repeated saved-item shelf; bookmarks remain in Saved. Added a circular
+Back to top control above the dock, clear of the assistant orb, with reduced-motion
+handling. Section changes return their content to the top.
+Saved rows now have higher-opacity glass, stronger type and contained previews for
+readability over the background. Fixtures verify sticky header placement, smooth
+and reduced-motion Back to top, hidden scrollbars with working scroll, filters and
+bookmarks. Light/dark phone views, member build and changed-file lint pass.
+
 **Reference-based library layouts and Saved reading list (2026-12-03).** Applied
 the supplied tutorial references to Guides, Resources and Saved: compact header,
 underline tabs, muscle thumbnail grid above search, guide thumbnail rows, staggered

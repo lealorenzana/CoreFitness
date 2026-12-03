@@ -4,6 +4,7 @@ import {
   ArrowLeft, ArrowUpRight, BookmarkSimple, Books, Barbell, Globe, MagnifyingGlass, SlidersHorizontal, Video,
 } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
+import BackToTop from '../components/ui/BackToTop';
 import { toast } from '../components/ui/Toast';
 import { TextInput } from '../components/ui/Field';
 import { errorMessage } from '../utils/errorMessage';
@@ -159,7 +160,10 @@ export default function Workouts() {
 
   const rawTab = params.get('tab');
   const tab: Tab = rawTab === 'library' ? 'library' : rawTab === 'saved' && saved ? 'saved' : 'exercises';
-  const setTab = (t: Tab) => setParams(t === 'exercises' ? {} : { tab: t }, { replace: true });
+  const setTab = (t: Tab) => {
+    setParams(t === 'exercises' ? {} : { tab: t }, { replace: true });
+    document.querySelector('.member-learning-library')?.closest('main')?.scrollTo({ top: 0, behavior: 'auto' });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -237,13 +241,15 @@ export default function Workouts() {
 
   return (
     <Page className="member-learning-library">
+      <BackToTop />
+      <div className="learning-sticky-header">
       <header className="learning-header"><div className="learning-topbar"><button type="button" aria-label="Back to Workout" onClick={() => navigate('/member/book-class?tab=workout')}><ArrowLeft size={18} /></button><h1>Exercise library</h1><Books size={20} aria-hidden="true" /></div></header>
       <div className="learning-tabs" role="group" aria-label="Learning library sections">{([
         ['exercises', 'Guides', Barbell], ['library', 'Resources', Books], ...(saved ? [['saved', 'Saved', BookmarkSimple] as const] : []),
       ] as const).map(([id, label, Icon]) => <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)}><Icon size={17} weight={tab === id ? 'duotone' : 'regular'} /><span>{label}</span>{id === 'saved' && <small>{savedRows.length}</small>}</button>)}</div>
+      </div>
       <div className="learning-section-intro" data-section={tab}><h2>{tab === 'exercises' ? 'Explore the movements' : tab === 'saved' ? 'Your reading list' : 'Watch, read, learn'}</h2><p>{tab === 'exercises' ? 'Choose a muscle group, then open an exercise for its guide.' : tab === 'saved' ? 'Guides and videos bookmarked for another visit.' : 'Resources selected by your gym, credited to their creators.'}</p></div>
       <div className={`learning-content learning-content--${tab}`}>
-          {tab !== 'saved' && savedRows.length > 0 && <section className="learning-saved-shelf" aria-label="Saved for later"><div><h2><BookmarkSimple size={15} weight="fill" />Saved for later <small>{savedRows.length}</small></h2><button type="button" onClick={() => setTab('saved')}>View all <ArrowUpRight size={12} /></button></div><div className="learning-shelf-grid">{savedRows.slice(0, 4).map(({ r }) => <a key={r.id} href={r.url} target="_blank" rel="noopener noreferrer"><Thumb r={r} wide /><strong>{r.title}</strong><small>{r.provider}</small></a>)}</div></section>}
       {tab === 'exercises' ? (
         <ExerciseLibrary memberId={memberId} />
       ) : loading ? (

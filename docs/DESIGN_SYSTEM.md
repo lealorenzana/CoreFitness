@@ -86,14 +86,23 @@ Use these assets only in the muscle-group cards and tint their monochrome ink wi
 the gym primary palette. Prompts are in `design/member-muscle-guides/PROMPTS.md`.
 Custom groups use real exercise photos when available or a gym-colored glyph.
 The filter control opens video/timed filters; exercise details stay below. Resources
-uses a two-column staggered grid, while Saved uses readable thumbnail rows. A saved
-shelf previews bookmarked items with clear titles and providers; a single item uses
-a wider horizontal card. Hide scrollbars on horizontal topic/filter/shelf rails but
+uses a two-column staggered grid, while Saved uses readable thumbnail rows. Keep
+saved-item previews out of Guides and Resources; the Saved tab owns that collection.
+Hide scrollbars on horizontal topic/filter rails but
 keep touch, wheel and keyboard scrolling available.
-Center placeholder glyphs in preview frames with explicit flex alignment, including
-the saved shelf. Keep all generated category artwork out of resource previews.
+Center placeholder glyphs in preview frames with explicit flex alignment.
+Keep all generated category artwork out of resource previews.
 Do not restore completion UI from legacy saved-resource `done_at` values or delete
 those values during a redesign.
+Pin the library title and tabs together while content scrolls. Use the shared
+Workout lightning theme and translucent, blurred cards in dark mode; light mode
+keeps opaque readable surfaces. Reduced motion stops the background drift. Muscle
+cards have an integrated name/count footer and one tap arrow, with subtle static
+depth behind the artwork. Show a circular Back to top control above the dock on
+the left after scrolling, clear of the assistant orb; reduced motion jumps to top.
+Saved reading rows use higher-opacity glass surfaces and stronger text contrast so
+lightning does not compete with reading. Keep preview images contained in their
+frames and preserve their aspect ratio. Light mode uses opaque surfaces.
 
 ### Member program deck
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, CaretRight, Lock, MagnifyingGlass, Plus, SlidersHorizontal, Timer, Video } from '@phosphor-icons/react';
+import { ArrowUpRight, Barbell, CaretRight, Lock, MagnifyingGlass, Plus, SlidersHorizontal, Timer, Video } from '@phosphor-icons/react';
 import GlassSheet from '../../components/ui/GlassSheet';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import { TextInput } from '../../components/ui/Field';
@@ -114,11 +114,11 @@ export default function ExerciseLibrary({ memberId }: { memberId: string | null 
     <>
       <section className="learning-muscle-browser" aria-label="Browse muscle groups">
         <div className="learning-muscle-heading"><h2>Explore muscle groups</h2><button type="button" aria-pressed={group === 'all'} onClick={() => setGroup('all')}>All <span>{exercises.length}</span></button></div>
-        <div className="learning-muscle-grid">{groups.map(g => {
+        <div className="learning-muscle-grid">{groups.map((g, groupIndex) => {
           const members = exercises.filter(e => e.muscleGroup === g);
           const photo = members.map(e => media.get(e.id)?.photoUrl).find(Boolean);
           const Glyph = iconFor({ name: '', muscleGroup: g, isTimed: false, equipment: members[0]?.equipment });
-          return <button key={g} type="button" aria-pressed={group === g} aria-label={`${groupLabel(g)}, ${members.length} ${members.length === 1 ? 'guide' : 'guides'}`} className="learning-muscle-tile" onClick={() => setGroup(group === g ? 'all' : g)}><span>{ILLUSTRATED_GROUPS.has(g) ? <span className="learning-muscle-art" style={{ '--muscle-art': `url('/images/muscle-guides/${g}.webp')` } as CSSProperties} aria-hidden="true" /> : photo ? <img src={photo} alt="" loading="lazy" /> : <Glyph size={31} weight="duotone" />}<small>{members.length}</small></span><strong>{groupLabel(g)}</strong></button>;
+          return <button key={g} type="button" aria-pressed={group === g} aria-label={`${groupLabel(g)}, ${members.length} ${members.length === 1 ? 'guide' : 'guides'}`} className="learning-muscle-tile" onClick={() => setGroup(group === g ? 'all' : g)}><span className="learning-muscle-stage"><span className="learning-muscle-number" aria-hidden="true">{String(groupIndex + 1).padStart(2, '0')}</span>{ILLUSTRATED_GROUPS.has(g) ? <span className="learning-muscle-art" style={{ '--muscle-art': `url('/images/muscle-guides/${g}.webp')` } as CSSProperties} aria-hidden="true" /> : photo ? <img src={photo} alt="" loading="lazy" /> : <Glyph size={31} weight="duotone" />}<span className="learning-muscle-ground" aria-hidden="true" /></span><span className="learning-muscle-caption"><span><strong>{groupLabel(g)}</strong><small>{members.length} {members.length === 1 ? 'guide' : 'guides'}</small></span><span className="learning-muscle-open" aria-hidden="true"><ArrowUpRight size={16} /></span></span></button>;
         })}</div>
       </section>
       <div className="learning-guide-search-row">
