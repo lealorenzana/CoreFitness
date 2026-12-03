@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { CalendarCheck, ChatCircleText, HourglassMedium, ChalkboardTeacher, ForkKnife } from '@phosphor-icons/react';
 import { myMealPlan, type MyMealPlan } from '../../lib/api/mealPlans';
 import './coach.css';
+import './coach-glass.css';
 import { LineRow, SeeAll, SectionHead } from '../../components/ui/noc';
 import SuggestedTimes from '../../components/coaching/SuggestedTimes';
 import { SkeletonList } from '../../components/ui/Skeleton';
@@ -11,6 +12,7 @@ import { STATUS_WORDS, type Coaching } from '../../lib/api/coaching';
 import { getCurrentMemberId, isUpcoming, listMyBookings, type MyBooking } from '../../services/bookingService';
 import { useT } from '../../lib/i18n';
 import { useBookingModes } from '../../hooks/useBookingModes';
+import { useGymApp } from '../../hooks/useGymApp';
 
 const when = (iso: string | null) => (iso
   ? new Date(iso).toLocaleString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
@@ -30,6 +32,7 @@ const STATE: Record<MyBooking['status'], string> = {
  * every session, with cancel, rebook and evaluate, is See all.
  */
 export default function CoachHome() {
+  const gym = useGymApp();
   /** 0298: the member's meal plan from their coach, when there is one (and meal plans are on). */
   const [meal, setMeal] = useState<MyMealPlan | null>(null);
   useEffect(() => { void myMealPlan().then(setMeal, () => undefined); }, []);
@@ -69,7 +72,7 @@ export default function CoachHome() {
 
   return (
     <div className="flex flex-col member-coach" style={{ gap: 22 }}>
-      <section className="coach-welcome train-hero" aria-label={t('Personal training')}>
+      <section className="coach-welcome train-hero" aria-label={t('Personal training')} data-coach-state={activePackage ? 'active' : pkg ? 'pending' : coming.length ? 'session' : 'discover'}>
         <div className="train-hero-copy">
           <div className="train-hero-label">{activePackage ? 'Your coaching package' : pkg ? 'Coaching package' : coming.length ? 'Next 1-on-1 session' : 'Personal training'}</div>
           <h2>{activePackage ? activePackage.trainerName : pkg ? 'Your package request' : coming[0]?.trainerName ?? 'Train with a coach'}</h2>
@@ -77,6 +80,7 @@ export default function CoachHome() {
         </div>
         {pkg?.trainerPhoto ? <img className="train-coach-portrait" src={pkg.trainerPhoto} alt="" />
           : <div className="coach-welcome-art" aria-hidden="true"><span className="coach-art-board"><ChalkboardTeacher size={43} weight="duotone" /><i /><i /></span><span className="coach-art-chat"><ChatCircleText size={25} weight="duotone" /></span></div>}
+        <div className="coach-hero-footer"><span><CalendarCheck size={14} />{rows ? `${coming.length} upcoming` : 'Your training space'}</span><span>{pkg ? `${pkg.months}-month package` : gym?.shortName ?? gym?.gymName ?? 'Your gym'}</span></div>
       </section>
       <div className="coach-package-section">
         <SectionHead title={pkg === undefined ? 'Coaching' : activePackage ? 'Your package' : pkg ? 'Package request' : t('Choose how to train')} />
@@ -118,7 +122,7 @@ export default function CoachHome() {
         {past.length > 0 && <SeeAll label="Past sessions" count={past.length} onClick={() => navigate('/member/sessions?show=past&kind=pt')} />}
       </section>
       )}
-      {conversations.length > 0 && <section aria-label="Coach conversations">
+      {conversations.length > 0 && <section aria-label="Coach conversations" data-coach-conversations>
         <SectionHead title="Coach conversations" />
         <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 6 }}>One conversation per coach, shared across your single sessions.</p>
         {conversations.map((r, i) => <LineRow key={r.trainerId} icon={ChatCircleText} title={r.trainerName ?? 'Coach'} action="Open chat" last={i === conversations.length - 1} onClick={() => chat(r)} />)}

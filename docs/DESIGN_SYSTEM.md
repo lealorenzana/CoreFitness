@@ -2,6 +2,17 @@
 
 ### Coach training choices
 
+The Coach tab uses `coach-glass.css`, scoped through `data-train-tab="coach"`.
+Use soft primary/secondary ambient blooms, a gradient glass overview, rounded
+translucent panels and restrained light-catching edges. Keep the shared header
+size. The overview retains the real package/session state, upcoming count and
+gym identity; its glass illustration is decorative, and a coach photo is used
+when available. The two choice cards use circular icons, aligned solid-color
+actions and expandable approval/payment/term details instead of long default copy.
+Sessions, conversations, package history and active-package controls share the
+glass surface. Light mode has opaque pale surfaces; without backdrop-filter use
+opaque raised surfaces. Reduced motion stops entrances, artwork and ambient drift.
+
 Choose how to train uses two equal columns on phones as well as larger screens.
 Cards stretch equally, their 1:1/Plan badges stay clear of wrapping titles, and
 56px minimum-height action buttons align at the bottom. Keep the gym's own

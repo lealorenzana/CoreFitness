@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Avatar from '../ui/Avatar';
-import { ArrowsLeftRight, UserSwitch, XCircle } from '@phosphor-icons/react';
+import { ArrowsLeftRight, CalendarCheck, UserCircle, UserSwitch, XCircle } from '@phosphor-icons/react';
 import { SkeletonList } from '../ui/Skeleton';
 import { toast } from '../ui/Toast';
 import { Field, TextInput } from '../ui/Field';
@@ -389,7 +389,7 @@ function TrainingChoices({ settings, ptMode }: { settings: CoachingSettings | nu
   ];
   const pick = ways.includes('pick_pt') || ways.includes('pick_group');
   const joined = start.join(', or ');
-  const startLine = !joined ? '' : pick ? ` Or ${joined}.` : ` ${joined[0].toUpperCase()}${joined.slice(1)}.`;
+  const startLine = !joined ? '' : ` ${joined[0].toUpperCase()}${joined.slice(1)}.`;
   const fee = settings?.feeMode === 'included' ? ' It comes with your plan.'
     : settings?.feeMode === 'gym_priced' ? ' The gym sets the price.'
     : settings?.feeMode === 'trainer_direct' ? ' You pay the coach.' : '';
@@ -401,10 +401,10 @@ function TrainingChoices({ settings, ptMode }: { settings: CoachingSettings | nu
       {one && (
         <Panel>
           <div data-choice="session">
-            <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)' }}>{t('One session')}</p>
-            <p style={{ fontSize: 13, marginTop: 4, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
-              One time with any coach. Pick a coach and a time; {approvalWords(ptMode)}.
-            </p>
+            <span className="coach-choice-symbol" aria-hidden="true"><CalendarCheck size={25} weight="duotone" /></span>
+            <p className="coach-choice-title">{t('One session')}</p>
+            <p className="coach-choice-description">Focused support, one session at a time.</p>
+            <details className="coach-choice-info"><summary>How it works</summary><p>Pick a coach and a time; {approvalWords(ptMode)}.</p></details>
             <NocButton variant={pkg ? 'ghost' : 'fill'} className="w-full" style={{ marginTop: 10 }} onClick={() => navigate('/member/book-session')}>
               {t('Ask for a session')}
             </NocButton>
@@ -414,11 +414,10 @@ function TrainingChoices({ settings, ptMode }: { settings: CoachingSettings | nu
       {pkg && (
         <Panel>
           <div data-choice="package">
-            <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)' }}>{t('Coaching package')}</p>
-            <p style={{ fontSize: 13, marginTop: 4, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
-              One coach{months ? ` for ${months} months` : ''}: a chat with them, your sessions with them, and your progress.{fee}
-              {startLine}
-            </p>
+            <span className="coach-choice-symbol" aria-hidden="true"><UserCircle size={25} weight="duotone" /></span>
+            <p className="coach-choice-title">{t('Coaching package')}</p>
+            <p className="coach-choice-description">Ongoing sessions, chat and progress with one coach.</p>
+            <details className="coach-choice-info"><summary>{months ? `${months} months` : 'Package details'}</summary><p>{fee.trim()}{startLine}</p></details>
             {pick && (
               <NocButton variant="fill" className="w-full" style={{ marginTop: 10 }} onClick={() => navigate('/member/coaching-packages')}>
                 {t('Find a coach')}

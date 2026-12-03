@@ -1,5 +1,15 @@
 # Roadmap and migration history
 
+**Coach gradient-glass redesign (2026-12-03).** Rebuilt the Coach presentation
+around gym-color ambient blooms, a gradient overview, translucent rounded choice
+cards, circular glass icons and quieter session/chat/history panels. Approval,
+payment and term wording remains available in expandable card details; dedicated
+package and single-session flows remain intact. Active package controls share the
+same treatment. Added gentle ambient movement and entrance transitions, respecting
+reduced motion. Light mode and non-blur fallbacks stay opaque. Lab fixtures verify
+393/360px, emerald/violet, light/dark, aligned columns/actions, policy details,
+motion preference, tab scope and the complete coaching flow. Build and lint pass.
+
 **Routine action sheet exercise list (2026-12-03).** Added all saved exercises in
 order below the existing Start/Edit/Delete actions, including sets, reps or seconds,
 optional decimal weights, rest and routine notes. Long lists use the existing sheet
