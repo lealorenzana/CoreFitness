@@ -1,5 +1,13 @@
 # Roadmap and migration history
 
+**New routine matches Routines (2026-12-03).** Extended the existing member editor
+theme to creation: Workout lightning, frosted name/exercise panels, a guided empty
+state, themed exercise picker and fixed save controls with live exercise/set totals.
+Moved the floating assistant clear of the save bar. Trainer styling stays scoped
+out. Lab phone fixtures verify light/dark emerald/violet, blank validation, adding,
+removing/reordering, timed targets and saving; existing edit and trainer scope pass.
+Member build and changed-file lint pass.
+
 **Classes notebook theme (2026-12-03).** Reworked only the Classes tab into a
 spiral-bound training notebook: compact booking title, ruled page, locally bundled
 handwriting, gym-color highlighter, sketched month calendar and taped session

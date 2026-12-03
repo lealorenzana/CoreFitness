@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Trash } from '@phosphor-icons/react';
+import { ArrowDown, ArrowUp, Barbell, Trash } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { Page, PageTitle } from '../components/ui/page';
 import { NocButton, SectionHead } from '../components/ui/noc';
@@ -62,7 +62,7 @@ export default function RoutineEditor() {
   // A coach writing or editing their trainee's routine (0174): the same editor,
   // saved through coach_save_routine, which checks the coach may.
   const coachMode = !!traineeId;
-  const memberEdit = !coachMode && !!routineId && routineId !== 'new';
+  const memberEditor = !coachMode;
   // Back to that trainee's About → Training, where their routines are listed (simplify, 2026-10-28).
   const doneTo = coachMode ? `/trainer/pt/${traineeId}?tab=about` : '/member/track';
   // "Add to a routine" from the exercise library hands its exercise over here.
@@ -186,27 +186,35 @@ export default function RoutineEditor() {
 
   const title = (
     <PageTitle back fallback={doneTo} title={coachMode ? (isNew ? 'New routine for your trainee' : 'Edit their routine') : isNew ? 'New routine' : 'Edit routine'}
-      subtitle={coachMode ? 'They are told when you save, and can go back to the version before' : 'The exercises, in order, and what you aim for on each'} />
+      subtitle={coachMode ? 'They are told when you save, and can go back to the version before' : isNew ? 'Build a workout you can come back to' : 'The exercises, in order, and what you aim for on each'} />
   );
 
+  const picker = <Field label={memberEditor && items.length === 0 ? "Add your first exercise" : "Add an exercise"} as="div">
+    <ExercisePicker exercises={catalogue} value="" onChange={add} />
+  </Field>;
+
   const body = (
-      <Page className={memberEdit ? "member-routine-editor" : undefined}>
+      <Page className={memberEditor ? "member-routine-editor" : undefined}>
         {title}
         {error && <p role="alert" style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{error}</p>}
 
         {loading ? <SkeletonList count={3} /> : (
           <>
-            <Field label="Routine name" hint="What kind of day it is — Leg day, Push day, Back and arms">
-              <TextInput value={name} maxLength={40} placeholder="e.g. Leg day" onChange={(e) => setName(e.target.value)} />
-            </Field>
+            <div className={memberEditor ? "routine-edit-details" : undefined}>
+              <Field label="Routine name" hint="What kind of day it is — Leg day, Push day, Back and arms">
+                <TextInput value={name} maxLength={40} placeholder="e.g. Leg day" onChange={(e) => setName(e.target.value)} />
+              </Field>
+            </div>
 
-            <section>
-              <SectionHead title="Exercises" meta={items.length > 0 ? `${items.length}` : undefined} />
-              {items.length === 0 && (
-                <p style={{ fontSize: 12.5, marginTop: 8, color: 'var(--color-text-muted)' }}>
-                  Add the first exercise below. You can reorder them any time.
-                </p>
-              )}
+            <section className={memberEditor ? "routine-edit-exercises" : undefined}>
+              <SectionHead title="Exercises" meta={memberEditor ? `${items.length} added` : items.length > 0 ? `${items.length}` : undefined} />
+              {items.length === 0 && (memberEditor ? <div className="routine-edit-empty">
+                <span aria-hidden="true"><Barbell size={32} weight="duotone" /></span>
+                <h3>Build your exercise list</h3>
+                <p>Choose a movement, then set your sets, reps or time. You can change the order any time.</p>
+              </div> : <p style={{ fontSize: 12.5, marginTop: 8, color: 'var(--color-text-muted)' }}>
+                Add the first exercise below. You can reorder them any time.
+              </p>)}
               <div className="flex flex-col noc-rows" style={{ gap: 12, marginTop: 12 }}>
                 {items.map((e, i) => (
                   <div key={`${e.exerciseId ?? e.customName}-${i}`} className="orb-cell routine-edit-card"
@@ -244,7 +252,7 @@ export default function RoutineEditor() {
                             <TextInput inputMode="numeric" value={e.targetReps ?? ''} style={{ minHeight: 40 }}
                               onChange={(ev) => patch(i, { targetReps: ev.target.value ? Number(num(ev.target.value)) : null })} />
                           </Field>
-                          <Field label={memberEdit ? "Weight · kg" : "kg"}>
+                          <Field label={memberEditor ? "Weight · kg" : "kg"}>
                             <TextInput inputMode="decimal" value={e.targetWeightKg ?? ''} placeholder="—" style={{ minHeight: 40 }}
                               onChange={(ev) => patch(i, { targetWeightKg: ev.target.value ? Number(num(ev.target.value)) : null })} />
                           </Field>
@@ -253,7 +261,7 @@ export default function RoutineEditor() {
                     </div>
 
                     <div className="routine-edit-rest" style={{ marginTop: 10 }}>
-                      {memberEdit && <p className="routine-edit-rest-label">Recovery between sets</p>}
+                      {memberEditor && <p className="routine-edit-rest-label">Recovery between sets</p>}
                       <Select value={String(e.restSeconds)} aria-label={`Rest after each set of ${e.name}`}
                         onChange={(ev) => patch(i, { restSeconds: Number(ev.target.value) })}>
                         {REST_OPTIONS.map((s) => <option key={s} value={s}>{restLabel(s)} between sets</option>)}
@@ -262,16 +270,14 @@ export default function RoutineEditor() {
                   </div>
                 ))}
               </div>
+              {memberEditor && <div className="routine-edit-picker">{picker}</div>}
             </section>
 
-            <Field label="Add an exercise" as="div">
-              {/* Always shows "choose": picking adds a row and the field clears. */}
-              <ExercisePicker exercises={catalogue} value="" onChange={add} />
-            </Field>
+            {!memberEditor && picker}
 
             <div className="flex flex-col" style={{ gap: 10 }}>
-              <div className={memberEdit ? "routine-edit-save" : undefined}>
-                {memberEdit && <span>{items.length} {items.length === 1 ? 'exercise' : 'exercises'}<small>{items.reduce((total, item) => total + item.targetSets, 0)} sets total</small></span>}
+              <div className={memberEditor ? "routine-edit-save" : undefined}>
+                {memberEditor && <span>{items.length} {items.length === 1 ? 'exercise' : 'exercises'}<small>{items.reduce((total, item) => total + item.targetSets, 0)} sets total</small></span>}
                 <NocButton variant="fill" className="w-full" onClick={save} disabled={!valid || saving}>
                   {saving ? 'Saving…' : 'Save routine'}
                 </NocButton>

@@ -209,15 +209,19 @@ names as words, including Full body. Categories come from the supplied exercise 
 Search narrows the selected category; reopening resets to All. Keep category touch
 targets at least 44px and avoid opening the phone keyboard until search is tapped.
 
-### Member Edit routine
+### Member routine editor
 
-Existing member routines share Workout's drifting lightning, gym colors and frosted
+New and existing member routines share Workout's drifting lightning, gym colors and frosted
 header. Exercise names wrap above 44px order and remove controls. Sets use a full
 width stepper; reps and optional weight share a row. Timed exercises retain a
 Seconds field beside Sets. Recovery sits below a separator. A fixed save bar above
 the navigation shows exercise and set totals. Light mode uses opaque surfaces;
 reduced motion stops the background. Scope these rules to `.member-routine-editor`,
-leaving the trainer editor and New routine presentation unchanged.
+leaving the trainer editor unchanged. Group the routine name and exercise list in
+frosted panels. The empty list explains adding movements, with a themed picker
+directly below it. New routine uses the same fixed save bar and target controls as
+Edit routine; blank/invalid routines stay unsavable. Keep the assistant orb above
+the save controls. Picking appends a movement and clears the picker.
 
 ### Member routine rows
 
