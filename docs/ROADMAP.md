@@ -1,5 +1,12 @@
 # Roadmap and migration history
 
+**Classes notebook theme tint (2026-12-03).** Removed fixed green-gray paper,
+notes and ruling. Stationery now derives a restrained tint from the gym primary:
+blue produces near-black blue paper, with matching raised notes and rules.
+Opaque light paper retains a faint theme tint. Verified live theme switching at
+393 × 852 across blue, sky, emerald and violet dark, blue light, and that notebook
+variables do not leak into Workout. Member build passes.
+
 **Today pinned announcement notice (2026-12-03).** Replaced the member card's
 plain text and equal Open/Hide buttons with a gym-colored glass notice, stronger
 headline, announcement emblem, quiet dismiss control and one View update action.

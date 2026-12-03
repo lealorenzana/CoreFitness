@@ -3,11 +3,11 @@
 
 /* Stationery belongs to the Classes tab, never to Workout, Coach or standalone booking. */
 .member-clean-shell:has(.member-train[data-train-tab="classes"]) {
-  --notebook-paper: #101312;
-  --notebook-note: #181d1a;
-  --notebook-ink: #f0eee2;
-  --notebook-muted: #bdc5b9;
-  --notebook-rule: #29322d;
+  --notebook-paper: color-mix(in srgb, var(--color-primary) 5%, #0d0e10);
+  --notebook-note: color-mix(in srgb, var(--color-primary) 7%, #17191d);
+  --notebook-ink: #f0eee8;
+  --notebook-muted: color-mix(in srgb, var(--color-primary-300) 10%, #bfc2c8);
+  --notebook-rule: color-mix(in srgb, var(--color-primary-300) 12%, #26292e);
   --notebook-accent: var(--color-primary-300);
   --notebook-mark: color-mix(in srgb, var(--color-primary) 29%, transparent);
   --color-text-primary: var(--notebook-ink);
@@ -17,11 +17,11 @@
   background: var(--notebook-paper);
 }
 :root[data-mode="light"] .member-clean-shell:has(.member-train[data-train-tab="classes"]) {
-  --notebook-paper: #f5f1e5;
-  --notebook-note: #fffbec;
-  --notebook-ink: #29382f;
-  --notebook-muted: #58655a;
-  --notebook-rule: #d5d8c9;
+  --notebook-paper: color-mix(in srgb, var(--color-primary) 2%, #f5f2e9);
+  --notebook-note: color-mix(in srgb, var(--color-primary) 1%, #fffdf4);
+  --notebook-ink: #292c32;
+  --notebook-muted: color-mix(in srgb, var(--color-primary-700) 8%, #5d6068);
+  --notebook-rule: color-mix(in srgb, var(--color-primary) 8%, #d5d5cf);
   --notebook-accent: var(--color-primary-700, var(--color-primary));
   --notebook-mark: color-mix(in srgb, var(--color-primary) 22%, transparent);
 }
