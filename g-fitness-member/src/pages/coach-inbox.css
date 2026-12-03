@@ -28,7 +28,9 @@
 .coach-inbox-list-heading h2 { font-size: 13px; font-weight: 650; }
 .coach-inbox-list-heading span { color: var(--color-text-muted); font-size: 10px; }
 .message-swipe-row { position: relative; overflow: hidden; border: 1px solid var(--color-hairline); border-radius: 18px; background: var(--color-primary-light); }
-.message-swipe-front { position: relative; background: var(--surface-solid, var(--color-surface)); }
+.message-swipe-front { position: relative; background: var(--surface-solid, var(--color-surface)); transition: transform .22s cubic-bezier(.22,.72,.22,1); }
+.message-swipe-row[data-dragging="true"] .message-swipe-front { transition: none; }
+@media (prefers-reduced-motion: reduce) { .message-swipe-front { transition: none; } }
 .message-swipe-actions { position: absolute; right: 0; top: 0; bottom: 0; width: 148px; display: flex; }
 .message-swipe-actions button { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px 4px; font-size: 10px; font-weight: 650; color: var(--color-primary-300); }
 .message-swipe-actions button + button { border-left: 1px solid var(--color-hairline); }

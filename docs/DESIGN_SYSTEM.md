@@ -1,5 +1,24 @@
 # Design system
 
+### Floating Today notices and coaching navigation
+
+Today keeps announcements, upcoming event notices, member hours and notification
+setup in one floating Gym updates launcher and centered dialog. The launcher is
+portalled above the page and clear of the bottom navigation; neither notice arrival
+nor opening its details changes the hero or timeline geometry. Announcement images,
+account-only hiding and event links remain available. Release notices already float.
+
+The Coach carousel always includes a dedicated package card and an All coaches card.
+An existing package opens its management/details; without one, the package card
+opens package coach selection. All coaches opens the current gym's directory and
+individual full profiles. Preserve the glass composition, swipe and keyboard controls.
+
+Standalone member coach chat uses a 66px toolbar, coach profile shortcut, a small
+relationship caption, incoming/sent bubbles and a compact docked composer. Its styles
+are scoped to member coach chat so trainer timelines retain their presentation.
+Conversation row swipes track the pointer and always settle fully open or closed,
+including repeated drags to an unchanged state; vertical scrolling never opens chat.
+
 ### Member page fit and Today navigation
 
 Today keeps only the identity and action icons in its fixed header. Its local
@@ -16,8 +35,12 @@ booking prompt or spacer. Keep existing capacity, booking and cancellation rules
 
 ### Your sessions
 
+The summary contains three count/status filters, followed by a compact session-type
+strip and a separate rounded activity sheet, following the supplied stacked-panel
+reference. Keep real date rails and all booking/history actions.
+
 Use the supplied schedule reference: a compact 66px header, 20px title and one
-Book action, then a monthly overview with the actual month, total bookings and
+Book action, then an edge-to-edge rounded monthly overview with the actual month, total bookings and
 check-in/cancellation breakdown. “With check-in” reflects check-in evidence,
 not an invented attendance mark. Status tabs have separate count badges, and
 the quieter session-type choices sit in the same filter panel. Keep date-gutter

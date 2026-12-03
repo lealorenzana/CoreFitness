@@ -367,8 +367,6 @@ export default function BookingHistory() {
           <section className="sessions-overview" aria-label="This month">
             <div className="sessions-overview-heading"><CalendarBlank size={18} weight="duotone" aria-hidden="true" /><div><h2>This month</h2><span>{new Date(now).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span></div></div>
             <div className="sessions-overview-stats"><div className="sessions-overview-total"><strong>{inMonth.length}</strong><span>{inMonth.length === 1 ? 'booking' : 'bookings'}</span></div><div className="sessions-overview-breakdown"><p><Check size={14} aria-hidden="true" /><span>With check-in</span><strong>{attended}</strong></p><p><XCircle size={14} aria-hidden="true" /><span>Cancelled / declined</span><strong>{cancelledCount}</strong></p></div></div>
-          </section>
-
           <div className="sessions-filter-panel">
           <TextTabs<Tab>
             label="Your sessions"
@@ -380,6 +378,8 @@ export default function BookingHistory() {
             active={tab}
             onChange={setTab}
           />
+          </div>
+          </section>
 
           {/* Classes and 1-on-1 apart only where there are classes to tell apart (simplify, 2026-10-28). */}
           {(classesOn || rows.some((r) => r.kind === 'class')) && <div className="sessions-kind-filters" role="group" aria-label="Session type">
@@ -388,8 +388,9 @@ export default function BookingHistory() {
             <button type="button" aria-pressed={kind === 'class'} onClick={() => setKind('class')}><UsersThree size={13} aria-hidden="true" />Classes</button>
             <button type="button" aria-pressed={kind === 'pt'} onClick={() => setKind('pt')}><Barbell size={13} aria-hidden="true" />1-on-1</button>
           </div>}
-          </div>
 
+          <section className="sessions-activity-panel" aria-label="Session activity">
+          <div className="sessions-activity-heading"><h2>{tab === 'upcoming' ? 'Coming up' : tab === 'past' ? 'Session history' : 'Cancelled sessions'}</h2><span>{visible.length} {visible.length === 1 ? 'session' : 'sessions'}</span></div>
           {tab === 'upcoming' && repeats.length > 0 && (
             <section data-my-repeats>
               <h2 style={{ fontSize: 'var(--text-title)', fontWeight: 700, color: 'var(--color-text-primary)' }}>Every week</h2>
@@ -443,6 +444,7 @@ export default function BookingHistory() {
                 noun={paged.total === 1 ? 'session' : 'sessions'} onPage={paged.setPage} />
             </section>
           )}
+          </section>
         </>
       )}
 

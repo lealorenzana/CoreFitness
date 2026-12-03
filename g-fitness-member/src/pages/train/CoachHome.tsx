@@ -76,7 +76,9 @@ export default function CoachHome() {
   return (
     <div className="flex flex-col member-coach" style={{ gap: 22 }}>
       <CoachDeck pkg={pkg} next={coming[0]} count={coming.length} loading={rows === undefined || pkg === undefined}
-        onPackage={() => setPackageOpen(true)} onSessions={() => navigate(coming[0] && !pkg ? `/member/sessions?show=upcoming&kind=pt&session=${encodeURIComponent(coming[0].id)}` : '/member/sessions?kind=pt')}
+        onFindPackage={() => navigate('/member/coaching-packages')} onCoaches={() => navigate('/member/trainers')}
+        onPackage={() => setPackageOpen(true)} onSessions={() => navigate('/member/sessions?kind=pt')}
+        onNextSession={() => navigate(coming[0] ? `/member/sessions?show=upcoming&kind=pt&session=${encodeURIComponent(coming[0].id)}` : '/member/sessions?kind=pt')}
         onChoose={() => choicesRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
         onMessages={() => navigate('/member/messages')} conversationCount={messageUnread} />
       <div className="coach-library">

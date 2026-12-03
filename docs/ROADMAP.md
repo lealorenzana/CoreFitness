@@ -1,5 +1,23 @@
 # Roadmap and migration history
 
+**Floating gym updates and coaching follow-ups (2026-12-04).**
+Today gym notices now use a floating launcher and centered dialog, with announcement
+images, hiding, event navigation, member hours and notification setup retained.
+The hero and timeline no longer stretch when these notices arrive. Sessions follows
+the supplied stacked-panel reference: edge-to-edge summary with status/count controls,
+a compact type strip and a rounded activity panel, keeping the compact header and
+existing session actions. Coach adds a package card in both package/no-package states
+and an All coaches card linking to the gym-scoped directory and full coach profiles.
+Standalone coach chat has a compact header, profile shortcut, consistent bubbles and
+a smaller docked composer. Conversation rows now settle after repeated/partial drags
+and distinguish scrolling from taps. Trainer chat styling is unchanged.
+Core Fitness Lab fixtures verify package management, package discovery, directory/profile
+links, separate next-session versus full-diary routes, repeated/cancelled/vertical swipe
+settling, message actions and sending, existing session actions, and floating notices
+without changing Today geometry. Reviewed at 393 × 852 in light/dark blue and dark
+emerald, with 360px layout and reduced-motion checks. Member build, changed-file lint
+and diff checks pass.
+
 **Coaching navigation and compact controls (2026-12-04).** Tightened the fixed
 swipe-page viewport and indicator/action spacing in the two coaching-choice cards.
 Redesigned the sessions monthly overview and combined status/type controls with

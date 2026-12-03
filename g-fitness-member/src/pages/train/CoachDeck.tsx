@@ -12,9 +12,9 @@ const motionQuery = '(prefers-reduced-motion: reduce)';
 const subscribeMotion = (notify: () => void) => { const query = window.matchMedia(motionQuery); query.addEventListener('change', notify); return () => query.removeEventListener('change', notify); };
 const motionSnapshot = () => window.matchMedia(motionQuery).matches;
 
-export default function CoachDeck({ pkg, next, count, loading, onPackage, onSessions, onChoose, onMessages, conversationCount }: {
+export default function CoachDeck({ pkg, next, count, loading, onPackage, onFindPackage, onCoaches, onSessions, onNextSession, onChoose, onMessages, conversationCount }: {
   pkg: Coaching | null | undefined; next?: MyBooking; count: number; loading: boolean;
-  onPackage: () => void; onSessions: () => void; onChoose: () => void; onMessages: () => void; conversationCount: number;
+  onPackage: () => void; onFindPackage: () => void; onCoaches: () => void; onSessions: () => void; onNextSession: () => void; onChoose: () => void; onMessages: () => void; conversationCount: number;
 }) {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -29,14 +29,17 @@ export default function CoachDeck({ pkg, next, count, loading, onPackage, onSess
     description: active ? 'Your training. One coach in your corner.' : 'Your request is in progress. View what happens next.',
     image: pkg.trainerPhoto || '/images/planner-photos/workouts.webp', badge: STATUS_WORDS[pkg.status], facts: [`${pkg.months} months`, active ? 'Ongoing coaching' : 'Package request'], action: active ? 'Your package' : 'View request', onClick: onPackage,
   } : next ? {
-    id: 'next', label: 'Your next session', title: next.trainerName ?? 'Your coach', description: when(next.startsAt), image: next.trainerPhoto || '/images/planner-photos/schedule.webp', badge: next.status === 'pending' ? 'Requested' : 'Confirmed', facts: [`${next.durationMinutes} min`, '1-on-1 session'], action: 'View session', onClick: onSessions,
+    id: 'next', label: 'Your next session', title: next.trainerName ?? 'Your coach', description: when(next.startsAt), image: next.trainerPhoto || '/images/planner-photos/schedule.webp', badge: next.status === 'pending' ? 'Requested' : 'Confirmed', facts: [`${next.durationMinutes} min`, '1-on-1 session'], action: 'View session', onClick: onNextSession,
   } : {
     id: 'discover', label: 'Personal training', title: 'Train with a coach', description: 'Find focused support for the way you want to move.', image: '/images/planner-photos/overview.webp', badge: loading ? 'Loading' : 'Explore', facts: ['Your gym', 'Your next step'], action: 'Explore coaching', onClick: onChoose,
   }];
-  if (pkg) slides.push({
+  slides.push(pkg ? {
     id: 'package', label: 'Package details', title: `${pkg.months} months.\nOne coach.`, description: pkg.startsOn && pkg.endsOn ? `${date(pkg.startsOn)} – ${date(pkg.endsOn)}` : 'Your term starts when your package is confirmed.', image: '/images/planner-photos/schedule.webp', badge: STATUS_WORDS[pkg.status], facts: [pkg.trainerName, pkg.feeMode === 'included' ? 'Included in your plan' : pkg.feeMode === 'trainer_direct' ? 'Pay your coach' : 'Gym-priced package'], action: active ? 'Manage your package' : 'View package details', onClick: onPackage, progress: Number.isFinite(progress) ? progress : undefined,
+  } : {
+    id: 'package', label: 'Coaching packages', title: 'One coach.\nYour next chapter.', description: 'Find a coach for ongoing support, sessions and progress together.', image: '/images/planner-photos/workouts.webp', badge: 'Find your coach', facts: ['1, 3 or 6 months', 'Package options'], action: 'Find a package coach', onClick: onFindPackage,
   });
   slides.push({ id: 'sessions', label: 'Your sessions', title: count ? `${count} upcoming\n${count === 1 ? 'session' : 'sessions'}` : 'Make time\nto train.', description: next ? `Next: ${when(next.startsAt)}` : 'Your upcoming and past sessions, all in one place.', image: '/images/planner-photos/schedule.webp', badge: 'Schedule', facts: [next ? `${next.durationMinutes} min next session` : 'Session diary', '1-on-1 training'], action: 'Open your sessions', onClick: onSessions });
+  slides.push({ id: 'directory', label: 'All coaches', title: 'Meet your\ngym’s coaches.', description: 'Explore their profiles, specialties, experience and training approach.', image: '/images/planner-photos/overview.webp', badge: 'Your gym', facts: ['Coach profiles', 'Full details'], action: 'Explore all coaches', onClick: onCoaches });
   const current = index % slides.length;
   const slide = slides[current];
   const move = (delta: number) => { restoreCardFocus.current = document.activeElement?.classList.contains('coach-feature-card') ?? false; setDirection(delta); setIndex((current + delta + slides.length) % slides.length); };
