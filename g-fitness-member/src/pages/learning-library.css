@@ -95,6 +95,16 @@
 .member-learning-library :is(.learning-categories, .learning-kind-filters, .learning-guide-filters, .pick-rail)::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .learning-section-intro[data-section="exercises"] { display: none; }
 .learning-muscle-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.learning-category-sheet { height: 86%; }
+.learning-category-sheet > .overflow-y-auto { overflow-anchor: none; }
+.learning-category-sheet .learning-guide-search-row { margin-bottom: 16px; }
+.learning-category-sheet .learning-guide-search-row > label { min-width: 0; }
+.learning-category-results { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 8px; font-size: 13px; font-weight: 650; color: var(--color-text-secondary); }
+.learning-category-results span { color: var(--color-primary-300); font-variant-numeric: tabular-nums; }
+.learning-category-sheet .learning-guide-thumb { width: 52px; height: 56px; }
+.learning-category-sheet .learning-guide-row { border-radius: 0; }
+.learning-category-sheet .learning-category-back { display: inline-flex; align-items: center; align-self: flex-start; gap: 8px; min-height: 44px; color: var(--color-primary-300); font-size: 13px; font-weight: 600; }
+.learning-category-sheet button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
 .learning-muscle-heading h2 { font-size: 14px; font-weight: 650; color: var(--color-text-primary); }
 .learning-muscle-heading > button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding-inline: 10px; border: 1px solid var(--color-hairline); border-radius: 99px; color: var(--color-text-muted); font-size: 11px; }
 .learning-muscle-heading > button[aria-pressed="true"] { color: var(--color-primary-300); background: var(--color-primary-light); }

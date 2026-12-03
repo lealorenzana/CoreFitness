@@ -1,5 +1,15 @@
 # Roadmap and migration history
 
+**Muscle-group floating guide pages (2026-12-03).** Tapping a muscle card opens
+its complete exercise list in one glass sheet, with search, video/timed filters,
+counts and an empty-search state. All opens the full catalogue. A guide replaces
+the sheet body; Back or Close returns to the list with its query and scroll
+position preserved. Closing the list restores card focus without moving the
+library. Removed duplicated exercise previews below the category grid. Existing
+guides, last sets, gym media and Add to a routine remain available. Lab fixtures
+verify 24-item categories, search/filtering, detail/back navigation, scroll/focus,
+All/category reset and light/dark phone sizes. Member build and changed-file lint pass.
+
 **Classes events entry visibility (2026-12-03).** Highlighted Events and
 announcements with a gym-colored paper fill, stronger outline, calendar icon,
 left-aligned label and navigation arrow. Verified its phone size and navigation

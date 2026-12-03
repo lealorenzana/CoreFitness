@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Barbell, CaretRight, Lock, MagnifyingGlass, Plus, SlidersHorizontal, Timer, Video } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowUpRight, Barbell, CaretRight, Lock, MagnifyingGlass, Plus, SlidersHorizontal, Timer, Video } from '@phosphor-icons/react';
 import GlassSheet from '../../components/ui/GlassSheet';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import { TextInput } from '../../components/ui/Field';
@@ -51,6 +51,7 @@ export default function ExerciseLibrary({ memberId }: { memberId: string | null 
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('all');
+  const [categoryOpen, setCategoryOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [format, setFormat] = useState<'all' | 'video' | 'timed'>('all');
   const [open, setOpen] = useState<Exercise | null>(null);
@@ -58,7 +59,33 @@ export default function ExerciseLibrary({ memberId }: { memberId: string | null 
   const [routines, setRoutines] = useState<Routine[] | null>(null);
   const [picking, setPicking] = useState(false);
   const [media, setMedia] = useState<Map<string, ExerciseMedia>>(new Map());
-  const searchRef = useRef<HTMLLabelElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const listScroll = useRef(0);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const lastRequest = useRef(0);
+
+  useLayoutEffect(() => {
+    const body = listRef.current?.parentElement;
+    if (!body) return;
+    body.scrollTop = open ? 0 : listScroll.current;
+    const frame = requestAnimationFrame(() => { body.scrollTop = open ? 0 : listScroll.current; });
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
+  const browse = (value: string, trigger: HTMLButtonElement) => {
+    triggerRef.current = trigger;
+    listScroll.current = 0;
+    setGroup(value);
+    setQuery('');
+    setFormat('all');
+    setFiltersOpen(false);
+    setCategoryOpen(true);
+  };
+  const close = () => {
+    if (open) { setOpen(null); return; }
+    setCategoryOpen(false);
+    requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }));
+  };
 
   useEffect(() => {
     void (async () => {
@@ -80,12 +107,14 @@ export default function ExerciseLibrary({ memberId }: { memberId: string | null 
   }, [exercises, group, query, format, media]);
 
   const show = (e: Exercise) => {
+    listScroll.current = listRef.current?.parentElement?.scrollTop ?? 0;
+    const request = ++lastRequest.current;
     setOpen(e);
     setLast(undefined);
     setPicking(false);
     void (async () => {
       const m = await lastSetsFor([e.id]).catch(() => null);
-      setLast(m ? m.get(e.id) ?? [] : null);
+      if (request === lastRequest.current) setLast(m ? m.get(e.id) ?? [] : null);
     })();
   };
 
@@ -103,26 +132,24 @@ export default function ExerciseLibrary({ memberId }: { memberId: string | null 
   if (failed) return <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>The exercise list could not be loaded just now.</p>;
   if (!exercises) return <SkeletonList />;
 
-  // Everything: one panel per muscle group, its first four and "See all" (229 in one list was a wall).
-  // Filtered or searched: one panel with every match.
-  const PREVIEW = 4;
-  const sections: [string, Exercise[], string | null][] = group === 'all' && !query.trim() && format === 'all'
-    ? groups.map((g) => [groupLabel(g), visible.filter((e) => e.muscleGroup === g), g])
-    : [[group === 'all' ? 'Found' : groupLabel(group), visible, null]];
-
   return (
     <>
       <section className="learning-muscle-browser" aria-label="Browse muscle groups">
-        <div className="learning-muscle-heading"><h2>Explore muscle groups</h2><button type="button" aria-pressed={group === 'all'} onClick={() => setGroup('all')}>All <span>{exercises.length}</span></button></div>
+        <div className="learning-muscle-heading"><h2>Explore muscle groups</h2><button type="button" aria-haspopup="dialog" onClick={event => browse('all', event.currentTarget)}>All <span>{exercises.length}</span></button></div>
         <div className="learning-muscle-grid">{groups.map((g, groupIndex) => {
           const members = exercises.filter(e => e.muscleGroup === g);
           const photo = members.map(e => media.get(e.id)?.photoUrl).find(Boolean);
           const Glyph = iconFor({ name: '', muscleGroup: g, isTimed: false, equipment: members[0]?.equipment });
-          return <button key={g} type="button" aria-pressed={group === g} aria-label={`${groupLabel(g)}, ${members.length} ${members.length === 1 ? 'guide' : 'guides'}`} className="learning-muscle-tile" onClick={() => setGroup(group === g ? 'all' : g)}><span className="learning-muscle-stage"><span className="learning-muscle-number" aria-hidden="true">{String(groupIndex + 1).padStart(2, '0')}</span>{ILLUSTRATED_GROUPS.has(g) ? <span className="learning-muscle-art" style={{ '--muscle-art': `url('/images/muscle-guides/${g}.webp')` } as CSSProperties} aria-hidden="true" /> : photo ? <img src={photo} alt="" loading="lazy" /> : <Glyph size={31} weight="duotone" />}<span className="learning-muscle-ground" aria-hidden="true" /></span><span className="learning-muscle-caption"><span><strong>{groupLabel(g)}</strong><small>{members.length} {members.length === 1 ? 'guide' : 'guides'}</small></span><span className="learning-muscle-open" aria-hidden="true"><ArrowUpRight size={16} /></span></span></button>;
+          return <button key={g} type="button" aria-haspopup="dialog" aria-label={`${groupLabel(g)}, ${members.length} ${members.length === 1 ? 'guide' : 'guides'}`} className="learning-muscle-tile" onClick={event => browse(g, event.currentTarget)}><span className="learning-muscle-stage"><span className="learning-muscle-number" aria-hidden="true">{String(groupIndex + 1).padStart(2, '0')}</span>{ILLUSTRATED_GROUPS.has(g) ? <span className="learning-muscle-art" style={{ '--muscle-art': `url('/images/muscle-guides/${g}.webp')` } as CSSProperties} aria-hidden="true" /> : photo ? <img src={photo} alt="" loading="lazy" /> : <Glyph size={31} weight="duotone" />}<span className="learning-muscle-ground" aria-hidden="true" /></span><span className="learning-muscle-caption"><span><strong>{groupLabel(g)}</strong><small>{members.length} {members.length === 1 ? 'guide' : 'guides'}</small></span><span className="learning-muscle-open" aria-hidden="true"><ArrowUpRight size={16} /></span></span></button>;
         })}</div>
       </section>
+      <GlassSheet open={categoryOpen} onClose={close} className="learning-category-sheet"
+        title={open?.name ?? (group === 'all' ? 'All exercise guides' : `${groupLabel(group)} exercises`)}
+        subtitle={open ? `${groupLabel(open.muscleGroup)} · ${equipmentLabel(open.equipment)} · ${open.isTimed ? 'measured in time' : 'reps and weight'}` : `${exercises.filter(e => group === 'all' || e.muscleGroup === group).length} guides · Choose a movement to learn more`}
+        footer={open && !picking ? <NocButton variant="action" className="w-full" onClick={() => void startAdd()} icon={locked ? <Lock size={15} /> : <Plus size={15} weight="bold" />}>{locked ? 'Routines are not on your plan' : 'Add to a routine'}</NocButton> : undefined}>
+      <div ref={listRef} hidden={open != null}>
       <div className="learning-guide-search-row">
-      <label ref={searchRef} className="flex items-center" style={{
+      <label className="flex items-center" style={{
         scrollMarginTop: 16, gap: 10, height: 46, padding: '0 14px', borderRadius: 'var(--radius-btn)',
         background: 'var(--color-surface)', border: '1px solid var(--color-hairline)',
       }}>
@@ -140,15 +167,13 @@ export default function ExerciseLibrary({ memberId }: { memberId: string | null 
         <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
           {query ? `Nothing matches “${query}”. Try a shorter search.` : 'No guides match these filters. Try another group or format.'}
         </p>
-      ) : sections.map(([title, all, g]) => {
-        const list = g ? all.slice(0, PREVIEW) : all;
-        return (
-        <section key={title} className="page-hero-list is-rows">
-          <h2 className="page-list-head">{title}<span>{all.length}</span></h2>
+      ) : (
+        <section className="learning-category-list">
+          <h3 className="learning-category-results">{query || format !== 'all' ? 'Matching guides' : 'Exercise guides'}<span>{visible.length}</span></h3>
           <div className="noc-rows">
-            {list.map((e, i) => (
+            {visible.map((e, i) => (
               <button key={e.id} onClick={() => show(e)} className="learning-guide-row w-full flex items-center text-left noc-press-soft"
-                style={{ gap: 12, minHeight: 56, padding: '10px 0', borderBottom: i === list.length - 1 && !(g && all.length > PREVIEW) ? 'none' : '1px solid var(--color-separator)' }}>
+                style={{ gap: 12, minHeight: 56, padding: '10px 0', borderBottom: i === visible.length - 1 ? 'none' : '1px solid var(--color-separator)' }}>
                 <span className="learning-guide-thumb" aria-hidden="true">{media.get(e.id)?.photoUrl ? <img src={media.get(e.id)!.photoUrl!} alt="" loading="lazy" /> : e.isTimed ? <Timer size={24} weight="duotone" /> : <Barbell size={25} weight="duotone" />}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block truncate" style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--color-text-primary)' }}>{e.name}</span>
@@ -168,29 +193,12 @@ export default function ExerciseLibrary({ memberId }: { memberId: string | null 
               </button>
             ))}
           </div>
-          {g && all.length > PREVIEW && (
-            <button type="button" className="page-see-all noc-press-soft" onClick={() => { setGroup(g); searchRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }}>
-              See all {all.length} {title.toLowerCase()}<CaretRight size={14} aria-hidden />
-            </button>
-          )}
         </section>
-        );
-      })}
-
-      <GlassSheet
-        open={open != null}
-        onClose={() => setOpen(null)}
-        title={open?.name ?? ''}
-        subtitle={open ? `${groupLabel(open.muscleGroup)} · ${equipmentLabel(open.equipment)} · ${open.isTimed ? 'measured in time' : 'reps and weight'}` : undefined}
-        footer={open && !picking ? (
-          <NocButton variant="action" className="w-full" onClick={() => void startAdd()}
-            icon={locked ? <Lock size={15} /> : <Plus size={15} weight="bold" />}>
-            {locked ? 'Routines are not on your plan' : 'Add to a routine'}
-          </NocButton>
-        ) : undefined}
-      >
+      )}
+      </div>
         {open && (
           <div className="flex flex-col" style={{ gap: 16 }}>
+            <button type="button" className="learning-category-back" onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden="true" />Back to {group === 'all' ? 'all guides' : groupLabel(group).toLowerCase()}</button>
             <div>
               <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-primary-300)' }}>Your last time</p>
               <p style={{ fontSize: 14, marginTop: 4, color: 'var(--color-text-primary)' }}>

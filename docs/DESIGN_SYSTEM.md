@@ -169,13 +169,19 @@ or direct video files, never by guessing from the title. Use a compact learning
 header, quiet segmented tabs, readable list cards and full-width search controls.
 Keep browsing ungated, creator attribution and external destinations visible.
 Use the supplied tutorial references for the compact centered header, underline
-tabs and image-led layout. Guides has larger two-column muscle-group cards above search.
+tabs and image-led layout. Guides opens with larger two-column muscle-group cards.
+Each card opens a searchable glass sheet containing every guide in that category;
+All opens the complete catalogue. Keep search and video/timed format filters inside
+the sheet. Exercise details replace its body rather than stacking dialogs. Back or
+Close from a guide restores the list's query and scroll; closing the list restores
+card focus without scrolling the library. Do not duplicate exercise lists below
+the category cards.
 The eight standard categories use original transparent athlete illustrations from
 `public/images/muscle-guides/`, generated separately with the built-in image tool.
 Use these assets only in the muscle-group cards and tint their monochrome ink with
 the gym primary palette. Prompts are in `design/member-muscle-guides/PROMPTS.md`.
 Custom groups use real exercise photos when available or a gym-colored glyph.
-The filter control opens video/timed filters; exercise details stay below. Resources
+The filter control opens video/timed filters. Resources
 uses a two-column staggered grid, while Saved uses readable thumbnail rows. Keep
 saved-item previews out of Guides and Resources; the Saved tab owns that collection.
 Hide scrollbars on horizontal topic/filter rails but
