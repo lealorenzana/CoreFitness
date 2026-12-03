@@ -1,11 +1,12 @@
-.sessions-page { --stack: 18px; }
-.member-clean-shell .sessions-page > .member-page-header { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 10px !important; min-height: 66px; padding: 10px var(--gutter) !important; }
+.sessions-page { --stack: 18px; flex: 1; }
+.member-clean-shell .member-page.sessions-page { gap: var(--stack) !important; }
+.member-clean-shell .sessions-page > .member-page-header { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 10px !important; min-height: 66px; margin-bottom: 0; padding: 10px var(--gutter) !important; }
 .member-clean-shell .sessions-page > .member-page-header > button { width: 32px; min-width: 32px; height: 44px !important; font-size: 0 !important; gap: 0 !important; }
 .sessions-page > .member-page-header > button svg { width: 18px; height: 18px; }
 .member-clean-shell .sessions-page .member-title-row { align-items: center; }
 .sessions-page .member-title-row h1 { font-size: 20px !important; line-height: 1.2 !important; font-weight: 750 !important; }
 .sessions-page .member-title-row > div:last-child button { min-height: 44px; }
-.sessions-overview { margin-inline: calc(-1 * var(--gutter)); overflow: hidden; padding: 20px 18px 0; border: 1px solid var(--color-hairline); border-radius: 24px; background: radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--color-primary) 13%,transparent),transparent 80%),var(--color-surface); }
+.sessions-overview { margin-inline: calc(-1 * var(--gutter)); overflow: hidden; padding: 20px 18px 0; border: 1px solid var(--color-hairline); border-radius: 24px; background: linear-gradient(135deg,color-mix(in srgb,var(--color-primary) 34%,var(--color-surface)),color-mix(in srgb,var(--color-primary) 5%,var(--color-surface)) 85%); }
 .sessions-overview-heading { display: flex; align-items: center; gap: 9px; color: var(--color-primary-300); }
 .sessions-page .sessions-overview-heading h2 { font-size: 12px; font-weight: 650; color: var(--color-text-primary); margin: 0; }
 .sessions-overview-heading span { display: block; margin-top: 2px; font-size: 10px; color: var(--color-text-secondary); }
@@ -28,7 +29,7 @@
 .sessions-kind-filters { display: flex; align-items: center; gap: 7px; margin-block: -6px; padding: 0 2px; }
 .sessions-kind-filters > span { font-size: 10px; color: var(--color-text-muted); margin-right: auto; }
 .sessions-kind-filters button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-hairline); border-radius: 12px; font-size: 11px; color: var(--color-text-secondary); background: var(--color-surface); }
-.sessions-activity-panel { margin-inline: calc(-1 * var(--gutter)); padding: 20px var(--gutter) 4px; border: 1px solid var(--color-hairline); border-bottom: 0; border-radius: 26px 26px 0 0; background: color-mix(in srgb,var(--color-surface) 46%,var(--color-bg)); }
+.sessions-activity-panel { flex: 1; display: flex; flex-direction: column; margin-inline: calc(-1 * var(--gutter)); padding: 20px var(--gutter) 4px; border: 1px solid var(--color-hairline); border-bottom: 0; border-radius: 26px 26px 0 0; background: linear-gradient(155deg,color-mix(in srgb,var(--color-primary) 20%,var(--color-bg)),color-mix(in srgb,var(--color-primary) 4%,var(--color-bg)) 65%); }
 .sessions-activity-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; }
 .sessions-activity-heading h2 { font-size: 15px; font-weight: 700; letter-spacing: -.02em; }
 .sessions-activity-heading > span { color: var(--color-text-muted); font-size: 10px; }
@@ -39,7 +40,7 @@
 .sessions-date small { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
 .sessions-date strong { font-size: 22px; line-height: 1.05; color: var(--color-text-primary); }
 .sessions-date > span { font-size: 9px; white-space: nowrap; }
-.sessions-card { position: relative; min-width: 0; padding: 15px 14px 8px; border: 1px solid var(--color-hairline); border-radius: 18px; background: color-mix(in srgb,var(--color-primary) 3%,var(--color-surface)); box-shadow: inset 0 1px 0 #ffffff06; }
+.sessions-card { position: relative; min-width: 0; padding: 15px 14px 8px; border: 1px solid var(--color-hairline); border-radius: 18px; background: linear-gradient(140deg,color-mix(in srgb,var(--color-primary) 12%,var(--color-surface)),color-mix(in srgb,var(--color-primary) 3%,var(--color-surface))); box-shadow: inset 0 1px 0 #ffffff06; }
 .sessions-card-content > span:first-child { position: absolute !important; right: 13px; top: 14px; }
 .sessions-card-content > .flex-1 { width: 100%; }
 .sessions-card-title { display: block; padding-right: 35px; font-size: 15px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
@@ -48,4 +49,12 @@
 .sessions-card-content .ml-auto { flex-wrap: wrap; margin-left: 0; gap: 6px 14px !important; width: 100%; border-top: 1px solid var(--color-hairline); padding-top: 3px; }
 .sessions-card-content .ml-auto button { min-height: 44px; font-size: 11.5px; }
 .sessions-page section > h2 { font-size: 14px !important; margin-bottom: 10px; color: var(--color-text-secondary) !important; }
-@supports (backdrop-filter: blur(1px)) { :root:not([data-mode="light"]) .sessions-card { background: color-mix(in srgb,var(--color-surface) 89%,transparent); backdrop-filter: blur(18px); } }
+@supports (backdrop-filter: blur(1px)) { :root:not([data-mode="light"]) .sessions-card { backdrop-filter: blur(18px); } }
+
+/* Join the full-width summary to the compact header without an empty strip. */
+.sessions-page > .member-page-header + .sessions-overview { margin-top: calc(-1 * var(--stack)); border-top-left-radius: 0; border-top-right-radius: 0; }
+
+.sessions-empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 220px; padding: 32px 20px 76px; text-align: center; }
+.sessions-empty-icon { display: grid; place-items: center; width: 66px; height: 66px; border: 1px solid color-mix(in srgb,var(--color-primary-300) 25%,var(--color-hairline)); border-radius: 22px; color: var(--color-primary-300); background: var(--color-primary-light); }
+.sessions-empty-state h3 { font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+.sessions-empty-state p { max-width: 26ch; font-size: 12px; line-height: 1.65; color: var(--color-text-secondary); }

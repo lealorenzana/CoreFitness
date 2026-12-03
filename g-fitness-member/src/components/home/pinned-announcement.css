@@ -26,13 +26,8 @@
 @keyframes today-notice-arrive { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .today-pinned-notice button { transition: none; } }
 
-/* Notices live above Today, never in its document flow. */
-.today-updates-float { position: absolute; left: 16px; bottom: calc(var(--member-nav-height, 72px) + env(safe-area-inset-bottom, 0px) + 16px); pointer-events: auto; display: flex; align-items: center; gap: 8px; min-height: 48px; max-width: calc(100% - 100px); padding: 0 14px; border: 1px solid color-mix(in srgb,var(--color-primary-300) 38%,var(--color-hairline)); border-radius: 24px; color: var(--color-primary-300); background: var(--surface-solid,var(--color-surface)); box-shadow: 0 8px 24px #0003; font-size: 12px; font-weight: 700; }
-.today-updates-float b { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: var(--color-primary-light); font-size: 10px; }
-.today-updates-float:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
-.today-event-notice { padding: 16px; margin-bottom: 16px; border-radius: 18px; border: 1px solid var(--color-hairline); background: var(--color-surface); }
-.today-event-notice > span { color: var(--color-primary-300); font-size: 11px; font-weight: 650; }
-.today-event-notice h3 { margin-top: 6px; font-size: 18px; font-weight: 700; }
-.today-event-notice p, .today-updates-empty { margin-block: 8px 12px; font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); }
-.today-event-notice button { margin-top: 8px; gap: 8px; }
-@media (prefers-reduced-motion: no-preference) { .today-updates-float { animation: today-notice-arrive .25s ease-out; transition: transform .18s; } .today-updates-float:active { transform: scale(.96); } }
+/* The pinned notification sits below the toolbar, outside the page flow. */
+.today-pinned-overlay { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 76px); left: 12px; right: 12px; max-height: min(46dvh, 420px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; pointer-events: auto; border-radius: 22px; box-shadow: 0 14px 40px #0005; }
+.today-pinned-overlay::-webkit-scrollbar { display: none; }
+.today-pinned-overlay .today-pinned-notice { margin-bottom: 0; background: var(--surface-solid,var(--color-surface)); }
+.today-pinned-overlay .today-pinned-notice-image { max-height: 140px; }

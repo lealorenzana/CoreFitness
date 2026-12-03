@@ -322,7 +322,7 @@ export default function BookingHistory() {
   };
 
   return (
-    <Page className="sessions-page">
+    <Page className="sessions-page" dockClear={false}>
       {/* Booking sits in the header, not under the list — a long history must
           never push the one thing you came to do off the bottom. */}
       <PageTitle
@@ -423,11 +423,11 @@ export default function BookingHistory() {
           )}
 
           {visible.length === 0 ? (
-            <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--color-text-muted)' }}>
-              {tab === 'upcoming' ? 'Nothing coming up.'
-                : tab === 'past' ? 'No past sessions yet. They move here once their time has passed.'
-                : 'Nothing cancelled or declined.'}
-            </p>
+            <div className="sessions-empty-state">
+              <span className="sessions-empty-icon" aria-hidden="true"><CalendarBlank size={30} weight="duotone" /></span>
+              <h3>{tab === 'upcoming' ? 'Nothing coming up.' : tab === 'past' ? 'No past sessions yet' : 'Nothing cancelled or declined'}</h3>
+              <p>{tab === 'upcoming' ? (modes?.ptMode === 'off' && modes?.classMode === 'off' ? 'There are no upcoming sessions to show.' : 'Use Book above to reserve your next session.') : tab === 'past' ? 'Your sessions move here once their time has passed.' : 'Cancelled and declined bookings will appear here.'}</p>
+            </div>
           ) : tab === 'upcoming' ? (
             <div className="flex flex-col noc-rows" style={{ gap: 16 }}>
               {groups.map(([label, list]) => (

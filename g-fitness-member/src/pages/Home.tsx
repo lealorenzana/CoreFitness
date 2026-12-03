@@ -2,6 +2,7 @@ import { TodayDateLine, TodayShopPreview } from '../components/home/TodayExtrasC
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DailyArrival from '../components/moments/DailyArrival';
 import WhatsNew from '../components/WhatsNew';
+import PushPrompt from '../components/PushPrompt';
 import { useNavigate } from 'react-router-dom';
 import { Barbell, CaretRight, IdentificationCard, Lock } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
@@ -42,6 +43,7 @@ import BookTimeRow from '../components/home/BookTimeRow';
 import TodayQuickActions from '../components/home/TodayQuickActions';
 import TodayStory, { TodayHero } from '../components/home/TodayStory';
 import PinnedAnnouncementCard from '../components/home/PinnedAnnouncementCard';
+import MemberHoursCard from '../components/home/MemberHoursCard';
 
 /** Cache slots for this screen — see lib/pageCache.ts. */
 const CACHE_KEY = 'member:home';
@@ -292,6 +294,18 @@ export default function Home() {
     });
   }
 
+  // Gym events are a switch of their own (0220), off unless the gym turns it on.
+  if (home.nextEvent && moduleOn(gymApp, 'events')) {
+    const e = home.nextEvent;
+    entries.push({
+      key: 'event',
+      gutter: new Date(e.startsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      title: e.title,
+      meta: [clock(e.startsAt), e.location].filter(Boolean).join(' · '),
+      action: 'See event', onClick: () => navigate('/member/events'),
+    });
+  }
+
   // Today's challenge moved to Rewards (simplify, 2026-10-28).
   if (!b) {
     entries.push({
@@ -314,7 +328,8 @@ export default function Home() {
       <TodayStory primaryAction={primaryAction}>
       <TodayDateLine showPoints={!!gymApp && moduleOn(gymApp, 'points')} />
 
-      <PinnedAnnouncementCard appearance="notice" nextEvent={moduleOn(gymApp, 'events') ? home.nextEvent : null} />
+      <PinnedAnnouncementCard appearance="notice" />
+      <MemberHoursCard today />
       <TodayHero checkedIn={checkedIn} unavailable={home.frozen || home.expired}
         onContinue={() => {
           dayHeadingRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
@@ -489,6 +504,7 @@ export default function Home() {
       {moduleOn(gymApp, 'rooms') && <DueStrip />}
       <TermsUpdateStrip />
       <FinishPlanCard />
+      <PushPrompt quiet />
       </div>
       <p className="today-story-ending" data-today-reveal>{t('One day. Your own pace.')}</p>
       </TodayStory>

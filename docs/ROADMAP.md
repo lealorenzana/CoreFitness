@@ -1,9 +1,23 @@
 # Roadmap and migration history
 
+**Pinned notification correction (2026-12-04).** Removed the Gym updates launcher
+and dialog. Pinned announcements, including event announcements, now appear directly
+as bounded floating notifications below Today’s toolbar without affecting page flow.
+Restored normal member hours, event diary entries and push setup to their original
+locations. The full-width sessions summary now meets the header without a top gap.
+Summary, activity panel and session cards use gradients derived from the gym's primary
+color, with opaque readable light-mode surfaces. The activity panel fills the remaining
+viewport, with a designed empty state and no extra assistant/dock spacer beneath it.
+Core Fitness Lab fixtures verify pin persistence during scrolling, unchanged hero
+geometry, images on a short phone, Hide/View update, no-pin behavior, reduced motion,
+zero header-to-summary gap, existing session actions and a full-height empty panel
+without extra scrolling. Light/dark blue and emerald layouts, build and lint pass.
+
 **Floating gym updates and coaching follow-ups (2026-12-04).**
-Today gym notices now use a floating launcher and centered dialog, with announcement
-images, hiding, event navigation, member hours and notification setup retained.
-The hero and timeline no longer stretch when these notices arrive. Sessions follows
+Today pinned gym notices float below the toolbar, with announcement images,
+hiding and event navigation retained. The launcher/dialog approach was superseded
+by the pinned notification correction above; normal diary and setup content stays
+in its original location. The hero and timeline do not stretch when a pin arrives. Sessions follows
 the supplied stacked-panel reference: edge-to-edge summary with status/count controls,
 a compact type strip and a rounded activity panel, keeping the compact header and
 existing session actions. Coach adds a package card in both package/no-package states

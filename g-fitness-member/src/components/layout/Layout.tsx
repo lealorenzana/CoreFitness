@@ -160,7 +160,7 @@ export default function Layout() {
           paddingTop: immersive ? 0 : root ? 4 : 0,
           // The floating bubble parks over the bottom-right corner; room under the
           // last row means scrolling to the end always uncovers it (0213).
-          paddingBottom: floating && !root && !fills && !immersive ? 72 : undefined,
+          paddingBottom: floating && !root && !fills && !immersive && location.pathname !== '/member/sessions' ? 72 : undefined,
         }}
       >
         {/* `min-h-full flex flex-col` so a page can ask to fill the screen with

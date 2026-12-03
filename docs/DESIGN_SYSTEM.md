@@ -2,11 +2,13 @@
 
 ### Floating Today notices and coaching navigation
 
-Today keeps announcements, upcoming event notices, member hours and notification
-setup in one floating Gym updates launcher and centered dialog. The launcher is
-portalled above the page and clear of the bottom navigation; neither notice arrival
-nor opening its details changes the hero or timeline geometry. Announcement images,
-account-only hiding and event links remain available. Release notices already float.
+Pinned announcement and event messages appear automatically as a floating notification
+below Today's compact toolbar. Portal the notification above the page, keep it pinned
+while the page scrolls, and bound its height on short phones. It must never push the
+hero or other content down. Keep images, View update and the gym's account-only Hide
+behavior. Render nothing when there is no pin. No Gym updates launcher or dialog.
+Member hours, ordinary event diary entries and notification setup retain their
+original locations; release notices already float.
 
 The Coach carousel always includes a dedicated package card and an All coaches card.
 An existing package opens its management/details; without one, the package card
@@ -35,9 +37,11 @@ booking prompt or spacer. Keep existing capacity, booking and cancellation rules
 
 ### Your sessions
 
-The summary contains three count/status filters, followed by a compact session-type
-strip and a separate rounded activity sheet, following the supplied stacked-panel
-reference. Keep real date rails and all booking/history actions.
+The summary meets the compact header without a top gap and contains three count/status filters, followed by a compact session-type
+strip and a separate rounded activity sheet that fills the remaining viewport, following the supplied stacked-panel
+reference. Empty states use a centered calendar cue and guidance, without adding
+another booking button or a blank area beneath the panel. Summary, history panel and session cards use opaque gradients mixed from
+the gym's primary color and theme surfaces, including light mode. Keep real date rails and all booking/history actions.
 
 Use the supplied schedule reference: a compact 66px header, 20px title and one
 Book action, then an edge-to-edge rounded monthly overview with the actual month, total bookings and
