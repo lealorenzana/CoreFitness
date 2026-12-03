@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowUpRight, BookmarkSimple, Books, Barbell, CheckCircle, Circle, Globe, MagnifyingGlass, Play, Video,
+  ArrowLeft, ArrowUpRight, BookmarkSimple, Books, Barbell, Globe, MagnifyingGlass, SlidersHorizontal, Video,
 } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
-import Disclosure from '../components/ui/Disclosure';
 import { TextInput } from '../components/ui/Field';
 import { errorMessage } from '../utils/errorMessage';
 import {
   listWorkoutResources, linkHost, hasPreview, type WorkoutResourceRow,
 } from '../lib/api/workoutResources';
 import {
-  listSavedResources, saveResource, unsaveResource, setResourceDone, type SavedResource,
+  listSavedResources, saveResource, unsaveResource, type SavedResource,
 } from '../lib/api/savedResources';
 import { getCurrentMemberId, getExperienceLevel, type ExperienceLevel } from '../services/bookingService';
 import type { ClassLevel } from '../types/db';
@@ -57,11 +56,11 @@ function Thumb({ r, wide }: { r: WorkoutResourceRow; wide?: boolean }) {
     );
   }
   return (
-    <span className="grid place-items-center" aria-hidden style={{
+    <span className="learning-thumb-fallback grid place-items-center" aria-hidden style={{
       ...box, color: 'var(--color-primary-300)', background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)',
       boxShadow: 'inset 0 0 0 1px var(--color-hairline)',
     }}>
-      <Globe size={wide ? 34 : 20} />
+      {isVideoLink(r.url) ? <Video size={wide ? 34 : 24} weight="duotone" /> : <Globe size={wide ? 34 : 24} weight="duotone" />}
     </span>
   );
 }
@@ -80,7 +79,7 @@ function PickCard({ r, saved, canSave, onToggleSave }: {
           <span className="flex flex-wrap" style={{ gap: 6, marginTop: 10 }}>
             <StatusPill label={LEVEL_LABEL[r.level]} tone="muted" />
             {r.category && <StatusPill label={r.category} tone="muted" />}
-            {saved?.doneAt && <StatusPill label="Done" tone="structure" />}
+
           </span>
         </span>
       </a>
@@ -106,7 +105,7 @@ function ResourceRow({
   showCategory?: boolean;
 }) {
   return (
-    <div className="flex items-start" style={{
+    <div className="learning-resource-row flex items-start" style={{
       gap: 12, padding: '14px 0', borderBottom: last ? 'none' : '1px solid var(--color-separator)',
     }}>
       {/* noreferrer: the destination has no business knowing which screen sent them. */}
@@ -128,7 +127,7 @@ function ResourceRow({
           <span className="flex flex-wrap" style={{ gap: 6, marginTop: 8 }}>
             <StatusPill label={LEVEL_LABEL[r.level]} tone="muted" />
             {showCategory && r.category && <StatusPill label={r.category} tone="muted" />}
-            {saved?.doneAt && <StatusPill label="Done" tone="structure" />}
+
           </span>
         </span>
       </a>
@@ -155,6 +154,7 @@ export default function Workouts() {
   const [query, setQuery] = useState('');
   const [mine, setMine] = useState(false);
   const [category, setCategory] = useState('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [kind, setKind] = useState<'all' | 'video' | 'link'>('all');
 
   const rawTab = params.get('tab');
@@ -204,19 +204,6 @@ export default function Workouts() {
     }
   };
 
-  const toggleDone = async (r: WorkoutResourceRow) => {
-    if (!memberId || !saved) return;
-    const done = !savedById.get(r.id)?.doneAt;
-    setSaved(saved.map((s) => s.resourceId === r.id ? { ...s, doneAt: done ? new Date().toISOString() : null } : s));
-    try {
-      await setResourceDone(memberId, r.id, done);
-    } catch (err) {
-      setSaved(saved);
-      toast.error(errorMessage(err, 'Could not update that'));
-    }
-  };
-
-  // ── Library ──
   const q = query.trim().toLowerCase();
   const filtering = q.length > 0 || mine || category !== 'all' || kind !== 'all';
   const matches = useMemo(() => resources.filter((r) =>
@@ -242,8 +229,6 @@ export default function Workouts() {
   const savedRows = (saved ?? [])
     .map((s) => ({ s, r: resources.find((x) => x.id === s.resourceId) }))
     .filter((x): x is { s: SavedResource; r: WorkoutResourceRow } => !!x.r);
-  const toDo = savedRows.filter((x) => !x.s.doneAt);
-  const done = savedRows.filter((x) => x.s.doneAt);
 
   const row = (r: WorkoutResourceRow, i: number, list: unknown[], showCategory = false) => (
     <ResourceRow key={r.id} r={r} saved={savedById.get(r.id)} canSave={saved != null}
@@ -252,64 +237,24 @@ export default function Workouts() {
 
   return (
     <Page className="member-learning-library">
-      <header className="learning-header">
-        <div className="learning-topbar"><button type="button" aria-label="Back to Workout" onClick={() => navigate('/member/book-class?tab=workout')}><ArrowLeft size={19} /></button><span>Learn & practice</span><Books size={22} weight="duotone" aria-hidden="true" /></div>
-        <h1>Exercise library<span>.</span></h1>
-        <p>Form guides, videos and useful resources.<br />Free for every member.</p>
-        <div className="learning-header-detail"><span><Barbell size={15} />Know the movement</span><span><Play size={13} />See it in action</span></div>
-      </header>
+      <header className="learning-header"><div className="learning-topbar"><button type="button" aria-label="Back to Workout" onClick={() => navigate('/member/book-class?tab=workout')}><ArrowLeft size={18} /></button><h1>Exercise library</h1><Books size={20} aria-hidden="true" /></div></header>
       <div className="learning-tabs" role="group" aria-label="Learning library sections">{([
         ['exercises', 'Guides', Barbell], ['library', 'Resources', Books], ...(saved ? [['saved', 'Saved', BookmarkSimple] as const] : []),
       ] as const).map(([id, label, Icon]) => <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)}><Icon size={17} weight={tab === id ? 'duotone' : 'regular'} /><span>{label}</span>{id === 'saved' && <small>{savedRows.length}</small>}</button>)}</div>
-      <div className="learning-section-intro"><h2>{tab === 'exercises' ? 'Explore the movements' : tab === 'saved' ? 'Your saved resources' : 'Watch, read, learn'}</h2><p>{tab === 'exercises' ? 'Choose a muscle group, then open an exercise for its guide.' : tab === 'saved' ? 'Keep useful links close and mark what you have completed.' : 'Resources selected by your gym, credited to their creators.'}</p></div>
-      <div className="learning-content">
+      <div className="learning-section-intro" data-section={tab}><h2>{tab === 'exercises' ? 'Explore the movements' : tab === 'saved' ? 'Your reading list' : 'Watch, read, learn'}</h2><p>{tab === 'exercises' ? 'Choose a muscle group, then open an exercise for its guide.' : tab === 'saved' ? 'Guides and videos bookmarked for another visit.' : 'Resources selected by your gym, credited to their creators.'}</p></div>
+      <div className={`learning-content learning-content--${tab}`}>
+          {tab !== 'saved' && savedRows.length > 0 && <section className="learning-saved-shelf" aria-label="Saved for later"><div><h2><BookmarkSimple size={15} weight="fill" />Saved for later <small>{savedRows.length}</small></h2><button type="button" onClick={() => setTab('saved')}>View all <ArrowUpRight size={12} /></button></div><div className="learning-shelf-grid">{savedRows.slice(0, 4).map(({ r }) => <a key={r.id} href={r.url} target="_blank" rel="noopener noreferrer"><Thumb r={r} wide /><strong>{r.title}</strong><small>{r.provider}</small></a>)}</div></section>}
       {tab === 'exercises' ? (
         <ExerciseLibrary memberId={memberId} />
       ) : loading ? (
         <SkeletonList />
       ) : tab === 'saved' ? (
-        savedRows.length === 0 ? (
-          <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--color-text-muted)' }}>
-            Nothing saved yet. Bookmark a resource to keep it here and mark it done when you finish.
-          </p>
-        ) : (
-          <>
-            <p style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-              <span style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>{done.length} of {savedRows.length}</span> done
-            </p>
-            {toDo.length > 0 && (
-              <section className="page-hero-list is-rows">
-                <div className="page-list-head">To do<span>{toDo.length}</span></div>
-                <div>
-                  {toDo.map(({ r }, i) => (
-                    <div key={r.id} className="flex items-start" style={{ gap: 4 }}>
-                      <button onClick={() => void toggleDone(r)} aria-label={`Mark ${r.title} done`}
-                        className="flex-none grid place-items-center noc-press" style={{ width: 36, height: 44, marginTop: 8, color: 'var(--color-text-muted)' }}>
-                        <Circle size={22} />
-                      </button>
-                      <div className="flex-1 min-w-0">{row(r, i, toDo)}</div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-            {done.length > 0 && (
-              <div className="page-hero-list is-rows"><Disclosure title="Done" meta={String(done.length)} icon={<CheckCircle size={17} />} defaultOpen={toDo.length === 0}>
-                {done.map(({ r }, i) => (
-                  <div key={r.id} className="flex items-start" style={{ gap: 4 }}>
-                    <button onClick={() => void toggleDone(r)} aria-label={`Mark ${r.title} not done`}
-                      className="flex-none grid place-items-center noc-press" style={{ width: 36, height: 44, marginTop: 8, color: 'var(--color-primary-300)' }}>
-                      <CheckCircle size={22} weight="fill" />
-                    </button>
-                    <div className="flex-1 min-w-0">{row(r, i, done)}</div>
-                  </div>
-                ))}
-              </Disclosure></div>
-            )}
-          </>
-        )
+        savedRows.length === 0 ? <div className="learning-empty-saved"><span className="learning-empty-books" aria-hidden="true"><i /><i /><BookmarkSimple size={30} weight="duotone" /></span><h3>Your learning shelf</h3><p>Save a guide or video from Resources to keep it here.</p><button type="button" onClick={() => setTab('library')}>Explore resources<ArrowUpRight size={15} /></button></div>
+        : <section className="learning-saved-list" aria-label="Saved reading list"><div className="learning-saved-list-head"><BookmarkSimple size={15} weight="fill" /><span>{savedRows.length} {savedRows.length === 1 ? 'resource' : 'resources'} saved</span></div>{savedRows.map(({ r }, index) => row(r, index, savedRows, true))}<p className="page-note">Open a saved item to read or watch it. Remove its bookmark whenever you like.</p></section>
+
       ) : (
         <>
+
           <div className="learning-search-row">
           <label className="flex flex-1 min-w-0 items-center" style={{
             gap: 10, height: 46, padding: '0 14px', borderRadius: 'var(--radius-btn)',
@@ -320,9 +265,12 @@ export default function Workouts() {
               aria-label="Search the library" className="flex-1 min-w-0"
               style={{ border: 'none', background: 'transparent', height: 44, padding: 0, fontSize: 14.5 }} />
           </label>
+          <button type="button" className="learning-filter-button" aria-label="Filter resources" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}><SlidersHorizontal size={19} /></button>
           </div>
+          <div className="learning-filter-drawer" hidden={!filtersOpen}>
           <div className="learning-kind-filters" role="group" aria-label="Resource format">{([['all', 'All resources'], ['video', 'Video links'], ['link', 'Other links']] as const).map(([value, label]) => <button type="button" key={value} aria-pressed={kind === value} onClick={() => setKind(value)}>{value === 'video' && <Video size={14} />}{label}</button>)}{level && <Chip label={`Suits ${LEVEL_LABEL[level].toLowerCase()}`} on={mine} onClick={() => setMine((m) => !m)} />}</div>
           <div className="learning-categories" role="group" aria-label="Resource categories"><button type="button" aria-pressed={category === 'all'} onClick={() => setCategory('all')}>All topics<small>{resources.length}</small></button>{categories.map(([name, rows]) => <button type="button" key={name} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}<small>{rows.length}</small></button>)}</div>
+          </div>
 
           {filtering ? (
             <section className="page-hero-list is-rows">
@@ -330,7 +278,7 @@ export default function Workouts() {
               {matches.length === 0 ? (
                 <p style={{ fontSize: 13, padding: '8px 0 14px', color: 'var(--color-text-muted)' }}>Nothing matches. Try a shorter word.</p>
               ) : (
-                <div>{matches.map((r, i) => row(r, i, matches, true))}</div>
+                <div className="learning-resource-grid">{matches.map((r, i) => row(r, i, matches, true))}</div>
               )}
             </section>
           ) : resources.length === 0 ? (
@@ -350,7 +298,7 @@ export default function Workouts() {
                   </div>
                 </section>
               )}
-              <section className="page-hero-list is-rows"><div className="page-list-head">All resources<span>{resources.length}</span></div><div>{resources.map((r, i) => row(r, i, resources, true))}</div></section>
+              <section className="page-hero-list is-rows"><div className="page-list-head">All resources<span>{resources.length}</span></div><div className="learning-resource-grid">{resources.map((r, i) => row(r, i, resources, true))}</div></section>
             </>
           )}
 

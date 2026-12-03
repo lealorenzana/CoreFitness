@@ -1,5 +1,20 @@
 # Roadmap and migration history
 
+**Reference-based library layouts and Saved reading list (2026-12-03).** Applied
+the supplied tutorial references to Guides, Resources and Saved: compact header,
+underline tabs, muscle thumbnail grid above search, guide thumbnail rows, staggered
+resource cards and a clearer saved shelf. Horizontal topic rails remain swipeable
+with hidden scrollbars. Saved now means bookmarked reading/watching, with no task
+groups, completion ticks or Done badges; existing data is retained. Guide video/time
+filters, topic/search, links and save/remove behavior remain available.
+Enlarged the muscle grid to two columns and generated eight original transparent
+athlete illustrations, used only on those category cards. Centered saved preview
+placeholders. Prompts and asset paths are recorded in `design/member-muscle-guides/PROMPTS.md`.
+Core Fitness Lab fixtures verify muscle selection, timed filtering, guide details,
+resource filters, reading-list save/remove, legacy saved-state visibility, centered
+preview glyphs and hidden-but-scrollable topic rails. Light/dark phone layouts,
+production asset copies, member build and changed-file lint pass.
+
 **Your program sheet and independent workout action (2026-12-03).** Renamed the
 Workout hero to Your program and made the whole card open a glass sheet. It shows
 progress, the next day's actual exercises, full program details and a pinned Start

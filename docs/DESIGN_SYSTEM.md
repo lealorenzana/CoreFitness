@@ -70,14 +70,30 @@ holds the starting pose.
 `/member/workouts` is the free Exercise library, not another programs screen.
 Keep program cards and the AI week builder out of it. The Workout tab links here
 as Exercise library with the description Guides, videos & resources. Default to
-Guides; Resources contains credited external links and Saved retains the member's
-bookmarks and done state. Existing `?tab=exercises`, `?tab=library` and `?tab=saved`
+Guides; Resources contains credited external links and Saved is a reading list
+with bookmarks only, without To do/Done groups or completion controls. Existing `?tab=exercises`, `?tab=library` and `?tab=saved`
 links remain supported. Guides keep muscle filters, search and exercise media/cues.
 Resources offer search, actual topic counts, video-link/other-link filters, level
 matching and optional recommendations. Classify video links by known video hosts
 or direct video files, never by guessing from the title. Use a compact learning
 header, quiet segmented tabs, readable list cards and full-width search controls.
 Keep browsing ungated, creator attribution and external destinations visible.
+Use the supplied tutorial references for the compact centered header, underline
+tabs and image-led layout. Guides has larger two-column muscle-group cards above search.
+The eight standard categories use original transparent athlete illustrations from
+`public/images/muscle-guides/`, generated separately with the built-in image tool.
+Use these assets only in the muscle-group cards and tint their monochrome ink with
+the gym primary palette. Prompts are in `design/member-muscle-guides/PROMPTS.md`.
+Custom groups use real exercise photos when available or a gym-colored glyph.
+The filter control opens video/timed filters; exercise details stay below. Resources
+uses a two-column staggered grid, while Saved uses readable thumbnail rows. A saved
+shelf previews bookmarked items with clear titles and providers; a single item uses
+a wider horizontal card. Hide scrollbars on horizontal topic/filter/shelf rails but
+keep touch, wheel and keyboard scrolling available.
+Center placeholder glyphs in preview frames with explicit flex alignment, including
+the saved shelf. Keep all generated category artwork out of resource previews.
+Do not restore completion UI from legacy saved-resource `done_at` values or delete
+those values during a redesign.
 
 ### Member program deck
 
