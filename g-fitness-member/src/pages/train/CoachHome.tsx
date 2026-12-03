@@ -7,7 +7,7 @@ import { LineRow, SeeAll, SectionHead } from '../../components/ui/noc';
 import SuggestedTimes from '../../components/coaching/SuggestedTimes';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import MyPackage from '../../components/coaching/MyPackage';
-import type { Coaching } from '../../lib/api/coaching';
+import { STATUS_WORDS, type Coaching } from '../../lib/api/coaching';
 import { getCurrentMemberId, isUpcoming, listMyBookings, type MyBooking } from '../../services/bookingService';
 import { useT } from '../../lib/i18n';
 import { useBookingModes } from '../../hooks/useBookingModes';
@@ -24,8 +24,8 @@ const STATE: Record<MyBooking['status'], string> = {
 /**
  * Train → Coach (simplify, 2026-10-28): personal training, in one place —
  * **your package** (its chat, how far through, paying, a stand-in, ending it:
- * what the Your coach page did), **your sessions** coming and the last few past
- * (each opens the chat with that coach — chat is for single sessions too), and
+ * what the Your coach page did), **your upcoming sessions** opening their booking
+ * details, separate past-session history and one shared conversation per coach, and
  * **Book a session** / **Find a coach**. My bookings and Rooms folded in here;
  * every session, with cancel, rebook and evaluate, is See all.
  */
@@ -54,33 +54,32 @@ export default function CoachHome() {
   const [now] = useState(() => Date.now()); // the moment the screen opened
   const coming = (rows ?? []).filter((r) => isUpcoming(r, now)).sort((a, b) => (a.startsAt ?? '').localeCompare(b.startsAt ?? ''));
   const past = (rows ?? []).filter((r) => !isUpcoming(r, now) && r.status === 'approved');
-  const preview = [...coming.slice(0, 3), ...past.slice(0, Math.max(0, 4 - Math.min(coming.length, 3)))];
+  const preview = coming.slice(0, 3);
+  const activePackage = pkg?.status === 'active' ? pkg : null;
+  const conversations = [...new Map([...(rows ?? [])].sort((a, b) => (a.startsAt ?? '').localeCompare(b.startsAt ?? ''))
+    .filter(r => r.trainerId && r.trainerId !== activePackage?.trainerId && (r.status === 'approved' || r.status === 'pending'))
+    .map(r => [r.trainerId, r])).values()];
 
   const chat = (r: MyBooking) => r.trainerId && navigate(`/member/chat/${r.trainerId}`);
   // With a package: the next session with this coach (or their stand-in), worded for the card.
-  const mineCoaches = pkg ? [pkg.trainerId, ...(pkg.standin ? [pkg.standin.trainerId] : [])] : [];
-  const nextWithCoach = pkg && rows ? coming.find((r) => r.trainerId && mineCoaches.includes(r.trainerId)) ?? null : undefined;
+  const mineCoaches = activePackage ? [activePackage.trainerId, ...(activePackage.standin ? [activePackage.standin.trainerId] : [])] : [];
+  const nextWithCoach = activePackage && rows ? coming.find((r) => r.trainerId && mineCoaches.includes(r.trainerId)) ?? null : undefined;
   const nextWords = nextWithCoach === undefined ? undefined
     : nextWithCoach ? `${when(nextWithCoach.startsAt)} · ${t(STATE[nextWithCoach.status])}` : null;
 
   return (
     <div className="flex flex-col member-coach" style={{ gap: 22 }}>
-      <section className="coach-welcome train-hero" aria-label={t('Your coaching')}>
+      <section className="coach-welcome train-hero" aria-label={t('Personal training')}>
         <div className="train-hero-copy">
-          <div className="train-hero-label">{t('Personal training')}</div>
-          <h2>{pkg?.trainerName ?? t('Your coaching')}</h2>
-          {rows ? (
-            <>
-              <div className="train-hero-stat"><strong>{coming.length}</strong></div>
-              <p>{t(coming.length === 1 ? 'Upcoming session' : 'Upcoming sessions')}</p>
-            </>
-          ) : <p>{t('Find your coach, plan a session, and stay connected.')}</p>}
+          <div className="train-hero-label">{activePackage ? 'Your coaching package' : pkg ? 'Coaching package' : coming.length ? 'Next 1-on-1 session' : 'Personal training'}</div>
+          <h2>{activePackage ? activePackage.trainerName : pkg ? 'Your package request' : coming[0]?.trainerName ?? 'Train with a coach'}</h2>
+          <p>{activePackage ? nextWords ?? 'Manage your package and plan your next session.' : pkg ? STATUS_WORDS[pkg.status] : coming[0] ? `${when(coming[0].startsAt)} · ${t(STATE[coming[0].status])}` : 'Choose a single session or ongoing coaching.'}</p>
         </div>
         {pkg?.trainerPhoto ? <img className="train-coach-portrait" src={pkg.trainerPhoto} alt="" />
           : <div className="coach-welcome-art" aria-hidden="true"><span className="coach-art-board"><ChalkboardTeacher size={43} weight="duotone" /><i /><i /></span><span className="coach-art-chat"><ChatCircleText size={25} weight="duotone" /></span></div>}
       </section>
       <div className="coach-package-section">
-        <SectionHead title={pkg ? t('Your coach') : t('Choose how to train')} />
+        <SectionHead title={pkg === undefined ? 'Coaching' : activePackage ? 'Your package' : pkg ? 'Package request' : t('Choose how to train')} />
         <MyPackage next={pkg ? nextWords : undefined} onCurrent={setPkg} />
       </div>
       {meal && (
@@ -91,18 +90,18 @@ export default function CoachHome() {
         </div>
       )}
 
-      {pkg && !ptOff && rows !== undefined && (
-        <SuggestedTimes coaching={pkg} onAsked={() => void reload()} />
+      {activePackage && !ptOff && rows !== undefined && (
+        <SuggestedTimes coaching={activePackage} onAsked={() => void reload()} />
       )}
 
-      {pkg ? (
-        rows && rows.length > 0 && <SeeAll label={t('All your sessions')} count={rows.length} onClick={() => navigate('/member/sessions')} />
+      {activePackage ? (
+        rows && rows.length > 0 && <SeeAll label={t('All your sessions')} count={rows.length} onClick={() => navigate('/member/sessions?kind=pt')} />
       ) : (
-      <section aria-label={t('Your sessions')} data-coach-sessions>
-        <SectionHead title={t('Your sessions')} />
+      <section aria-label="Upcoming sessions" data-coach-sessions>
+        <SectionHead title="Upcoming sessions" />
         {rows === undefined ? <SkeletonList count={2} />
           : rows === null ? <p style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{t('Your sessions could not be loaded. Pull to try again.')}</p>
-          : preview.length === 0 ? <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }} data-sessions-empty>{t('No sessions yet.')}</p>
+          : preview.length === 0 ? <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }} data-sessions-empty>No upcoming sessions.</p>
           : preview.map((r, i) => {
             const ahead = isUpcoming(r, now);
             return (
@@ -111,13 +110,19 @@ export default function CoachHome() {
                 tone={ahead && r.status === 'approved' ? 'mine' : 'info'}
                 title={when(r.startsAt)}
                 meta={`${r.trainerName ? `${t('With')} ${r.trainerName}` : t('Your coach')} · ${ahead ? t(STATE[r.status]) : t('Done')}`}
-                action={r.trainerId ? <ChatCircleText size={20} aria-label={t('Chat')} /> : undefined} actionTone="structure"
-                onClick={r.trainerId ? () => chat(r) : undefined} />
+                action="Details" actionTone="structure"
+                onClick={() => navigate(`/member/sessions?show=upcoming&kind=pt&session=${encodeURIComponent(r.id)}`)} />
             );
           })}
-        {rows && rows.length > 0 && <SeeAll label={t('All your sessions')} count={rows.length} onClick={() => navigate('/member/sessions')} />}
+        {coming.length > 3 && <SeeAll label="All upcoming sessions" count={coming.length} onClick={() => navigate('/member/sessions?kind=pt')} />}
+        {past.length > 0 && <SeeAll label="Past sessions" count={past.length} onClick={() => navigate('/member/sessions?show=past&kind=pt')} />}
       </section>
       )}
+      {conversations.length > 0 && <section aria-label="Coach conversations">
+        <SectionHead title="Coach conversations" />
+        <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 6 }}>One conversation per coach, shared across your single sessions.</p>
+        {conversations.map((r, i) => <LineRow key={r.trainerId} icon={ChatCircleText} title={r.trainerName ?? 'Coach'} action="Open chat" last={i === conversations.length - 1} onClick={() => chat(r)} />)}
+      </section>}
 
       {/* The package card asks for a session; without one, MyPackage shows the gym's two ways in. A second
           "Book with" button here read as buying something new (owner, 2026-11-24). */}

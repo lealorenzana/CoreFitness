@@ -8,6 +8,23 @@ Cards stretch equally, their 1:1/Plan badges stay clear of wrapping titles, and
 availability, wording and destination routes. A single offered option spans both
 columns. Scope to `.member-coach [data-training-choices]`.
 
+Coach flow keeps single sessions and packages separate. One session opens
+`/member/book-session`; package picking opens `/member/coaching-packages`, then
+`/member/coaching-packages/:trainerId` for duration, cost and request submission.
+Reuse the existing package approval/payment rules, never the slot-request action.
+An existing open package/request blocks another request; an unreadable package
+status must not be treated as no package.
+
+The hub summary reflects active package, pending package, next single session,
+or choosing how to train. Active packages take priority over newer requests and
+retain package management. Past packages start collapsed, with five records at a
+time; their dates are labelled original term, not the actual early-end date.
+Session rows open their booking details. Show shared single-session conversations
+once per coach, independently of session history; only a current active package
+can redirect that coach's chat into its package room. Ended rooms cannot capture
+single-session chat links.
+Permanent coach changes require the desk; the existing stand-in action is temporary.
+
 ### Classes notebook (2026-12-03)
 
 Only Train's active Classes tab uses notebook stationery. Keep the shell's tab

@@ -78,6 +78,7 @@ const GymMap = lazyPage(() => import('./pages/GymMap'));
 const Equipment = lazyPage(() => import('./pages/Equipment'));
 const BookingHistory = lazyPage(() => import('./pages/BookingHistory'));
 const TrainerProfilePage = lazyPage(() => import('./pages/TrainerProfile'));
+const CoachingPackage = lazyPage(() => import('./pages/CoachingPackage'));
 const Trainers = lazyPage(() => import('./pages/Trainers'));
 import TrainerHome from './pages/trainer/TrainerHome';
 import { TourHost } from './components/tour/Tour';
@@ -375,6 +376,8 @@ function App() {
           <Route path="chatbot" element={<ChatbotPage />} />
           <Route path="events" element={<Events />} />
           <Route path="trainers" element={<Trainers />} />
+          <Route path="coaching-packages" element={<Trainers packageMode />} />
+          <Route path="coaching-packages/:trainerId" element={<CoachingPackage />} />
           {/* Your coach, My bookings and Rooms became Train → Coach (simplify, 2026-10-28). */}
           <Route path="coach" element={<ToCoachTab />} />
           <Route path="equipment" element={<Equipment />} />

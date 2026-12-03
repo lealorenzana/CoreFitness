@@ -30,8 +30,8 @@ import { useBookingModes } from '../hooks/useBookingModes';
 
 type Sort = 'recommended' | 'soonest' | 'rated' | 'name';
 
-function CoachRow({ c, goal, onOpen, onBook, last }: {
-  c: CoachCard; goal: Goal | null; onOpen: () => void; onBook: (() => void) | null; last: boolean;
+function CoachRow({ c, goal, onOpen, onBook, last, packageMode = false }: {
+  c: CoachCard; goal: Goal | null; onOpen: () => void; onBook: (() => void) | null; last: boolean; packageMode?: boolean;
 }) {
   const matched = goal ? goalMatches(c.trainer, goal) : [];
   return (
@@ -39,7 +39,7 @@ function CoachRow({ c, goal, onOpen, onBook, last }: {
       gap: 12, padding: '14px 0', borderBottom: last ? 'none' : '1px solid var(--color-separator)',
     }}>
       <button onClick={onOpen} className="flex-1 min-w-0 flex items-start text-left noc-press-soft" style={{ gap: 12 }}
-        aria-label={`${c.name}, ${c.trainer.specialization ?? 'coach'}. Open profile`}>
+        aria-label={`${c.name}, ${c.trainer.specialization ?? 'coach'}. ${packageMode ? 'Choose coaching package' : 'Open profile'}`}>
         <Avatar name={c.name} photoUrl={c.trainer.photo_url} size={48} />
         <span className="flex-1 min-w-0">
           <span className="flex items-center" style={{ gap: 8 }}>
@@ -56,7 +56,7 @@ function CoachRow({ c, goal, onOpen, onBook, last }: {
           <span className="flex items-center" style={{ gap: 5, marginTop: 6, fontSize: 12 }}>
             <CalendarBlank size={13} aria-hidden style={{ color: c.nextFree ? 'var(--color-primary-300)' : 'var(--color-text-muted)', flex: 'none' }} />
             <span style={{ color: c.nextFree ? 'var(--color-primary-300)' : 'var(--color-text-muted)' }}>
-              {!c.hoursKnown ? 'Open times could not be read'
+              {packageMode ? 'View coaching package options' : !c.hoursKnown ? 'Open times could not be read'
                 : c.nextFree ? `Next free 1-on-1 · ${slotLabel(c.nextFree)}`
                 : 'No open 1-on-1 in the next 2 weeks'}
             </span>
@@ -80,7 +80,7 @@ function CoachRow({ c, goal, onOpen, onBook, last }: {
   );
 }
 
-export default function Trainers() {
+export default function Trainers({ packageMode = false }: { packageMode?: boolean }) {
   const navigate = useNavigate();
   const ptOff = useBookingModes()?.ptMode === 'off';
   const [cards, setCards] = useState<CoachCard[]>([]);
@@ -130,13 +130,13 @@ export default function Trainers() {
     .sort((a, b) => (b.lastWithYou ?? '').localeCompare(a.lastWithYou ?? ''));
   const freeThisWeek = cards.filter((c) => c.nextFree && new Date(c.nextFree).getTime() - now < 7 * 86_400_000).length;
   const book = (c: CoachCard) => navigate('/member/book-session', { state: { trainerId: c.trainer.id } });
-  const open = (c: CoachCard) => navigate(`/member/trainer/${c.trainer.id}`);
+  const open = (c: CoachCard) => navigate(packageMode ? `/member/coaching-packages/${c.trainer.id}` : `/member/trainer/${c.trainer.id}`);
   const plain = !goal && !q;
 
   return (
     <Page>
-      <PageTitle back title="Coaches"
-        subtitle={loading || cards.length === 0 ? 'The coaching team at your gym'
+      <PageTitle back fallback="/member/book-class?tab=coach" title={packageMode ? 'Choose a package coach' : 'Coaches'}
+        subtitle={packageMode ? 'Ongoing coaching · choose a coach, then a package length' : loading || cards.length === 0 ? 'The coaching team at your gym'
           : `${cards.length} at the gym · ${freeThisWeek} with 1-on-1 time this week`} />
 
       {loading ? (
@@ -177,7 +177,7 @@ export default function Trainers() {
           </Panel>
 
           {/* ── Your coaches ── */}
-          {plain && yours.length > 0 && (
+          {!packageMode && plain && yours.length > 0 && (
             <section>
               <Eyebrow mark>Your coaches</Eyebrow>
               <div className="noc-rows" style={{ marginTop: 4 }}>
@@ -240,7 +240,7 @@ export default function Trainers() {
               <div className="noc-rows" style={{ marginTop: 4 }}>
                 {ranked.map((c, i) => (
                   <CoachRow key={c.trainer.id} c={c} goal={goal} last={i === ranked.length - 1}
-                    onOpen={() => open(c)} onBook={ptOff ? null : () => book(c)} />
+                    onOpen={() => open(c)} onBook={packageMode || ptOff ? null : () => book(c)} packageMode={packageMode} />
                 ))}
               </div>
             )}

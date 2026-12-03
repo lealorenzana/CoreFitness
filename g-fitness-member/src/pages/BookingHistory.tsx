@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useUrlState } from '../hooks/useUrlState';
 import { usePaged } from '../hooks/usePaging';
 import Pager from '../components/ui/Pager';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowClockwise, Barbell, CalendarPlus, Check, Clock, MapPin, Plus, Repeat as RepeatIcon, Star, UsersThree, WarningCircle, X,
 } from '@phosphor-icons/react';
@@ -114,6 +114,8 @@ function downloadIcs(row: MyBooking) {
 
 export default function BookingHistory() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const sessionId = params.get('session');
   const modes = useBookingModes();
   const [rows, setRows] = useState<MyBooking[]>([]);
   const [visitDays, setVisitDays] = useState<Set<string>>(new Set());
@@ -173,7 +175,7 @@ export default function BookingHistory() {
   // The status a member checks here is changed by someone else — the coach or the desk.
   useLiveData(() => load(true));
 
-  const ofKind = useCallback((r: MyBooking) => kind === 'all' || r.kind === kind, [kind]);
+  const ofKind = useCallback((r: MyBooking) => (kind === 'all' || r.kind === kind) && (!sessionId || r.id === sessionId), [kind, sessionId]);
   const closed = (r: MyBooking) => r.status === 'rejected' || r.status === 'cancelled';
 
   const upcoming = useMemo(
@@ -327,7 +329,7 @@ export default function BookingHistory() {
         back
         hub={false}
         fallback="/member/book-class?tab=coach"
-        title="Your sessions"
+        title={sessionId ? 'Session details' : 'Your sessions'}
         subtitle="See upcoming sessions and past bookings."
         action={
           <button
@@ -345,6 +347,7 @@ export default function BookingHistory() {
           </button>
         }
       />
+      {sessionId && <NocButton variant="ghost" onClick={() => navigate(`/member/sessions?show=${tab}&kind=${kind}`)}>All your sessions</NocButton>}
 
       {loading ? <SkeletonList /> : (
         <>

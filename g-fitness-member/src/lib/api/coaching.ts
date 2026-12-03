@@ -43,6 +43,12 @@ export interface TrainerPaymentMethod {
 
 export const OPEN_STATUSES: CoachingStatus[] = ['invited', 'requested', 'awaiting_payment', 'payment_sent', 'active'];
 
+/** Prefer a running package over a newer request; closed terms are history. */
+export function currentMemberCoaching(list: Coaching[]): Coaching | null {
+  return list.filter(c => c.iAm === 'member' && OPEN_STATUSES.includes(c.status))
+    .sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active') || b.createdAt.localeCompare(a.createdAt))[0] ?? null;
+}
+
 /** NULL before 0181 — the screens then offer nothing new. */
 export async function getCoachingSettings(): Promise<CoachingSettings | null> {
   const { data, error } = await supabase.rpc('coaching_settings');

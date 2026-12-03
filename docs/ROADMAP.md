@@ -1,5 +1,19 @@
 # Roadmap and migration history
 
+**Coach package and session flow corrections (2026-12-03).** Added dedicated
+package directory/request routes, retaining existing duration, pricing, approval
+and payment APIs. Package selection no longer presents the single-session action.
+The hub reflects no package, upcoming session, pending package or active package;
+running terms take priority. Past terms are collapsed/paged without deleting data.
+Session taps open booking details, while single-session chats appear once per
+coach and explicitly share conversation history. Package rooms stay separate;
+ended-package rooms no longer capture single-session chat links.
+Removed the misleading permanent-switch shortcut in favor of desk guidance;
+stand-in and end-package management remain. Core Fitness Lab fixtures exercise
+package selection/submission, current-state priority, history expansion, session
+detail links, chat grouping, unavailable packages and failed status reads.
+Member build and changed-file lint pass. Visual redesign is a separate next step.
+
 **Routine progression and viewing modes (2026-12-03).** Added bulk and per-exercise
 weight increases with selection, decimal kg presets/custom entry and before/after
 previews. Only existing weighted exercises start selected; adding a starting

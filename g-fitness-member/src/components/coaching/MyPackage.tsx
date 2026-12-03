@@ -18,7 +18,7 @@ import { errorMessage } from '../../utils/errorMessage';
 import { addDays, todayKey } from '../../utils/dates';
 import { listPublicTrainers, trainerName, type PublicTrainer } from '../../lib/api/directory';
 import {
-  coachingApproval, coachingSweep, endCoaching, getCoachingSettings, monthsLabel, myCoachings, OPEN_STATUSES, peso,
+  coachingApproval, coachingSweep, currentMemberCoaching, endCoaching, getCoachingSettings, monthsLabel, myCoachings, OPEN_STATUSES, peso,
   respondCoaching, setCoachingStandin, STATUS_WORDS, submitCoachingPayment, trainerPaymentMethods,
   type Coaching, type CoachingApproval, type CoachingSettings, type TrainerPaymentMethod,
 } from '../../lib/api/coaching';
@@ -43,7 +43,7 @@ const fmt = (ymd: string | null) => (ymd ? new Date(`${ymd}T00:00:00`).toLocaleD
 export default function MyPackage({ next, onCurrent }: {
   /** The next session with this coach, already worded — or null for none booked; undefined to say nothing. */
   next?: string | null;
-  /** Tells the Coach tab which package is running, so it can drop Find a coach and book with this coach only. */
+  /** Reports the current active/request/payment package so the hub reflects its real state. */
   onCurrent?: (c: Coaching | null) => void;
 } = {}) {
   const navigate = useNavigate();
@@ -72,6 +72,7 @@ export default function MyPackage({ next, onCurrent }: {
   const [endReason, setEndReason] = useState('');
   /** Unread messages from the package's coach, for the chat row. */
   const [unread, setUnread] = useState(0);
+  const [pastLimit, setPastLimit] = useState(5);
 
   const ptMode = useBookingModes()?.ptMode ?? null;
   const ptOff = ptMode === 'off';
@@ -101,11 +102,10 @@ export default function MyPackage({ next, onCurrent }: {
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
 
   const mine = (list ?? []).filter((c) => c.iAm === 'member');
-  const current = mine.find((c) => OPEN_STATUSES.includes(c.status)) ?? null;
-  const past = mine.filter((c) => !OPEN_STATUSES.includes(c.status)).slice(0, 5);
+  const current = currentMemberCoaching(mine);
+  const past = mine.filter((c) => !OPEN_STATUSES.includes(c.status)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const coach = current ? coaches.find((t) => t.id === current.trainerId) ?? null : null;
-  const activeNow = current && current.status === 'active' ? current : null;
-  useEffect(() => { if (list !== undefined) onCurrent?.(activeNow); }, [activeNow, list, onCurrent]);
+  useEffect(() => { if (list != null) onCurrent?.(current); }, [current, list, onCurrent]);
 
   useEffect(() => {
     if (current?.status === 'awaiting_payment' && current.feeMode === 'trainer_direct') {
@@ -119,8 +119,9 @@ export default function MyPackage({ next, onCurrent }: {
   };
 
   if (settings === undefined || list === undefined) return <SkeletonList count={2} />;
+  if (list === null) return <Panel><p>Your coaching could not be loaded.</p><NocButton variant="ghost" onClick={() => void load()}>Try again</NocButton></Panel>;
 
-  if (settings === null) {
+  if (settings === null && !current) {
     return (
       <section aria-label="Your package" data-my-package>
         <TrainingChoices settings={null} ptMode={ptMode} />
@@ -302,13 +303,14 @@ export default function MyPackage({ next, onCurrent }: {
       )}
 
       {past.length > 0 && (
-        <div>
-          <SectionHead title="Past packages" />
-          {past.map((c, i) => (
-            <LineRow key={c.id} title={c.trainerName} last={i === past.length - 1}
-              meta={`${STATUS_WORDS[c.status]}${c.startsOn ? ` · ${fmt(c.startsOn)} – ${fmt(c.endsOn)}` : ''}`} />
+        <details data-package-history>
+          <summary>Past packages · {past.length}</summary>
+          {past.slice(0, pastLimit).map((c, i) => (
+            <LineRow key={c.id} title={c.trainerName} last={i === Math.min(past.length, pastLimit) - 1}
+              meta={`${STATUS_WORDS[c.status]}${c.startsOn ? ` · Original term: ${fmt(c.startsOn)} – ${fmt(c.endsOn)}` : ''}`} />
           ))}
-        </div>
+          {pastLimit < past.length && <NocButton variant="ghost" onClick={() => setPastLimit(n => n + 5)}>Show more packages</NocButton>}
+        </details>
       )}
 
       {current && (
@@ -323,8 +325,7 @@ export default function MyPackage({ next, onCurrent }: {
             <LineRow icon={UserSwitch} title={current.standin ? `Stand-in: ${current.standin.name}` : 'Pick a stand-in coach'}
               meta={current.standin ? `${fmt(current.standin.from)} – ${fmt(current.standin.to)}` : `For days ${current.trainerName.split(' ')[0]} is away`}
               onClick={current.standin ? undefined : () => { setManageOpen(false); setStandinOpen(true); }} />
-            <LineRow icon={ArrowsLeftRight} title="Switch coach" meta="Choose another coach for the rest of your package"
-              onClick={() => { setManageOpen(false); navigate('/member/trainers'); }} />
+            <LineRow icon={ArrowsLeftRight} title="Change your coach" meta="Ask the front desk to arrange a change to this package. A stand-in above is temporary." />
             <LineRow icon={XCircle} title="End package" meta="Your chat and its history stay" last
               onClick={() => { setManageOpen(false); setEndOpen(true); }} />
           </div>
@@ -419,7 +420,7 @@ function TrainingChoices({ settings, ptMode }: { settings: CoachingSettings | nu
               {startLine}
             </p>
             {pick && (
-              <NocButton variant="fill" className="w-full" style={{ marginTop: 10 }} onClick={() => navigate('/member/trainers')}>
+              <NocButton variant="fill" className="w-full" style={{ marginTop: 10 }} onClick={() => navigate('/member/coaching-packages')}>
                 {t('Find a coach')}
               </NocButton>
             )}

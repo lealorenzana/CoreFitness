@@ -77,7 +77,7 @@ const TAB_PATHS: string[][] = [
   ['/member/book-class', '/member/training', '/member/book', '/member/bookings',
    '/member/booking-history', '/member/sessions', '/member/book-session', '/member/chat', '/member/coach',
    '/member/track', '/member/plan', '/member/gym-plan', '/member/workouts', '/member/programs', '/member/program/',
-   '/member/trainers', '/member/trainer/', '/member/equipment', '/member/events', '/member/rooms', '/member/messages', '/member/coach-notes'],
+   '/member/trainers', '/member/coaching-packages', '/member/trainer/', '/member/equipment', '/member/events', '/member/rooms', '/member/messages', '/member/coach-notes'],
   // You: the earned level, progress, badges and records, the membership and the
   // account (simplify, 2026-10-28) — and Rewards, which More opens.
   ['/member/membership', '/member/account', '/member/you', '/member/renew', '/member/renew-membership', '/member/pause-or-cancel', '/member/waiver',
