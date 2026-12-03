@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle, Lock } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, CalendarBlank, CheckCircle, Lock, Play } from '@phosphor-icons/react';
 import { Page, PageTitle } from '../components/ui/page';
-import { LineRow, NocButton, Panel, SectionHead, StatusPill } from '../components/ui/noc';
+import { NocButton, Panel, ProgressBar } from '../components/ui/noc';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
 import { errorMessage } from '../utils/errorMessage';
@@ -14,6 +14,10 @@ import {
   getProgram, leaveProgram, programProgress, startProgram, startProgramDay,
   type ProgramDayRow, type ProgramSummary, type ProgressDay,
 } from '../lib/api/programs';
+
+import ProgramDayPreview from '../components/workout/ProgramDayPreview';
+import './programs.css';
+import './program-detail.css';
 
 const DAY = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -37,6 +41,8 @@ export default function Program() {
   const [days, setDays] = useState<ProgramDayRow[]>([]);
   const [progress, setProgress] = useState<ProgressDay[]>([]);
   const [busy, setBusy] = useState(false);
+  const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState<string | null | undefined>(undefined);
 
   const load = useCallback(async () => {
     if (!programId) return;
@@ -58,7 +64,7 @@ export default function Program() {
   if (program === null) {
     return (
       <Page>
-        <PageTitle back fallback="/member/workouts" title="Program" />
+        <PageTitle back fallback="/member/programs" title="Program" />
         <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>This program is not available any more.</p>
       </Page>
     );
@@ -96,80 +102,35 @@ export default function Program() {
     await load();
   });
 
-  return (
-    <Page>
-      <PageTitle back fallback="/member/workouts" title={program.name}
-        subtitle={`${program.weeks} week${program.weeks === 1 ? '' : 's'} · ${program.level === 'all_levels' ? 'all levels' : program.level}${program.premium ? ' · Premium' : ''}`} />
+  const activeWeek = selectedWeek ?? next?.week ?? 1;
+  const inWeek = days.filter(day => day.week === activeWeek);
+  const expandedId = expanded === undefined ? (inWeek.find(day => !doneIds.has(day.id)) ?? inWeek[0])?.id : expanded;
+  const completed = doneIds.size;
+  const level = program.level === 'all_levels' ? 'All levels' : program.level[0].toUpperCase() + program.level.slice(1);
 
-      {program.coverUrl && (
-        <img src={program.coverUrl} alt="" style={{ width: '100%', maxHeight: 200, objectFit: 'cover', borderRadius: 16 }} />
-      )}
-      {program.description && (
-        <p style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--color-text-secondary)' }}>{program.description}</p>
-      )}
-
-      {locked ? (
-        <Panel>
-          <p className="flex items-center" style={{ gap: 8, fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-            <Lock size={17} aria-hidden /> Part of Premium
-          </p>
-          <p style={{ fontSize: 13, lineHeight: 1.5, marginTop: 6, color: 'var(--color-text-secondary)' }}>
-            {feature ? `${feature.description} ` : ''}Your plan does not include it yet — ask the desk
-            about upgrading. The exercises and their guides stay free for everyone.
-          </p>
-          <NocButton variant="structure" className="w-full" style={{ marginTop: 12 }}
-            onClick={() => navigate('/member/membership')}>
-            See membership options
-          </NocButton>
-        </Panel>
-      ) : (
-        <>
-          {!following && (
-            <NocButton variant="action" className="w-full" disabled={busy || days.length === 0} onClick={() => void begin()}>
-              Start this program
-            </NocButton>
-          )}
-          {following && next && (
-            <Panel glow="action" onClick={() => void startDay(next.dayId)} ariaLabel={`Start ${next.workoutName}`}>
-              <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-secondary)' }}>Up next · week {next.week}, {DAY[next.day]}</p>
-              <p style={{ fontSize: 18, fontWeight: 700, marginTop: 4, color: 'var(--color-text-primary)' }}>{next.workoutName}</p>
-            </Panel>
-          )}
-          {following && !next && (
-            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-primary-300)' }}>
-              Every day done. Well trained.
-            </p>
-          )}
-
-          {weeks.map((wk) => {
-            const inWeek = days.filter((d) => d.week === wk);
-            if (inWeek.length === 0) return null;
-            return (
-              <section key={wk}>
-                <SectionHead title={`Week ${wk}`}
-                  meta={following ? `${inWeek.filter((d) => doneIds.has(d.id)).length} of ${inWeek.length}` : undefined} />
-                {inWeek.map((d, i) => {
-                  const done = doneIds.has(d.id);
-                  return (
-                    <LineRow key={d.id} gutter={DAY[d.day]} gutterWidth={44} title={d.workoutName}
-                      last={i === inWeek.length - 1}
-                      onClick={following && !done ? () => void startDay(d.id) : undefined}
-                      action={done
-                        ? <CheckCircle size={20} weight="fill" aria-label="Done" style={{ color: 'var(--color-primary-300)' }} />
-                        : following ? <StatusPill label="Start" tone="action" /> : undefined} />
-                  );
-                })}
-              </section>
-            );
-          })}
-
-          {following && (
-            <NocButton variant="ghost" className="w-full" disabled={busy} onClick={() => void leave()}>
-              Leave this program
-            </NocButton>
-          )}
-        </>
-      )}
-    </Page>
-  );
+  return <Page className={`member-program-detail${program.source === 'ai' ? ' programs-collection-assistant' : ''}`}>
+    <header className="program-detail-header"><button type="button" aria-label="Back to Programs" onClick={() => navigate(program.source === 'ai' ? '/member/programs?source=assistant' : '/member/programs')}><ArrowLeft size={19} /></button><span>Program overview</span><CalendarBlank size={21} weight="duotone" aria-hidden="true" /></header>
+    <section className="program-detail-hero">
+      {program.coverUrl && <img className="program-detail-cover" src={program.coverUrl} alt="" />}
+      <div className="program-detail-tags"><span>{program.weeks} {program.weeks === 1 ? 'week' : 'weeks'}</span><span>{level}</span>{program.premium && <span><Lock size={11} />Premium</span>}</div>
+      <h1>{program.name}</h1>
+      {program.description && <p className="program-detail-description">{program.description}</p>}
+      <div className="program-detail-stats"><div><strong>{program.weeks}</strong><span>weeks</span></div>{!locked && <div><strong>{days.length}</strong><span>workouts</span></div>}{following && <div><strong>{completed}</strong><span>completed</span></div>}</div>
+      {following && <div className="program-detail-progress"><span><strong>{completed} / {days.length}</strong> workouts done</span><ProgressBar fraction={days.length ? completed / days.length : 0} /></div>}
+    </section>
+    {locked ? <Panel className="program-premium-panel"><h2><Lock size={18} />Part of Premium</h2><p>{feature ? `${feature.description} ` : ''}Your plan does not include this program yet. Ask the desk about upgrading. Exercise guides remain available to everyone.</p><NocButton variant="structure" className="w-full" onClick={() => navigate('/member/membership')}>See membership options</NocButton></Panel> : <>
+      {!following && <NocButton variant="fill" className="program-enrol-button w-full" disabled={busy || days.length === 0} icon={<ArrowRight size={17} />} onClick={() => void begin()}>{busy ? 'Starting…' : 'Start this program'}</NocButton>}
+      {following && next && <div className="program-next-day"><div><span>Up next · Week {next.week}, {DAY[next.day]}</span><strong>{next.workoutName}</strong></div><NocButton variant="fill" disabled={busy} icon={<Play size={14} weight="fill" />} onClick={() => void startDay(next.dayId)}>{busy ? 'Starting…' : 'Start'}</NocButton></div>}
+      {following && !next && <p className="program-all-done"><CheckCircle size={21} weight="fill" />Every workout complete. Well trained.</p>}
+      <section className="program-schedule" aria-label="Program schedule">
+        <div className="program-schedule-heading"><h2>Your training weeks</h2><span>{following ? 'Following' : 'Preview the plan'}</span></div>
+        <div className="program-week-picker" role="group" aria-label="Choose a training week">{weeks.map(week => <button key={week} type="button" aria-pressed={week === activeWeek} onClick={() => { setSelectedWeek(week); setExpanded(undefined); }}><span>Week</span><strong>{String(week).padStart(2, '0')}</strong>{following && days.filter(day => day.week === week).length > 0 && days.filter(day => day.week === week).every(day => doneIds.has(day.id)) && <CheckCircle size={12} weight="fill" aria-label="Completed" />}</button>)}</div>
+        <div className="program-week-caption"><strong>Week {activeWeek}</strong><span>{inWeek.length} {inWeek.length === 1 ? 'workout' : 'workouts'}{following ? ` · ${inWeek.filter(day => doneIds.has(day.id)).length} done` : ''}</span></div>
+        <div className="program-days">{inWeek.map(day => <ProgramDayPreview key={day.id} day={day} open={expandedId === day.id} done={doneIds.has(day.id)} next={next?.dayId === day.id} following={following} busy={busy} onToggle={() => setExpanded(expandedId === day.id ? null : day.id)} onStart={() => void startDay(day.id)} />)}</div>
+        {inWeek.length === 0 && <p className="program-day-message">No workouts have been published for this week yet.</p>}
+        {!following && days.length > 0 && <p className="program-schedule-note">Tap any workout to see its exercises. Start the program when you are ready to follow it.</p>}
+      </section>
+      {following && <NocButton variant="ghost" className="w-full" disabled={busy} onClick={() => void leave()}>Leave this program</NocButton>}
+    </>}
+  </Page>;
 }

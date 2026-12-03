@@ -1,5 +1,17 @@
 # Roadmap and migration history
 
+**Program collections and exercise previews (2026-12-03).** Gym/coach and Assistant
+plans now occupy separate decks. Downward card swipes select Assistant in the gym's
+secondary palette; upward swipes return to Gym in its primary palette. Collection
+buttons work alongside horizontal browsing. Program detail now has a new summary,
+week picker and expandable workout days with actual exercises, sets, rep/time,
+prescribed weight, rest and week progression from the player's target reader.
+Enrolment, day start, leave and Premium gates retain their existing APIs.
+Core Fitness Lab fixtures cover collection swipes/colors, horizontal browsing,
+real weighted/timed targets, week/day previews, enrol/start/leave, direct Assistant
+detail theme, returning to its collection and Premium gating. Light/dark phone
+screens reviewed; member build and changed-file lint pass.
+
 **Programs glass card deck (2026-12-03).** Replaced the program list with a cycling
 swipe deck: a sharp front card and blurred, tilted previous/next cards behind it.
 Redesigned the header and card hierarchy around real weeks, source, level and

@@ -63,13 +63,32 @@ holds the starting pose.
 Programs uses its own compact Training library header, a large title and the actual
 plan count. Present one program in front, with the previous/next programs behind it
 at a smaller scale, offset and blur. Swiping, previous/next controls and arrow keys
-cycle through every published program. Keep the following program first, real
+cycle through every published program in the selected collection. Keep the following program first, real
 progress, sources, levels, duration, covers and Premium labels. Only the front card
 accepts taps or keyboard focus; opening it keeps the existing program detail route.
-Cancel vertical gestures without stealing page scroll, and suppress taps after a
+Gym and coach programs share the Gym collection; AI-created plans belong only to
+Assistant. A downward card swipe selects Assistant and an upward swipe selects Gym.
+Visible Gym/Assistant buttons provide the same choice, including for empty decks.
+Assistant uses the active gym's secondary palette locally; Gym uses its primary.
+The selected collection is reflected in the URL; returning from an Assistant
+program opens that collection again.
+Horizontal swipes browse within the current collection. Suppress taps after a
 swipe. Use eased transforms and blur for the stack; reduced motion changes cards
 immediately. Glass is translucent in dark mode and opaque/readable in light mode.
 Use actual week counts as the graphic when a program has no cover.
+
+### Program workout previews
+
+Program detail uses a compact back header, a program summary, actual workout/week
+counts and a horizontally scrollable week picker. Day cards expand to show their
+real exercise list. Open the first unfinished day by default. Fetch each day with
+`getProgramDayRoutine` so week-specific progression and timed targets match the
+player; retain its existing base-workout fallback. Show sets, reps or seconds,
+optional prescribed weight, rest and available previous-week notes. Never invent
+exercises for a day with no published items. Offer a retry on read errors. Keep
+enrolment, next-workout, per-day Start, completion and Leave behavior; Premium
+programs retain their membership gate. Assistant program details retain the
+secondary palette, including when opened directly.
 
 ### Routine source filters
 
