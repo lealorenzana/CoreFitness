@@ -1,4 +1,5 @@
 import './train.css';
+import './classes-notebook.css';
 import { useEffect, useRef } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Barbell, ChalkboardTeacher, UsersThree } from '@phosphor-icons/react';
@@ -68,7 +69,7 @@ export default function TrainPage() {
   if (deepLinkTrainer) return <Navigate to="/member/book-session" replace state={{ trainerId: deepLinkTrainer }} />;
 
   return (
-    <div className="flex flex-col member-train">
+    <div className="flex flex-col member-train" data-train-tab={active}>
       {offered.length > 1 && (
         <div className="train-tabs">
           <TextTabs<TrainTab>

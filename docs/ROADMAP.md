@@ -1,5 +1,13 @@
 # Roadmap and migration history
 
+**Classes notebook theme (2026-12-03).** Reworked only the Classes tab into a
+spiral-bound training notebook: compact booking title, ruled page, locally bundled
+handwriting, gym-color highlighter, sketched month calendar and taped session
+cards. Class confirmation uses matching stationery. Opaque ivory and charcoal
+paper support light/dark mode. Core Fitness Lab fixtures cover 393 × 852 emerald
+and violet themes, date selection, month navigation and opening confirmation;
+booking data and actions are unchanged. Member build and changed-file lint pass.
+
 **Pinned library navigation, glass cards and scroll controls (2026-12-03).** Pinned
 the title and section tabs together, added the shared Workout lightning background
 and frosted dark-mode cards, and strengthened muscle-card names/counts/tap arrows.

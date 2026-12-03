@@ -1,5 +1,22 @@
 # Design system
 
+### Classes notebook (2026-12-03)
+
+Only Train's active Classes tab uses notebook stationery. Keep the shell's tab
+navigation and existing booking logic; use `data-train-tab="classes"` for scope.
+The page has spiral binding, ruled paper, a margin rule, gym-primary ink and
+highlighter marks, irregular calendar outlines, and taped class notes. Dark mode
+uses charcoal paper and warm light ink; light mode uses opaque ivory paper and
+dark ink. Booking confirmation adopts the same paper style only while this tab
+is active. Workout, Coach and standalone booking retain their existing design.
+
+Kalam regular/bold are bundled locally as Latin WOFF2 subsets with the SIL OFL
+license in `g-fitness-member/public/fonts/kalam/OFL.txt`; source:
+https://github.com/google/fonts/tree/main/ofl/kalam. Keep body handwriting readable,
+real date buttons at least 44px tall, visible focus, and existing reduced-motion
+calendar behavior. The calendar doodle is native SVG; stationery is CSS, without
+an image-generation dependency.
+
 ### Member action buttons
 
 Use solid gym-theme colors for Nocturne action buttons, including tinted surfaces for

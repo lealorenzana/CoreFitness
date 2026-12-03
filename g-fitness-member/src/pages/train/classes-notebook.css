@@ -1,0 +1,117 @@
+@font-face { font-family: 'Kalam'; src: url('/fonts/kalam/Kalam-Regular.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Kalam'; src: url('/fonts/kalam/Kalam-Bold.woff2') format('woff2'); font-style: normal; font-weight: 700; font-display: swap; }
+
+/* Stationery belongs to the Classes tab, never to Workout, Coach or standalone booking. */
+.member-clean-shell:has(.member-train[data-train-tab="classes"]) {
+  --notebook-paper: #222524;
+  --notebook-note: #2a2d2b;
+  --notebook-ink: #f0eee2;
+  --notebook-muted: #bdc5b9;
+  --notebook-rule: #3c4440;
+  --notebook-accent: var(--color-primary-300);
+  --notebook-mark: color-mix(in srgb, var(--color-primary) 29%, transparent);
+  --color-text-primary: var(--notebook-ink);
+  --color-text-secondary: var(--notebook-muted);
+  --color-text-muted: var(--notebook-muted);
+  --color-hairline: var(--notebook-rule);
+  background: var(--notebook-paper);
+}
+:root[data-mode="light"] .member-clean-shell:has(.member-train[data-train-tab="classes"]) {
+  --notebook-paper: #f5f1e5;
+  --notebook-note: #fffbec;
+  --notebook-ink: #29382f;
+  --notebook-muted: #58655a;
+  --notebook-rule: #d5d8c9;
+  --notebook-accent: var(--color-primary-700, var(--color-primary));
+  --notebook-mark: color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+.member-clean-shell #phone-screen:has(.member-train[data-train-tab="classes"]) :is(header, main) {
+  background: var(--notebook-paper) !important;
+  color: var(--notebook-ink);
+}
+.member-clean-shell #phone-screen:has(.member-train[data-train-tab="classes"]) header *,
+.member-train[data-train-tab="classes"] :is(button, p, span, h2, h3, strong, small, summary, input, select) {
+  font-family: 'Kalam', cursive !important;
+  letter-spacing: 0 !important;
+}
+.member-clean-shell #phone-screen:has(.member-train[data-train-tab="classes"]) header .screen-title:not([data-empty]) { font-size: 27px; text-decoration: underline; text-decoration-color: var(--notebook-mark); text-decoration-thickness: 9px; text-underline-offset: -3px; text-decoration-skip-ink: none; }
+.member-train[data-train-tab="classes"] {
+  --train-card-surface: var(--notebook-note);
+  --train-card-filter: none;
+  --train-edge: var(--notebook-rule);
+  font-family: 'Kalam', cursive;
+  color: var(--notebook-ink);
+  background: var(--notebook-paper);
+}
+.member-train[data-train-tab="classes"] .train-tabs { position: relative; padding-top: 0; border-bottom: 2px dashed var(--notebook-muted); }
+.member-clean-shell #phone-screen:has(.member-train[data-train-tab="classes"]) header { position: relative; padding-top: 33px !important; }
+.member-clean-shell #phone-screen:has(.member-train[data-train-tab="classes"]) header::before {
+  content: ''; position: absolute; top: 0; left: 12px; right: 12px; height: 28px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='30' viewBox='0 0 36 30'%3E%3Cellipse cx='18' cy='24' rx='6' ry='4' fill='%2300000066'/%3E%3Cpath d='M15 24 12 4C10-4 22-5 22 3L23 21' fill='none' stroke='%23758279' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M14 19 12 4C11-2 18-3 18 2L20 21' fill='none' stroke='%23ced3c9' stroke-width='1.5'/%3E%3C/svg%3E") 0 0 / 36px 30px repeat-x;
+  filter: drop-shadow(1px 2px 0 #0003);
+}
+.member-clean-shell main .member-train[data-train-tab="classes"] .train-tabs [role="tab"] { font-size: 16px; min-height: 48px; }
+.member-clean-shell main .member-train[data-train-tab="classes"] .train-tabs [role="tab"][aria-selected="true"] { color: var(--notebook-ink) !important; }
+.member-clean-shell main .member-train[data-train-tab="classes"] .train-tabs .noc-underline { height: 8px !important; bottom: 8px !important; opacity: .3; border-radius: 40% 15% 35% 20%; transform: rotate(-1deg); background: var(--notebook-accent) !important; }
+.member-train[data-train-tab="classes"] .train-tab-content {
+  background: linear-gradient(90deg, transparent 28px, color-mix(in srgb, var(--color-primary) 26%, transparent) 28px 29px, transparent 29px),
+    repeating-linear-gradient(transparent 0 27px, var(--notebook-rule) 27px 28px);
+  padding-top: 24px;
+}
+.member-train[data-train-tab="classes"] .member-classes { gap: 24px; padding-left: 22px; }
+.member-train[data-train-tab="classes"] .train-hero {
+  min-height: 82px; padding: 0; border: 0; border-radius: 0; background: transparent !important; overflow: visible; box-shadow: none; backdrop-filter: none;
+}
+.member-train[data-train-tab="classes"] .train-hero > .train-hero-copy { max-width: 72%; display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 8px; }
+.member-train[data-train-tab="classes"] .train-hero-label { font-size: 16px; color: var(--notebook-accent); font-weight: 700; }
+.member-train[data-train-tab="classes"] .train-hero-label { grid-column: 1 / -1; }
+.member-train[data-train-tab="classes"] .train-hero h2 { display: none; }
+.member-train[data-train-tab="classes"] .train-hero-stat { margin-top: 4px; }
+.member-train[data-train-tab="classes"] .train-hero-stat strong { font-size: 32px; line-height: 1; font-weight: 700; color: var(--notebook-accent); }
+.member-train[data-train-tab="classes"] .train-hero p { font-size: 16px; margin-top: 0; }
+.classes-notebook-doodle { position: absolute; right: 7px; top: -5px; width: 67px; color: var(--notebook-accent); transform: rotate(6deg); pointer-events: none; }
+.classes-notebook-doodle svg { width: 100%; height: auto; filter: drop-shadow(2px 4px 0 #0002); }
+.classes-notebook-doodle > span { display: none; }
+.member-train[data-train-tab="classes"] :is(.classes-allowance,.classes-calendar-card,.classes-day-sessions) {
+  border: 1.5px solid var(--notebook-muted); border-radius: 5px 9px 4px 8px / 8px 4px 9px 5px; background: var(--notebook-note) !important; backdrop-filter: none; box-shadow: 3px 4px 0 color-mix(in srgb, var(--notebook-ink) 9%, transparent);
+}
+.member-train[data-train-tab="classes"] .classes-allowance { position: relative; padding: 12px 13px; transform: rotate(-.7deg); }
+.member-train[data-train-tab="classes"] .classes-allowance::before { content: ''; position: absolute; top: -8px; left: 40%; width: 55px; height: 15px; background: color-mix(in srgb, var(--color-secondary) 25%, var(--notebook-paper)); border-inline: 2px dotted var(--notebook-paper); transform: rotate(4deg); opacity: .9; }
+.member-train[data-train-tab="classes"] .classes-allowance span { font-size: 15px !important; }
+.member-train[data-train-tab="classes"] :is(.classes-allowance span,.calendar-explainer,.art-calendar-hint) { font-weight: 400 !important; }
+.member-train[data-train-tab="classes"] .classes-calendar-card { padding: 17px 10px 14px; }
+.member-train[data-train-tab="classes"] :is(.classes-calendar-card,.classes-day-sessions) { position: relative; }
+.member-train[data-train-tab="classes"] .classes-calendar-card::before { content: ''; position: absolute; inset: 3px -2px -3px 2px; border: 1px solid var(--notebook-muted); border-radius: 11px 3px 7px 2px; transform: rotate(-.7deg); pointer-events: none; opacity: .65; }
+.member-train[data-train-tab="classes"] .art-calendar-nav { border-bottom: 2px solid var(--notebook-rule); margin-bottom: 8px; padding-bottom: 10px; }
+.member-train[data-train-tab="classes"] .art-calendar-nav h2 { font-size: 24px; font-weight: 700; }
+.member-train[data-train-tab="classes"] .art-calendar-nav button { background: transparent; color: var(--notebook-accent); border: 1.5px solid var(--notebook-muted); border-radius: 45% 49% 44% 51%; }
+.member-train[data-train-tab="classes"] .art-calendar-grid { gap: 2px; }
+.member-train[data-train-tab="classes"] .art-calendar-weekday { font-size: 15px; font-weight: 700; color: var(--notebook-muted); }
+.member-train[data-train-tab="classes"] .art-calendar-day {
+  position: relative; border-radius: 3px 6px 3px 7px; border: 1px solid var(--notebook-rule); font-size: 18px; font-weight: 700; line-height: 1; background: transparent; color: var(--notebook-ink); font-variant-numeric: tabular-nums;
+}
+.member-train[data-train-tab="classes"] .art-calendar-day.is-marked { background: var(--notebook-mark); }
+.member-train[data-train-tab="classes"] .art-calendar-day.is-selected { background: var(--notebook-mark); color: var(--notebook-ink); border: 2px solid var(--notebook-accent); border-radius: 45% 38% 48% 36%; box-shadow: 2px 1px 0 var(--notebook-mark); }
+.member-train[data-train-tab="classes"] .art-calendar-day[aria-current="date"] { outline: none; text-decoration: underline wavy var(--notebook-accent); text-underline-offset: 3px; }
+.member-train[data-train-tab="classes"] .art-calendar-day small { font-size: 12px; font-weight: 700; color: var(--notebook-accent); }
+.member-train[data-train-tab="classes"] .art-calendar-hint { font-size: 14px; color: var(--notebook-muted); margin-top: 12px; }
+.member-train[data-train-tab="classes"] .calendar-explainer { font-size: 15px; line-height: 1.45; }
+.member-train[data-train-tab="classes"] .classes-calendar-card > .flex button { font-size: 14px !important; min-height: 36px; border-radius: 4px 9px 3px 8px !important; }
+.member-train[data-train-tab="classes"] .classes-day-sessions { padding: 17px 12px 6px; }
+.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row { position: relative; margin-block: 20px 12px; padding: 19px 10px !important; border: 1.5px solid var(--notebook-muted); border-radius: 3px 8px 5px 4px; background: var(--notebook-paper); box-shadow: 2px 3px 0 #0002; }
+.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row::before { content: ''; position: absolute; top: -8px; left: 40%; width: 53px; height: 14px; background: color-mix(in srgb, var(--color-secondary) 27%, var(--notebook-note)); transform: rotate(-3deg); border-inline: 2px dotted var(--notebook-paper); }
+.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row > span { font-size: 15px !important; }
+.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row > span:first-child { width: 48px !important; line-height: 1.5; color: var(--notebook-accent) !important; }
+.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row .truncate { font-size: 18px !important; }
+.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row > .flex-1 > span:not(.truncate) { font-size: 14px !important; font-weight: 400; }
+.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row > span:last-child { color: var(--notebook-accent) !important; font-weight: 700; }
+.member-clean-shell:has(.member-train[data-train-tab="classes"]) #modal-root .absolute.flex.flex-col {
+  background: var(--notebook-note) !important; backdrop-filter: none !important; border: 1.5px solid var(--notebook-muted) !important; border-radius: 5px 12px 6px 9px !important; box-shadow: 4px 5px 0 #0003;
+}
+.member-clean-shell:has(.member-train[data-train-tab="classes"]) #modal-root :is(h2,p,span,button) { font-family: 'Kalam', cursive !important; letter-spacing: 0; }
+.member-clean-shell:has(.member-train[data-train-tab="classes"]) #modal-root h2 { font-size: 23px !important; }
+.member-clean-shell:has(.member-train[data-train-tab="classes"]) #modal-root :is(p,span,button) { font-size: 16px !important; }
+.member-clean-shell:has(.member-train[data-train-tab="classes"]) #modal-root button { border-radius: 4px 9px 3px 7px !important; }
+.member-train[data-train-tab="classes"] button:focus-visible { outline: 2px solid var(--notebook-accent); outline-offset: 3px; }
+.member-train[data-train-tab="classes"] button:active:not(:disabled) { filter: brightness(.93); }
+@media (prefers-reduced-motion: reduce) { .member-train[data-train-tab="classes"] * { animation: none !important; transition: none !important; } }

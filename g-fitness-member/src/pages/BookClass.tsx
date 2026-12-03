@@ -569,7 +569,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
     return src.filter((iso) => { const t = new Date(iso).getTime(); return t >= from && t < to; }).length;
   }, [filter, slots, visibleClasses]);
 
-  useSetTabHeader('train', undefined, weekOffset === 7 ? `Next week · ${weekRangeLabel(start)}` : undefined);
+  useSetTabHeader('train', mode === 'classes' ? 'Book a class' : undefined, weekOffset === 7 ? `Next week · ${weekRangeLabel(start)}` : undefined);
 
   // ── Why the member can't book, in the order they'd hit it (0017) ──
   const quotaReached =
@@ -612,7 +612,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
       {showTrainHero && <section className="classes-welcome train-hero" aria-label={filter === 'classes' ? 'Group classes' : 'Gym events'}>
         <div className="train-hero-copy">
           <div className="train-hero-label">{filter === 'classes' ? 'Group training' : 'From your gym'}</div>
-          <h2>{filter === 'classes' ? 'Find your next class' : 'Gym events'}</h2>
+          <h2>{filter === 'classes' ? mode === 'classes' ? 'Book a class' : 'Find your next class' : 'Gym events'}</h2>
           {!loading && (filter === 'classes' || events != null) ? (
             <>
               <div className="train-hero-stat"><strong>{filter === 'classes' ? weekClasses : upcomingEvents.length}</strong></div>
@@ -622,7 +622,15 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
             </>
           ) : <p>{filter === 'classes' ? 'Pick a date to see what’s on.' : 'See what’s coming up at your gym.'}</p>}
         </div>
-        <div className="classes-welcome-art" aria-hidden="true"><img src="/images/train-programs.png" alt="" /><span /></div>
+        {mode === 'classes' ? <div className="classes-notebook-doodle" aria-hidden="true">
+          <svg viewBox="0 0 140 145" fill="none">
+            <path d="M23 34 115 30 120 117 19 121Z" fill="var(--notebook-note)" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+            <path d="m24 53 91-4M41 22l1 23m18-24 1 23m19-24 1 23m18-25 1 23" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+            <path d="m35 69 13-1-1 13-13 1Zm26-1 13-1v13l-13 1Zm26-1 13-1 1 13-13 1ZM34 95l13-1v13l-13 1Zm27-1 13-1v13l-13 1Z" stroke="currentColor" strokeWidth="1.5" />
+            <path d="m59 70 7 7 17-20m7 40 5 5 11-14M10 20 3 12m124 9 8-9M5 43l-4 1" stroke="var(--notebook-accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="m31 130 74-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg><span>make time for you</span>
+        </div> : <div className="classes-welcome-art" aria-hidden="true"><img src="/images/train-programs.png" alt="" /><span /></div>}
       </section>}
       {!mode && <TextTabs<Filter>
         label="What to show"
