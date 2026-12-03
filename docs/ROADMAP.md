@@ -1,5 +1,12 @@
 # Roadmap and migration history
 
+**Routine action sheet exercise list (2026-12-03).** Added all saved exercises in
+order below the existing Start/Edit/Delete actions, including sets, reps or seconds,
+optional decimal weights, rest and routine notes. Long lists use the existing sheet
+scroller. Lab fixtures verify a five-exercise routine, all 24 exercises in a long
+routine, mixed timed/weighted targets, light/dark phone views and delete confirmation.
+Member build and changed-file lint pass.
+
 **Coach package and session flow corrections (2026-12-03).** Added dedicated
 package directory/request routes, retaining existing duration, pricing, approval
 and payment APIs. Package selection no longer presents the single-session action.

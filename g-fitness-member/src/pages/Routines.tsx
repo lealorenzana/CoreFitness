@@ -287,6 +287,19 @@ export default function Routines() {
                       <LineRow title="Delete" icon={Trash} tone="act" action={<CaretRight size={14} aria-hidden="true" />} actionTone="muted"
                         onClick={() => setSheet({ routine: sheet.routine, confirm: true })} last />
                     </div>
+                    <section className="routine-sheet-exercises" aria-label="Exercises in this routine">
+                      <h3>Exercises <span>{sheet.routine.exercises.length}</span></h3>
+                      {sheet.routine.exercises.length === 0 ? <p className="routine-sheet-note">No exercises yet. Add your first one in Edit.</p> : <ol>
+                        {sheet.routine.exercises.map((exercise, index) => <li key={exercise.id ?? `${exercise.exerciseId}:${index}`}>
+                          <span className="routine-sheet-exercise-number" aria-hidden="true">{index + 1}</span>
+                          <div><strong>{exercise.name}</strong>
+                            <p>{exercise.targetSets} {exercise.targetSets === 1 ? 'set' : 'sets'} × {exercise.isTimed ? `${exercise.targetSeconds ?? '—'} sec` : `${exercise.targetReps ?? '—'} reps`}{!exercise.isTimed && exercise.targetWeightKg != null ? ` · ${exercise.targetWeightKg} kg` : ''}</p>
+                            <small>{exercise.restSeconds > 0 ? `${exercise.restSeconds < 60 ? `${exercise.restSeconds} sec` : `${Math.floor(exercise.restSeconds / 60)} min${exercise.restSeconds % 60 ? ` ${exercise.restSeconds % 60} sec` : ''}`} rest between sets` : 'No rest between sets'}</small>
+                          </div>
+                        </li>)}
+                      </ol>}
+                      {sheet.routine.notes && <p className="routine-sheet-note">{sheet.routine.notes}</p>}
+                    </section>
                   </div>
                 )}
               </GlassSheet>

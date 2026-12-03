@@ -271,6 +271,10 @@ separate exercise and set counts, and last-done text when available. Swipe an in
 for Edit or right for Delete and Start. Reveal one row at a time. Tapping a closed row
 or using its More button opens the action sheet. Its header shows the routine summary,
 with Start workout above Edit and Delete. Delete always asks for confirmation.
+The action sheet also lists every exercise in saved order with sets, reps or timed
+seconds, optional weight and rest. Keep long names wrapped and the complete list
+scrollable; never truncate the routine to a preview count. Empty routines explain
+that exercises can be added in Edit. Delete confirmation stays separate from the list.
 Use a solid themed surface on moving rows so the actions stay readable as they appear.
 Short flicks can open a rail, and a reverse drag closes it. Keep vertical scrolling
 available and remove the settling transition with reduced motion.
