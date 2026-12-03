@@ -37,10 +37,13 @@ in a separate segmented strip below. The current
 workout has a single filled action, followed by links to the weekly plan and saved workouts.
 When a workout is ready to start, a charge loops continuously around the Start button’s edge.
 The charge stays off when reduced motion is enabled. Workout's ready Start action also
-uses `WorkoutIgnition`: moving jagged arcs, short electrical leaks, sparks and a pulsing
-charge around the button. All effects follow the gym action palette, leave the label
+uses `WorkoutIgnition`: a soft 16px button with a smiling lightning buddy, a tiny
+bolt orbiting its rounded edge, two short trailing arcs, staggered four-point sparks
+and charging dots. Keep the perimeter smooth and the spark count low. The buddy
+blinks, anticipates a small hop, then lands softly; pressing gives a tactile response.
+All effects follow the gym action palette, leave the label
 clear and never intercept taps. Busy, locked and Continue states do not run the effect;
-reduced motion hides the electrical layer. Other Start actions keep their existing edge
+reduced motion keeps the buddy still and hides the electrical layer. Other Start actions keep their existing edge
 charge only. The effect uses scalable SVG/CSS, with no sprite downloads.
 Classes shows the schedule count before the existing calendar. Coach shows upcoming
 sessions and the coach’s photo when available. Train has a solid page background.

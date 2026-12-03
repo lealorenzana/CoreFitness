@@ -1,5 +1,13 @@
 # Roadmap and migration history
 
+**Playful Workout Start button (2026-12-03).** Added a smiling lightning buddy,
+soft corners, charging dots and a tactile press. Refined electricity into a smooth
+rounded orbit with one small traveling bolt, two short trails and sparse staggered
+sparkles. Gym action colors follow light/dark themes; reduced motion keeps a still
+buddy. Busy, locked and Continue states retain their existing behavior.
+Verified the orbit animation, reduced motion and Start navigation with isolated
+phone fixtures in light/dark and violet/emerald themes; member build and lint pass.
+
 **Routine swipe action placement (2026-12-03).** Swiping right reveals Delete/Edit;
 swiping left reveals Start. Delete still opens confirmation, Edit opens the editor,
 and Start keeps the existing session behavior. Empty routines have no Start rail.

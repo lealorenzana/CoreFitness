@@ -55,25 +55,43 @@
   to { offset-distance: 100%; }
 }
 
-/* Only Workout's ready Start action has the high-energy electrical treatment. */
+/* Workout's ready Start is a small, friendly charged-up control. */
 .workout-ignition { position: relative; display: inline-flex; flex: none; align-self: center; border-radius: var(--radius-btn); isolation: isolate; }
 .workout-ignition > button { padding-inline: 12px !important; min-height: 46px; }
-.workout-electricity { display: none; position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); overflow: visible; pointer-events: none; z-index: 2; fill: none; color: var(--color-secondary-300); stroke: currentColor; stroke-width: 1.4; stroke-linejoin: bevel; stroke-linecap: round; }
+.workout-ignition.is-charged { border-radius: 16px; }
+.workout-ignition.is-charged > button { position: relative; z-index: 2; min-width: 92px; min-height: 50px; padding: 10px 15px 14px !important; border-radius: 16px !important; border: 1px solid color-mix(in srgb, var(--color-secondary) 72%, var(--on-secondary)) !important; box-shadow: inset 0 2px 0 rgb(255 255 255 / .24), 0 3px 0 color-mix(in srgb, var(--color-secondary) 58%, var(--color-bg)); font-weight: 750 !important; }
+.workout-ignition.is-charged > button::after { display: none; }
+.workout-ignition.is-charged:active > button { transform: translateY(2px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 0 color-mix(in srgb, var(--color-secondary) 58%, var(--color-bg)); }
+.ignition-buddy { position: absolute; z-index: 4; top: -23px; right: 9px; width: 29px; height: 34px; pointer-events: none; transform-origin: 50% 85%; }
+.ignition-buddy svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 1px rgb(0 0 0 / .18)); }
+.ignition-buddy-body { fill: var(--color-secondary-300); stroke: color-mix(in srgb, var(--color-secondary) 75%, var(--on-secondary)); stroke-width: 1.4; stroke-linejoin: round; }
+.ignition-buddy-face { fill: none; stroke: var(--on-secondary); stroke-width: 1.9; stroke-linecap: round; transform-origin: 16px 18px; }
+.ignition-buddy-blush { stroke: var(--on-secondary); stroke-opacity: .35; stroke-width: 2.5; stroke-linecap: round; }
+.ignition-pips { display: flex; gap: 3px; position: absolute; z-index: 3; bottom: 6px; left: 50%; transform: translateX(-50%); pointer-events: none; }
+.ignition-pips i { width: 8px; height: 2px; border-radius: 4px; background: var(--on-secondary); opacity: .32; }
+.workout-electricity { display: none; position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); overflow: visible; pointer-events: none; z-index: 1; fill: none; color: var(--color-secondary-300); stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
 @media (prefers-reduced-motion: no-preference) {
-  .workout-ignition.is-charged { animation: workout-charge-pressure 2.4s ease-in-out infinite; }
-  .is-charged .workout-electricity { display: block; filter: drop-shadow(0 0 2px var(--color-secondary)) drop-shadow(0 0 5px var(--color-secondary)); }
-  .electric-arc { stroke-dasharray: 32 8 14 18 26 110; animation: workout-arc-flow 1.35s linear infinite; }
-  .electric-arc-b { animation-delay: -.68s; animation-direction: reverse; stroke-width: 1.1; }
-  .electric-leak { animation: workout-leak-burst 1.8s ease-in-out infinite; transform-origin: center; }
-  .electric-leak-b { animation-delay: -.9s; }
-  .electric-sparks { stroke: var(--color-secondary-200); animation: workout-spark-burst 2.4s ease-out infinite; transform-origin: center; }
-  .workout-ignition.is-charged:hover { filter: brightness(1.08); }
+  .workout-ignition.is-charged { animation: workout-charge-pressure 3.6s ease-in-out infinite; }
+  .is-charged .workout-electricity { display: block; filter: drop-shadow(0 0 3px var(--color-secondary)); }
+  .electric-arc { stroke-dasharray: 12 88; stroke-width: 1.6; animation: workout-arc-flow 3.6s linear infinite; }
+  .electric-arc-b { stroke-dasharray: 4 96; animation-delay: -1.8s; stroke-width: 1; opacity: .5; }
+  .electric-orbit-bolt { fill: var(--color-secondary-200); stroke: none; offset-path: path("M20 8H116Q128 8 128 20V44Q128 56 116 56H20Q8 56 8 44V20Q8 8 20 8Z"); offset-rotate: 0deg; animation: workout-bolt-orbit 3.6s linear infinite; }
+  .electric-sparks { stroke: var(--color-secondary-200); stroke-width: 1; fill: color-mix(in srgb, var(--color-secondary-200) 30%, transparent); animation: workout-spark-burst 3.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .electric-spark-b { animation-delay: -1.8s; }
+  .electric-bubbles { animation: workout-bubble-rise 3.6s ease-out infinite; transform-origin: center; }
+  .ignition-buddy { animation: workout-buddy-hop 3.6s ease-in-out infinite; }
+  .ignition-buddy-face { animation: workout-buddy-blink 6.8s ease-in-out infinite; }
+  .ignition-pips i { animation: workout-pip-charge 1.8s ease-in-out infinite; }
+  .ignition-pips i:nth-child(2) { animation-delay: .18s; }
+  .ignition-pips i:nth-child(3) { animation-delay: .36s; }
+  .workout-ignition.is-charged:active .ignition-buddy { animation: none; transform: translateY(3px) rotate(8deg) scale(1.08, .9); }
 }
-@keyframes workout-charge-pressure {
-  0%, 100% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-secondary) 30%, transparent), 0 0 8px color-mix(in srgb, var(--color-secondary) 18%, transparent); }
-  48% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-secondary-300) 65%, transparent), 0 0 19px color-mix(in srgb, var(--color-secondary) 38%, transparent); }
-  60% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-secondary-300) 80%, transparent), 0 0 12px color-mix(in srgb, var(--color-secondary) 24%, transparent); }
-}
-@keyframes workout-arc-flow { from { stroke-dashoffset: 0; opacity: .5; } 45% { opacity: 1; } to { stroke-dashoffset: -208; opacity: .5; } }
-@keyframes workout-leak-burst { 0%, 100% { opacity: .12; transform: scale(.94); } 45%, 65% { opacity: .9; transform: scale(1.02); } }
-@keyframes workout-spark-burst { 0%, 38%, 100% { opacity: 0; transform: scale(.85); } 52% { opacity: 1; } 75% { opacity: 0; transform: scale(1.2); } }
+@media (hover: hover) { .workout-ignition.is-charged:hover > button { filter: brightness(1.06); } }
+@keyframes workout-charge-pressure { 0%, 60%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-secondary) 8%, transparent); } 76% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-secondary) 18%, transparent), 0 0 18px color-mix(in srgb, var(--color-secondary) 22%, transparent); } 86% { box-shadow: 0 0 0 8px transparent; } }
+@keyframes workout-arc-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+@keyframes workout-bolt-orbit { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes workout-spark-burst { 0%, 32%, 80%, 100% { opacity: 0; transform: scale(.4) rotate(-12deg); } 44% { opacity: .85; transform: scale(1); } 62% { opacity: 0; transform: scale(.8) rotate(12deg); } }
+@keyframes workout-bubble-rise { 0%, 50% { opacity: 0; transform: translateY(5px); } 65% { opacity: .8; } 92%, 100% { opacity: 0; transform: translateY(-9px); } }
+@keyframes workout-buddy-hop { 0%, 55%, 100% { transform: translateY(0) rotate(-5deg); } 65% { transform: translateY(2px) scale(1.08, .9) rotate(-5deg); } 76% { transform: translateY(-7px) scale(.95, 1.06) rotate(8deg); } 86% { transform: translateY(1px) scale(1.04, .96) rotate(-4deg); } }
+@keyframes workout-buddy-blink { 0%, 43%, 47%, 100% { transform: scaleY(1); } 45% { transform: scaleY(.12); } }
+@keyframes workout-pip-charge { 0%, 100% { opacity: .2; } 45%, 65% { opacity: .65; } }
