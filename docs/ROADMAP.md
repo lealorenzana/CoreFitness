@@ -1,5 +1,15 @@
 # Roadmap and migration history
 
+**Centered library and training-level dialogs (2026-12-03).** Replaced the
+muscle-category bottom sheet with a centered glass dialog, inset on every edge,
+without a drag handle or swipe dismissal. Search, filters, details/back, list
+position and Add to a routine are retained. Moved How much do you train out of
+the class schedule into a centered notebook dialog; dismissing Change preserves
+the saved level, and an unanswered picker can be reopened. Added keyboard focus
+containment, Escape dismissal, focus return and reduced-motion-aware entrance.
+Lab fixtures cover category flows and both level save/dismiss paths at phone
+sizes in light/dark. Member build and changed-file lint pass.
+
 **Muscle-group floating guide pages (2026-12-03).** Tapping a muscle card opens
 its complete exercise list in one glass sheet, with search, video/timed filters,
 counts and an empty-search state. All opens the full catalogue. A guide replaces

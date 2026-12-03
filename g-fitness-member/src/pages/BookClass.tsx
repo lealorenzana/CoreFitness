@@ -3,7 +3,8 @@ import './classes.css';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useUrlState } from '../hooks/useUrlState';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, CalendarStar, Moon, SlidersHorizontal, Sparkle, Sun, SunHorizon, Target, User, UsersThree } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowUpRight, CalendarStar, Moon, SlidersHorizontal, Sun, SunHorizon, Target, User, UsersThree } from '@phosphor-icons/react';
+import CenteredDialog from '../components/ui/CenteredDialog';
 import { SkeletonList } from '../components/ui/Skeleton';
 import Modal from '../components/ui/Modal';
 import Avatar from '../components/ui/Avatar';
@@ -353,6 +354,8 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
 
   const [classes, setClasses] = useState<BookableClass[]>(cached?.classes ?? []);
   const [level, setLevel] = useState<ExperienceLevel | null>(cached?.level ?? null);
+  const [levelPickerOpen, setLevelPickerOpen] = useState(false);
+  const [levelDismissed, setLevelDismissed] = useState(false);
   const [recommendedOnly, setRecommendedOnly] = useState(false);
   const [confirmClass, setConfirmClass] = useState<BookableClass | null>(null);
   /** A full class whose waitlist sheet is open (0096). */
@@ -425,6 +428,8 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
     try {
       await setExperienceLevel(memberId, chosen);
       setLevel(chosen);
+      setLevelPickerOpen(false);
+      setLevelDismissed(true);
       setClasses(await listBookableClasses(memberId));
       toast.success(`Matched to ${chosen} classes`);
     } catch (err) {
@@ -675,17 +680,14 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
           )}
 
           {/* ── Experience level: asked, never guessed ── */}
-          {filter === 'classes' && level === null && (
-            <Panel glow="structure">
-              <p className="flex items-center" style={{ gap: 8, fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                <Sparkle size={16} style={{ color: 'var(--color-primary-400)' }} /> How much do you train?
-              </p>
-              <p style={{ fontSize: 12.5, marginTop: 4, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
-                Classes pitched at your level are marked. You can still book any class you like.
-              </p>
+          <CenteredDialog open={filter === 'classes' && (levelPickerOpen || (level === null && !levelDismissed))}
+            onClose={() => { if (!busy) { setLevelPickerOpen(false); setLevelDismissed(true); } }}
+            className={mode === 'classes' ? 'notebook-level-dialog' : ''}
+            title="How much do you train?"
+            subtitle="Classes pitched at your level are marked. You can still book any class you like.">
               <div className="flex flex-col" style={{ gap: 8, marginTop: 14 }}>
                 {LEVELS.map((l) => (
-                  <button key={l.id} disabled={busy} onClick={() => chooseLevel(l.id)}
+                  <button key={l.id} disabled={busy} aria-pressed={level === l.id} onClick={() => chooseLevel(l.id)}
                     className="text-left disabled:opacity-50"
                     style={{ minHeight: 52, padding: '9px 14px', borderRadius: 8, border: '1px solid var(--color-hairline)' }}>
                     <span className="block" style={{ fontSize: 15, color: 'var(--color-text-primary)' }}>{l.label}</span>
@@ -693,8 +695,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
                   </button>
                 ))}
               </div>
-            </Panel>
-          )}
+          </CenteredDialog>
 
           {/* ── 1-on-1, step one: pick a coach ── */}
           {filter === 'pt' && !selectedTrainer && (
@@ -770,8 +771,9 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
               {mode !== 'classes' && <p className="calendar-explainer">Numbers below dates show published classes. Pick a date to see its sessions.</p>}
               {level !== null && <div className="flex flex-wrap" style={{ gap: 8 }}>
                 <Chip label="For my level" icon={<Target size={14} weight="bold" />} on={recommendedOnly} onClick={() => setRecommendedOnly((v) => !v)} />
-                <Chip label={`You chose ${LEVEL_LABEL[level]} · change`} icon={<SlidersHorizontal size={14} weight="bold" />} onClick={() => setLevel(null)} />
+                <Chip label={`You chose ${LEVEL_LABEL[level]} · change`} icon={<SlidersHorizontal size={14} weight="bold" />} onClick={() => setLevelPickerOpen(true)} />
               </div>}
+              {level === null && <Chip label="Choose your training level" icon={<Target size={14} />} onClick={() => setLevelPickerOpen(true)} />}
             </section>
           )}
           {showMatrix && filter !== 'classes' && (

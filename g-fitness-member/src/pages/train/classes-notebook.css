@@ -66,6 +66,11 @@
 .member-train[data-train-tab="classes"] .classes-allowance > [role="progressbar"] { grid-column: 1 / -1; grid-row: 2; }
 .member-train[data-train-tab="classes"] .classes-allowance span { font-size: 13px !important; }
 .notebook-bookings { min-height: 44px; font-size: 15px; color: var(--notebook-accent); text-decoration: underline; text-underline-offset: 5px; }
+.member-clean-shell .notebook-level-dialog { background: var(--notebook-note) !important; color: var(--notebook-ink); border: 1.5px solid var(--notebook-muted) !important; border-radius: 8px 16px 10px 14px !important; }
+.member-clean-shell .notebook-level-dialog :is(h2,p,span,button) { font-family: 'Kalam', cursive !important; }
+.member-clean-shell .notebook-level-dialog .cf-dialog-header h2 { font-size: 25px; }
+.member-clean-shell .notebook-level-dialog .cf-dialog-header p { font-size: 15px; }
+.member-clean-shell .notebook-level-dialog .cf-dialog-body button[aria-pressed="true"] { border-color: var(--notebook-accent) !important; background: var(--notebook-mark); }
 .member-train[data-train-tab="classes"] .notebook-events-link {
   display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 12px 14px;
   background: color-mix(in srgb, var(--color-primary) 24%, var(--notebook-note)) !important;

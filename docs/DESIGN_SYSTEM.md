@@ -60,6 +60,9 @@ Permanent coach changes require the desk; the existing stand-in action is tempor
 
 Only Train's active Classes tab uses notebook stationery. Keep the shell's tab
 navigation and existing booking logic; use `data-train-tab="classes"` for scope.
+The training-level picker opens in a centered, dismissible notebook dialog rather
+than expanding inline. Changing a level retains the saved choice until a new one
+is saved. Dismissing an unanswered picker leaves a Choose your training level entry.
 The page has spiral binding, ruled paper, a margin rule, gym-primary ink and
 highlighter marks, irregular calendar outlines, and taped class notes. Dark mode
 uses charcoal paper and warm light ink; light mode uses opaque ivory paper and
@@ -170,9 +173,10 @@ header, quiet segmented tabs, readable list cards and full-width search controls
 Keep browsing ungated, creator attribution and external destinations visible.
 Use the supplied tutorial references for the compact centered header, underline
 tabs and image-led layout. Guides opens with larger two-column muscle-group cards.
-Each card opens a searchable glass sheet containing every guide in that category;
+Each card opens a searchable centered glass dialog containing every guide in that category;
 All opens the complete catalogue. Keep search and video/timed format filters inside
-the sheet. Exercise details replace its body rather than stacking dialogs. Back or
+the dialog. It floats with space around all four rounded edges, without a drag
+handle or swipe-to-dismiss. Exercise details replace its body rather than stacking dialogs. Back or
 Close from a guide restores the list's query and scroll; closing the list restores
 card focus without scrolling the library. Do not duplicate exercise lists below
 the category cards.

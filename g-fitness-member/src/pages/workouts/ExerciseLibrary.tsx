@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Barbell, CaretRight, Lock, MagnifyingGlass, Plus, SlidersHorizontal, Timer, Video } from '@phosphor-icons/react';
-import GlassSheet from '../../components/ui/GlassSheet';
+import CenteredDialog from '../../components/ui/CenteredDialog';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import { TextInput } from '../../components/ui/Field';
 import { NocButton } from '../../components/ui/noc';
@@ -143,7 +143,7 @@ export default function ExerciseLibrary({ memberId }: { memberId: string | null 
           return <button key={g} type="button" aria-haspopup="dialog" aria-label={`${groupLabel(g)}, ${members.length} ${members.length === 1 ? 'guide' : 'guides'}`} className="learning-muscle-tile" onClick={event => browse(g, event.currentTarget)}><span className="learning-muscle-stage"><span className="learning-muscle-number" aria-hidden="true">{String(groupIndex + 1).padStart(2, '0')}</span>{ILLUSTRATED_GROUPS.has(g) ? <span className="learning-muscle-art" style={{ '--muscle-art': `url('/images/muscle-guides/${g}.webp')` } as CSSProperties} aria-hidden="true" /> : photo ? <img src={photo} alt="" loading="lazy" /> : <Glyph size={31} weight="duotone" />}<span className="learning-muscle-ground" aria-hidden="true" /></span><span className="learning-muscle-caption"><span><strong>{groupLabel(g)}</strong><small>{members.length} {members.length === 1 ? 'guide' : 'guides'}</small></span><span className="learning-muscle-open" aria-hidden="true"><ArrowUpRight size={16} /></span></span></button>;
         })}</div>
       </section>
-      <GlassSheet open={categoryOpen} onClose={close} className="learning-category-sheet"
+      <CenteredDialog open={categoryOpen} onClose={close} className="learning-category-sheet"
         title={open?.name ?? (group === 'all' ? 'All exercise guides' : `${groupLabel(group)} exercises`)}
         subtitle={open ? `${groupLabel(open.muscleGroup)} · ${equipmentLabel(open.equipment)} · ${open.isTimed ? 'measured in time' : 'reps and weight'}` : `${exercises.filter(e => group === 'all' || e.muscleGroup === group).length} guides · Choose a movement to learn more`}
         footer={open && !picking ? <NocButton variant="action" className="w-full" onClick={() => void startAdd()} icon={locked ? <Lock size={15} /> : <Plus size={15} weight="bold" />}>{locked ? 'Routines are not on your plan' : 'Add to a routine'}</NocButton> : undefined}>
@@ -232,7 +232,7 @@ export default function ExerciseLibrary({ memberId }: { memberId: string | null 
             )}
           </div>
         )}
-      </GlassSheet>
+      </CenteredDialog>
     </>
   );
 }

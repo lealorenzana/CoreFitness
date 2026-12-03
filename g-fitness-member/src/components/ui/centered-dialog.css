@@ -1,0 +1,11 @@
+.cf-dialog-overlay { position: absolute; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 24px 16px; pointer-events: auto; }
+.cf-centered-dialog { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 480px; max-height: 100%; min-height: 0; overflow: hidden; border-radius: 24px; color: var(--color-text-primary); box-shadow: 0 22px 70px #0004; }
+.cf-dialog-header { display: flex; flex: none; align-items: flex-start; gap: 12px; padding: 18px 18px 14px; border-bottom: 1px solid var(--color-hairline); }
+.cf-dialog-header h2 { font-size: 20px; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.cf-dialog-header p { font-size: 12.5px; line-height: 1.45; color: var(--color-text-secondary); margin-top: 6px; }
+.cf-dialog-header > button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -6px -6px 0 0; border-radius: 13px; color: var(--color-text-secondary); border: 1px solid var(--color-hairline); }
+.cf-dialog-body { flex: 1; min-height: 0; padding: 16px 18px 18px; overscroll-behavior: contain; overflow-anchor: none; }
+.cf-dialog-footer { flex: none; padding: 12px 18px 16px; border-top: 1px solid var(--color-hairline); }
+.cf-centered-dialog button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .cf-centered-dialog { animation: cf-dialog-appear .2s ease-out both; } }
+@keyframes cf-dialog-appear { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
