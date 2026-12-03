@@ -1,5 +1,13 @@
 # Roadmap and migration history
 
+**Manual workout rest screen (2026-12-03).** Live set logging opens the shared
+routine rest screen with its large countdown ring, ±15-second controls, next-set
+preview and Skip rest. Hide minimizes it to a tappable timer card without stopping
+the countdown. The dialog manages keyboard focus and blocks background interaction.
+Quick completed-workout entry remains timer-free. Core Fitness Lab fixtures verify
+automatic rest, adjustments, minimizing/reopening, expiry, skip, set saving and
+completion, quick entry, light/dark gym themes and 393 × 852 / 360 × 640 layouts.
+
 **Manual workout modes, draft recovery and aligned routines (2026-12-03).**
 Log a workout now offers Train now and Already finished, with the guided player's
 full-screen presentation. Quick entry accepts a past date, optional duration and

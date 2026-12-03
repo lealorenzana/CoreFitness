@@ -69,7 +69,12 @@ at least 48px tall. Do not pull the list or actions outward with negative margin
 
 Log a workout offers Train now and Already finished. Both use the guided player's
 full-screen shell, gym-colored exercise backdrop, exercise navigation and numbered
-set rows. Train now shows elapsed time and an optional 60-second rest. Saving a set
+set rows. Train now shows elapsed time and opens the routine player's full-screen
+60-second rest timer after saving a set. Rest uses the shared countdown ring,
+44px adjustment controls (±15 seconds), next-set preview and Skip rest action.
+Minimizing keeps the countdown running in a full-width card; tapping it restores
+the rest screen. Keep focus within the rest screen and make the underlying manual
+page inert while it is open. Quick entry never starts a rest timer. Saving a set
 reveals clear Add set, Add exercise and Finish workout actions; no routine is required.
 Already finished accepts the actual date and optional duration, with one entry for
 up to 20 identical sets. Different results can be added separately. Never substitute

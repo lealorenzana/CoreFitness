@@ -8,6 +8,7 @@ import ExercisePicker from '../components/ui/ExercisePicker';
 import { Page, PageTitle } from '../components/ui/page';
 import { NocButton, SectionHead } from '../components/ui/noc';
 import WorkoutCompletion, { type WorkoutFinishSummary } from '../components/workout/WorkoutCompletion';
+import WorkoutRest from '../components/workout/WorkoutRest';
 import { beatLast } from '../components/workout/workoutResults';
 import { getSession, lastSetsFor, type LastSet, type Routine } from '../lib/api/routines';
 import { setWasRecord } from '../lib/api/records';
@@ -64,6 +65,8 @@ export default function WorkoutTracker() {
   const [batchCount, setBatchCount] = useState('1');
   const [now, setNow] = useState(() => Date.now());
   const [restUntil, setRestUntil] = useState<number | null>(null);
+  const [restTotal, setRestTotal] = useState(60);
+  const [restMin, setRestMin] = useState(false);
   const [overview, setOverview] = useState(false);
   const [choices, setChoices] = useState<ManualExerciseChoice[]>([]);
   const [drafts, setDrafts] = useState<Record<string, ManualSetDraft>>({});
@@ -95,6 +98,13 @@ export default function WorkoutTracker() {
   const elapsed = startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
   const clock = (value: number) => `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
   const restLeft = restUntil ? Math.max(0, Math.ceil((restUntil - now) / 1000)) : 0;
+  const startRest = (at: number) => { setNow(at); setRestUntil(at + 60000); setRestTotal(60); setRestMin(false); };
+  const skipRest = () => { setRestUntil(null); setRestMin(false); };
+  const adjustRest = (delta: number) => {
+    const applied = Math.max(0, restLeft + delta) - restLeft;
+    setRestUntil(value => value === null ? null : value + applied * 1000);
+    setRestTotal(value => Math.max(1, value + applied));
+  };
 
   useEffect(() => {
     if (loading || !memberId || !logId || completion) return;
@@ -175,7 +185,7 @@ export default function WorkoutTracker() {
     (isTimed ? /^\d*$/.test(minutes) && /^\d*$/.test(seconds) && Number(minutes || 0) * 60 + Number(seconds || 0) > 0 : /^\d+$/.test(reps) && Number(reps) > 0 && (weight.trim() === '' || Number.isFinite(Number(weight)) && Number(weight) >= 0)) &&
     (mode === 'live' || /^\d+$/.test(batchCount) && Number(batchCount) >= 1 && Number(batchCount) <= 20);
 
-  const record = async () => {
+  const record = async (recordedAt: number) => {
     if (!logId || !canAdd || busy) return;
     setBusy(true);
     setError(null);
@@ -205,6 +215,7 @@ export default function WorkoutTracker() {
       setMinutes('');
       setEntryOpen(false);
       setDrafts(current => ({ ...current, [activeKey]: { reps: '', weight, minutes: '', seconds: '', entryOpen: false } }));
+      if (mode === 'live') startRest(recordedAt);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -329,6 +340,7 @@ export default function WorkoutTracker() {
 
   return (
     <FeatureLock feature="workout_tracker" context={<Page>{title}</Page>}>
+      <div inert={mode === 'live' && restLeft > 0 && !restMin ? true : undefined} className="manual-page-frame">
       <Page className={`workout-log${logId ? ' is-manual-active' : ''}`}>
         {!logId && title}
         {Err}
@@ -397,7 +409,7 @@ export default function WorkoutTracker() {
                   <button type="button" onClick={() => void remove(set.id)} disabled={busy} aria-label={`Remove set ${set.setNumber} of ${exerciseName}`}><Trash size={16} /></button>
                 </div>)}
               </div>
-              {entryOpen && <form className="manual-set-entry" style={glassCard} onSubmit={event => { event.preventDefault(); void record(); }}>
+              {entryOpen && <form className="manual-set-entry" style={glassCard} onSubmit={event => { event.preventDefault(); void record(Date.now()); }}>
                 <SectionHead title={mode === 'quick' ? 'What did you do?' : `Set ${nextSetNumber}`} meta={mode === 'quick' ? 'Enter your results' : 'Record your result'} />
                 <div className="manual-set-fields">
                 {isTimed ? <>
@@ -412,7 +424,10 @@ export default function WorkoutTracker() {
                 <NocButton type="submit" variant="fill" disabled={!canAdd || busy} icon={<Check size={16} />} className="w-full">{busy ? 'Saving…' : mode === 'quick' ? `Save ${batchCount || '0'} ${batchCount === '1' ? 'set' : 'sets'}` : `Log set ${nextSetNumber}`}</NocButton>
               </form>}
               {!entryOpen && activeRows.length > 0 && <p className="manual-saved-note"><Check size={15} />{activeRows.length} {activeRows.length === 1 ? 'set saved' : 'sets saved'}. Add another set or move to a new exercise.</p>}
-              {mode === 'live' && activeRows.length > 0 && <div className="manual-rest"><button type="button" onClick={() => { setNow(Date.now()); setRestUntil(restLeft ? null : Date.now() + 60000); }}><Timer size={16} />{restLeft ? `${clock(restLeft)} rest · Skip` : 'Take a 60s rest'}</button></div>}
+              {mode === 'live' && activeRows.length > 0 && <div className="manual-rest"><button type="button" onClick={() => restLeft ? setRestMin(false) : startRest(Date.now())}>
+                <Timer size={18} /><span><strong>{restLeft ? clock(restLeft) : 'Rest between sets'}</strong><small>{restLeft ? 'Rest timer · Tap to expand' : 'Start a 60-second rest'}</small></span>
+                {restLeft > 0 && <span className="manual-rest-track" aria-hidden="true"><span style={{ width: `${Math.min(100, restLeft / restTotal * 100)}%` }} /></span>}<CaretRight size={17} />
+              </button></div>}
             </>}
             <footer className="manual-session-actions">
               {mode === 'quick' && sets.length > 0 && <Field label="Workout duration (min)"><TextInput inputMode="numeric" placeholder="Optional" value={duration} onChange={event => setDuration(event.target.value)} /></Field>}
@@ -426,6 +441,10 @@ export default function WorkoutTracker() {
           subtitle="You have unlogged set entries. Return to log them, or finish with the sets already saved."
           confirmLabel="Finish workout" cancelLabel="Keep logging" onConfirm={() => { setConfirmFinish(false); void completeWorkout(Date.now()); }}><span /></Modal>
       </Page>
+      </div>
+      {mode === 'live' && restLeft > 0 && !restMin && <WorkoutRest left={restLeft} total={restTotal}
+        upNext={{ title: `${exerciseName ?? 'Your exercise'} · set ${nextSetNumber}`, detail: 'Continue with another set, or add your next exercise.' }}
+        onAdjust={adjustRest} onHide={() => setRestMin(true)} onSkip={skipRest} />}
     </FeatureLock>
   );
 }

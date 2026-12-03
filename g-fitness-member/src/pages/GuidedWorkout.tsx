@@ -1,3 +1,4 @@
+import WorkoutRest from '../components/workout/WorkoutRest';
 import WorkoutCompletion from '../components/workout/WorkoutCompletion';
 import { beatLast, describeSet, keyOf, setsFor } from '../components/workout/workoutResults';
 import { usePointsOn } from '../hooks/usePointsOn';
@@ -819,7 +820,7 @@ function WorkoutRun() {
 
       {/* ── The rest, taking over the screen ── */}
       {restEnd != null && !restMin && (
-        <RestTakeover left={restLeft} total={restTotal} upNext={upNext}
+        <WorkoutRest left={restLeft} total={restTotal} upNext={upNext}
           onAdjust={(delta) => setRest(Math.max(now + 1000, (restEndRef.current ?? now) + delta * 1000))}
           onSkip={() => setRest(null)} onHide={() => setRestMin(true)} />
       )}
@@ -968,63 +969,6 @@ function SetRow({
         }}>
         <Check size={logged ? 18 : 16} weight="bold" />
       </button>
-    </div>
-  );
-}
-
-function RestTakeover({
-  left, total, upNext, onAdjust, onSkip, onHide,
-}: {
-  left: number;
-  total: number;
-  upNext: { title: string; detail: string };
-  onAdjust: (deltaSeconds: number) => void;
-  onSkip: () => void;
-  onHide: () => void;
-}) {
-  const urgent = left <= 3.05;
-  const pill = {
-    height: 40, padding: '0 18px', borderRadius: 999, fontSize: 14, fontWeight: 600,
-    background: 'var(--gw-pill, rgba(255, 255, 255, 0.06))', border: '1px solid rgb(var(--hair-rgb, 233 233 237) / 0.14)', color: 'var(--color-text-primary)',
-  } as const;
-  return (
-    <div role="dialog" aria-label="Rest" className="absolute inset-0 flex flex-col" style={{
-      zIndex: 30, background: 'var(--gw-veil, rgba(8, 8, 14, 0.62))', backdropFilter: 'blur(22px) saturate(140%)', WebkitBackdropFilter: 'blur(22px) saturate(140%)',
-    }}>
-      <div className="flex items-center" style={{ padding: '10px var(--gutter) 0', gap: 10 }}>
-        <RoundButton label="Hide the rest timer" onClick={onHide}><CaretDown size={18} weight="bold" /></RoundButton>
-        <p className="flex-1 text-center" style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>
-          Rest
-        </p>
-        <span style={{ width: 40 }} />
-      </div>
-      <div className="flex-1 min-h-0 flex flex-col items-center justify-center noc-gw-zoom" style={{ gap: 22, padding: '0 var(--gutter)' }}>
-        <CountRing size={248} stroke={12} fraction={total > 0 ? left / total : 0}>
-          <div>
-            <p className={`tabular-nums ${urgent ? 'noc-gw-urgent' : ''}`} style={{
-              fontSize: 62, fontWeight: 800, lineHeight: 1, letterSpacing: '-0.03em',
-              color: urgent ? 'var(--color-secondary)' : 'var(--color-text-primary)',
-            }}>
-              {clock(left)}
-            </p>
-            <p style={{ fontSize: 13, marginTop: 8, color: 'var(--color-text-muted)' }}>of {clock(total)}</p>
-          </div>
-        </CountRing>
-        <div className="flex" style={{ gap: 10 }}>
-          <button className="noc-press" style={pill} onClick={() => onAdjust(-15)}>−15 s</button>
-          <button className="noc-press" style={pill} onClick={() => onAdjust(15)}>+15 s</button>
-        </div>
-        <div className="w-full" style={{ ...glassCard, padding: '14px 16px' }}>
-          <p style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-secondary)' }}>Up next</p>
-          <p className="truncate" style={{ fontSize: 17, fontWeight: 700, marginTop: 4, color: 'var(--color-text-primary)' }}>{upNext.title}</p>
-          <p style={{ fontSize: 13, marginTop: 2, color: 'var(--color-text-secondary)' }}>{upNext.detail}</p>
-        </div>
-      </div>
-      <div style={{ padding: '0 var(--gutter) 14px' }}>
-        <NocButton variant="fill" className="w-full" style={{ height: 52 }} icon={<ArrowRight size={16} weight="bold" />} onClick={onSkip}>
-          Skip rest
-        </NocButton>
-      </div>
     </div>
   );
 }

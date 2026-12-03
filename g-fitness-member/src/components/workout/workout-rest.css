@@ -1,0 +1,4 @@
+.workout-rest-view button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .workout-rest-view, .workout-rest-view * { animation: none !important; transition: none !important; }
+}
