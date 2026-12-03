@@ -4,7 +4,7 @@ import { usePaged } from '../hooks/usePaging';
 import Pager from '../components/ui/Pager';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowClockwise, Barbell, CalendarPlus, Check, Clock, MapPin, Plus, Repeat as RepeatIcon, Star, UsersThree, WarningCircle, X,
+  ArrowClockwise, Barbell, CalendarPlus, Check, Clock, Plus, Repeat as RepeatIcon, Star, UsersThree, WarningCircle,
 } from '@phosphor-icons/react';
 import RepeatDialog from '../components/booking/RepeatDialog';
 import {
@@ -26,7 +26,8 @@ import { listMemberAttendance } from '../lib/api/attendance';
 import { canRate, getMyRating, currentPeriod } from '../lib/api/trainerRatings';
 import type { BookingStatus } from '../types/db';
 import { Page, PageTitle } from '../components/ui/page';
-import { Chip, Eyebrow, InlineStat, NocButton, Panel, StatusPill, TextTabs } from '../components/ui/noc';
+import { Chip, InlineStat, NocButton, Panel, StatusPill, TextTabs } from '../components/ui/noc';
+import './sessions.css';
 import CancelBookingDialog from '../components/ui/CancelBookingDialog';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
@@ -189,7 +190,6 @@ export default function BookingHistory() {
   // is short by nature and stays whole, grouped by day.
   const paged = usePaged(visible, undefined, `${tab}:${kind}`);
 
-  const next = upcoming[0] ?? null;
 
   // This month, from the session's own date.
   // A local month key, never from toISOString() — Manila's first eight hours are yesterday in UTC.
@@ -228,17 +228,21 @@ export default function BookingHistory() {
     }
   }
 
-  const renderRow = (row: MyBooking, last: boolean) => {
+  const renderRow = (row: MyBooking) => {
     const status = STATUS[row.status];
     const when = row.startsAt ? new Date(row.startsAt) : null;
     const canCancel = row.cancellable && isUpcoming(row, now);
     const checkedIn = row.startsAt ? visitDays.has(localDateKey(row.startsAt)) : false;
     const Icon = row.kind === 'pt' ? Barbell : UsersThree;
     return (
-      <div key={`${row.kind}-${row.id}`}>
-        <div className="flex items-start" style={{ gap: 12, padding: '14px 0' }}>
+      <article key={`${row.kind}-${row.id}`} className="sessions-timeline-item" data-session-id={row.id}>
+        <time className="sessions-date" dateTime={row.startsAt ?? undefined} title={when?.toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' })}>
+          {when ? <><small>{when.toLocaleDateString('en-US', { month: 'short' })}</small><strong>{when.getDate()}</strong><span>{when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span></> : <span>Time<br />to be set</span>}
+        </time>
+        <div className="sessions-card">
+        <div className="sessions-card-content flex items-start" style={{ gap: 10 }}>
           <span className="flex-none" style={{ position: 'relative' }}>
-            <Avatar name={row.subtitle.replace(/^with /, '')} photoUrl={row.trainerPhoto} size={40} />
+            <Avatar name={row.subtitle.replace(/^with /, '')} photoUrl={row.trainerPhoto} size={32} />
             <span className="absolute grid place-items-center orb-cell orb-cell--busy" style={{
               right: -4, bottom: -4, width: 20, height: 20, borderRadius: 7, color: 'var(--color-primary-300)',
             }}>
@@ -247,14 +251,9 @@ export default function BookingHistory() {
           </span>
           <span className="flex-1 min-w-0">
             <span className="flex items-baseline justify-between" style={{ gap: 8 }}>
-              <span className="truncate" style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--color-text-primary)' }}>{row.title}</span>
-              {when && (
-                <span className="flex-none" style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
-                  {tab === 'upcoming' ? '' : `${when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · `}
-                  {when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-                </span>
-              )}
+              <span className="sessions-card-title">{row.title}</span>
             </span>
+            {tab === 'upcoming' && row.startsAt && <span className="sessions-countdown">{countdown(row.startsAt, now)}</span>}
             <span className="block" style={{ fontSize: 12, marginTop: 2, lineHeight: 1.45, color: 'var(--color-text-secondary)' }}>
               {[row.subtitle, `${row.durationMinutes} min`, row.location].filter(Boolean).join(' · ')}
               {row.kind === 'pt' && !closed(row) ? (row.payment === 'paid' ? ' · Paid' : row.payment === 'included' ? ' · In your plan' : '') : ''}
@@ -289,6 +288,7 @@ export default function BookingHistory() {
                 <StatusPill label={status.label} tone={status.tone} />
               )}
               <span className="flex items-center ml-auto" style={{ gap: 14, fontSize: 12.5 }}>
+                {tab === 'upcoming' && row.startsAt && <button type="button" className="inline-flex items-center" onClick={() => downloadIcs(row)}><CalendarPlus size={14} />Add to calendar</button>}
                 {tab === 'past' && row.trainerId && evaluate.has(row.trainerId) && (
                   <button onClick={() => navigate(`/member/trainer/${row.trainerId}`)} className="inline-flex items-center" style={{ gap: 4, color: 'var(--color-secondary)' }}>
                     <Star size={13} weight="fill" /> Evaluate
@@ -316,13 +316,13 @@ export default function BookingHistory() {
             </span>
           </span>
         </div>
-        {!last && <div className="hair" />}
-      </div>
+        </div>
+      </article>
     );
   };
 
   return (
-    <Page>
+    <Page className="sessions-page">
       {/* Booking sits in the header, not under the list — a long history must
           never push the one thing you came to do off the bottom. */}
       <PageTitle
@@ -330,10 +330,9 @@ export default function BookingHistory() {
         hub={false}
         fallback="/member/book-class?tab=coach"
         title={sessionId ? 'Session details' : 'Your sessions'}
-        subtitle="See upcoming sessions and past bookings."
-        action={
+        action={modes?.ptMode === 'off' && modes?.classMode === 'off' ? undefined :
           <button
-            onClick={() => navigate('/member/book-session')}
+            onClick={() => navigate(kind === 'class' || modes?.ptMode === 'off' ? '/member/book-class?tab=classes' : '/member/book-session')}
             className="inline-flex items-center"
             style={{
               gap: 5, height: 36, padding: '0 14px', borderRadius: 999,
@@ -364,64 +363,8 @@ export default function BookingHistory() {
               </div>
             </Panel>
           )}
-          {/* ── Next up ── */}
-          {next ? (
-            <Panel glow={next.status === 'pending' ? 'action' : 'structure'}>
-              <div className="flex items-center justify-between" style={{ gap: 10 }}>
-                <Eyebrow tone={next.status === 'pending' ? 'action' : undefined}>
-                  Next up{next.startsAt ? ` · ${countdown(next.startsAt, now)}` : ''}
-                </Eyebrow>
-                <StatusPill label={STATUS[next.status].label} tone={STATUS[next.status].tone} />
-              </div>
-              <div className="flex items-center" style={{ gap: 14, marginTop: 12 }}>
-                <Avatar name={next.subtitle.replace(/^with /, '')} photoUrl={next.trainerPhoto} size={52} />
-                <div className="min-w-0">
-                  <p className="truncate" style={{ fontSize: 19, fontWeight: 700, color: 'var(--color-text-primary)' }}>{next.title}</p>
-                  <p style={{ fontSize: 13, marginTop: 2, color: 'var(--color-text-secondary)' }}>{next.subtitle}</p>
-                </div>
-              </div>
-              <div className="flex flex-wrap" style={{ gap: 14, marginTop: 12, fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
-                {next.startsAt && (
-                  <span className="inline-flex items-center" style={{ gap: 5 }}>
-                    <Clock size={14} style={{ color: 'var(--color-primary-300)' }} />
-                    {new Date(next.startsAt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })},{' '}
-                    {new Date(next.startsAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · {next.durationMinutes} min
-                  </span>
-                )}
-                {next.location && (
-                  <span className="inline-flex items-center" style={{ gap: 5 }}>
-                    <MapPin size={14} style={{ color: 'var(--color-primary-300)' }} /> {next.location}
-                  </span>
-                )}
-              </div>
-              <div className="flex" style={{ gap: 9, marginTop: 14 }}>
-                {next.startsAt && (
-                  <NocButton variant="action" className="flex-1" icon={<CalendarPlus size={16} />} onClick={() => downloadIcs(next)}>
-                    Add to calendar
-                  </NocButton>
-                )}
-                {next.cancellable && (
-                  <NocButton variant="ghost" className="flex-1" icon={<X size={15} />} onClick={() => setPendingCancel(next)}>
-                    {next.status === 'pending' ? 'Withdraw' : 'Cancel'}
-                  </NocButton>
-                )}
-              </div>
-            </Panel>
-          ) : (
-            <Panel glow="structure">
-              <Eyebrow>Nothing coming up</Eyebrow>
-              <p style={{ fontSize: 17, fontWeight: 700, marginTop: 8, color: 'var(--color-text-primary)' }}>Your week is open</p>
-              <p style={{ fontSize: 13, marginTop: 6, lineHeight: 1.55, color: 'var(--color-text-secondary)' }}>
-                Book a session and it shows here straight away, even before the coach confirms it.
-              </p>
-              <NocButton variant="fill" className="w-full" style={{ marginTop: 14 }} onClick={() => navigate('/member/book-session')}>
-                Book a session
-              </NocButton>
-            </Panel>
-          )}
-
           {/* ── This month ── */}
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+          <div className="sessions-month-summary grid" aria-label="This month" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
             <InlineStat value={inMonth.length} label="this month" />
             <InlineStat value={attended} label="attended" />
             <InlineStat value={cancelledCount} label="cancelled or declined" />
@@ -487,13 +430,13 @@ export default function BookingHistory() {
               {groups.map(([label, list]) => (
                 <section key={label}>
                   <h2 style={{ fontSize: 'var(--text-title)', fontWeight: 700, color: 'var(--color-text-primary)' }}>{label}</h2>
-                  <div>{list.map((r, i) => renderRow(r, i === list.length - 1))}</div>
+                  <div>{list.map(r => renderRow(r))}</div>
                 </section>
               ))}
             </div>
           ) : (
             <section className="noc-rows">
-              {paged.rows.map((r, i) => renderRow(r, i === paged.rows.length - 1))}
+              {paged.rows.map(r => renderRow(r))}
               <Pager page={paged.page} pages={paged.pages} total={paged.total}
                 noun={paged.total === 1 ? 'session' : 'sessions'} onPage={paged.setPage} />
             </section>

@@ -1,4 +1,4 @@
-import { TodayShopPreview } from '../components/home/TodayExtrasCards';
+import { TodayDateLine, TodayShopPreview } from '../components/home/TodayExtrasCards';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DailyArrival from '../components/moments/DailyArrival';
 import WhatsNew from '../components/WhatsNew';
@@ -326,6 +326,7 @@ export default function Home() {
   return (
     <Page className="member-calm-home today-story-page">
       <TodayStory primaryAction={primaryAction}>
+      <TodayDateLine showPoints={!!gymApp && moduleOn(gymApp, 'points')} />
 
       <PinnedAnnouncementCard appearance="notice" />
       <MemberHoursCard today />
@@ -484,7 +485,7 @@ export default function Home() {
       {!entries.some(e => e.card) && moduleOn(gymApp, 'programs') && <ProgramNext primary={primaryAction === 'workout'} />}
       </section>
 
-      <div data-today-reveal><BookTimeRow /></div>
+      <BookTimeRow />
       <TodayQuickActions gymApp={gymApp} />
       <section className="today-story-section" aria-labelledby="today-week-title">
       <div className="today-chapter" data-today-reveal><span aria-hidden="true">02</span><div><h2 id="today-week-title">{t('Your calendar')}</h2><p>{t('Every visit is a step forward.')}</p></div></div>

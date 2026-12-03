@@ -52,8 +52,9 @@
 
 /* Image-led deck: a lit glass stage above the darker coaching library. */
 .member-train[data-train-tab="coach"] .train-tab-content { padding-top: 0; overflow-x: hidden; }
-.coach-deck-stage { position: relative; isolation: isolate; margin: 0 calc(-1 * var(--gutter)); padding: 16px 0 22px; overflow: clip; border-radius: 0; background: radial-gradient(ellipse at 0% 100%,color-mix(in srgb,var(--color-secondary) 20%,transparent),transparent 75%),linear-gradient(125deg,color-mix(in srgb,var(--color-primary-300) 35%,#84948d),color-mix(in srgb,var(--color-primary-300) 55%,#777f80)); }
+.coach-deck-stage { position: relative; isolation: isolate; margin: 0 calc(-1 * var(--gutter)); padding: 16px 0 22px; overflow: clip; border-radius: 0; background: radial-gradient(ellipse at 0% 100%,color-mix(in srgb,var(--color-primary) 12%,transparent),transparent 75%),linear-gradient(125deg,color-mix(in srgb,var(--color-primary) 16%,#080a10),color-mix(in srgb,var(--color-primary) 9%,#0d1018)); }
 .coach-deck-stage::before { content: ''; position: absolute; z-index: -1; width: 112px; height: 175px; top: -50px; left: calc(50% - 56px); border-radius: 40% 60% 45% 55%; background: #070b10; filter: blur(24px); opacity: .9; }
+:root[data-mode="light"] .coach-deck-stage { background: radial-gradient(ellipse at 0% 100%,color-mix(in srgb,var(--color-primary) 9%,transparent),transparent 75%),color-mix(in srgb,var(--color-primary) 8%,#f2f4f7); }
 .coach-deck-pills { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 14px; }
 .coach-deck-identity { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #f6faf7; text-shadow: 0 1px 6px #0008; }
 .coach-deck-pills > div { display: flex; align-items: center; border: 1px solid rgb(255 255 255 / .3); border-radius: 30px; padding: 4px; background: rgb(10 20 18 / .4); box-shadow: inset 0 1px 0 rgb(255 255 255 / .15); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }

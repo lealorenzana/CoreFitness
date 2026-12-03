@@ -41,7 +41,7 @@ export default function CoachDeck({ pkg, next, count, loading, onPackage, onSess
   const slide = slides[current];
   const move = (delta: number) => { restoreCardFocus.current = document.activeElement?.classList.contains('coach-feature-card') ?? false; setDirection(delta); setIndex((current + delta + slides.length) % slides.length); };
   return <section className="coach-deck-stage" aria-label="Coaching overview">
-    <div className="coach-deck-pills"><span className="coach-deck-identity"><UserCircle size={20} />Your coaching</span><div role="group" aria-label="Coaching shortcuts"><button type="button" aria-pressed="true" onClick={() => { setDirection(-1); setIndex(0); }}>Overview</button><button type="button" onClick={onMessages}><ChatCircleText size={14} />Messages{conversationCount > 0 && <span>{conversationCount}</span>}</button></div></div>
+    <div className="coach-deck-pills"><div role="group" aria-label="Coaching shortcuts"><button type="button" aria-pressed="true" onClick={() => { setDirection(-1); setIndex(0); }}>Overview</button><button type="button" onClick={onMessages}><ChatCircleText size={14} />Messages{conversationCount > 0 && <span>{conversationCount}</span>}</button></div></div>
     <div className="coach-deck-window" aria-roledescription="carousel" aria-label="Coach and package cards"
       onPointerDown={() => { swiped.current = false; }}
       onClickCapture={event => { if (swiped.current) { event.preventDefault(); event.stopPropagation(); swiped.current = false; } }}>

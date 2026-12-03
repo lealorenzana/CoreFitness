@@ -99,6 +99,8 @@
 .learning-category-sheet > .overflow-y-auto { overflow-anchor: none; }
 .learning-category-sheet .learning-guide-search-row { margin-bottom: 16px; }
 .learning-category-sheet .learning-guide-search-row > label { min-width: 0; }
+.learning-category-sheet .learning-guide-search-row input:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; border: 0 !important; }
+.learning-category-sheet .learning-guide-search-row > label:focus-within { border-color: var(--color-text-muted) !important; }
 .learning-category-results { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 8px; font-size: 13px; font-weight: 650; color: var(--color-text-secondary); }
 .learning-category-results span { color: var(--color-primary-300); font-variant-numeric: tabular-nums; }
 .learning-category-sheet .learning-guide-thumb { width: 52px; height: 56px; }

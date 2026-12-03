@@ -1,7 +1,7 @@
 import { hasOwnWords, moduleOn, word, type FeatureKey, type GymApp, type GymVocabulary } from '../../lib/gymApp';
 import type { Icon } from '@phosphor-icons/react';
 import {
-  Barbell, Bell, Buildings, ChatsCircle, FilmSlate, GearSix, Gift, House, Question, Sparkle, Storefront, User, UserCircle, UserPlus, Wrench,
+  Barbell, Bell, Buildings, ChatsCircle, Clock, FilmSlate, GearSix, Gift, House, Question, Sparkle, Storefront, User, UserCircle, UserPlus, Wrench,
 } from '@phosphor-icons/react';
 
 /**
@@ -227,6 +227,7 @@ export function hubEntry(id: HubId, app: GymApp | null): string {
  */
 const MORE_ITEMS: Destination[] = [
       { label: 'Inbox', path: '/member/notifications', icon: Bell, blurb: 'Everything sent to you' },
+      { label: 'Reserve a gym visit', path: '/member/slots', module: 'slots', icon: Clock, blurb: 'Choose a time and manage your reservation' },
       { label: 'Rewards', path: '/member/rewards', module: 'engagement', icon: Gift, blurb: 'Points, challenges, what you can get' },
       { label: 'Assistant', path: '/member/chatbot', module: 'assistant', icon: Sparkle, blurb: 'Questions about training and the gym' },
       { label: 'Shop', path: '/member/shop', module: 'shop', icon: Storefront, blurb: 'What the gym sells' },
@@ -242,7 +243,7 @@ const MORE_ITEMS: Destination[] = [
       { label: 'Help', path: '/member/help', icon: Question, blurb: 'Tours of each screen, your gym, terms and privacy' },
 ];
 export const EVERYTHING: { group: string; items: Destination[] }[] = [
-  { group: 'Your gym', items: MORE_ITEMS.filter((item) => ['/member/notifications', '/member/equipment', '/member/shop', '/choose-gym'].includes(item.path)) },
+  { group: 'Your gym', items: MORE_ITEMS.filter((item) => ['/member/notifications', '/member/slots', '/member/equipment', '/member/shop', '/choose-gym'].includes(item.path)) },
   { group: 'Community', items: MORE_ITEMS.filter((item) => ['/member/rewards', '/member/reels', '/member/gym-chat', '/member/refer'].includes(item.path)) },
   { group: 'You and support', items: MORE_ITEMS.filter((item) => ['/member/profile', '/member/settings', '/member/help', '/member/chatbot'].includes(item.path)) },
 ];

@@ -29,7 +29,7 @@
   overscroll-behavior-y: contain;
 }
 .member-clean-shell #phone-screen:has([data-floating-chathead]) .train-tab-content {
-  padding-bottom: 72px;
+  padding-bottom: 0;
 }
 .member-train .train-tabs [role="tab"] { display: grid; place-content: center; min-height: 48px; padding: 0 5px !important; }
 .member-clean-shell main .train-tabs > [role="tablist"] { padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; }

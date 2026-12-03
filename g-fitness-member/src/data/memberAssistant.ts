@@ -224,7 +224,7 @@ function bookingAnswer(ctx: AssistantContext): string {
     lines.push(`• **A class** is a group class on the gym's timetable. Join one on **Train → Classes**; ${approvalWords(s.classMode)}.`);
   }
   lines.push(`• **A booking** is your request for one ${s.classesOn ? 'session or class' : 'session'}. The app does not use the word: a session shows *Asked* until it is approved, then *Confirmed*, and you get a notification. All of them are on **Train → Coach → All your sessions**. ${cancelWords(s.ptCancelMinutes)}`);
-  if (s.slotsOn) lines.push('• To keep a place on the gym floor, use **Book a time** on **Today**.');
+  if (s.slotsOn) lines.push('• To keep a place on the gym floor, open **More → Your gym → Reserve a gym visit**. Your upcoming reservation appears on **Today**.');
   return lines.join('\n');
 }
 

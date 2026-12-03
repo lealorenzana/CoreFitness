@@ -3,11 +3,11 @@
 
 /* Stationery belongs to the Classes tab, never to Workout, Coach or standalone booking. */
 .member-clean-shell:has(.member-train[data-train-tab="classes"]) {
-  --notebook-paper: color-mix(in srgb, var(--color-primary) 5%, #0d0e10);
-  --notebook-note: color-mix(in srgb, var(--color-primary) 7%, #17191d);
+  --notebook-paper: color-mix(in srgb, var(--color-primary) 3%, #07080b);
+  --notebook-note: color-mix(in srgb, var(--color-primary) 4%, #101216);
   --notebook-ink: #f0eee8;
   --notebook-muted: color-mix(in srgb, var(--color-primary-300) 10%, #bfc2c8);
-  --notebook-rule: color-mix(in srgb, var(--color-primary-300) 12%, #26292e);
+  --notebook-rule: color-mix(in srgb, var(--color-primary-300) 7%, #1b1e25);
   --notebook-accent: var(--color-primary-300);
   --notebook-mark: color-mix(in srgb, var(--color-primary) 29%, transparent);
   --color-text-primary: var(--notebook-ink);

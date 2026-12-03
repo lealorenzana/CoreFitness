@@ -1,5 +1,32 @@
 # Roadmap and migration history
 
+**Member phone refinements and sessions schedule (2026-12-03).**
+
+- Moved new gym-visit reservations into More → Your gym. Today only shows an
+  existing, non-expired reservation, with clearer naming and updated assistant
+  guidance. Slots remain module-gated.
+- Moved Today's date/points into scrolling content, removed duplicate root-page
+  assistant clearance and reduced bottom breathing room to 16px. The gym-updates
+  dialog now has a bounded scrolling body, hidden scrollbar and reachable bottom.
+- Made exercise-category browsers full-screen, removed the input's inner colored
+  focus ring and removed the library Back to top circle. Search, guide/back,
+  filters, focus and list-position behavior remain.
+- Darkened Classes paper/cards/rules while retaining the active gym tint. Removed
+  the redundant Coach label, darkened its stage in dark mode, and replaced
+  expanding choice explanations with fixed-height swipeable pages.
+- Regenerated all five shortcut mascot assets with pale plush bodies and darker
+  neutral accessories using the built-in image tool. Optimized transparent WebPs
+  replace the originals; prompts are in `design/member-quick-actions/REGENERATION.md`.
+- Redesigned Your sessions with a compact header, one Book action and dated
+  timeline cards; removed the empty-upcoming hero. Booking, history filters,
+  attendance, cancellation details, evaluation, rebooking and calendar export remain.
+
+Core Fitness Lab fixtures verify the reservation states/navigation, scrolling date,
+popup bottom at 393 × 852 and 360 × 640, root clearances, full category flow and
+search focus, theme switching, fixed-height choice slides and session controls.
+Light/dark and non-violet themes were visually checked. Member build and
+changed-file lint pass.
+
 **Centered library and training-level dialogs (2026-12-03).** Replaced the
 muscle-category bottom sheet with a centered glass dialog, inset on every edge,
 without a drag handle or swipe dismissal. Search, filters, details/back, list

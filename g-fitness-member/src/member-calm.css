@@ -155,3 +155,4 @@
 .art-calendar--gym .art-calendar-day.is-selected small { color: #fff; }
 .art-calendar--gym .art-calendar-hint { color: var(--color-text-muted); font-size: 12px; }
 .art-calendar--gym .art-calendar-day.is-marked > i { width: 6px; height: 6px; background: var(--color-primary-300); }
+.member-clean-shell.member-tabbed { --dock-clear: 16px; }

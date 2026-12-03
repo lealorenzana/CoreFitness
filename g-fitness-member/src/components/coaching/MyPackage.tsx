@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Avatar from '../ui/Avatar';
+import CoachChoicePages from './CoachChoicePages';
 import { ArrowsLeftRight, CalendarCheck, UserCircle, UserSwitch, XCircle } from '@phosphor-icons/react';
 import { SkeletonList } from '../ui/Skeleton';
 import { toast } from '../ui/Toast';
@@ -403,8 +404,7 @@ function TrainingChoices({ settings, ptMode }: { settings: CoachingSettings | nu
           <div data-choice="session">
             <span className="coach-choice-symbol" aria-hidden="true"><CalendarCheck size={25} weight="duotone" /></span>
             <p className="coach-choice-title">{t('One session')}</p>
-            <p className="coach-choice-description">Focused support, one session at a time.</p>
-            <details className="coach-choice-info"><summary>How it works</summary><p>Pick a coach and a time; {approvalWords(ptMode)}.</p></details>
+            <CoachChoicePages label="One session" overview="Focused support, one session at a time." details={`Pick a coach and a time; ${approvalWords(ptMode)}.`} />
             <NocButton variant={pkg ? 'ghost' : 'fill'} className="w-full" style={{ marginTop: 10 }} onClick={() => navigate('/member/book-session')}>
               {t('Ask for a session')}
             </NocButton>
@@ -416,8 +416,7 @@ function TrainingChoices({ settings, ptMode }: { settings: CoachingSettings | nu
           <div data-choice="package">
             <span className="coach-choice-symbol" aria-hidden="true"><UserCircle size={25} weight="duotone" /></span>
             <p className="coach-choice-title">{t('Coaching package')}</p>
-            <p className="coach-choice-description">Ongoing sessions, chat and progress with one coach.</p>
-            <details className="coach-choice-info"><summary>{months ? `${months} months` : 'Package details'}</summary><p>{fee.trim()}{startLine}</p></details>
+            <CoachChoicePages label="Coaching package" overview="Ongoing sessions, chat and progress with one coach." details={`${months ? `${months} months. ` : ''}${fee.trim()}${startLine}`} />
             {pick && (
               <NocButton variant="fill" className="w-full" style={{ marginTop: 10 }} onClick={() => navigate('/member/coaching-packages')}>
                 {t('Find a coach')}

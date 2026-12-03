@@ -60,7 +60,7 @@ export default function BookTime() {
 
   return (
     <Page>
-      <PageTitle back fallback="/member/home" title={t('Book a time')} subtitle={t('Pick when you come in')} />
+      <PageTitle back fallback="/member/home" title={t('Reserve a gym visit')} subtitle={t('Pick when you come in')} />
       <PauseNotice />
       {rules === undefined ? <SkeletonList count={3} />
         : rules === null || !rules.on ? <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }} data-slots-off>{t('Your gym does not use time slots — just come in during opening hours.')}</p>

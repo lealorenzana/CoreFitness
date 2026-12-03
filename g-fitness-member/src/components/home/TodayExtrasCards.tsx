@@ -5,6 +5,16 @@ import { getBalance } from '../../lib/api/points';
 import { getCurrentMemberId } from '../../services/bookingService';
 import { useLiveData } from '../../hooks/useLiveData';
 import { supabase } from '../../lib/supabaseClient';
+import { dateLocale, useLanguage } from '../../lib/i18n';
+
+export function TodayDateLine({ showPoints }: { showPoints: boolean }) {
+  const lang = useLanguage();
+  const now = new Date();
+  return <div className="today-date-line" data-today-date>
+    <h1><strong>{now.toLocaleDateString(dateLocale(lang), { weekday: 'long' })}</strong><span>{now.toLocaleDateString(lang === 'fil' ? 'fil-PH' : 'en-GB', { day: 'numeric', month: 'long' })}</span></h1>
+    {showPoints && <TodayPoints />}
+  </div>;
+}
 
 export function TodayPoints() {
   const navigate = useNavigate();

@@ -4,7 +4,6 @@ import {
   ArrowLeft, ArrowUpRight, BookmarkSimple, Books, Barbell, Globe, MagnifyingGlass, SlidersHorizontal, Video,
 } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
-import BackToTop from '../components/ui/BackToTop';
 import { toast } from '../components/ui/Toast';
 import { TextInput } from '../components/ui/Field';
 import { errorMessage } from '../utils/errorMessage';
@@ -241,7 +240,6 @@ export default function Workouts() {
 
   return (
     <Page className="member-learning-library">
-      <BackToTop />
       <div className="learning-sticky-header">
       <header className="learning-header"><div className="learning-topbar"><button type="button" aria-label="Back to Workout" onClick={() => navigate('/member/book-class?tab=workout')}><ArrowLeft size={18} /></button><h1>Exercise library</h1><Books size={20} aria-hidden="true" /></div></header>
       <div className="learning-tabs" role="group" aria-label="Learning library sections">{([

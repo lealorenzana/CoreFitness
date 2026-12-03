@@ -1,13 +1,38 @@
 # Design system
 
+### Member page fit and Today navigation
+
+Today keeps only the identity and action icons in its fixed header. Its local
+date and live points balance belong to the scrolling content. The three root
+pages (Today, Train and Account) end with 16px breathing room above the in-flow
+navigation, without an additional 72px assistant clearance. Other pushed screens
+retain their existing clearance. The From your gym dialog has one bounded flex
+body, hidden scrollbars, a fixed header and enough inner bottom padding to reach
+the final content on short phones.
+
+Reserve a gym visit lives in More → Your gym, gated by the slots module. Today
+only shows Your gym reservation when a non-expired reservation exists; no empty
+booking prompt or spacer. Keep existing capacity, booking and cancellation rules.
+
+### Your sessions
+
+Use the supplied schedule reference: a compact 66px header, 20px title and one
+Book action, then a restrained monthly summary, status/kind filters and date-gutter
+timeline cards. Do not show a large empty-upcoming hero in history. Each card
+keeps the actual coach, duration, payment and attendance/cancellation information.
+Calendar export, cancellation/withdrawal, repeat controls, evaluation, rebooking,
+pagination and session deep links retain their existing rules. Cards use gym
+tints and neutral borders in dark mode and opaque light surfaces in light mode.
+
 ### Coach training choices
 
 The Coach tab uses `coach-glass.css`, scoped through `data-train-tab="coach"`.
 Use a luminous full-width stage with floating Overview/Messages pills and a
 swipeable image-led card deck. Blurred neighboring cards peek from both sides;
 the centered card has a state badge, real details and a frosted action strip.
-The stage is a light, desaturated tint of the gym's primary color, with a soft
-central shadow behind the pills. It transitions into one dark section with a
+In dark mode the stage is a restrained, near-black tint of the gym's primary
+color; light mode keeps an opaque pale stage. Omit the redundant “Your coaching”
+label above Overview/Messages. The stage transitions into one dark section with a
 rounded top, compact session/history/package links and an editorial image/text
 session preview. Avoid replacing this composition with separate dark utility boxes.
 With a package, cards show the coach, term/progress/payment details, and sessions.
@@ -25,7 +50,9 @@ Use actual coach photos where available, and generic equipment photography as
 the fallback, never a stock person's photo presented as the named coach. Existing
 licensed planner photography supplies the generic imagery. Keep the shared header
 size. The two choice cards use circular icons, aligned solid-color
-actions and expandable approval/payment/term details instead of long default copy.
+actions and horizontally swipeable overview/details pages instead of expanding
+approval/payment/term copy. The card height stays fixed while its body snaps
+between pages; small page controls and keyboard arrows offer the same access.
 Sessions, conversations, package history and active-package controls share the
 glass surface. Light mode has opaque pale surfaces; without backdrop-filter use
 opaque raised surfaces. Dragging follows the finger; departing cards shrink and
@@ -70,7 +97,7 @@ dark ink. Booking confirmation adopts the same paper style only while this tab
 is active. Workout, Coach and standalone booking retain their existing design.
 The shared 20px title and standard header spacing stay consistent with Workout;
 spiral binding starts the scrolling notebook below the tabs. Dark paper mixes
-5% gym primary into near-black `#0d0e10`; raised notes use 7% over `#17191d`.
+3% gym primary into near-black `#07080b`; raised notes use 4% over `#101216`.
 Muted ink and ruling carry a subtle matching tint, without a fixed green cast.
 Light paper stays opaque with a 1–2% gym tint and neutral dark ink.
 The Events and announcements entry uses a filled primary-tinted paper button,
@@ -173,10 +200,10 @@ header, quiet segmented tabs, readable list cards and full-width search controls
 Keep browsing ungated, creator attribution and external destinations visible.
 Use the supplied tutorial references for the compact centered header, underline
 tabs and image-led layout. Guides opens with larger two-column muscle-group cards.
-Each card opens a searchable centered glass dialog containing every guide in that category;
+Each card opens a searchable full-screen guide page containing every guide in that category;
 All opens the complete catalogue. Keep search and video/timed format filters inside
-the dialog. It floats with space around all four rounded edges, without a drag
-handle or swipe-to-dismiss. Exercise details replace its body rather than stacking dialogs. Back or
+the full-screen page. It has no drag handle, swipe dismissal or visible background
+edges. Exercise details replace its body rather than stacking dialogs. Back or
 Close from a guide restores the list's query and scroll; closing the list restores
 card focus without scrolling the library. Do not duplicate exercise lists below
 the category cards.
@@ -198,8 +225,8 @@ Pin the library title and tabs together while content scrolls. Use the shared
 Workout lightning theme and translucent, blurred cards in dark mode; light mode
 keeps opaque readable surfaces. Reduced motion stops the background drift. Muscle
 cards have an integrated name/count footer and one tap arrow, with subtle static
-depth behind the artwork. Show a circular Back to top control above the dock on
-the left after scrolling, clear of the assistant orb; reduced motion jumps to top.
+depth behind the artwork. Do not show the floating Back to top circle in the library.
+Search fields use one neutral outer boundary, without an inner colored focus ring.
 Saved reading rows use higher-opacity glass surfaces and stronger text contrast so
 lightning does not compete with reading. Keep preview images contained in their
 frames and preserve their aspect ratio. Light mode uses opaque surfaces.
@@ -409,8 +436,12 @@ The trainer's existing announcement presentation is unchanged.
 
 ### Today quick actions
 
-Below Book a time, Today uses 178px wide shortcut cards with 108px illustration panels.
+After the next steps, Today uses 178px wide shortcut cards with 108px illustration panels.
 The same plush gym mascot appears in five activity scenes, with a tint from the gym's primary color.
+The five source images were regenerated with darker neutral headbands and props,
+while plush bodies remain pale. Apply the normal color blend to these sources;
+do not multiply a dark color over the whole body or add selective polygon masks.
+Prompts and provenance are in `design/member-quick-actions/REGENERATION.md`.
 Dark cards use the Today header's 24px backdrop blur and a translucent surface. Light cards use a solid surface.
 The row moves left at 24px per second and can be swiped in either direction. The pressed card
 gets an inset vignette. The row resumes after touch or wheel scrolling settles. Keyboard focus

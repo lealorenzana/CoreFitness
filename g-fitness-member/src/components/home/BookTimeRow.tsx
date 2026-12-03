@@ -10,8 +10,7 @@ import { useT } from '../../lib/i18n';
 const clock = (t: string) => { const [h, m] = t.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
 
 /**
- * Today → Book a time (0259): only at a gym that runs time slots. Names the member's next booked time, or invites
- * them to book one; opens Book a time. Nothing at all when the gym does not use slots.
+ * Today shows an existing gym reservation only. New visits are reserved from More → Your gym.
  */
 export default function BookTimeRow() {
   const navigate = useNavigate();
@@ -29,10 +28,10 @@ export default function BookTimeRow() {
     })();
     return () => { alive = false; };
   }, [on]);
-  if (!on || next === undefined) return null;
-  const when = next ? `${next.date === todayKey() ? t('Today') : new Date(`${next.date}T00:00`).toLocaleDateString('en-PH', { weekday: 'short', day: 'numeric' })} · ${clock(next.starts)} – ${clock(next.ends)}` : '';
+  if (!on || !next) return null;
+  const when = `${next.date === todayKey() ? t('Today') : new Date(`${next.date}T00:00`).toLocaleDateString('en-PH', { weekday: 'short', day: 'numeric' })} · ${clock(next.starts)} – ${clock(next.ends)}`;
   return (
-    <div className="today-booking-card">
+    <div className="today-booking-card" data-today-reveal>
     <button type="button" onClick={() => navigate('/member/slots')} data-book-time data-booked={!!next}
       className="w-full text-left noc-press-soft flex items-center"
       style={{ gap: 12, padding: '12px 14px', borderRadius: 16 }}>
@@ -41,8 +40,8 @@ export default function BookTimeRow() {
         <Clock size={18} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block" style={{ fontSize: 14, fontWeight: 700 }}>{next ? t('Your time') : t('Book a time')}</span>
-        <span className="block" style={{ fontSize: 12.5 }}>{next ? when : t('Pick when you come in — your place is kept')}</span>
+        <span className="block" style={{ fontSize: 14, fontWeight: 700 }}>{t('Your gym reservation')}</span>
+        <span className="block" style={{ fontSize: 12.5 }}>{when}</span>
       </span>
       <CaretRight size={14} aria-hidden="true" />
     </button>

@@ -5,9 +5,9 @@ import { GLASS, SCRIM } from './glass';
 import './centered-dialog.css';
 
 /** A centered phone dialog: no drag handle or swipe-to-dismiss gesture. */
-export default function CenteredDialog({ open, onClose, title, subtitle, className = '', children, footer }: {
+export default function CenteredDialog({ open, onClose, title, subtitle, className = '', children, footer, fullScreen = false }: {
   open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode;
-  className?: string; children: ReactNode; footer?: ReactNode;
+  className?: string; children: ReactNode; footer?: ReactNode; fullScreen?: boolean;
 }) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -32,7 +32,7 @@ export default function CenteredDialog({ open, onClose, title, subtitle, classNa
   if (!open) return null;
   const host = document.getElementById('modal-root') ?? document.body;
   return createPortal(
-    <div className="cf-dialog-overlay">
+    <div className={`cf-dialog-overlay${fullScreen ? ' is-fullscreen' : ''}`}>
       <div className="absolute inset-0" style={SCRIM} onClick={onClose} aria-hidden="true" />
       <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`cf-centered-dialog ${className}`} style={GLASS}>
         <div className="cf-dialog-header">

@@ -1,7 +1,4 @@
 import type { ReactNode } from 'react';
-import { TodayPoints } from '../home/TodayExtrasCards';
-import { useGymApp } from '../../hooks/useGymApp';
-import { moduleOn } from '../../lib/gymApp';
 import { useNavigate } from 'react-router-dom';
 import { ChatsCircle, GearSix } from '@phosphor-icons/react';
 import Notifications from '../Notifications';
@@ -88,7 +85,6 @@ export function IconButton({
  * Only on the three roots: a pushed screen has its own "Back" header.
  */
 export default function TabHeader({ tab }: { tab: Tab }) {
-  const gymApp = useGymApp();
   const navigate = useNavigate();
   const override = useTabHeaderOverride(tab.id);
   const now = new Date();
@@ -125,7 +121,7 @@ export default function TabHeader({ tab }: { tab: Tab }) {
   return (
     <header className="flex-none member-tab-header" data-header-tab={tab.id} style={{ padding: `${isToday ? 20 : 18}px var(--gutter) 0` }}>
       {isToday && (
-        <div className="flex items-center justify-between" style={{ gap: 12, marginBottom: 16 }}>
+        <div className="flex items-center justify-between" style={{ gap: 12 }}>
           <button onClick={() => navigate('/member/profile')} className="flex items-center min-w-0 text-left noc-press"
             aria-label="Your profile" style={{ gap: 11 }}>
             <Avatar name={me?.fullName} photoUrl={me?.photoUrl} size={40} />
@@ -142,7 +138,7 @@ export default function TabHeader({ tab }: { tab: Tab }) {
 
       {/* Off Today, the bell and Settings sit beside the title instead, so the
           header is one block rather than an empty row above it. */}
-      <div className="flex items-start justify-between" style={{ gap: 12 }}>
+      {!isToday && <div className="flex items-start justify-between" style={{ gap: 12 }}>
         <h1 key={tab.id} className="noc-rise min-w-0">
           {/* Train and You name themselves above the title; Today's title is the date. */}
           {!isToday && <span className="eyebrow block" style={{ marginBottom: 6 }}>{t(tab.eyebrow)}</span>}
@@ -154,10 +150,8 @@ export default function TabHeader({ tab }: { tab: Tab }) {
           </span>
         </h1>
         {!isToday && <div style={{ paddingTop: 22 }}>{actions}</div>}
-        {isToday && gymApp && moduleOn(gymApp, 'points') && <TodayPoints />}
-        {/* Wave 2: the member's points beside the date, counting up when they changed. */}
 
-      </div>
+      </div>}
 
       {/* Room under the title, where the rail of chips used to be (redesign,
           2026-10-26): one row of navigation per page at most, and the tab bar

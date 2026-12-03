@@ -1,0 +1,13 @@
+.coach-choice-pages { min-width: 0; margin: 10px 0 12px; }
+.coach-choice-page-rail { display: flex; width: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; border-radius: 6px; }
+.coach-choice-page-rail::-webkit-scrollbar { display: none; }
+.coach-choice-page { flex: 0 0 100%; min-width: 0; height: 154px; overflow-y: auto; scrollbar-width: none; scroll-snap-align: start; padding-right: 2px; }
+.coach-choice-page p { font-size: 12px; line-height: 1.55; color: var(--color-text-secondary); }
+.coach-choice-page strong { display: block; font-size: 12px; color: var(--color-primary-300); margin-bottom: 6px; }
+.coach-choice-page small { display: block; margin-top: 16px; font-size: 11px; line-height: 1.4; color: var(--color-primary-300); }
+.coach-choice-page-dots { display: flex; justify-content: center; gap: 0; }
+.coach-choice-page-dots button { display: grid; place-items: center; width: 44px; height: 32px; }
+.coach-choice-page-dots span { width: 5px; height: 5px; border-radius: 5px; background: var(--color-text-muted); opacity: .45; transition: width .2s, opacity .2s; }
+.coach-choice-page-dots [aria-pressed="true"] span { width: 17px; background: var(--color-primary-300); opacity: 1; }
+.coach-choice-page-rail:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .coach-choice-page-dots span { transition: none; } }
