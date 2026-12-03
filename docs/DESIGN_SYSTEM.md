@@ -3,15 +3,24 @@
 ### Coach training choices
 
 The Coach tab uses `coach-glass.css`, scoped through `data-train-tab="coach"`.
-Use soft primary/secondary ambient blooms, a gradient glass overview, rounded
-translucent panels and restrained light-catching edges. Keep the shared header
-size. The overview retains the real package/session state, upcoming count and
-gym identity; its glass illustration is decorative, and a coach photo is used
-when available. The two choice cards use circular icons, aligned solid-color
+Use a luminous full-width stage with floating Overview/Messages pills and a
+swipeable image-led card deck. Blurred neighboring cards peek from both sides;
+the centered card has a state badge, real details and a frosted action strip.
+With a package, cards show the coach, term/progress/payment details, and sessions.
+Without one, feature the next single session or discovery. Tapping the package
+opens its existing management/request controls in a glass sheet. Messages opens
+conversations at the top; never repeat that section at the page bottom.
+Use actual coach photos where available, and generic equipment photography as
+the fallback, never a stock person's photo presented as the named coach. Existing
+licensed planner photography supplies the generic imagery. Keep the shared header
+size. The two choice cards use circular icons, aligned solid-color
 actions and expandable approval/payment/term details instead of long default copy.
 Sessions, conversations, package history and active-package controls share the
 glass surface. Light mode has opaque pale surfaces; without backdrop-filter use
-opaque raised surfaces. Reduced motion stops entrances, artwork and ambient drift.
+opaque raised surfaces. Dragging follows the finger; departing cards shrink and
+blur behind incoming cards, with animated indicators, subtle photo/light drift
+and press feedback. Reduced motion removes those effects while keeping swipe,
+arrow and keyboard navigation functional. A swipe never activates the card.
 
 Choose how to train uses two equal columns on phones as well as larger screens.
 Cards stretch equally, their 1:1/Plan badges stay clear of wrapping titles, and

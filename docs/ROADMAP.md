@@ -1,5 +1,17 @@
 # Roadmap and migration history
 
+**Coach reference card deck (2026-12-03).** Replaced the conventional overview
+with the reference's luminous stage, floating glass pills, large image card and
+blurred side peeks. Package holders swipe through their coach, real package
+details and sessions; other members see their next session or discovery. Tapping
+package cards opens existing request/management controls. Conversations moved to
+the top Messages sheet. Added finger-following drag, blur/depth transitions,
+photo/light drift, press feedback and keyboard/arrow controls, with reduced-motion
+support and swipe/click separation. Coach photos remain real; generic fallback
+uses existing licensed equipment photography. Lab fixtures cover themes, phone
+sizes, swipes, messages, package management/request/payment states, next-session
+and discovery routes. Member build and lint pass.
+
 **Coach gradient-glass redesign (2026-12-03).** Rebuilt the Coach presentation
 around gym-color ambient blooms, a gradient overview, translucent rounded choice
 cards, circular glass icons and quieter session/chat/history panels. Approval,

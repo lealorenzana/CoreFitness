@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarCheck, ChatCircleText, HourglassMedium, ChalkboardTeacher, ForkKnife } from '@phosphor-icons/react';
+import { CalendarCheck, ChatCircleText, HourglassMedium, ForkKnife } from '@phosphor-icons/react';
 import { myMealPlan, type MyMealPlan } from '../../lib/api/mealPlans';
 import './coach.css';
 import './coach-glass.css';
+import CoachDeck from './CoachDeck';
+import GlassSheet from '../../components/ui/GlassSheet';
 import { LineRow, SeeAll, SectionHead } from '../../components/ui/noc';
 import SuggestedTimes from '../../components/coaching/SuggestedTimes';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import MyPackage from '../../components/coaching/MyPackage';
-import { STATUS_WORDS, type Coaching } from '../../lib/api/coaching';
+import { currentMemberCoaching, myCoachings, type Coaching } from '../../lib/api/coaching';
 import { getCurrentMemberId, isUpcoming, listMyBookings, type MyBooking } from '../../services/bookingService';
 import { useT } from '../../lib/i18n';
 import { useBookingModes } from '../../hooks/useBookingModes';
-import { useGymApp } from '../../hooks/useGymApp';
 
 const when = (iso: string | null) => (iso
   ? new Date(iso).toLocaleString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
@@ -32,7 +33,6 @@ const STATE: Record<MyBooking['status'], string> = {
  * every session, with cancel, rebook and evaluate, is See all.
  */
 export default function CoachHome() {
-  const gym = useGymApp();
   /** 0298: the member's meal plan from their coach, when there is one (and meal plans are on). */
   const [meal, setMeal] = useState<MyMealPlan | null>(null);
   useEffect(() => { void myMealPlan().then(setMeal, () => undefined); }, []);
@@ -42,11 +42,16 @@ export default function CoachHome() {
   const [rows, setRows] = useState<MyBooking[] | null | undefined>(undefined);
   /** The package running now (2026-11-14): one coach, so one card — no session list, no Find a coach. */
   const [pkg, setPkg] = useState<Coaching | null | undefined>(undefined);
+  const [packageOpen, setPackageOpen] = useState(false);
+  const [messagesOpen, setMessagesOpen] = useState(false);
+  const choicesRef = useRef<HTMLDivElement>(null);
+  const receivePackage = useCallback((value: Coaching | null) => { setPkg(value); if (!value) setPackageOpen(false); }, []);
 
   const reload = useCallback(async () => {
     try {
       const id = await getCurrentMemberId();
-      const list = id ? await listMyBookings(id) : [];
+      const [list, packages] = await Promise.all([id ? listMyBookings(id) : Promise.resolve([]), myCoachings()]);
+      if (packages !== null) setPkg(currentMemberCoaching(packages));
       setRows(list.filter((r) => r.kind === 'pt'));
     } catch {
       setRows(null);
@@ -72,20 +77,17 @@ export default function CoachHome() {
 
   return (
     <div className="flex flex-col member-coach" style={{ gap: 22 }}>
-      <section className="coach-welcome train-hero" aria-label={t('Personal training')} data-coach-state={activePackage ? 'active' : pkg ? 'pending' : coming.length ? 'session' : 'discover'}>
-        <div className="train-hero-copy">
-          <div className="train-hero-label">{activePackage ? 'Your coaching package' : pkg ? 'Coaching package' : coming.length ? 'Next 1-on-1 session' : 'Personal training'}</div>
-          <h2>{activePackage ? activePackage.trainerName : pkg ? 'Your package request' : coming[0]?.trainerName ?? 'Train with a coach'}</h2>
-          <p>{activePackage ? nextWords ?? 'Manage your package and plan your next session.' : pkg ? STATUS_WORDS[pkg.status] : coming[0] ? `${when(coming[0].startsAt)} · ${t(STATE[coming[0].status])}` : 'Choose a single session or ongoing coaching.'}</p>
-        </div>
-        {pkg?.trainerPhoto ? <img className="train-coach-portrait" src={pkg.trainerPhoto} alt="" />
-          : <div className="coach-welcome-art" aria-hidden="true"><span className="coach-art-board"><ChalkboardTeacher size={43} weight="duotone" /><i /><i /></span><span className="coach-art-chat"><ChatCircleText size={25} weight="duotone" /></span></div>}
-        <div className="coach-hero-footer"><span><CalendarCheck size={14} />{rows ? `${coming.length} upcoming` : 'Your training space'}</span><span>{pkg ? `${pkg.months}-month package` : gym?.shortName ?? gym?.gymName ?? 'Your gym'}</span></div>
-      </section>
-      <div className="coach-package-section">
-        <SectionHead title={pkg === undefined ? 'Coaching' : activePackage ? 'Your package' : pkg ? 'Package request' : t('Choose how to train')} />
-        <MyPackage next={pkg ? nextWords : undefined} onCurrent={setPkg} />
-      </div>
+      <CoachDeck pkg={pkg} next={coming[0]} count={coming.length} loading={rows === undefined || pkg === undefined}
+        onPackage={() => setPackageOpen(true)} onSessions={() => navigate(coming[0] && !pkg ? `/member/sessions?show=upcoming&kind=pt&session=${encodeURIComponent(coming[0].id)}` : '/member/sessions?kind=pt')}
+        onChoose={() => choicesRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
+        onMessages={() => setMessagesOpen(true)} conversationCount={conversations.length + (activePackage ? 1 : 0)} />
+      {!pkg && <div className="coach-package-section" ref={choicesRef}>
+        <SectionHead title={pkg === undefined ? 'Coaching' : t('Choose how to train')} />
+        <MyPackage onCurrent={receivePackage} />
+      </div>}
+      <GlassSheet open={packageOpen && !!pkg} onClose={() => setPackageOpen(false)} title={activePackage ? 'Your coaching package' : 'Your package request'} className="coach-package-details-sheet">
+        <MyPackage next={nextWords} onCurrent={receivePackage} />
+      </GlassSheet>
       {meal && (
         <div className="noc-rows" data-meal-row>
           <LineRow icon={ForkKnife} tone="mine" title={t('Your meal plan')} last
@@ -95,11 +97,11 @@ export default function CoachHome() {
       )}
 
       {activePackage && !ptOff && rows !== undefined && (
-        <SuggestedTimes coaching={activePackage} onAsked={() => void reload()} />
+        <section className="coach-next-panel"><SectionHead title="Plan your next session" /><SuggestedTimes coaching={activePackage} onAsked={() => void reload()} /></section>
       )}
 
       {activePackage ? (
-        rows && rows.length > 0 && <SeeAll label={t('All your sessions')} count={rows.length} onClick={() => navigate('/member/sessions?kind=pt')} />
+        rows && rows.length > 0 && <div className="coach-session-link"><SeeAll label={t('All your sessions')} count={rows.length} onClick={() => navigate('/member/sessions?kind=pt')} /></div>
       ) : (
       <section aria-label="Upcoming sessions" data-coach-sessions>
         <SectionHead title="Upcoming sessions" />
@@ -122,11 +124,11 @@ export default function CoachHome() {
         {past.length > 0 && <SeeAll label="Past sessions" count={past.length} onClick={() => navigate('/member/sessions?show=past&kind=pt')} />}
       </section>
       )}
-      {conversations.length > 0 && <section aria-label="Coach conversations" data-coach-conversations>
-        <SectionHead title="Coach conversations" />
-        <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 6 }}>One conversation per coach, shared across your single sessions.</p>
+      <GlassSheet open={messagesOpen} onClose={() => setMessagesOpen(false)} title="Coach conversations" subtitle="One conversation per coach, shared across your sessions." className="coach-conversations-sheet">
+        {activePackage && <LineRow icon={ChatCircleText} title={activePackage.trainerName} meta="Your coaching package" action="Open chat" onClick={() => navigate(activePackage.roomId ? `/member/rooms/${activePackage.roomId}` : `/member/chat/${activePackage.trainerId}`)} />}
         {conversations.map((r, i) => <LineRow key={r.trainerId} icon={ChatCircleText} title={r.trainerName ?? 'Coach'} action="Open chat" last={i === conversations.length - 1} onClick={() => chat(r)} />)}
-      </section>}
+        {!activePackage && conversations.length === 0 && <p className="coach-messages-empty">No coach conversations yet. They appear here when you have a session or an active package.</p>}
+      </GlassSheet>
 
       {/* The package card asks for a session; without one, MyPackage shows the gym's two ways in. A second
           "Book with" button here read as buying something new (owner, 2026-11-24). */}
