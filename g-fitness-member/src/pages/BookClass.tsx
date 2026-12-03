@@ -3,7 +3,7 @@ import './classes.css';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useUrlState } from '../hooks/useUrlState';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, CalendarStar, Moon, SlidersHorizontal, Sparkle, Sun, SunHorizon, Target, User, UsersThree } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowUpRight, CalendarStar, Moon, SlidersHorizontal, Sparkle, Sun, SunHorizon, Target, User, UsersThree } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
 import Modal from '../components/ui/Modal';
 import Avatar from '../components/ui/Avatar';
@@ -902,8 +902,10 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
                   ))}
                 </div>
               )}
-              <NocButton variant="ghost" className="w-full" style={{ marginTop: 16 }} onClick={() => navigate('/member/events')}>
-                Events and announcements
+              <NocButton variant="ghost" className="w-full notebook-events-link" style={{ marginTop: 16 }} onClick={() => navigate('/member/events')}>
+                <CalendarStar size={23} weight="duotone" aria-hidden="true" />
+                <span>Events and announcements</span>
+                <ArrowUpRight size={20} aria-hidden="true" />
               </NocButton>
             </section>
           )}

@@ -70,6 +70,9 @@ spiral binding starts the scrolling notebook below the tabs. Dark paper mixes
 5% gym primary into near-black `#0d0e10`; raised notes use 7% over `#17191d`.
 Muted ink and ruling carry a subtle matching tint, without a fixed green cast.
 Light paper stays opaque with a 1–2% gym tint and neutral dark ink.
+The Events and announcements entry uses a filled primary-tinted paper button,
+accent outline, calendar emblem and trailing arrow, with a minimum 58px height.
+Keep this entry visible even when the upcoming events list is empty.
 
 Kalam regular/bold are bundled locally as Latin WOFF2 subsets with the SIL OFL
 license in `g-fitness-member/public/fonts/kalam/OFL.txt`; source:

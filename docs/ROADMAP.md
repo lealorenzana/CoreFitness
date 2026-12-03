@@ -1,5 +1,10 @@
 # Roadmap and migration history
 
+**Classes events entry visibility (2026-12-03).** Highlighted Events and
+announcements with a gym-colored paper fill, stronger outline, calendar icon,
+left-aligned label and navigation arrow. Verified its phone size and navigation
+in blue light/dark fixtures; member build and changed-file lint pass.
+
 **Classes notebook theme tint (2026-12-03).** Removed fixed green-gray paper,
 notes and ruling. Stationery now derives a restrained tint from the gym primary:
 blue produces near-black blue paper, with matching raised notes and rules.
