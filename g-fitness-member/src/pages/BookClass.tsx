@@ -35,6 +35,8 @@ import { useSetTabHeader } from '../components/layout/tabHeaderStore';
 import type { ClassLevel } from '../types/db';
 import { Page } from '../components/ui/page';
 import ArtCalendar from '../components/ui/ArtCalendar';
+import NotebookClassCalendar from './train/NotebookClassCalendar';
+import NotebookClassCard from './train/NotebookClassCard';
 import { Chip, LineRow, NocButton, Panel, ProgressBar, SectionHead, TextTabs } from '../components/ui/noc';
 
 /**
@@ -603,16 +605,20 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   const shownTrainers = onlyTrainers ? trainers.filter((t) => onlyTrainers.includes(t.id)) : trainers;
   const showMatrix = filter === 'classes' || (filter === 'pt' && selectedTrainer !== null && !slotsLoading);
   const showTrainHero = mode === 'classes' || filter === 'classes';
+  const ClassCalendar = mode === 'classes' ? NotebookClassCalendar : ArtCalendar;
   const weekClasses = filter === 'classes' ? week.grid.am.concat(week.grid.mid, week.grid.pm)
     .reduce((total, cell) => total + cell.count, 0) : 0;
 
   return (
     <Page className={filter === 'classes' ? 'member-classes' : undefined}>
       <PauseNotice />
-      {showTrainHero && <section className="classes-welcome train-hero" aria-label={filter === 'classes' ? 'Group classes' : 'Gym events'}>
+      {showTrainHero && (mode === 'classes' ? <section className="notebook-intro" aria-label="Group classes">
+        <div><span className="notebook-eyebrow">Group training</span><h2>A little time.<br />A stronger you.</h2></div>
+        <div className="notebook-week-stamp"><strong>{loading ? '—' : weekClasses}</strong><span>classes<br />this week</span></div>
+      </section> : <section className="classes-welcome train-hero" aria-label={filter === 'classes' ? 'Group classes' : 'Gym events'}>
         <div className="train-hero-copy">
           <div className="train-hero-label">{filter === 'classes' ? 'Group training' : 'From your gym'}</div>
-          <h2>{filter === 'classes' ? mode === 'classes' ? 'Book a class' : 'Find your next class' : 'Gym events'}</h2>
+          <h2>{filter === 'classes' ? 'Find your next class' : 'Gym events'}</h2>
           {!loading && (filter === 'classes' || events != null) ? (
             <>
               <div className="train-hero-stat"><strong>{filter === 'classes' ? weekClasses : upcomingEvents.length}</strong></div>
@@ -622,16 +628,8 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
             </>
           ) : <p>{filter === 'classes' ? 'Pick a date to see what’s on.' : 'See what’s coming up at your gym.'}</p>}
         </div>
-        {mode === 'classes' ? <div className="classes-notebook-doodle" aria-hidden="true">
-          <svg viewBox="0 0 140 145" fill="none">
-            <path d="M23 34 115 30 120 117 19 121Z" fill="var(--notebook-note)" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-            <path d="m24 53 91-4M41 22l1 23m18-24 1 23m19-24 1 23m18-25 1 23" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-            <path d="m35 69 13-1-1 13-13 1Zm26-1 13-1v13l-13 1Zm26-1 13-1 1 13-13 1ZM34 95l13-1v13l-13 1Zm27-1 13-1v13l-13 1Z" stroke="currentColor" strokeWidth="1.5" />
-            <path d="m59 70 7 7 17-20m7 40 5 5 11-14M10 20 3 12m124 9 8-9M5 43l-4 1" stroke="var(--notebook-accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="m31 130 74-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg><span>make time for you</span>
-        </div> : <div className="classes-welcome-art" aria-hidden="true"><img src="/images/train-programs.png" alt="" /><span /></div>}
-      </section>}
+        <div className="classes-welcome-art" aria-hidden="true"><img src="/images/train-programs.png" alt="" /><span /></div>
+      </section>)}
       {!mode && <TextTabs<Filter>
         label="What to show"
         tabs={[
@@ -662,6 +660,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
                 <ProgressBar tone="action" style={{ marginTop: 8 }}
                   fraction={entitlement.classesUsedThisWeek / entitlement.classesPerWeek} />
               )}
+              {mode === 'classes' && <button type="button" className="notebook-bookings" onClick={() => navigate('/member/sessions')}>My bookings <span aria-hidden="true">↗</span></button>}
             </div>
           )}
 
@@ -755,7 +754,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
           {/* ── The matrix ── */}
           {showMatrix && filter === 'classes' && (
             <section className="classes-calendar-card" aria-label="Choose a class date">
-              <ArtCalendar appearance="gym" month={calendarMonth} label="Class calendar" selected={dayKey}
+              <ClassCalendar appearance="gym" month={calendarMonth} label="Class calendar" selected={dayKey}
                 canPrevious={calendarMonth.getFullYear() > new Date().getFullYear() || (calendarMonth.getFullYear() === new Date().getFullYear() && calendarMonth.getMonth() > new Date().getMonth())}
                 onMonthChange={(month) => {
                   setCalendarMonth(month);
@@ -768,7 +767,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
                   return { disabled: date < today, marked: matching.length > 0, count: matching.length,
                     description: `${matching.length} ${matching.length === 1 ? 'class' : 'classes'}${matching.some((c) => c.myStatus != null) ? ', you have a booking' : ''}` };
                 }} />
-              <p className="calendar-explainer">Numbers below dates show published classes. Pick a date to see its sessions.</p>
+              {mode !== 'classes' && <p className="calendar-explainer">Numbers below dates show published classes. Pick a date to see its sessions.</p>}
               {level !== null && <div className="flex flex-wrap" style={{ gap: 8 }}>
                 <Chip label="For my level" icon={<Target size={14} weight="bold" />} on={recommendedOnly} onClick={() => setRecommendedOnly((v) => !v)} />
                 <Chip label={`You chose ${LEVEL_LABEL[level]} · change`} icon={<SlidersHorizontal size={14} weight="bold" />} onClick={() => setLevel(null)} />
@@ -821,6 +820,10 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
                   <div className="noc-rows">
                     {dayClasses.map((c, i) => {
                       const a = classAction(c, classBlock !== null);
+                      const onAction = a.mine ? () => navigate('/member/sessions')
+                        : a.bookable ? () => setConfirmClass(c)
+                          : c.spotsLeft === 0 && c.waitlistOpen ? () => setWaitClass(c) : undefined;
+                      if (mode === 'classes') return <NotebookClassCard key={c.id} session={c} action={a.word} level={LEVEL_LABEL[c.level]} onAction={onAction} order={i} />;
                       return (
                         <LineRow
                           key={c.id}

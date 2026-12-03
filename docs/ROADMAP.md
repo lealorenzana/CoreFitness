@@ -9,6 +9,12 @@ and violet themes, date selection, month navigation and opening confirmation;
 booking data and actions are unchanged. Member build and changed-file lint pass.
 Refined the header to match Workout's 20px title and height, moved the spiral
 binding below the tabs, and deepened dark paper to near-black charcoal.
+The diary now opens to a compact swipeable week with an expandable full month,
+plus My bookings and clearer taped session notes. Cards show time ranges, coach,
+duration, location, level, availability and explicit booking actions. Added week
+slides, month expansion, staggered entrances and looping SVG sticker motion with
+reduced-motion support. Lab fixtures also verify week changes, confirmed/drop-in/
+waitlist actions, stopped loops under reduced motion and header-size parity.
 
 **Pinned library navigation, glass cards and scroll controls (2026-12-03).** Pinned
 the title and section tabs together, added the shared Workout lightning background

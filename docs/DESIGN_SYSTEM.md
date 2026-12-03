@@ -17,8 +17,17 @@ Kalam regular/bold are bundled locally as Latin WOFF2 subsets with the SIL OFL
 license in `g-fitness-member/public/fonts/kalam/OFL.txt`; source:
 https://github.com/google/fonts/tree/main/ofl/kalam. Keep body handwriting readable,
 real date buttons at least 44px tall, visible focus, and existing reduced-motion
-calendar behavior. The calendar doodle is native SVG; stationery is CSS, without
-an image-generation dependency.
+calendar behavior. The diary opens to a Monday–Sunday week with swipe/arrows;
+Full month expands the existing calendar. Date numbers show class counts beneath
+them; no visible horizontal scrollbar. My bookings links to the existing sessions
+screen. Use taped session notes with explicit time range, coach, duration,
+location, level, seats and one state-aware action. Confirmed/pending, waitlist,
+drop-in, full and locked states use the existing booking decisions.
+
+Motion is purposeful: week slides, month expansion, staggered note entrances,
+one-time count-stamp arrival and looping SVG exercise stickers with ink sparks.
+Reduced motion removes looping decoration and movement. Stationery and sticker
+art use CSS/native SVG rather than raster animation or generated images.
 
 ### Member action buttons
 

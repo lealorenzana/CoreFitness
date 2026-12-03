@@ -57,28 +57,17 @@
     repeating-linear-gradient(transparent 0 27px, var(--notebook-rule) 27px 28px);
   padding-top: 24px;
 }
-.member-train[data-train-tab="classes"] .member-classes { gap: 24px; padding-left: 22px; }
-.member-train[data-train-tab="classes"] .train-hero {
-  min-height: 82px; padding: 0; border: 0; border-radius: 0; background: transparent !important; overflow: visible; box-shadow: none; backdrop-filter: none;
-}
-.member-train[data-train-tab="classes"] .train-hero > .train-hero-copy { max-width: 72%; display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 8px; }
-.member-train[data-train-tab="classes"] .train-hero-label { font-size: 16px; color: var(--notebook-accent); font-weight: 700; }
-.member-train[data-train-tab="classes"] .train-hero-label { grid-column: 1 / -1; }
-.member-train[data-train-tab="classes"] .train-hero h2 { display: none; }
-.member-train[data-train-tab="classes"] .train-hero-stat { margin-top: 4px; }
-.member-train[data-train-tab="classes"] .train-hero-stat strong { font-size: 32px; line-height: 1; font-weight: 700; color: var(--notebook-accent); }
-.member-train[data-train-tab="classes"] .train-hero p { font-size: 16px; margin-top: 0; }
-.classes-notebook-doodle { position: absolute; right: 7px; top: -5px; width: 67px; color: var(--notebook-accent); transform: rotate(6deg); pointer-events: none; }
-.classes-notebook-doodle svg { width: 100%; height: auto; filter: drop-shadow(2px 4px 0 #0002); }
-.classes-notebook-doodle > span { display: none; }
+.member-train[data-train-tab="classes"] .member-classes { gap: 18px !important; padding-left: 16px; }
 .member-train[data-train-tab="classes"] :is(.classes-allowance,.classes-calendar-card,.classes-day-sessions) {
   border: 1.5px solid var(--notebook-muted); border-radius: 5px 9px 4px 8px / 8px 4px 9px 5px; background: var(--notebook-note) !important; backdrop-filter: none; box-shadow: 3px 4px 0 color-mix(in srgb, var(--notebook-ink) 9%, transparent);
 }
-.member-train[data-train-tab="classes"] .classes-allowance { position: relative; padding: 12px 13px; transform: rotate(-.7deg); }
-.member-train[data-train-tab="classes"] .classes-allowance::before { content: ''; position: absolute; top: -8px; left: 40%; width: 55px; height: 15px; background: color-mix(in srgb, var(--color-secondary) 25%, var(--notebook-paper)); border-inline: 2px dotted var(--notebook-paper); transform: rotate(4deg); opacity: .9; }
-.member-train[data-train-tab="classes"] .classes-allowance span { font-size: 15px !important; }
+.member-train[data-train-tab="classes"] .classes-allowance { padding: 0 0 10px; background: transparent !important; border: 0; border-bottom: 1px dashed var(--notebook-rule); border-radius: 0; box-shadow: none; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; align-items: center; }
+.member-train[data-train-tab="classes"] .classes-allowance > .flex { display: grid; gap: 1px; }
+.member-train[data-train-tab="classes"] .classes-allowance > [role="progressbar"] { grid-column: 1 / -1; grid-row: 2; }
+.member-train[data-train-tab="classes"] .classes-allowance span { font-size: 13px !important; }
+.notebook-bookings { min-height: 44px; font-size: 15px; color: var(--notebook-accent); text-decoration: underline; text-underline-offset: 5px; }
 .member-train[data-train-tab="classes"] :is(.classes-allowance span,.calendar-explainer,.art-calendar-hint) { font-weight: 400 !important; }
-.member-train[data-train-tab="classes"] .classes-calendar-card { padding: 17px 10px 14px; }
+.member-train[data-train-tab="classes"] .classes-calendar-card { padding: 15px 10px 12px; }
 .member-train[data-train-tab="classes"] :is(.classes-calendar-card,.classes-day-sessions) { position: relative; }
 .member-train[data-train-tab="classes"] .classes-calendar-card::before { content: ''; position: absolute; inset: 3px -2px -3px 2px; border: 1px solid var(--notebook-muted); border-radius: 11px 3px 7px 2px; transform: rotate(-.7deg); pointer-events: none; opacity: .65; }
 .member-train[data-train-tab="classes"] .art-calendar-nav { border-bottom: 2px solid var(--notebook-rule); margin-bottom: 8px; padding-bottom: 10px; }
@@ -96,14 +85,67 @@
 .member-train[data-train-tab="classes"] .art-calendar-hint { font-size: 14px; color: var(--notebook-muted); margin-top: 12px; }
 .member-train[data-train-tab="classes"] .calendar-explainer { font-size: 15px; line-height: 1.45; }
 .member-train[data-train-tab="classes"] .classes-calendar-card > .flex button { font-size: 14px !important; min-height: 36px; border-radius: 4px 9px 3px 8px !important; }
-.member-train[data-train-tab="classes"] .classes-day-sessions { padding: 17px 12px 6px; }
-.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row { position: relative; margin-block: 20px 12px; padding: 19px 10px !important; border: 1.5px solid var(--notebook-muted); border-radius: 3px 8px 5px 4px; background: var(--notebook-paper); box-shadow: 2px 3px 0 #0002; }
-.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row::before { content: ''; position: absolute; top: -8px; left: 40%; width: 53px; height: 14px; background: color-mix(in srgb, var(--color-secondary) 27%, var(--notebook-note)); transform: rotate(-3deg); border-inline: 2px dotted var(--notebook-paper); }
-.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row > span { font-size: 15px !important; }
-.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row > span:first-child { width: 48px !important; line-height: 1.5; color: var(--notebook-accent) !important; }
-.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row .truncate { font-size: 18px !important; }
-.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row > .flex-1 > span:not(.truncate) { font-size: 14px !important; font-weight: 400; }
-.member-train[data-train-tab="classes"] .classes-day-sessions .noc-row > span:last-child { color: var(--notebook-accent) !important; font-weight: 700; }
+.member-train[data-train-tab="classes"] .classes-day-sessions { padding: 5px 0 0; border: 0; border-radius: 0; background: transparent !important; box-shadow: none; }
+.member-train[data-train-tab="classes"] .classes-day-sessions > .flex { margin-bottom: 12px; }
+.member-train[data-train-tab="classes"] .classes-day-sessions .noc-rows { display: grid; gap: 22px; margin-top: 12px; }
+.notebook-eyebrow { font-size: 13px; color: var(--notebook-accent); font-weight: 700; }
+.notebook-intro { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 0 2px 4px; }
+.notebook-intro h2 { font-size: 28px; font-weight: 700; line-height: 1.08; margin-top: 4px; }
+.notebook-week-stamp { width: 78px; height: 82px; flex: none; display: grid; place-content: center; text-align: center; color: var(--notebook-accent); border: 1.5px solid currentColor; border-radius: 46% 40% 48% 42%; transform: rotate(7deg); position: relative; }
+.notebook-week-stamp::after { content: ''; position: absolute; inset: 3px -3px -3px 3px; border: 1px solid currentColor; border-radius: inherit; opacity: .35; }
+.notebook-week-stamp strong { font-size: 29px; line-height: 1; }
+.notebook-week-stamp > span { font-size: 12px; line-height: 1.05; margin-top: 2px; }
+.notebook-calendar-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--notebook-rule); }
+.notebook-calendar-heading h2 { font-size: 22px; font-weight: 700; line-height: 1.15; }
+.notebook-month-toggle { display: flex; gap: 5px; align-items: center; flex: none; min-height: 44px; font-size: 13px; color: var(--notebook-accent); text-decoration: underline; text-underline-offset: 4px; }
+.notebook-week-controls { display: flex; align-items: center; justify-content: space-between; min-height: 40px; color: var(--notebook-muted); font-size: 14px; }
+.notebook-week-controls button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--notebook-accent); }
+.notebook-week-controls button:disabled { opacity: .3; }
+.notebook-week { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; touch-action: pan-y; }
+.notebook-week button { position: relative; display: grid; justify-items: center; gap: 4px; padding: 8px 0 6px; color: var(--notebook-ink); border: 1px solid transparent; border-radius: 7px 4px 9px 3px; min-height: 72px; transition: background .2s, border-color .2s, color .2s; }
+.notebook-week button > span { font-size: 12px; color: var(--notebook-muted); }
+.notebook-week button > strong { font-size: 24px; line-height: 1; }
+.notebook-week button > small { font-size: 12px; white-space: nowrap; line-height: 1.2; color: var(--notebook-accent); }
+.notebook-week button[aria-pressed="true"] { border: 1.5px solid var(--notebook-accent); background: var(--notebook-mark); }
+.notebook-week button[aria-current="date"] > strong { text-decoration: underline wavy var(--notebook-accent); text-underline-offset: 4px; }
+.notebook-week button:disabled { opacity: .35; }
+.notebook-calendar-key { font-size: 12px; color: var(--notebook-muted); display: flex; align-items: center; gap: 5px; margin-top: 12px; line-height: 1.3; }
+.notebook-calendar-key i { width: 6px; height: 6px; border-radius: 50%; background: var(--notebook-accent); }
+.member-train[data-train-tab="classes"] .classes-calendar-card > .flex { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--notebook-rule); gap: 4px !important; }
+.member-train[data-train-tab="classes"] .classes-calendar-card > .flex button { font-size: 12px !important; min-height: 40px; padding: 5px 7px; }
+.notebook-class-note { position: relative; padding: 20px 12px 12px; background: var(--notebook-note); border: 1.5px solid var(--notebook-muted); border-radius: 4px 9px 5px 8px; box-shadow: 3px 4px 0 #0002; }
+.notebook-class-note::before { content: ''; position: absolute; width: 55px; height: 15px; top: -8px; left: 40%; background: color-mix(in srgb,var(--color-secondary) 32%,var(--notebook-paper)); border-inline: 2px dotted var(--notebook-paper); transform: rotate(-4deg); }
+.notebook-class-note::after { content: ''; position: absolute; inset: 3px -3px -3px 2px; border: 1px solid var(--notebook-rule); border-radius: 6px 3px 8px 2px; transform: rotate(-.5deg); pointer-events: none; }
+.notebook-note-top { display: grid; grid-template-columns: 60px minmax(0,1fr); align-items: start; gap: 12px; }
+.notebook-class-sticker { position: relative; display: grid; justify-items: center; gap: 6px; padding: 11px 3px 7px; background: var(--notebook-mark); border: 1px solid var(--notebook-accent); border-radius: 2px 5px 3px 4px; transform: rotate(-4deg); color: var(--notebook-accent); }
+.notebook-class-sticker > i { font-size: 10px; font-style: normal; line-height: 1.1; text-align: center; text-transform: capitalize; }
+.notebook-class-sticker::before,.notebook-class-sticker::after { content: ''; position: absolute; width: 7px; height: 2px; border-radius: 100%; background: var(--notebook-accent); top: 8px; right: 6px; transform: rotate(-45deg); }
+.notebook-class-sticker::after { right: 1px; top: 15px; transform: rotate(10deg); }
+.notebook-session-time { font-size: 14px; line-height: 1.3; color: var(--notebook-accent); font-weight: 700; }
+.notebook-session-time > span { color: var(--notebook-muted); font-size: 12px; font-weight: 400; }
+.notebook-class-copy h3 { font-size: 24px; font-weight: 700; line-height: 1.1; margin: 4px 0 5px; overflow-wrap: anywhere; }
+.notebook-class-copy p { font-size: 14px; color: var(--notebook-muted); line-height: 1.3; }
+.notebook-class-facts { display: flex; flex-wrap: wrap; gap: 6px 12px; padding-top: 13px; font-size: 13px; color: var(--notebook-muted); }
+.notebook-class-facts > span { display: flex; align-items: center; gap: 4px; }
+.notebook-fit-note { display: inline-block; font-size: 13px; color: var(--notebook-accent); margin-top: 9px; background: linear-gradient(transparent 50%,var(--notebook-mark) 50% 90%,transparent 90%); }
+.notebook-conflict { font-size: 14px; margin-top: 8px; color: var(--notebook-ink); }
+.notebook-note-footer { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 13px; padding-top: 11px; border-top: 1px dashed var(--notebook-rule); }
+.notebook-note-footer > span { font-size: 13px; color: var(--notebook-muted); max-width: 55%; line-height: 1.2; }
+.notebook-note-footer button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 86px; min-height: 44px; padding: 9px 13px; border: 1.5px solid var(--notebook-accent); border-radius: 5px 3px 7px 2px; background: var(--notebook-mark); color: var(--notebook-accent); font-size: 16px; font-weight: 700; transition: transform .18s,background .18s; }
+.notebook-note-footer button:active { transform: translateY(2px) rotate(-1deg); }
+.notebook-note-footer button:disabled { border-style: dashed; color: var(--notebook-muted); background: transparent; }
+.notebook-class-note[data-booked] .notebook-note-footer button { transform: rotate(-5deg); border-width: 2px; background: transparent; text-transform: uppercase; }
+@media (prefers-reduced-motion: no-preference) {
+  .notebook-intro { animation: notebook-arrive .4s both; }
+  .notebook-week-stamp { animation: notebook-stamp .55s cubic-bezier(.22,1,.36,1) both; }
+  .notebook-class-sticker > svg { transform-origin: 50% 75%; animation: notebook-sticker-idle 3.8s ease-in-out infinite; }
+  .notebook-class-sticker::before,.notebook-class-sticker::after { animation: notebook-ink-spark 3.8s ease-in-out infinite; }
+  .notebook-class-sticker::after { animation-delay: .15s; }
+}
+@keyframes notebook-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes notebook-stamp { from { opacity: 0; transform: rotate(14deg) scale(1.15); } to { opacity: 1; transform: rotate(7deg) scale(1); } }
+@keyframes notebook-sticker-idle { 0%,65%,100% { transform: rotate(0) translateY(0); } 74% { transform: rotate(-9deg) translateY(-2px); } 82% { transform: rotate(7deg) translateY(-3px); } 90% { transform: rotate(-3deg) translateY(-1px); } }
+@keyframes notebook-ink-spark { 0%,65%,100% { opacity: .2; scale: .7; } 76%,85% { opacity: 1; scale: 1.2; } }
 .member-clean-shell:has(.member-train[data-train-tab="classes"]) #modal-root .absolute.flex.flex-col {
   background: var(--notebook-note) !important; backdrop-filter: none !important; border: 1.5px solid var(--notebook-muted) !important; border-radius: 5px 12px 6px 9px !important; box-shadow: 4px 5px 0 #0003;
 }
