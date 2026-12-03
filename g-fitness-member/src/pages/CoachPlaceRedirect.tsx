@@ -22,6 +22,11 @@ export default function CoachPlaceRedirect() {
   useEffect(() => {
     let alive = true;
     void (async () => {
+      if (base === '/member' && pathname.startsWith('/member/messages')) {
+        const conversation = conversationId ? (await myConversations())?.find(c => c.id === conversationId) : null;
+        if (alive) setTo(conversation ? `/member/chat/${conversation.otherId}?from=messages` : '/member/messages');
+        return;
+      }
       let roomId: string | null = null;
       if (conversationId) {
         const conv = (await myConversations())?.find((c) => c.id === conversationId);
@@ -37,7 +42,7 @@ export default function CoachPlaceRedirect() {
       if (alive) setTo(roomId ? `${base}/rooms/${roomId}` : `${base}/rooms`);
     })();
     return () => { alive = false; };
-  }, [base, conversationId]);
+  }, [base, conversationId, pathname]);
 
   if (to) return <Navigate to={to} replace />;
   return <Page><PageTitle back title="Opening…" /><SkeletonList count={2} /></Page>;

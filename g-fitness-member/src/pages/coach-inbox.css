@@ -1,0 +1,25 @@
+.coach-inbox { gap: 18px !important; }
+.coach-inbox-search { display: flex; gap: 10px; align-items: center; padding: 0 14px; border: 1px solid var(--color-hairline); border-radius: 24px; background: var(--color-surface); color: var(--color-text-muted); }
+.coach-inbox-search input { min-width: 0; width: 100%; height: 46px; background: transparent; border: 0; padding: 0; font-size: 15px; }
+.coach-inbox .coach-inbox-search input:is(:focus,:focus-visible) { outline: none !important; box-shadow: none !important; border: 0 !important; }
+.coach-inbox-search:focus-within { border-color: var(--color-text-muted); }
+.coach-inbox-filters { display: flex; gap: 8px; }
+.coach-inbox-filters button { min-height: 44px; padding: 9px 16px; display: flex; gap: 7px; align-items: center; border: 1px solid var(--color-hairline); border-radius: 24px; font-size: 13px; color: var(--color-text-secondary); }
+.coach-inbox-filters button[aria-pressed="true"] { background: var(--color-primary-light); color: var(--color-primary-300); border-color: var(--color-primary-300); }
+.coach-inbox-filters span { opacity: .75; font-size: 12px; }
+.coach-inbox-list { padding: 0; margin: 0; list-style: none; }
+.coach-inbox-row { position: relative; display: flex; align-items: center; gap: 13px; width: 100%; text-align: left; padding: 17px 0; min-height: 90px; border-bottom: 1px solid var(--color-hairline); }
+.coach-inbox-copy { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.coach-inbox-name { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.coach-inbox-name strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coach-inbox-name time { flex: none; font-size: 11px; color: var(--color-text-muted); }
+.coach-inbox-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.45; color: var(--color-text-muted); }
+.coach-inbox-copy small { color: var(--color-primary-300); font-size: 10px; }
+.coach-inbox-row[data-unread] strong { font-weight: 750; }
+.coach-inbox-row[data-unread] .coach-inbox-preview { color: var(--color-text-primary); font-weight: 550; }
+.coach-inbox-unread { display: grid; place-items: center; min-width: 21px; height: 21px; padding: 0 5px; flex: none; border-radius: 20px; background: var(--color-primary-700); color: #fff; font-size: 11px; font-weight: 700; }
+.coach-inbox-empty { padding: 36px 16px; display: grid; justify-items: center; text-align: center; gap: 12px; color: var(--color-text-secondary); }
+.coach-inbox-empty h2 { font-size: 18px; color: var(--color-text-primary); font-weight: 700; }
+.coach-inbox-empty p { font-size: 13px; line-height: 1.6; max-width: 32ch; }
+.coach-inbox :is(button,input):focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
+.coach-inbox-row:active { background: var(--color-surface); }

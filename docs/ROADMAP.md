@@ -1,5 +1,15 @@
 # Roadmap and migration history
 
+**Full-page Coach inbox (2026-12-03).** Messages now opens `/member/messages`
+instead of a floating sheet. Added merged coach conversations/contacts, real
+previews and timestamps, unread badges, search, All/Unread filters and retry/empty
+states. Package and single-session rows open the full chat screen; package room
+context and older conversation links are retained. The Coach pill shows actual
+unread messages. Removed the search input's inner focus glow in favor of a subtle
+container border. Lab fixtures verify routing, merging, search/filtering, previews,
+unread state, focused search in light/dark, package chat, deep links and retries.
+Member build and changed-file lint pass.
+
 **Coach reference comparison refinement (2026-12-03).** Compared rendered phone
 views against the supplied image. Replaced the overly dark upper area with a
 light gym-tinted stage and brighter glass card treatment. Unified lower content

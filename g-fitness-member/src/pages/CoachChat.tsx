@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { Page, PageTitle } from '../components/ui/page';
 import { SkeletonList } from '../components/ui/Skeleton';
 import TimelineTab from '../components/rooms/TimelineTab';
-import { myRooms } from '../lib/api/rooms';
+import { myRooms, type Room } from '../lib/api/rooms';
 import { listPublicTrainers, trainerName } from '../lib/api/directory';
 import { currentMemberCoaching, myCoachings } from '../lib/api/coaching';
 
@@ -14,7 +14,9 @@ import { currentMemberCoaching, myCoachings } from '../lib/api/coaching';
  */
 export default function CoachChat() {
   const { trainerId = '' } = useParams();
-  const [loaded, setState] = useState<{ trainerId: string; roomId: string | null; name: string | null } | undefined>(undefined);
+  const [params] = useSearchParams();
+  const fromInbox = params.get('from') === 'messages';
+  const [loaded, setState] = useState<{ trainerId: string; room: Room | null; name: string | null } | undefined>(undefined);
   const state = loaded?.trainerId === trainerId ? loaded : undefined;
 
   useEffect(() => {
@@ -25,20 +27,20 @@ export default function CoachChat() {
       const room = current?.status === 'active' && current.trainerId === trainerId
         ? (rooms ?? []).find(r => r.id === current.roomId && !r.archived) ?? null : null;
       const coach = coaches.find((c) => c.id === trainerId);
-      if (alive) setState({ trainerId, roomId: room?.id ?? null, name: coach ? trainerName(coach) : null });
+      if (alive) setState({ trainerId, room, name: coach ? trainerName(coach) : null });
     })();
     return () => { alive = false; };
   }, [trainerId]);
 
   if (state === undefined) return <Page><PageTitle back fallback="/member/book-class?tab=coach" title="Chat" /><SkeletonList count={3} /></Page>;
-  if (state.roomId) return <Navigate to={`/member/rooms/${state.roomId}`} replace />;
+  if (state.room && !fromInbox) return <Navigate to={`/member/rooms/${state.room.id}`} replace />;
   // A chat screen, Messenger style (2026-11-14): the header stays, the messages scroll, the box is docked below.
   return (
     <div className="noc-chat" data-coach-chat={trainerId}>
       <div className="noc-chat-head">
-        <PageTitle back fallback="/member/book-class?tab=coach" title={state.name ?? 'Your coach'} subtitle="Shared across your 1-on-1 sessions" />
+        <PageTitle back fallback={fromInbox ? '/member/messages' : '/member/book-class?tab=coach'} title={state.name ?? 'Your coach'} subtitle={state.room ? 'Your coaching package' : 'Shared across your 1-on-1 sessions'} />
       </div>
-      <TimelineTab room={null} mode="member" with={{ id: trainerId, name: state.name ?? 'Your coach' }} docked />
+      <TimelineTab room={state.room} mode="member" with={{ id: trainerId, name: state.name ?? 'Your coach' }} docked />
     </div>
   );
 }

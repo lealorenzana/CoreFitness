@@ -14,6 +14,7 @@ import { currentMemberCoaching, myCoachings, type Coaching } from '../../lib/api
 import { getCurrentMemberId, isUpcoming, listMyBookings, type MyBooking } from '../../services/bookingService';
 import { useT } from '../../lib/i18n';
 import { useBookingModes } from '../../hooks/useBookingModes';
+import { myConversations } from '../../lib/api/chat';
 
 const when = (iso: string | null) => (iso
   ? new Date(iso).toLocaleString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
@@ -40,17 +41,18 @@ export default function CoachHome() {
   const navigate = useNavigate();
   const t = useT();
   const [rows, setRows] = useState<MyBooking[] | null | undefined>(undefined);
+  const [messageUnread, setMessageUnread] = useState(0);
   /** The package running now (2026-11-14): one coach, so one card — no session list, no Find a coach. */
   const [pkg, setPkg] = useState<Coaching | null | undefined>(undefined);
   const [packageOpen, setPackageOpen] = useState(false);
-  const [messagesOpen, setMessagesOpen] = useState(false);
   const choicesRef = useRef<HTMLDivElement>(null);
   const receivePackage = useCallback((value: Coaching | null) => { setPkg(value); if (!value) setPackageOpen(false); }, []);
 
   const reload = useCallback(async () => {
     try {
       const id = await getCurrentMemberId();
-      const [list, packages] = await Promise.all([id ? listMyBookings(id) : Promise.resolve([]), myCoachings()]);
+      const [list, packages, threads] = await Promise.all([id ? listMyBookings(id) : Promise.resolve([]), myCoachings(), myConversations().catch(() => undefined)]);
+      setMessageUnread((threads ?? []).reduce((sum, thread) => sum + thread.unread, 0));
       if (packages !== null) setPkg(currentMemberCoaching(packages));
       setRows(list.filter((r) => r.kind === 'pt'));
     } catch {
@@ -64,11 +66,7 @@ export default function CoachHome() {
   const past = (rows ?? []).filter((r) => !isUpcoming(r, now) && r.status === 'approved');
   const preview = coming.slice(0, 3);
   const activePackage = pkg?.status === 'active' ? pkg : null;
-  const conversations = [...new Map([...(rows ?? [])].sort((a, b) => (a.startsAt ?? '').localeCompare(b.startsAt ?? ''))
-    .filter(r => r.trainerId && r.trainerId !== activePackage?.trainerId && (r.status === 'approved' || r.status === 'pending'))
-    .map(r => [r.trainerId, r])).values()];
 
-  const chat = (r: MyBooking) => r.trainerId && navigate(`/member/chat/${r.trainerId}`);
   // With a package: the next session with this coach (or their stand-in), worded for the card.
   const mineCoaches = activePackage ? [activePackage.trainerId, ...(activePackage.standin ? [activePackage.standin.trainerId] : [])] : [];
   const nextWithCoach = activePackage && rows ? coming.find((r) => r.trainerId && mineCoaches.includes(r.trainerId)) ?? null : undefined;
@@ -80,7 +78,7 @@ export default function CoachHome() {
       <CoachDeck pkg={pkg} next={coming[0]} count={coming.length} loading={rows === undefined || pkg === undefined}
         onPackage={() => setPackageOpen(true)} onSessions={() => navigate(coming[0] && !pkg ? `/member/sessions?show=upcoming&kind=pt&session=${encodeURIComponent(coming[0].id)}` : '/member/sessions?kind=pt')}
         onChoose={() => choicesRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
-        onMessages={() => setMessagesOpen(true)} conversationCount={conversations.length + (activePackage ? 1 : 0)} />
+        onMessages={() => navigate('/member/messages')} conversationCount={messageUnread} />
       <div className="coach-library">
       <div className="coach-library-tabs" role="group" aria-label="Training library">
         <button type="button" onClick={() => navigate('/member/sessions?kind=pt')}>Upcoming <span>{coming.length}</span></button>
@@ -137,11 +135,7 @@ export default function CoachHome() {
       </section>
       )}
       </div>
-      <GlassSheet open={messagesOpen} onClose={() => setMessagesOpen(false)} title="Coach conversations" subtitle="One conversation per coach, shared across your sessions." className="coach-conversations-sheet">
-        {activePackage && <LineRow icon={ChatCircleText} title={activePackage.trainerName} meta="Your coaching package" action="Open chat" onClick={() => navigate(activePackage.roomId ? `/member/rooms/${activePackage.roomId}` : `/member/chat/${activePackage.trainerId}`)} />}
-        {conversations.map((r, i) => <LineRow key={r.trainerId} icon={ChatCircleText} title={r.trainerName ?? 'Coach'} action="Open chat" last={i === conversations.length - 1} onClick={() => chat(r)} />)}
-        {!activePackage && conversations.length === 0 && <p className="coach-messages-empty">No coach conversations yet. They appear here when you have a session or an active package.</p>}
-      </GlassSheet>
+
 
       {/* The package card asks for a session; without one, MyPackage shows the gym's two ways in. A second
           "Book with" button here read as buying something new (owner, 2026-11-24). */}

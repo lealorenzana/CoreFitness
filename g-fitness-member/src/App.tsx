@@ -79,6 +79,7 @@ const Equipment = lazyPage(() => import('./pages/Equipment'));
 const BookingHistory = lazyPage(() => import('./pages/BookingHistory'));
 const TrainerProfilePage = lazyPage(() => import('./pages/TrainerProfile'));
 const CoachingPackage = lazyPage(() => import('./pages/CoachingPackage'));
+const CoachInbox = lazyPage(() => import('./pages/CoachInbox'));
 const Trainers = lazyPage(() => import('./pages/Trainers'));
 import TrainerHome from './pages/trainer/TrainerHome';
 import { TourHost } from './components/tour/Tour';
@@ -407,7 +408,7 @@ function App() {
           <Route path="rooms" element={<ToCoachTab />} />
           <Route path="rooms/:roomId" element={<Room />} />
           {/* Messages and Coach notes are the 1-on-1 room's Together tab now (0174). */}
-          <Route path="messages" element={<CoachPlaceRedirect />} />
+          <Route path="messages" element={<CoachInbox />} />
           <Route path="messages/:conversationId" element={<CoachPlaceRedirect />} />
           <Route path="plan" element={<PlanBuilder />} />
           {/* Routines (0086): the list, the editor, and a routine run set by set.

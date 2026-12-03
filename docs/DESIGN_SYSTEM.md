@@ -12,8 +12,15 @@ rounded top, compact session/history/package links and an editorial image/text
 session preview. Avoid replacing this composition with separate dark utility boxes.
 With a package, cards show the coach, term/progress/payment details, and sessions.
 Without one, feature the next single session or discovery. Tapping the package
-opens its existing management/request controls in a glass sheet. Messages opens
-conversations at the top; never repeat that section at the page bottom.
+opens its existing management/request controls in a glass sheet. Messages navigates
+to the full-page `/member/messages` inbox; never use a floating conversation list
+or repeat that section at the page bottom. The pill count is actual unread messages.
+The inbox merges existing conversations, eligible coaches and the active package
+without duplicate coach rows. Show avatars, previews, timestamps, unread badges,
+search and All/Unread filters. Opening a row uses the full Messenger-style chat
+even for package conversations, retaining their room context. Preserve old message
+notification links. The inner search input has no glow/outline; its container gets
+a subtle focus border, while other controls retain visible keyboard focus.
 Use actual coach photos where available, and generic equipment photography as
 the fallback, never a stock person's photo presented as the named coach. Existing
 licensed planner photography supplies the generic imagery. Keep the shared header
