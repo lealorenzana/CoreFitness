@@ -81,6 +81,12 @@ export default function CoachHome() {
         onPackage={() => setPackageOpen(true)} onSessions={() => navigate(coming[0] && !pkg ? `/member/sessions?show=upcoming&kind=pt&session=${encodeURIComponent(coming[0].id)}` : '/member/sessions?kind=pt')}
         onChoose={() => choicesRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
         onMessages={() => setMessagesOpen(true)} conversationCount={conversations.length + (activePackage ? 1 : 0)} />
+      <div className="coach-library">
+      <div className="coach-library-tabs" role="group" aria-label="Training library">
+        <button type="button" onClick={() => navigate('/member/sessions?kind=pt')}>Upcoming <span>{coming.length}</span></button>
+        <button type="button" onClick={() => navigate('/member/sessions?show=past&kind=pt')}>Past <span>{past.length}</span></button>
+        {pkg && <button type="button" onClick={() => setPackageOpen(true)}>{activePackage ? 'My package' : 'My request'}</button>}
+      </div>
       {!pkg && <div className="coach-package-section" ref={choicesRef}>
         <SectionHead title={pkg === undefined ? 'Coaching' : t('Choose how to train')} />
         <MyPackage onCurrent={receivePackage} />
@@ -97,7 +103,13 @@ export default function CoachHome() {
       )}
 
       {activePackage && !ptOff && rows !== undefined && (
-        <section className="coach-next-panel"><SectionHead title="Plan your next session" /><SuggestedTimes coaching={activePackage} onAsked={() => void reload()} /></section>
+        <section className="coach-next-panel">
+          <button type="button" className="coach-library-feature" onClick={() => nextWithCoach ? navigate(`/member/sessions?show=upcoming&kind=pt&session=${encodeURIComponent(nextWithCoach.id)}`) : navigate('/member/book-session', { state: { trainerId: activePackage.standin ? undefined : activePackage.trainerId, onlyTrainers: mineCoaches } })}>
+            <img src="/images/planner-photos/reminder.webp" alt="" />
+            <span><small>With {activePackage.trainerName}</small><strong>{nextWithCoach ? 'Your next session' : 'Make time to train'}</strong><span>{nextWithCoach ? when(nextWithCoach.startsAt) : 'Find a time for your next session together.'}</span><b>{nextWithCoach ? 'View session' : 'Ask for a session'} <span aria-hidden="true">↗</span></b></span>
+          </button>
+          <SuggestedTimes coaching={activePackage} onAsked={() => void reload()} />
+        </section>
       )}
 
       {activePackage ? (
@@ -124,6 +136,7 @@ export default function CoachHome() {
         {past.length > 0 && <SeeAll label="Past sessions" count={past.length} onClick={() => navigate('/member/sessions?show=past&kind=pt')} />}
       </section>
       )}
+      </div>
       <GlassSheet open={messagesOpen} onClose={() => setMessagesOpen(false)} title="Coach conversations" subtitle="One conversation per coach, shared across your sessions." className="coach-conversations-sheet">
         {activePackage && <LineRow icon={ChatCircleText} title={activePackage.trainerName} meta="Your coaching package" action="Open chat" onClick={() => navigate(activePackage.roomId ? `/member/rooms/${activePackage.roomId}` : `/member/chat/${activePackage.trainerId}`)} />}
         {conversations.map((r, i) => <LineRow key={r.trainerId} icon={ChatCircleText} title={r.trainerName ?? 'Coach'} action="Open chat" last={i === conversations.length - 1} onClick={() => chat(r)} />)}

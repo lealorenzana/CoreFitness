@@ -1,5 +1,14 @@
 # Roadmap and migration history
 
+**Coach reference comparison refinement (2026-12-03).** Compared rendered phone
+views against the supplied image. Replaced the overly dark upper area with a
+light gym-tinted stage and brighter glass card treatment. Unified lower content
+into a dark rounded-top library with compact history/session/package controls
+and an image-led next-session preview. Preserved the shared header and corrected
+booking routes. Clipped ambient overflow to the phone to prevent sideways shifts
+during interactions. Deck, request/management, theme and reduced-motion fixtures,
+member build and changed-file lint pass.
+
 **Coach reference card deck (2026-12-03).** Replaced the conventional overview
 with the reference's luminous stage, floating glass pills, large image card and
 blurred side peeks. Package holders swipe through their coach, real package

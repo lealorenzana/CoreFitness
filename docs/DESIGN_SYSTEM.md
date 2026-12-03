@@ -6,6 +6,10 @@ The Coach tab uses `coach-glass.css`, scoped through `data-train-tab="coach"`.
 Use a luminous full-width stage with floating Overview/Messages pills and a
 swipeable image-led card deck. Blurred neighboring cards peek from both sides;
 the centered card has a state badge, real details and a frosted action strip.
+The stage is a light, desaturated tint of the gym's primary color, with a soft
+central shadow behind the pills. It transitions into one dark section with a
+rounded top, compact session/history/package links and an editorial image/text
+session preview. Avoid replacing this composition with separate dark utility boxes.
 With a package, cards show the coach, term/progress/payment details, and sessions.
 Without one, feature the next single session or discovery. Tapping the package
 opens its existing management/request controls in a glass sheet. Messages opens
