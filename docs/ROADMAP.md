@@ -1,5 +1,11 @@
 # Roadmap and migration history
 
+**Routine swipe action placement (2026-12-03).** Swiping right reveals Delete/Edit;
+swiping left reveals Start. Delete still opens confirmation, Edit opens the editor,
+and Start keeps the existing session behavior. Empty routines have no Start rail.
+Verified both swipe directions, confirmation/editor/start navigation and phone
+light/dark layouts with isolated fixtures; member build and changed-file lint pass.
+
 **Manual workout rest screen (2026-12-03).** Live set logging opens the shared
 routine rest screen with its large countdown ring, ±15-second controls, next-set
 preview and Skip rest. Hide minimizes it to a tappable timer card without stopping

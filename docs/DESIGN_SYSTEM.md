@@ -61,6 +61,8 @@ Routines offers All, Yours, Coaches and Assistant filters with real source count
 Member routines use source member, coaches use trainer and Assistant uses coach.
 Keep the open-workout resume panel visible while filtering. Remove the old swipe
 instruction line; preserve the actual swipe rails and accessible row action menus.
+Swiping right reveals Delete and Edit on the left edge. Swiping left reveals a
+single filled Start action on the right edge; an empty routine has no Start rail.
 Align the resume panel, two equal-width actions and routine list to the same page
 gutter. Use 14px section gaps, 12px panel corners, 16px panel padding and actions
 at least 48px tall. Do not pull the list or actions outward with negative margins.

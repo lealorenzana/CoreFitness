@@ -22,14 +22,14 @@
   clip-path: inset(0 clamp(0px, calc(var(--routine-right-width) - var(--routine-offset)), var(--routine-right-width)) 0 0);
 }
 .routine-swipe-rail--left {
-  --edit-width: 76px;
   right: 0;
-  width: var(--edit-width);
-  clip-path: inset(0 0 0 clamp(0px, calc(var(--edit-width) + var(--routine-offset)), var(--edit-width)));
+  width: var(--routine-left-width);
+  clip-path: inset(0 0 0 clamp(0px, calc(var(--routine-left-width) + var(--routine-offset)), var(--routine-left-width)));
 }
 .routine-swipe-rail button { display: grid; flex: 1; min-width: 44px; place-content: center; justify-items: center; gap: 6px; padding: 4px; touch-action: manipulation; color: var(--color-secondary-300); background: color-mix(in srgb, var(--color-secondary) 9%, var(--raised-solid)); border-radius: 0; font-size: 12px; font-weight: 700; }
 .routine-swipe-rail button:focus-visible { outline-offset: -3px; }
-.routine-swipe-rail button.routine-swipe-start { flex: 1.12; border-inline-start: 1px solid var(--surface-solid); background: var(--color-secondary); color: var(--on-secondary); }
+.routine-swipe-rail button.routine-swipe-edit { border-inline-start: 1px solid var(--surface-solid); }
+.routine-swipe-rail button.routine-swipe-start { background: var(--color-secondary); color: var(--on-secondary); }
 .routine-swipe-rail button:active:not(:disabled) { filter: brightness(.92); }
 .routine-swipe-rail button:disabled, .routine-sheet-actions button:disabled { opacity: .5; }
 .routine-swipe-front {

@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode
 import { DotsThree, PencilSimple, Play, Trash } from '@phosphor-icons/react';
 
 export type RoutineSwipeSide = 'left' | 'right';
-const EDIT_WIDTH = 76;
+const START_WIDTH = 76;
 const ACTION_WIDTH = 148;
 const GESTURE_SLOP = 8;
 const FLICK_WINDOW_MS = 90;
@@ -38,8 +38,9 @@ export default function RoutineSwipeRow({
   const suppressClick = useRef(false);
   const front = useRef<HTMLButtonElement>(null);
   const [dragOffset, setDragOffset] = useState<number | null>(null);
-  const rightWidth = onStart ? ACTION_WIDTH : EDIT_WIDTH;
-  const restingOffset = side === 'left' ? -EDIT_WIDTH : side === 'right' ? rightWidth : 0;
+  const rightWidth = ACTION_WIDTH;
+  const leftWidth = onStart ? START_WIDTH : 0;
+  const restingOffset = side === 'left' ? -leftWidth : side === 'right' ? rightWidth : 0;
   const offset = dragOffset ?? restingOffset;
 
   const pointerDown = (event: PointerEvent<HTMLButtonElement>) => {
@@ -77,7 +78,7 @@ export default function RoutineSwipeRow({
       gesture.lastX = event.clientX;
       gesture.lastTime = event.timeStamp;
     }
-    gesture.offset = Math.max(-EDIT_WIDTH, Math.min(rightWidth, gesture.start + dx));
+    gesture.offset = Math.max(-leftWidth, Math.min(rightWidth, gesture.start + dx));
     setDragOffset(gesture.offset);
   };
 
@@ -94,14 +95,14 @@ export default function RoutineSwipeRow({
     const momentum = Math.max(-30, Math.min(30, velocity * 55));
     const projected = gesture.offset + momentum;
     // Use a smaller closing threshold so a short reverse drag can tuck away an open rail.
-    const leftThreshold = side === 'left' ? EDIT_WIDTH - 30 : EDIT_WIDTH * .46;
+    const leftThreshold = side === 'left' ? leftWidth - 30 : leftWidth * .46;
     const rightThreshold = side === 'right' ? rightWidth - 34 : Math.min(56, rightWidth * .46);
-    onReveal(projected <= -leftThreshold ? 'left' : projected >= rightThreshold ? 'right' : null);
+    onReveal(leftWidth > 0 && projected <= -leftThreshold ? 'left' : projected >= rightThreshold ? 'right' : null);
   };
 
   return (
     <li className="routine-swipe-row" data-reveal={side ?? 'closed'} data-dragging={dragOffset !== null}
-      style={{ '--routine-offset': `${offset}px`, '--routine-right-width': `${rightWidth}px` } as CSSProperties}
+      style={{ '--routine-offset': `${offset}px`, '--routine-right-width': `${rightWidth}px`, '--routine-left-width': `${leftWidth}px` } as CSSProperties}
       onKeyDown={event => {
         if (event.key !== 'Escape' || !side) return;
         event.stopPropagation();
@@ -112,12 +113,12 @@ export default function RoutineSwipeRow({
         <button type="button" onClick={() => { if (front.current) onDelete(front.current); }} disabled={starting}>
           <Trash size={18} aria-hidden="true" />Delete
         </button>
-        {onStart && <button type="button" className={`routine-swipe-start${side === 'right' ? ' workout-start-charge' : ''}`} onClick={onStart} disabled={disabled}>
-          <Play size={17} weight="fill" aria-hidden="true" />{starting ? 'Starting…' : 'Start'}
-        </button>}
+        <button type="button" className="routine-swipe-edit" onClick={onEdit} disabled={starting}><PencilSimple size={18} aria-hidden="true" />Edit</button>
       </div>
       <div className="routine-swipe-rail routine-swipe-rail--left" inert={side !== 'left'}>
-        <button type="button" onClick={onEdit}><PencilSimple size={18} aria-hidden="true" />Edit</button>
+        {onStart && <button type="button" className={`routine-swipe-start${side === 'left' ? ' workout-start-charge' : ''}`} onClick={onStart} disabled={disabled}>
+          <Play size={17} weight="fill" aria-hidden="true" />{starting ? 'Starting…' : 'Start'}
+        </button>}
       </div>
       <button ref={front} type="button" className="routine-swipe-front" aria-haspopup="dialog"
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={finish}
