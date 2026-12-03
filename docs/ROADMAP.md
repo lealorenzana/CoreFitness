@@ -7,6 +7,8 @@ cards. Class confirmation uses matching stationery. Opaque ivory and charcoal
 paper support light/dark mode. Core Fitness Lab fixtures cover 393 × 852 emerald
 and violet themes, date selection, month navigation and opening confirmation;
 booking data and actions are unchanged. Member build and changed-file lint pass.
+Refined the header to match Workout's 20px title and height, moved the spiral
+binding below the tabs, and deepened dark paper to near-black charcoal.
 
 **Pinned library navigation, glass cards and scroll controls (2026-12-03).** Pinned
 the title and section tabs together, added the shared Workout lightning background

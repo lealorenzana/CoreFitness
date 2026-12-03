@@ -9,6 +9,9 @@ highlighter marks, irregular calendar outlines, and taped class notes. Dark mode
 uses charcoal paper and warm light ink; light mode uses opaque ivory paper and
 dark ink. Booking confirmation adopts the same paper style only while this tab
 is active. Workout, Coach and standalone booking retain their existing design.
+The shared 20px title and standard header spacing stay consistent with Workout;
+spiral binding starts the scrolling notebook below the tabs. Dark paper uses
+`#101312`, with raised notes at `#181d1a` and subtle `#29322d` ruling.
 
 Kalam regular/bold are bundled locally as Latin WOFF2 subsets with the SIL OFL
 license in `g-fitness-member/public/fonts/kalam/OFL.txt`; source:
