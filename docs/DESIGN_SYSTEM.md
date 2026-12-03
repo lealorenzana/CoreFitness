@@ -382,6 +382,16 @@ the agenda background solid.
 The selected day is a 100px summary button. It opens a scrollable GlassSheet with all entries
 for that day, so a busy schedule never changes the calendar layout.
 
+### Today pinned announcement
+
+Member Today uses a gym-colored glass notice with a 36px announcement emblem,
+20px headline, readable 14px message and a separated footer. A quiet pinned label
+balances the single 44px-high “View update” action. Hiding is a 44px top-right
+control, available only when the gym allows it. Actual attached images stay above
+the headline; no attachment means no image placeholder. Light mode uses an opaque
+surface, and reduced motion removes the arrival animation and press transitions.
+The trainer's existing announcement presentation is unchanged.
+
 ### Today quick actions
 
 Below Book a time, Today uses 178px wide shortcut cards with 108px illustration panels.

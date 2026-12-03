@@ -327,7 +327,7 @@ export default function Home() {
     <Page className="member-calm-home today-story-page">
       <TodayStory primaryAction={primaryAction}>
 
-      <PinnedAnnouncementCard />
+      <PinnedAnnouncementCard appearance="notice" />
       <MemberHoursCard today />
       <TodayHero checkedIn={checkedIn} unavailable={home.frozen || home.expired}
         onContinue={() => {

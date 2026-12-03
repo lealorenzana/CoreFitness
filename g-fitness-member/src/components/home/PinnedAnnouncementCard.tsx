@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PushPin } from '@phosphor-icons/react';
+import { ArrowUpRight, Megaphone, PushPin, X } from '@phosphor-icons/react';
 import { NocButton } from '../ui/noc';
 import { hidePinnedAnnouncement, myPinnedAnnouncement, type PinnedAnnouncement } from '../../lib/api/announcements';
 import { useT } from '../../lib/i18n';
 import { toast } from '../ui/Toast';
+import './pinned-announcement.css';
 
 /**
  * The gym's one pinned announcement, at the top of Today (0294), for members and coaches it was
  * sent to. Renders nothing with no pin. Hide is on this account only, offered when the owner allows.
  * `openLinks` is false in the coach's app: the links point at member screens.
  */
-export default function PinnedAnnouncementCard({ openLinks = true }: { openLinks?: boolean }) {
+export default function PinnedAnnouncementCard({ openLinks = true, appearance = 'plain' }: { openLinks?: boolean; appearance?: 'plain' | 'notice' }) {
   const t = useT();
   const navigate = useNavigate();
   const [pin, setPin] = useState<PinnedAnnouncement | null>(null);
@@ -29,6 +30,23 @@ export default function PinnedAnnouncementCard({ openLinks = true }: { openLinks
     catch (e) { toast.error(e instanceof Error ? e.message : t('Could not hide it')); }
     finally { setBusy(false); }
   };
+
+  if (appearance === 'notice') return (
+    <section className="today-pinned-notice" aria-label={t('Pinned by your gym')} data-pinned-announcement>
+      <div className="today-pinned-notice-top">
+        <span className="today-pinned-notice-emblem" aria-hidden="true"><Megaphone size={21} weight="duotone" /></span>
+        <span className="today-pinned-notice-label">{t('From your gym')}</span>
+        {pin.hideable && <button type="button" className="today-pinned-notice-dismiss" aria-label={t('Hide announcement')} title={t('Hide announcement')} disabled={busy} onClick={() => void hide()}><X size={17} aria-hidden="true" /></button>}
+      </div>
+      {pin.image_url && <img src={pin.image_url} alt="" className="today-pinned-notice-image" />}
+      <h2>{pin.title}</h2>
+      <p className="today-pinned-notice-message">{pin.message}</p>
+      <footer>
+        <span className="today-pinned-notice-pin"><PushPin size={13} weight="fill" aria-hidden="true" />{t('Pinned announcement')}</span>
+        {openLinks && pin.action_url && <button type="button" className="today-pinned-notice-open" onClick={() => navigate(pin.action_url!)}>{t('View update')}<ArrowUpRight size={16} aria-hidden="true" /></button>}
+      </footer>
+    </section>
+  );
 
   return (
     <section aria-label={t('Pinned by your gym')} data-pinned-announcement

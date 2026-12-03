@@ -1,5 +1,13 @@
 # Roadmap and migration history
 
+**Today pinned announcement notice (2026-12-03).** Replaced the member card's
+plain text and equal Open/Hide buttons with a gym-colored glass notice, stronger
+headline, announcement emblem, quiet dismiss control and one View update action.
+Preserved gym-controlled visibility, attachments, navigation and account-only
+hiding; trainer presentation is unchanged. Verified at 393 × 852 in emerald
+light/dark and violet dark, with reduced motion, navigation, hide and no-pin
+fixtures. Member build and changed-file lint pass.
+
 **Full-page Coach inbox (2026-12-03).** Messages now opens `/member/messages`
 instead of a floating sheet. Added merged coach conversations/contacts, real
 previews and timestamps, unread badges, search, All/Unread filters and retry/empty

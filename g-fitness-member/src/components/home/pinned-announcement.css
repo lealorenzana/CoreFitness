@@ -1,0 +1,27 @@
+.today-pinned-notice {
+  position: relative; isolation: isolate; overflow: hidden; margin-bottom: 16px; padding: 16px 18px 12px;
+  border: 1px solid color-mix(in srgb, var(--color-primary-300) 24%, var(--color-hairline)); border-radius: 22px;
+  background: linear-gradient(125deg, color-mix(in srgb, var(--color-primary) 12%, transparent), transparent 70%), color-mix(in srgb, var(--color-surface) 86%, transparent);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  box-shadow: inset 0 1px 0 #ffffff0d, 0 8px 24px #00000012;
+  color: var(--color-text-primary);
+}
+.today-pinned-notice::before { content: ''; position: absolute; left: 22px; right: 22px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--color-primary-300), transparent); opacity: .5; }
+.today-pinned-notice-top { display: flex; align-items: center; gap: 10px; min-height: 36px; margin-bottom: 12px; }
+.today-pinned-notice-emblem { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: color-mix(in srgb, var(--color-primary) 17%, transparent); border: 1px solid color-mix(in srgb, var(--color-primary-300) 22%, transparent); color: var(--color-primary-300); }
+.today-pinned-notice-label { font-size: 12px; font-weight: 650; color: var(--color-primary-300); }
+.today-pinned-notice-dismiss { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -4px -10px -4px auto; border-radius: 50%; color: var(--color-text-secondary); transition: background .18s, transform .18s; }
+.today-pinned-notice h2 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 750; letter-spacing: -.035em; text-wrap: pretty; overflow-wrap: anywhere; }
+.today-pinned-notice-message { margin: 9px 0 16px; font-size: 14px; line-height: 1.55; color: var(--color-text-secondary); white-space: pre-line; overflow-wrap: anywhere; }
+.today-pinned-notice footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; padding-top: 10px; border-top: 1px solid var(--color-hairline); }
+.today-pinned-notice-pin { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--color-text-secondary); }
+.today-pinned-notice-open { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 13px; border-radius: 13px; background: color-mix(in srgb, var(--color-primary) 17%, transparent); color: var(--color-primary-300); font-size: 12px; font-weight: 700; transition: background .18s, transform .18s; }
+.today-pinned-notice-image { width: 100%; max-height: 220px; object-fit: cover; border-radius: 13px; margin-bottom: 14px; }
+.today-pinned-notice button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.today-pinned-notice button:disabled { opacity: .45; cursor: wait; }
+.today-pinned-notice button:active { transform: scale(.96); }
+@media (hover: hover) { .today-pinned-notice button:hover { background: color-mix(in srgb, var(--color-primary) 26%, transparent); } }
+:root[data-mode="light"] .today-pinned-notice { background: var(--color-surface); box-shadow: 0 5px 18px #00000007; backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (prefers-reduced-motion: no-preference) { .today-pinned-notice { animation: today-notice-arrive .32s ease-out both; } }
+@keyframes today-notice-arrive { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .today-pinned-notice button { transition: none; } }
