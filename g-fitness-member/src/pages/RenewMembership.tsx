@@ -613,7 +613,8 @@ export default function RenewMembership() {
               </section>
             );
           })()}
-          <CenteredDialog open={showBenefits && !!focused} onClose={() => setShowBenefits(false)} title={focused ? `${focused.name} benefits` : 'Plan benefits'}>
+          <CenteredDialog open={showBenefits && !!focused} onClose={() => setShowBenefits(false)} className="renewal-benefits-dialog"
+            title={focused ? `${focused.name} benefits` : 'Plan benefits'}>
             {focused?.description && <p className="renewal-full-description">{focused.description}</p>}
             {focusedAccess && <AccessList included={focusedAccess.included} excluded={focusedAccess.excluded} />}
           </CenteredDialog>
