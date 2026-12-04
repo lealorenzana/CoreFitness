@@ -3,10 +3,10 @@ import { supabase } from '../lib/supabaseClient';
 import { clearGymContext } from '../lib/gymContext';
 import { clearGymApp } from '../lib/gymApp';
 import { NocButton, Eyebrow } from '../components/ui/noc';
-import { Field, TextInput, TextArea, FieldError } from '../components/ui/Field';
+import { Field, TextInput, TextArea, FieldError, Select } from '../components/ui/Field';
 import BirthDateField from '../components/ui/BirthDateField';
 import { PasswordInput, PasswordStrength } from '../components/auth/PasswordFields';
-import { ageFrom, birthDateProblem, GENDER_OPTIONS, PHONE_RE } from '../utils/profileRules';
+import { ageFrom, birthDateProblem, GENDER_OPTIONS, PHONE_RE, RELATIONSHIPS } from '../utils/profileRules';
 import { TERMS_VERSION, PRIVACY_VERSION } from '../lib/legalVersions';
 import { logout } from '../utils/auth';
 import { myLogin, realEmail, setMyUsername, usernameShape, type MyLogin } from '../lib/api/logins';
@@ -219,7 +219,10 @@ export default function FinishInvite({ token }: { token: string }) {
           <Field label="Emergency contact name"><TextInput value={f.eName} onChange={(e) => set('eName', e.target.value)} placeholder="Maria Dela Cruz" /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Their phone"><TextInput type="tel" inputMode="tel" value={f.ePhone} onChange={(e) => set('ePhone', e.target.value)} placeholder="0917 …" /></Field>
-            <Field label="Relationship"><TextInput value={f.eRel} onChange={(e) => set('eRel', e.target.value)} placeholder="Mother, friend…" /></Field>
+            <Field label="Relationship"><Select value={f.eRel} onChange={(e) => set('eRel', e.target.value)}>
+              <option value="">Choose</option>
+              {RELATIONSHIPS.map((r) => <option key={r} value={r}>{r}</option>)}
+            </Select></Field>
           </div>
           <Field label="Home address" hint="Optional." as="div"><PlacePicker value={f.address} onChange={(v) => set('address', v)} /></Field>
         </section>

@@ -1,5 +1,34 @@
 # Roadmap and migration history
 
+**Package rules and cancellations, 0308 (2026-12-04).** The owner's audit of coach bookings.
+Migration `0308_package_rules_and_cancellations.sql` is prepared, **not applied**: paste it
+before deploying the member or admin app (both call its functions).
+- **Bug fixed: a coach's offer skipped the gym's approval.** An accepted invitation went
+  straight to active even under "desk decides" or "coach, then desk". It now waits for the
+  desk (the offer counts as the coach's yes). Also fixed: accepting an "included" offer
+  without a plan that has 1-on-1; a coach-paid offer with no price; packages offered while
+  the gym style has none; a reassigned session keeping the old coach's approval.
+- **Cancelling a package.** Unpaid (requested, waiting for payment) or free: the member
+  cancels at once with a reason from the gym's list (`member_cancel_coaching`). Paid
+  (payment sent, or active with a price): the member asks (`request_coaching_cancel`), the
+  package runs, and the owner or desk approves with a refund (pro-rata for unused days,
+  editable from ₱0 to the price) or declines with a note (`decide_coaching_cancel`). The
+  desk ending a paid package goes through the same refund (`desk_end_coaching`). Paid to
+  the coach: the coach returns it and taps Returned (`coach_refund_returned`). Members and
+  coaches can no longer end a paid package through `end_coaching`. Gym refunds count in the
+  cash drawer. Records: `coaching_cancel_requests` (definer only, no policies).
+- **Setting: single sessions while on a package** (`gym_settings.package_single_sessions`,
+  off by default): off, a member on a package books only its coach or the stand-in, refused
+  in SQL by a trigger on `pt_sessions`. Admin: Settings → Coaching (and Setup).
+- Screens: member Your package (cancel dialog, pending ask with Withdraw, the gym's answer);
+  coach Packages → Needs you (refunds to return, trainees asking to cancel); admin Personal
+  training → To decide (Package cancel requests → Review), Needs you, Coaching's End on a
+  paid package, Bookings now says who cancelled a session or class booking and why. The
+  package approval setting is renamed "Who approves a coaching package" and shows when
+  members pick a coach or coaches make offers. Register and the invite form pick the
+  emergency contact's relationship from a list.
+- Harness: `scripts/sql/package-rules-cancellations.mjs` (BEFORE=0308 fails the bypass).
+
 **Coaching payment destination, QR and receipt support (2026-12-04).**
 Payment notification links and checkout returns now open the package payment controls.
 Trainers can save/replace/remove their real payment QR; members can enlarge/save it

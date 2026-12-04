@@ -14,7 +14,7 @@ import { supabase } from '../lib/supabaseClient';
 import { listPlans, publicPlans } from '../lib/api/membershipPlans';
 import type { MembershipPlanRow } from '../types/db';
 import BirthDateField from '../components/ui/BirthDateField';
-import { ageFrom, birthDateProblem, PHONE_RE } from '../utils/profileRules';
+import { ageFrom, birthDateProblem, PHONE_RE, RELATIONSHIPS } from '../utils/profileRules';
 import { refFromUrl } from '../lib/api/referrals';
 import { finishSignup, signupState, type SignupState } from '../lib/api/google';
 import { TERMS_VERSION, PRIVACY_VERSION } from '../lib/legalVersions';
@@ -566,9 +566,21 @@ export default function Register() {
                     <Field id="rg-ecp" label="Their phone" icon={Phone} type="tel" value={formData.emergencyPhone}
                       placeholder="+63 9…" autoComplete="off" inputMode="tel" onChange={(e: React.ChangeEvent<HTMLInputElement>) => update('emergencyPhone', e.target.value)} />
                   </div>
-                  <Field id="rg-rel" label="Relationship" icon={Users} value={formData.emergencyRelationship}
-                    placeholder="Mother, spouse, friend…" autoComplete="off" hint="Optional."
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => update('emergencyRelationship', e.target.value)} />
+                  <div>
+                    <label htmlFor="rg-rel" className="text-xs font-semibold block mb-1.5" style={{ color: 'var(--color-text-secondary)' }}>Relationship</label>
+                    <div className="relative">
+                      <Users size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--color-text-muted)' }} />
+                      <select id="rg-rel" value={formData.emergencyRelationship} data-rg-rel
+                        onChange={(e) => update('emergencyRelationship', e.target.value)}
+                        className="field-input w-full h-12 rounded-xl text-sm"
+                        style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)', paddingLeft: '2.5rem', paddingRight: '0.875rem',
+                          color: formData.emergencyRelationship ? 'var(--color-text-primary)' : 'var(--color-text-muted)' }}>
+                        <option value="">Choose who they are to you</option>
+                        {RELATIONSHIPS.map((r) => <option key={r} value={r}>{r}</option>)}
+                      </select>
+                    </div>
+                    <p className="text-xs mt-1" style={{ color: 'var(--color-text-muted)' }}>Optional.</p>
+                  </div>
                   {/* The same address picker across the system (owner, 2026-11-07). */}
                   <div data-rg-addr>
                     <p className="text-xs font-semibold mb-2 flex items-center gap-1.5" style={{ color: 'var(--color-text-secondary)' }}><MapPin size={13} /> Home address <span style={{ fontWeight: 400, color: 'var(--color-text-muted)' }}>· optional</span></p>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { HandWaving, Plus, Receipt } from '@phosphor-icons/react';
+import { ArrowUUpLeft, HandWaving, Plus, Receipt, XCircle } from '@phosphor-icons/react';
 import Avatar from '../../components/ui/Avatar';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import { toast } from '../../components/ui/Toast';
@@ -11,9 +11,9 @@ import { LineRow, NocButton, Panel, ProgressBar, SectionHead, StatusPill, TextTa
 import ConnectPayMongo from '../../components/payments/ConnectPayMongo';
 import { errorMessage } from '../../utils/errorMessage';
 import {
-  addPaymentMethod, coachingSweep, confirmCoachingPayment, endCoaching, getCoachingSettings, monthsLabel,
+  addPaymentMethod, cancelRequests, coachRefundReturned, coachingSweep, confirmCoachingPayment, endCoaching, getCoachingSettings, monthsLabel,
   coachAnswers, coachingApproval, myCoachings, peso, removePaymentMethod, respondCoaching, trainerPaymentMethods, setPaymentMethodQr,
-  type CoachingApproval,
+  type CancelRequest, type CoachingApproval,
   type Coaching, type CoachingSettings, type TrainerPaymentMethod,
 } from '../../lib/api/coaching';
 import { getCurrentTrainerId } from '../../services/trainerService';
@@ -45,6 +45,8 @@ export default function TrainerPackages() {
   /** The gym's coaching money rules (0235) — the "Your pay" tab shows only when one is on. */
   const [houseRules, setHouseRules] = useState<HouseRules | null>(null);
   const [list, setList] = useState<Coaching[] | null>(null);
+  /** Cancel asks on this coach's packages (0308): pending ones to know about, approved refunds they owe. */
+  const [asks, setAsks] = useState<CancelRequest[]>([]);
   const [me, setMe] = useState<string | null>(null);
   const [methods, setMethods] = useState<TrainerPaymentMethod[]>([]);
   const [prices, setPrices] = useState<Record<string, string>>({});
@@ -59,7 +61,8 @@ export default function TrainerPackages() {
 
   const load = useCallback(async () => {
     await coachingSweep();
-    const [s, l, id, hr, ap] = await Promise.all([getCoachingSettings(), myCoachings(), getCurrentTrainerId(), getHouseRules(), coachingApproval()]);
+    const [s, l, id, hr, ap, rq] = await Promise.all([getCoachingSettings(), myCoachings(), getCurrentTrainerId(), getHouseRules(), coachingApproval(), cancelRequests()]);
+    setAsks(rq);
     setApproval(ap);
     setSettings(s);
     setHouseRules(hr);
@@ -92,7 +95,10 @@ export default function TrainerPackages() {
   const direct = settings.feeMode === 'trainer_direct';
   const canOffer = settings.modes.includes('coach_invites');
   const person = (c: Coaching) => <Avatar name={c.memberName} photoUrl={c.memberPhoto} size={36} />;
-  const needs = requests.length + toConfirm.length;
+  const asking = asks.filter((r) => r.status === 'pending' && r.trainerId === me);
+  // Paid to the coach and approved for a refund: the coach hands it back and says so.
+  const toReturn = asks.filter((r) => r.status === 'approved' && r.refundBy === 'coach' && !r.refundReturnedAt && (r.refundAmount ?? 0) > 0 && r.trainerId === me);
+  const needs = requests.length + toConfirm.length + toReturn.length;
   const moneyRules = houseRules && (houseRules.cutOn || houseRules.duesOn) ? houseRules : null;
   const tabs: { id: Tab; label: string }[] = [
     { id: 'needs', label: needs ? `Needs you · ${needs}` : 'Needs you' },
@@ -120,7 +126,7 @@ export default function TrainerPackages() {
       {tab === 'needs' && (
         <div data-requests>
           {needs === 0 ? (
-            <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Nothing needs you. Requests and payments to check show here.</p>
+            <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Nothing needs you. Requests, payments to check and refunds to return show here.</p>
           ) : (
             <div className="td-card">
               {requests.map((c, i) => (
@@ -170,6 +176,32 @@ export default function TrainerPackages() {
                     </span>
                   </span>
                 </div>
+              ))}
+              {toReturn.map((r, i) => (
+                <div key={r.id} className="flex items-start" data-refund-return style={{ gap: 12, padding: '12px 0', borderTop: i === 0 && requests.length + toConfirm.length === 0 ? 0 : '1px solid var(--color-separator)' }}>
+                  <span className="grid place-items-center flex-none" style={{ width: 34, height: 34, borderRadius: 11, background: 'var(--color-secondary-light)', color: 'var(--color-secondary)' }}>
+                    <ArrowUUpLeft size={18} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block" style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                      Return {peso(r.refundAmount ?? 0)} to {r.memberName.split(' ')[0]}
+                    </span>
+                    <span className="block" style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
+                      The gym approved their cancel ({r.reason}){r.decisionNote ? `: ${r.decisionNote}` : ''}. Tap Returned once they have it.
+                    </span>
+                    <NocButton className="w-full" disabled={busy} style={{ marginTop: 8 }}
+                      onClick={() => void run(() => coachRefundReturned(r.id), 'Marked returned. The gym and member can see it.')}>Returned</NocButton>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {asking.length > 0 && (
+            <div data-cancel-asks style={{ marginTop: 12 }}>
+              {asking.map((r, i) => (
+                <LineRow key={r.id} icon={XCircle} tone="info" last={i === asking.length - 1}
+                  title={`${r.memberName.split(' ')[0]} asked to cancel their package`}
+                  meta={`${r.reason}${r.note ? `: ${r.note}` : ''}. The gym decides the refund; it keeps running until then.`} />
               ))}
             </div>
           )}

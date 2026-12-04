@@ -60,9 +60,13 @@ Every AI working on this repo (Claude, Codex, any other) reads this file first, 
   never invent them).
 - [ ] Confirm where the photos not made in house came from.
 - [ ] The platform app's `npm run lint`: install ESLint, or remove the script.
+- [ ] Member Terms §5 says nothing about cancelling a coaching package (0308: unpaid cancels at once; paid is
+  reviewed, refund pro-rata for unused days, the gym decides). A Terms change needs a new version date.
 
 ## The owner's own steps
 
+- [ ] Paste `0308_package_rules_and_cancellations.sql` (package approval fix, package cancel and refunds, the
+  single sessions setting) before the next deploy of the member or admin app: both call its functions.
 - [ ] Turn on leaked-password protection (Supabase: Authentication, Sign In / Providers, Email).
 - [ ] Publish the 2026-11-29 gym Terms (platform: Settings, Gym documents).
 - [ ] Remove the 50 demo gyms (platform button).

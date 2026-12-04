@@ -53,6 +53,45 @@ export async function coachingApproval(): Promise<CoachingApproval> {
 }
 export const coachingSweep = () => supabase.rpc('coaching_sweep').then(() => undefined, () => undefined);
 
+/** 0308: a package counts as paid once it had a price and was confirmed, or the member says they sent it. */
+export const coachingIsPaid = (r: Pick<CoachingRow, 'status' | 'price'>) =>
+  r.status === 'payment_sent' || (r.status === 'active' && Number(r.price ?? 0) > 0);
+
+export interface CancelRequest {
+  id: string; coachingId: string; memberId: string; memberName: string; trainerId: string; trainerName: string;
+  months: number; price: number | null; feeMode: FeeMode; coachingStatus: CoachingRow['status']; askedBy: 'member' | 'desk';
+  reason: string; note: string | null; status: 'pending' | 'approved' | 'declined' | 'withdrawn';
+  quote: number | null; refundAmount: number | null; refundBy: 'gym' | 'coach' | null; refundReturnedAt: string | null;
+  decidedAt: string | null; decisionNote: string | null; createdAt: string;
+}
+/** Every cancel ask at this gym (0308), pending first then newest. Null when it could not be read (or before 0308). */
+export async function cancelRequests(coachingId?: string): Promise<CancelRequest[] | null> {
+  const { data, error } = await supabase.rpc('coaching_cancel_requests_list', { p_coaching: coachingId ?? null });
+  if (error) return null;
+  const n = (v: unknown) => (v == null ? null : Number(v));
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    id: r.id as string, coachingId: r.coaching_id as string, memberId: r.member_id as string, memberName: (r.member_name as string) ?? 'Member',
+    trainerId: r.trainer_id as string, trainerName: (r.trainer_name as string) ?? 'Coach', months: Number(r.months), price: n(r.price),
+    feeMode: r.fee_mode as FeeMode, coachingStatus: r.coaching_status as CoachingRow['status'], askedBy: r.asked_by as 'member' | 'desk',
+    reason: r.reason_label as string, note: (r.note as string | null) ?? null, status: r.status as CancelRequest['status'],
+    quote: n(r.quote), refundAmount: n(r.refund_amount), refundBy: (r.refund_by as 'gym' | 'coach' | null) ?? null,
+    refundReturnedAt: (r.refund_returned_at as string | null) ?? null, decidedAt: (r.decided_at as string | null) ?? null,
+    decisionNote: (r.decision_note as string | null) ?? null, createdAt: r.created_at as string,
+  }));
+}
+/** Approve (with the refund to give back) or decline (a note is required) a member's ask to cancel a paid package. */
+export const decideCoachingCancel = (requestId: string, approve: boolean, refund: number | null, note: string | null) =>
+  rpc('decide_coaching_cancel', { p_request: requestId, p_approve: approve, p_refund: refund, p_note: note?.trim() || null });
+/** The desk ends a paid package itself, recording the refund decision in the same step. */
+export const deskEndCoaching = (id: string, refund: number, note: string | null) =>
+  rpc('desk_end_coaching', { p_id: id, p_refund: refund, p_note: note?.trim() || null });
+/** The owner's switch (0308): may a member on a package also book single sessions with other coaches? Off before 0308. */
+export async function packageSingleSessions(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('package_single_sessions');
+  return !error && data === true;
+}
+export const setPackageSingleSessions = (on: boolean) => rpc('set_package_single_sessions', { p_on: on });
+
 export async function coachingPrices(): Promise<{ kind: 'pt' | 'group'; months: number; price: number }[]> {
   const { data, error } = await supabase.from('coaching_prices').select('kind, months, price');
   if (error) return [];

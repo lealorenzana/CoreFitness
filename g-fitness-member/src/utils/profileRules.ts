@@ -34,6 +34,9 @@ export function birthDateProblem(dob: string): string | null {
   return null;
 }
 
+/** Emergency contact relationships: one list for Register, the invite form and Edit profile. */
+export const RELATIONSHIPS = ['Parent', 'Spouse', 'Partner', 'Sibling', 'Child', 'Relative', 'Friend', 'Other'];
+
 export const GENDER_OPTIONS: { value: string; label: string }[] = [
   { value: 'female', label: 'Female' },
   { value: 'male', label: 'Male' },

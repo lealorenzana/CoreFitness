@@ -1,3 +1,4 @@
+import { supabase } from '../lib/supabaseClient';
 import { listBookings, type BookingWithDetails } from '../lib/api/bookings';
 import { listPtSessions, type PtSessionRow } from '../lib/api/ptSessions';
 import { listMembers } from '../lib/api/members';
@@ -70,6 +71,8 @@ export interface QueueRow {
   attended: 'came' | 'no_show' | null;
   lateCancel: boolean;
   repeating: boolean;
+  /** A cancelled row (0081): who cancelled and the reason they gave, so the desk sees why, not only that. */
+  cancelled: { byRole: string | null; reason: string | null; note: string | null } | null;
 }
 
 export interface QueueData {
@@ -77,6 +80,9 @@ export interface QueueData {
   /** memberId → display name, for anything the page still needs to label. */
   names: Record<string, string>;
 }
+
+/** 0081's columns, read through select('*'); not in the generated row types. */
+type CancelCols = { cancellation_reason?: string | null; cancellation_note?: string | null; cancelled_by_role?: string | null };
 
 function fullName(p: { first_name: string; last_name: string }): string {
   return `${p.first_name} ${p.last_name}`.trim();
@@ -92,13 +98,20 @@ function fullName(p: { first_name: string; last_name: string }): string {
  * of the other 29 requests would be nonsense.
  */
 export async function loadBookingQueue(): Promise<QueueData> {
-  const [classBookings, ptSessions, members, trainers, memberships] = await Promise.all([
+  const [classBookings, ptSessions, members, trainers, memberships, reasonRows] = await Promise.all([
     listBookings().catch(() => [] as BookingWithDetails[]),
     listPtSessions().catch(() => [] as PtSessionRow[]),
     listMembers().catch(() => []),
     listTrainers().catch(() => []),
     listMemberships().catch(() => [] as MembershipWithPlan[]),
+    // Labels for cancelled rows, retired reasons included: an old row keeps the words it was given.
+    Promise.resolve(supabase.from('cancellation_reasons').select('key, label')).then((r) => (r.data ?? []) as { key: string; label: string }[], () => []),
   ]);
+  const reasonLabel = new Map(reasonRows.map((r) => [r.key, r.label]));
+  const cancelOf = (r: { status: string; cancellation_reason?: string | null; cancellation_note?: string | null; cancelled_by_role?: string | null }) =>
+    r.status === 'cancelled'
+      ? { byRole: r.cancelled_by_role ?? null, reason: r.cancellation_reason ? reasonLabel.get(r.cancellation_reason) ?? r.cancellation_reason : null, note: r.cancellation_note ?? null }
+      : null;
 
   const names: Record<string, string> = {};
   for (const m of members) names[m.profile.id] = fullName(m.profile);
@@ -193,6 +206,7 @@ export async function loadBookingQueue(): Promise<QueueData> {
         attended: b.attended ?? null,
         lateCancel: b.late_cancel === true,
         repeating: !!b.repeat_id,
+        cancelled: cancelOf(b as typeof b & CancelCols),
       };
     }),
     ...ptSessions.map((s): QueueRow => {
@@ -224,6 +238,7 @@ export async function loadBookingQueue(): Promise<QueueData> {
         attended: s.attended ?? null,
         lateCancel: s.late_cancel === true,
         repeating: !!s.repeat_id,
+        cancelled: cancelOf(s as typeof s & CancelCols),
       };
     }),
   ].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));

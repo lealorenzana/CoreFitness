@@ -80,7 +80,7 @@ const r3 = await one(`select respond_coaching('${c3}', true) r`);
 const s3 = await status(c3);
 check('…the coach’s yes waits for the desk (still requested, coach_ok_at kept)', r3.r === 'coach_ok' && s3.status === 'requested' && s3.coach_ok_at !== null, JSON.stringify({ r3, s3 }));
 await owner();
-const told = (await one(`select count(distinct user_id)::int n from notifications where title = 'A coach said yes — confirm it' and user_id in ('${AD}', '${ST}')`)).n;
+const told = (await one(`select count(distinct user_id)::int n from notifications where title = 'A coach said yes, confirm it' and user_id in ('${AD}', '${ST}')`)).n;
 check('…the owner and the desk are each told', told === 2, String(told));
 await as(T);
 check('…the coach cannot say yes twice', /already said yes/.test((await tryExec(`select respond_coaching('${c3}', true)`)) ?? ''));

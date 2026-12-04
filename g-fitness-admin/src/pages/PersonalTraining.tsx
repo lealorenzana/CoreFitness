@@ -9,13 +9,14 @@ import Coaching from './Coaching';
 import { showToast } from '../utils/toast';
 import type { QueueRow } from '../services/bookingQueueService';
 import { loadToDecide, decideSession, deskMayAnswer, type ToDecide } from '../services/deskActions';
-import { confirmCoachingPayment, deskDecideCoaching, type CoachingApproval, type CoachingRow } from '../lib/api/coaching';
+import { confirmCoachingPayment, deskDecideCoaching, type CancelRequest, type CoachingApproval, type CoachingRow } from '../lib/api/coaching';
 import { listMembers } from '../lib/api/members';
 import { listTrainers } from '../lib/api/trainers';
 import { useGymModules, moduleOn } from '../hooks/useGymModules';
 import { useTour } from '../components/tour/Tour';
 import { tourFor } from '../lib/tours';
 import SkelRows from '../components/ui/SkelRows';
+import PackageCancelDecision from '../components/PackageCancelDecision';
 
 type Tab = 'decide' | 'sessions' | 'packages';
 
@@ -53,6 +54,8 @@ export default function PersonalTraining() {
   const [busy, setBusy] = useState('');
   /** Who approves a member's pick of a coach (0258). */
   const [approval, setApproval] = useState<CoachingApproval>('coach');
+  /** A member's ask to cancel a paid package, open for the refund decision (0308). */
+  const [deciding, setDeciding] = useState<CancelRequest | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -73,7 +76,7 @@ export default function PersonalTraining() {
   const name = (id: string | null) => (id ? names[id]?.name ?? 'Someone' : '—');
   // A package ask is the desk's to answer when the gym says so (0258): 'desk' always; 'coach, then desk' once the coach said yes.
   const deskMay = (r: CoachingRow) => deskMayAnswer(approval, r);
-  const count = data ? data.sessions.length + data.payments.length + data.asked.filter(deskMay).length : 0;
+  const count = data ? data.sessions.length + data.payments.length + data.asked.filter(deskMay).length + data.cancels.length : 0;
   const answerAsk = async (r: CoachingRow, accept: boolean) => {
     let price: number | null = null;
     if (accept && r.fee_mode === 'trainer_direct' && r.price == null) {
@@ -142,7 +145,7 @@ export default function PersonalTraining() {
         data === undefined ? <div className="a-card" style={{ flex: 1 }}><SkelRows label="Loading…" /></div>
           : data === null ? <div className="a-card" style={{ flex: 1 }} data-to-decide><p className="a-sub" style={{ padding: 18, color: 'var(--a-a300)' }}>What waits could not be loaded. Refresh to try again.</p></div>
           : (() => {
-              const total = data.sessions.length + data.payments.length + data.asked.length;
+              const total = data.sessions.length + data.payments.length + data.asked.length + data.cancels.length;
               const owed = data.payments.reduce((s, r) => s + (r.price ?? 0), 0);
               let amberUsed = false;
               /** The answer that moves things on: amber for the first one on the page, plain after that. */
@@ -160,6 +163,7 @@ export default function PersonalTraining() {
               data.sessions.forEach((r) => tally(r.trainerName));
               data.payments.forEach((r) => tally(name(r.trainer_id)));
               data.asked.forEach((r) => tally(name(r.trainer_id)));
+              data.cancels.forEach((r) => tally(r.trainerName));
               const oldest = data.sessions.map((r) => r.requestedAt).sort()[0];
               return (
                 <div className="mb-split">
@@ -204,6 +208,15 @@ export default function PersonalTraining() {
                             </>))}
                         </section>
                       )}
+                      {data.cancels.length > 0 && (
+                        <section data-cancel-requests>
+                          <h3>Package cancel requests <span>{data.cancels.length}</span></h3>
+                          {data.cancels.map((r) => row(`c:${r.id}`, 'cancel', r.memberName, names[r.memberId]?.photo,
+                            <>{r.memberName} <span className="ptd-what">Wants to cancel a {r.months}-month package with {r.trainerName}</span></>,
+                            <>{r.reason}{r.note ? `: ${r.note}` : ''} · {waited(r.createdAt)} · suggested refund {peso(r.quote ?? 0)}</>,
+                            <button type="button" className={yes()} onClick={() => setDeciding(r)} data-cancel-review>Review</button>))}
+                        </section>
+                      )}
                       {data.payments.length > 0 && (
                         <section>
                           <h3>Package payments <span>{data.payments.length}</span></h3>
@@ -240,6 +253,7 @@ export default function PersonalTraining() {
               );
             })()
       )}
+      <PackageCancelDecision request={deciding} onClose={() => setDeciding(null)} onDone={() => { setDeciding(null); void load(); }} />
     </div>
   );
 }

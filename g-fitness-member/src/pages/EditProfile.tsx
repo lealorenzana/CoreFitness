@@ -9,7 +9,7 @@ import { Field, TextInput, FieldError } from '../components/ui/Field';
 import Avatar from '../components/ui/Avatar';
 import BirthDateField from '../components/ui/BirthDateField';
 import { uploadMyAvatar, removeMyAvatar } from '../lib/api/avatars';
-import { ageFrom, birthDateProblem, GENDER_OPTIONS, PHONE_RE } from '../utils/profileRules';
+import { ageFrom, birthDateProblem, GENDER_OPTIONS, PHONE_RE, RELATIONSHIPS } from '../utils/profileRules';
 import { Page, PageTitle } from '../components/ui/page';
 import { Chip, NocButton, Panel, ProgressBar, SectionHead } from '../components/ui/noc';
 import { SkeletonList } from '../components/ui/Skeleton';
@@ -46,7 +46,6 @@ const EMPTY: Form = {
   emergencyName: '', emergencyPhone: '', emergencyRelationship: '',
 };
 
-const RELATIONSHIPS = ['Parent', 'Spouse', 'Partner', 'Sibling', 'Child', 'Friend'];
 
 export default function EditProfile() {
   const navigate = useNavigate();

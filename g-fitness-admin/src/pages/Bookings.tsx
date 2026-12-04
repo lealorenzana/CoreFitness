@@ -69,6 +69,8 @@ const STATUS_BADGE: Record<BookingStatus, string> = {
  * 'system' never reaches this map — an automatic expiry is worded as an event
  * rather than as an actor, because nobody decided anything.
  */
+/** Who cancelled (0081's cancelled_by_role, set by cancel_booking() from the caller's own role). */
+const CANCELLER_WORD: Record<string, string> = { member: 'the member', trainer: 'the coach', admin: 'admin', staff: 'front desk', system: 'the system' };
 const DECIDER_WORD: Record<'admin' | 'staff' | 'trainer' | 'system', string> = {
   admin: 'admin',
   staff: 'front desk',
@@ -366,6 +368,10 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
   })), `bookings-${today}`, false, 'Bookings');
 
   const outcome = (row: QueueRow) => {
+    if (row.cancelled) return (
+      <span data-cancelled-why className="a-sub">Cancelled{row.cancelled.byRole ? ` by ${CANCELLER_WORD[row.cancelled.byRole] ?? row.cancelled.byRole}` : ''}
+        {row.cancelled.reason ? `: ${row.cancelled.reason}` : ''}{row.cancelled.note ? ` (“${row.cancelled.note}”)` : ''}</span>
+    );
     if (row.status === 'pending' && !gymMayApprove(row)) return <span data-waiting-coach className="a-sub" style={{ color: 'var(--a-p300)' }}>Waiting for {row.trainerName ?? 'the coach'} to decide</span>;
     if (row.coachOkName) return <span data-coach-ok className="a-sub" style={{ color: 'var(--a-p300)' }}>{row.coachOkName} accepted. Your turn to confirm</span>;
     if (row.decidedByRole) return (

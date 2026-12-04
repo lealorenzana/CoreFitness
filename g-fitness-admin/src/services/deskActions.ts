@@ -6,7 +6,7 @@ import { approveMemberRegistration } from '../lib/api/members';
 import { setPtSessionStatus } from '../lib/api/ptSessions';
 import { sweepStaleRequests } from '../lib/api/bookings';
 import { notifyUser } from '../lib/api/notify';
-import { coachingApproval, coachingSweep, listCoachings, type CoachingApproval, type CoachingRow } from '../lib/api/coaching';
+import { cancelRequests, coachingApproval, coachingSweep, listCoachings, type CancelRequest, type CoachingApproval, type CoachingRow } from '../lib/api/coaching';
 import { loadBookingQueue, type QueueRow } from './bookingQueueService';
 import type { OpenRenewalRequest } from '../lib/api/renewalRequests';
 import type { RecordPaymentInput } from '../components/ui/RecordPaymentModal';
@@ -136,15 +136,17 @@ export interface ToDecide {
   asked: CoachingRow[];
   /** Who approves a member's pick of a coach (0258). */
   approval: CoachingApproval;
+  /** Members asking to cancel a paid package (0308): the gym reviews the refund. Empty before 0308. */
+  cancels: CancelRequest[];
 }
 
 /** Personal training's To decide: what the gym (not the coach) answers. */
 export async function loadToDecide(): Promise<ToDecide> {
   await Promise.all([sweepStaleRequests().catch(() => undefined), Promise.resolve(coachingSweep()).catch(() => undefined)]);
-  const [queue, coachings, settings, approval] = await Promise.all([
+  const [queue, coachings, settings, approval, cancels] = await Promise.all([
     loadBookingQueue(), listCoachings().catch(() => null),
     supabase.from('gym_settings').select('pt_booking_approval').maybeSingle(),
-    coachingApproval(),
+    coachingApproval(), cancelRequests(),
   ]);
   const mode = ((settings.data as { pt_booking_approval: Mode | null } | null)?.pt_booking_approval ?? 'coach') as Mode;
   // The gym decides unless the coach does, and always when the coach is not active (0203), so nothing is stranded.
@@ -156,6 +158,7 @@ export async function loadToDecide(): Promise<ToDecide> {
     payments: list.filter((r) => r.fee_mode === 'gym_priced' && (r.status === 'payment_sent' || r.status === 'awaiting_payment')),
     asked: list.filter((r) => r.status === 'requested'),
     approval,
+    cancels: (cancels ?? []).filter((r) => r.status === 'pending'),
   };
 }
 

@@ -15,12 +15,13 @@ import { supabase } from '../lib/supabaseClient';
 import { listMembers } from '../lib/api/members';
 import { listTrainers } from '../lib/api/trainers';
 import {
-  assignCoaching, coachingSweep, confirmCoachingPayment, endCoaching, getCoachingSettings, listCoachings, STATUS_WORDS, MODE_WORDS,
+  assignCoaching, coachingIsPaid, coachingSweep, confirmCoachingPayment, endCoaching, getCoachingSettings, listCoachings, STATUS_WORDS, MODE_WORDS,
   type CoachingRow, type CoachingSettings,
 } from '../lib/api/coaching';
 import { Av, Pager } from './attendance/parts';
 import './attendance/att.css';
 import SkelRows from '../components/ui/SkelRows';
+import PackageCancelDecision from '../components/PackageCancelDecision';
 
 type Filter = 'all' | 'active' | 'waiting' | 'ending' | 'ended';
 const OPEN = ['invited', 'requested', 'awaiting_payment', 'payment_sent'];
@@ -97,6 +98,8 @@ export default function Coaching({ embedded = false }: { embedded?: boolean } = 
   };
 
   const name = (id: string) => people[id]?.name ?? 'Someone';
+  /** A paid package the desk ends (0308): through the refund decision, never a bare End. */
+  const [ending, setEnding] = useState<CoachingRow | null>(null);
   const today = todayKey();
   const soon = addDays(today, 14);
   const isEnding = (r: CoachingRow) => r.status === 'active' && !!r.ends_on && r.ends_on <= soon;
@@ -213,7 +216,9 @@ export default function Coaching({ embedded = false }: { embedded?: boolean } = 
       return <button type="button" className="a-btn ghost sm" onClick={() => { setAssign({ member: r.member_id, coach: r.trainer_id, months: r.months }); setMemberQ(''); setAssignOpen(true); }} data-tip="Pair them again in Assign a coach">Renew</button>;
     }
     if (r.status === 'active' || OPEN.includes(r.status)) {
-      return <button type="button" className="a-btn ghost sm" disabled={busy} onClick={() => void run(() => endCoaching(r.id, 'Ended by the gym'), 'Ended')}><CircleStop size={12} />End</button>;
+      return <button type="button" className="a-btn ghost sm" disabled={busy}
+        data-tip={coachingIsPaid(r) ? 'End it and record the refund' : undefined}
+        onClick={() => coachingIsPaid(r) ? setEnding(r) : void run(() => endCoaching(r.id, 'Ended by the gym'), 'Ended')}><CircleStop size={12} />End</button>;
     }
     return null;
   };
@@ -425,12 +430,14 @@ export default function Coaching({ embedded = false }: { embedded?: boolean } = 
               {settings.modes.includes('desk_assigns') && <li><b style={{ color: 'var(--color-text-primary)' }}>Assign a coach:</b> pick a member, a coach and a length on the right.</li>}
               {settings.feeMode === 'gym_priced' && <li><b style={{ color: 'var(--color-text-primary)' }}>Payments to confirm:</b> check the member paid, then confirm to start it.</li>}
               <li><b style={{ color: 'var(--color-text-primary)' }}>Talk renewal:</b> opens the member, for a coaching ending in the next 14 days.</li>
-              <li><b style={{ color: 'var(--color-text-primary)' }}>End:</b> stops a coaching early.</li>
+              <li><b style={{ color: 'var(--color-text-primary)' }}>End:</b> stops a coaching early. A paid one asks for the refund to give back: the unused days are suggested, and you can change it.</li>
               <li><b style={{ color: 'var(--color-text-primary)' }}>Coach load:</b> how many trainees each coach has now.</li>
             </ul>
           </section>
         </div>
       </DetailSheet>
+      <PackageCancelDecision ending={ending} names={ending ? { member: name(ending.member_id), coach: name(ending.trainer_id) } : undefined}
+        onClose={() => setEnding(null)} onDone={() => { setEnding(null); void load(); }} />
     </div>
   );
 }

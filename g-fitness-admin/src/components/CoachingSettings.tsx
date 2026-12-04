@@ -4,7 +4,7 @@ import { showToast } from '../utils/toast';
 import { supabase } from '../lib/supabaseClient';
 import CoachingRules from './CoachingRules';
 import {
-  coachingPrices, getCoachingSettings, MODE_WORDS, saveCoachingSettings, setCoachingPrice,
+  coachingPrices, getCoachingSettings, MODE_WORDS, packageSingleSessions, saveCoachingSettings, setCoachingPrice, setPackageSingleSessions,
   type CoachingMode, type CoachingSettings as Settings, type FeeMode,
 } from '../lib/api/coaching';
 
@@ -81,8 +81,10 @@ export default function CoachingSettings() {
         </div>
       </div>
 
-      {/* Who approves a member's pick (0258): only meaningful when members pick their own coach. */}
-      {s.modes.includes('pick_pt') && <CoachingApproval />}
+      {/* Who approves a package (0258; since 0308 a coach's accepted offer too): only when packages can start without the desk. */}
+      {(s.modes.includes('pick_pt') || s.modes.includes('coach_invites')) && <CoachingApproval />}
+      {/* 0308: while a package runs, single sessions go to its coach unless the owner allows others. */}
+      {(s.modes.includes('pick_pt') || s.modes.includes('desk_assigns') || s.modes.includes('coach_invites')) && <PackageSingles />}
 
       <div>
         <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>Lengths members choose from</p>
@@ -153,11 +155,54 @@ export default function CoachingSettings() {
   );
 }
 
+/**
+ * May a member on a package also book single sessions with other coaches (0308)? Off by default: while a package
+ * runs, the member books its coach or the stand-in, and the database refuses anyone else. The package coach is always
+ * allowed. Renders nothing before 0308.
+ */
+function PackageSingles() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      const { error } = await supabase.rpc('migration_0308_applied');
+      setOn(error ? null : await packageSingleSessions());
+    })();
+  }, []);
+  if (on === null) return null;
+  const flip = async () => {
+    const next = !on;
+    setOn(next);
+    setSaving(true);
+    try { await setPackageSingleSessions(next); showToast('Saved', 'success'); }
+    catch (e) { setOn(!next); showToast(e instanceof Error ? e.message : 'That could not be saved', 'error'); }
+    finally { setSaving(false); }
+  };
+  return (
+    <div data-package-singles>
+      <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>Single sessions while on a package</p>
+      <button type="button" role="switch" aria-checked={on} disabled={saving} onClick={() => void flip()}
+        className="mt-2 flex w-full items-start gap-3 rounded-lg border px-3.5 py-3 text-left"
+        style={{ borderColor: on ? 'var(--color-primary)' : 'var(--color-border)', background: 'var(--color-bg)' }}>
+        <span className="mt-0.5 shrink-0">{on ? <Check size={16} style={{ color: 'var(--color-primary)' }} />
+          : <span className="block h-4 w-4 rounded border" style={{ borderColor: 'var(--color-border)' }} />}</span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-medium" style={{ color: 'var(--color-text-primary)' }}>Members on a package can also book single sessions with other coaches</span>
+          <span className="block text-xs mt-0.5" style={{ color: 'var(--color-text-secondary)' }}>
+            {on ? 'On: they book their package coach, the stand-in, or any other coach for a single session.'
+              : 'Off: while a package runs they book only their package coach or the stand-in.'}
+          </span>
+        </span>
+      </button>
+    </div>
+  );
+}
+
 type Approval = 'coach' | 'desk' | 'coach_desk';
 const APPROVALS: { key: Approval; title: string; blurb: string }[] = [
-  { key: 'coach', title: 'The coach decides', blurb: 'The coach accepts or declines. You see every request on Personal training.' },
-  { key: 'desk', title: 'The desk decides', blurb: 'You or the front desk accept or decline, on Personal training. The coach is told when assigned.' },
-  { key: 'coach_desk', title: 'Coach, then desk', blurb: 'The coach says yes first, then you or the desk confirm — only then is the coach assigned. A decline by either is final.' },
+  { key: 'coach', title: 'The coach decides', blurb: 'The coach accepts or declines. A coach’s own offer starts once the member accepts. You see every package on Personal training.' },
+  { key: 'desk', title: 'The desk decides', blurb: 'You or the front desk accept or decline on Personal training, offers a coach made included. The coach is told when assigned.' },
+  { key: 'coach_desk', title: 'Coach, then desk', blurb: 'The coach says yes first (their own offer counts as a yes), then you or the desk confirm. Only then is the coach assigned. A decline by either is final.' },
 ];
 
 /**
@@ -181,13 +226,13 @@ function CoachingApproval() {
     const { error } = await supabase.rpc('set_coaching_approval', { p_mode: next });
     setSaving(false);
     if (error) { setMode(before); showToast(error.message, 'error'); return; }
-    showToast('Saved — it applies to the next request.', 'success');
+    showToast('Saved. It applies to the next request.', 'success');
   };
   return (
     <div data-coaching-approval>
-      <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>Who approves a member’s pick of a coach</p>
-      <p className="text-xs mt-0.5" style={{ color: 'var(--color-text-secondary)' }}>When a member taps “I want … as my coach”.</p>
-      <div className="mt-2 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Who approves a member's pick of a coach">
+      <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>Who approves a coaching package</p>
+      <p className="text-xs mt-0.5" style={{ color: 'var(--color-text-secondary)' }}>When a member asks a coach for a package, or accepts a package a coach offered them. Single 1-on-1 sessions and classes have their own approval setting.</p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Who approves a coaching package">
         {APPROVALS.map((a) => {
           const on = mode === a.key;
           return (

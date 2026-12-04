@@ -122,13 +122,46 @@ export const confirmCoachingPayment = (id: string, received: boolean) =>
   call('confirm_coaching_payment', { p_id: id, p_received: received, p_method: null });
 export const endCoaching = (id: string, reason?: string | null) =>
   call('end_coaching', { p_id: id, p_reason: reason ?? null });
-export const cancelUnpaidCoaching = (id: string, reason: string) =>
-  call('cancel_unpaid_coaching', { p_id: id, p_reason: reason.trim() || null });
 
-export async function unpaidCoachingCancellationEnabled(): Promise<boolean> {
-  const { data, error } = await supabase.rpc('cancel_unpaid_coaching_enabled');
+/** 0308: a package counts as paid once it had a price and was confirmed; before that the member cancels at once. */
+export const coachingIsPaid = (c: Coaching) => c.status === 'payment_sent' || (c.status === 'active' && (c.price ?? 0) > 0);
+/** Unpaid (or free) and still open: cancelled at once, with one of the gym's reasons. */
+export const memberCancelCoaching = (id: string, reason: string, note?: string | null) =>
+  call('member_cancel_coaching', { p_id: id, p_reason: reason, p_note: note?.trim() || null }) as Promise<string>;
+/** Paid: the member asks, the owner or desk reviews the refund. */
+export const requestCoachingCancel = (id: string, reason: string, note?: string | null) =>
+  call('request_coaching_cancel', { p_id: id, p_reason: reason, p_note: note?.trim() || null }) as Promise<string>;
+export const withdrawCoachingCancel = (requestId: string) => call('withdraw_coaching_cancel', { p_request: requestId });
+export const coachRefundReturned = (requestId: string) => call('coach_refund_returned', { p_request: requestId });
+
+export interface CancelRequest {
+  id: string; coachingId: string; memberId: string; memberName: string; trainerId: string; trainerName: string;
+  months: number; price: number | null; feeMode: FeeMode; coachingStatus: CoachingStatus; askedBy: 'member' | 'desk';
+  reason: string; note: string | null; status: 'pending' | 'approved' | 'declined' | 'withdrawn';
+  quote: number | null; refundAmount: number | null; refundBy: 'gym' | 'coach' | null; refundReturnedAt: string | null;
+  decidedAt: string | null; decisionNote: string | null; createdAt: string;
+}
+/** The requests this person may see (0308): the member their own, a coach their trainees'. Empty before 0308. */
+export async function cancelRequests(coachingId?: string): Promise<CancelRequest[]> {
+  const { data, error } = await supabase.rpc('coaching_cancel_requests_list', { p_coaching: coachingId ?? null });
+  if (error) return [];
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    id: r.id as string, coachingId: r.coaching_id as string, memberId: r.member_id as string, memberName: (r.member_name as string) ?? 'Member',
+    trainerId: r.trainer_id as string, trainerName: (r.trainer_name as string) ?? 'Coach', months: Number(r.months),
+    price: r.price == null ? null : Number(r.price), feeMode: r.fee_mode as FeeMode, coachingStatus: r.coaching_status as CoachingStatus,
+    askedBy: r.asked_by as 'member' | 'desk', reason: r.reason_label as string, note: (r.note as string | null) ?? null,
+    status: r.status as CancelRequest['status'], quote: r.quote == null ? null : Number(r.quote),
+    refundAmount: r.refund_amount == null ? null : Number(r.refund_amount), refundBy: (r.refund_by as 'gym' | 'coach' | null) ?? null,
+    refundReturnedAt: (r.refund_returned_at as string | null) ?? null, decidedAt: (r.decided_at as string | null) ?? null,
+    decisionNote: (r.decision_note as string | null) ?? null, createdAt: r.created_at as string,
+  }));
+}
+/** The owner's switch (0308): may a member on a package also book single sessions with other coaches? */
+export async function packageSingleSessions(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('package_single_sessions');
   return !error && data === true;
 }
+
 export const setCoachingStandin = (id: string, trainerId: string, from: string, to: string) =>
   call('set_coaching_standin', { p_id: id, p_trainer: trainerId, p_from: from, p_to: to });
 

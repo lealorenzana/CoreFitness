@@ -96,7 +96,7 @@ check('the main coach keeps them', (await one(`select is_my_trainee('${A}') t`))
 
 // ---- ending ----
 await as(A);
-await db.exec(`select end_coaching('${cA}', 'Moving away')`);
+await db.exec(`select member_cancel_coaching('${cA}', 'other', 'Moving away')`);
 check('the member ends it early', (await status(cA)) === 'ended');
 await as(T2);
 check('…and the stand-in ends with it', (await one(`select is_my_trainee('${A}') t`)).t === false);
@@ -129,7 +129,7 @@ await as(T);
 await db.exec(`select respond_coaching('${r.row.id}', true, 1000)`);
 await as(C);
 check('a reference is claimed once', /already been used/.test((await tryExec(`select submit_coaching_payment('${r.row.id}', 'gc-7781')`)) ?? ''));
-await db.exec(`select end_coaching('${r.row.id}')`);
+await db.exec(`select member_cancel_coaching('${r.row.id}', 'other', 'Changed my mind')`);
 check('an unpaid one can be cancelled', (await status(r.row.id)) === 'cancelled');
 
 // ---- gym_priced ----
@@ -158,7 +158,7 @@ await as(ST);
 const cN = (await one(`select assign_coaching('${A}', '${T2}', 1) id`)).id;
 check('the desk assigns a coach and it starts at once (included)', (await status(cN)) === 'active');
 await as(A);
-await db.exec(`select end_coaching('${cN}')`);
+await db.exec(`select member_cancel_coaching('${cN}', 'other', 'Done')`);
 await settings(['classes', 'pick_pt', 'coach_invites'], [1, 3], 'included');
 await as(ST);
 check('…unless the owner turned that off', (await tryExec(`select assign_coaching('${A}', '${T2}', 1)`)) !== null);

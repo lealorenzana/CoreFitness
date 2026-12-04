@@ -142,6 +142,12 @@ export default function NeedsYou({ inboxLine, onChanged }: { inboxLine: string; 
         line: `${r.months} month${r.months === 1 ? '' : 's'}. Your rule says the desk answers this one.`,
         acts: [{ label: 'Answer', to: '/personal-training' }],
       })),
+      // A paid package's cancel ask (0308): the refund is decided on Personal training, never here.
+      ...(data.pt?.cancels ?? []).map((r): Item => ({
+        key: `pc:${r.id}`, icon: Dumbbell, title: `${r.memberName} asked to cancel their package with ${r.trainerName}`,
+        line: `${r.reason}${r.note ? `: "${r.note}"` : ''}. Review the refund before it ends.`,
+        acts: [{ label: 'Review', to: '/personal-training' }],
+      })),
     ]],
   ];
   const shown = groups.filter(([, items]) => items.length > 0);

@@ -5,7 +5,6 @@ import CoachChoicePages from './CoachChoicePages';
 import { ArrowsLeftRight, CalendarCheck, CaretRight, UserCircle, UserSwitch, XCircle } from '@phosphor-icons/react';
 import { SkeletonList } from '../ui/Skeleton';
 import { toast } from '../ui/Toast';
-import { Field, TextInput } from '../ui/Field';
 import DateField from '../ui/DateField';
 import GlassSheet from '../ui/GlassSheet';
 import { LineRow, NocButton, Panel, ProgressBar, SectionHead, StatusPill } from '../ui/noc';
@@ -13,7 +12,7 @@ import { myConversations } from '../../lib/api/chat';
 import PayChooser from '../payments/PayChooser';
 import CoachingReceipt from './CoachingReceipt';
 import { coachingReceiptsEnabled } from '../../lib/api/coachingReceipts';
-import CenteredDialog from '../ui/CenteredDialog';
+import PackageCancelDialog from './PackageCancelDialog';
 import { listGymPayMethods, type GymPayMethod } from '../../lib/api/renewalRequests';
 import { useGymApp } from '../../hooks/useGymApp';
 import { moduleOn } from '../../lib/gymApp';
@@ -22,9 +21,8 @@ import { errorMessage } from '../../utils/errorMessage';
 import { addDays, todayKey } from '../../utils/dates';
 import { listPublicTrainers, trainerName, type PublicTrainer } from '../../lib/api/directory';
 import {
-  cancelUnpaidCoaching, coachingApproval, coachingSweep, currentMemberCoaching, endCoaching, getCoachingSettings, monthsLabel, myCoachings, OPEN_STATUSES, peso,
-  unpaidCoachingCancellationEnabled,
-  respondCoaching, setCoachingStandin, STATUS_WORDS, submitCoachingPayment, trainerPaymentMethods,
+  cancelRequests, coachingApproval, coachingIsPaid, coachingSweep, currentMemberCoaching, getCoachingSettings, monthsLabel, myCoachings, OPEN_STATUSES, peso,
+  packageSingleSessions, respondCoaching, withdrawCoachingCancel, type CancelRequest, setCoachingStandin, STATUS_WORDS, submitCoachingPayment, trainerPaymentMethods,
   type Coaching, type CoachingApproval, type CoachingSettings, type TrainerPaymentMethod,
 } from '../../lib/api/coaching';
 import { coachingPauses, type CoachingPause } from '../../lib/api/coachingRules';
@@ -72,16 +70,17 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
   const [busy, setBusy] = useState(false);
   const [openedAt] = useState(() => Date.now()); // how far through the package, as of opening the screen
   const [standinOpen, setStandinOpen] = useState(false);
-  const [endOpen, setEndOpen] = useState(false);
-  const [cancelTarget, setCancelTarget] = useState<string | null>(null);
-  const [cancelReason, setCancelReason] = useState('');
-  const [canCancelUnpaid, setCanCancelUnpaid] = useState(false);
+  /** Cancel or end the package (0308): at once while unpaid, an ask the gym reviews once paid. */
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [requests, setRequests] = useState<CancelRequest[]>([]);
+  /** The owner's switch (0308): may a member on a package also book single sessions with other coaches? */
+  const [singles, setSingles] = useState(false);
+  useEffect(() => { void packageSingleSessions().then(setSingles); }, []);
   /** Who approves a member's pick (0258), for the waiting line. */
   const [approval, setApproval] = useState<CoachingApproval>('coach');
   useEffect(() => { void coachingApproval().then(setApproval); }, []);
   /** Manage package (2026-11-14): stand-in, switch coach, end — one sheet, also opened from the chat's settings (?manage=1). */
   const [manageOpen, setManageOpen] = useState(() => new URLSearchParams(window.location.search).get('manage') === '1');
-  const [endReason, setEndReason] = useState('');
   /** Unread messages from the package's coach, for the chat row. */
   const [unread, setUnread] = useState(0);
 
@@ -90,10 +89,11 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
   const [pause, setPause] = useState<CoachingPause | null>(null);
   const load = useCallback(async () => {
     await coachingSweep();
-    const [s, l, c] = await Promise.all([getCoachingSettings(), myCoachings(), listPublicTrainers().catch(() => [] as PublicTrainer[])]);
+    const [s, l, c, r] = await Promise.all([getCoachingSettings(), myCoachings(), listPublicTrainers().catch(() => [] as PublicTrainer[]), cancelRequests()]);
     setSettings(s);
     setList(l);
     setCoaches(c);
+    setRequests(r);
     const open = (l ?? []).find((x) => x.iAm === 'member' && x.status === 'active');
     // A pause still open on it (0235): paused, kept running, or waiting for the coach to decide.
     setPause(open ? (await coachingPauses()).find((p) => p.coachingId === open.id && !p.resumedOn) ?? null : null);
@@ -114,14 +114,9 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
 
   const mine = (list ?? []).filter((c) => c.iAm === 'member');
   const current = currentMemberCoaching(mine);
-  useEffect(() => {
-    if (current?.status !== 'awaiting_payment') return;
-    let live = true;
-    void unpaidCoachingCancellationEnabled().then(enabled => {
-      if (live) setCanCancelUnpaid(enabled);
-    });
-    return () => { live = false; };
-  }, [current?.status]);
+  // The latest cancel ask on this package (newest first from SQL): pending, or the gym's answer to the last one.
+  const ask = current ? requests.find((r) => r.coachingId === current.id && r.status !== 'withdrawn') ?? null : null;
+  const pendingAsk = ask?.status === 'pending' ? ask : null;
   const past = mine.filter((c) => !OPEN_STATUSES.includes(c.status)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   useEffect(() => { if (list != null) onPastCount?.(past.length); }, [list, past.length, onPastCount]);
   const coach = current ? coaches.find((t) => t.id === current.trainerId) ?? null : null;
@@ -190,7 +185,7 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
                   : current.coachOkAt ? `${current.trainerName.split(' ')[0]} said yes. The front desk confirms next — you will be told.`
                   : `${current.trainerName.split(' ')[0]} has your request.${approval === 'coach_desk' ? ' After their yes, the front desk confirms.' : ''} You will be told the moment they answer.`}
               </p>
-              <NocButton variant="ghost" className="w-full" disabled={busy} onClick={() => void run(() => endCoaching(current.id), 'Request cancelled')} style={{ marginTop: 10 }}>Cancel the request</NocButton>
+              <NocButton variant="ghost" className="w-full" disabled={busy} onClick={() => setCancelOpen(true)} style={{ marginTop: 10 }}>Cancel the request</NocButton>
             </Panel>
           )}
 
@@ -231,10 +226,14 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
                 </p>
               )}
               {current.status === 'payment_sent' && <CoachingReceipt id={current.id} />}
-              {current.status === 'awaiting_payment' && canCancelUnpaid && !confirming && (
+              {current.status === 'awaiting_payment' && !confirming && (
                 <NocButton variant="ghost" className="w-full" style={{ marginTop: 12 }} disabled={busy}
-                  onClick={() => { setCancelReason(''); setCancelTarget(current.id); }}>Cancel unpaid package</NocButton>
+                  onClick={() => setCancelOpen(true)}>Cancel unpaid package</NocButton>
               )}
+              {current.status === 'payment_sent' && (pendingAsk
+                ? <CancelAskLine ask={pendingAsk} busy={busy} onWithdraw={() => void run(() => withdrawCoachingCancel(pendingAsk.id), 'Request withdrawn')} />
+                : <NocButton variant="ghost" className="w-full" style={{ marginTop: 12 }} disabled={busy}
+                    onClick={() => setCancelOpen(true)}>Ask to cancel</NocButton>)}
             </div>
           )}
 
@@ -279,6 +278,12 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
                     {first} is {coach.presence === 'on_leave' ? 'on leave' : 'away'} right now — you can pick a stand-in in Manage package.
                   </p>
                 )}
+                {pendingAsk && <CancelAskLine ask={pendingAsk} busy={busy} onWithdraw={() => void run(() => withdrawCoachingCancel(pendingAsk.id), 'Request withdrawn')} />}
+                {ask?.status === 'declined' && (
+                  <p data-cancel-declined style={{ fontSize: 12.5, marginTop: 8, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
+                    The gym kept your package running{ask.decisionNote ? `: ${ask.decisionNote}` : '.'}
+                  </p>
+                )}
                 {/* One card, one main action (owner, 2026-11-24: "I have a package with Gabby but still there's a
                     Book with Gabby"). The package does not book anything by itself: each session is asked for. */}
                 {next !== undefined && (
@@ -296,6 +301,12 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
                       onClick={() => navigate('/member/book-session', { state: { trainerId: current.standin ? undefined : current.trainerId, onlyTrainers: [current.trainerId, ...(current.standin ? [current.standin.trainerId] : [])] } })}>
                       Ask {first} for a session
                     </NocButton>
+                    {singles && (
+                      <button type="button" data-book-other-coach onClick={() => navigate('/member/book-session')}
+                        className="w-full" style={{ marginTop: 8, minHeight: 40, fontSize: 13, color: 'var(--color-primary-300)' }}>
+                        Book a single session with another coach
+                      </button>
+                    )}
                   </div>
                 )}
                 {/* A package with no room yet still has its chat with the coach (2026-11-14). */}
@@ -346,38 +357,30 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
               meta={current.standin ? `${fmt(current.standin.from)} – ${fmt(current.standin.to)}` : `For days ${current.trainerName.split(' ')[0]} is away`}
               onClick={current.standin ? undefined : () => { setManageOpen(false); setStandinOpen(true); }} />
             <LineRow icon={ArrowsLeftRight} title="Change your coach" meta="Ask the front desk to arrange a change to this package. A stand-in above is temporary." />
-            <LineRow icon={XCircle} title="End package" meta="Your chat and its history stay" last
-              onClick={() => { setManageOpen(false); setEndOpen(true); }} />
+            {pendingAsk
+              ? <LineRow icon={XCircle} title="You asked to cancel" meta="The gym is reviewing it" last />
+              : <LineRow icon={XCircle} title={coachingIsPaid(current) ? 'Ask to cancel' : 'End package'}
+                  meta={coachingIsPaid(current) ? 'The gym reviews it and decides your refund' : 'Your chat and its history stay'} last
+                  onClick={() => { setManageOpen(false); setCancelOpen(true); }} />}
           </div>
         </GlassSheet>
       )}
 
-      <CenteredDialog open={!!cancelTarget} onClose={() => { if (!busy) setCancelTarget(null); }}
-        title="Cancel unpaid package?" subtitle="Your coach will be notified. Only cancel if you haven’t sent payment."
-        footer={<div className="flex flex-wrap justify-end gap-2">
-          <NocButton variant="ghost" disabled={busy} onClick={() => setCancelTarget(null)}>Keep package</NocButton>
-          <NocButton variant="fill" disabled={busy || !cancelTarget || current?.id !== cancelTarget || current?.status !== 'awaiting_payment'}
-            onClick={() => {
-              if (cancelTarget) void run(async () => {
-                await cancelUnpaidCoaching(cancelTarget, cancelReason);
-                setCancelTarget(null);
-              }, 'Package cancelled');
-            }}>Cancel package</NocButton>
-        </div>}>
-        <Field label="Reason (optional)">
-          <TextInput value={cancelReason} onChange={event => setCancelReason(event.target.value)} maxLength={200} />
-        </Field>
-      </CenteredDialog>
-
-      <GlassSheet open={endOpen} onClose={() => setEndOpen(false)} title="End your package"
-        subtitle={current ? `With ${current.trainerName}. Your chat and its history stay.` : undefined}
-        footer={<NocButton className="w-full" disabled={busy || !current}
-          onClick={() => current && void run(async () => { await endCoaching(current.id, endReason); setEndOpen(false); setEndReason(''); }, 'Package ended')}>End package</NocButton>}>
-        <Field label="Why (optional)">
-          <TextInput value={endReason} maxLength={200} onChange={(e) => setEndReason(e.target.value)} placeholder="Moving away, a different goal…" />
-        </Field>
-      </GlassSheet>
+      <PackageCancelDialog open={cancelOpen} coaching={current} onClose={() => setCancelOpen(false)}
+        onDone={(asked) => { setCancelOpen(false); toast.success(asked ? 'Sent. The gym will review it and tell you.' : 'Package cancelled'); void load(); }} />
     </section>
+  );
+}
+
+/** A paid package's cancel ask while the gym reviews it (0308): the package runs meanwhile, and the member may take it back. */
+function CancelAskLine({ ask, busy, onWithdraw }: { ask: CancelRequest; busy: boolean; onWithdraw: () => void }) {
+  return (
+    <div data-cancel-pending className="flex items-center justify-between" style={{ gap: 10, marginTop: 10 }}>
+      <p style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-primary-300)' }}>
+        You asked to cancel ({ask.reason}). The gym is reviewing it; your package runs until they answer.
+      </p>
+      <NocButton variant="ghost" disabled={busy} onClick={onWithdraw}>Withdraw</NocButton>
+    </div>
   );
 }
 
