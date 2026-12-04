@@ -32,6 +32,8 @@ export default function PayChooser({ amount, online, transfer, desk }: {
     /** Who approves it: "the desk" or the coach's first name. */
     approver: string;
     allowProof?: boolean;
+    qrHelp?: boolean;
+    receiptLabel?: string;
     send: (methodId: string, reference: string, proof: string | null) => Promise<void>;
   } | null;
   desk?: {
@@ -113,7 +115,7 @@ export default function PayChooser({ amount, online, transfer, desk }: {
       </div>
 
       {way === 'transfer' && transfer && (
-        <PayOnline methods={transfer.methods} amount={amount} value={pay} onChange={setPay} allowProof={transfer.allowProof ?? true} />
+        <PayOnline methods={transfer.methods} amount={amount} value={pay} onChange={setPay} allowProof={transfer.allowProof ?? true} qrHelp={transfer.qrHelp} receiptLabel={transfer.receiptLabel} />
       )}
       {way === 'desk' && desk?.body}
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarCheck, ChatCircleText, HourglassMedium, ForkKnife, CaretRight } from '@phosphor-icons/react';
 import { myMealPlan, type MyMealPlan } from '../../lib/api/mealPlans';
 import './coach.css';
@@ -45,6 +45,11 @@ export default function CoachHome() {
   /** The package running now (2026-11-14): one coach, so one card — no session list, no Find a coach. */
   const [pkg, setPkg] = useState<Coaching | null | undefined>(undefined);
   const [packageOpen, setPackageOpen] = useState(false);
+  const [params] = useSearchParams();
+  const [dismissedPackageLink, setDismissedPackageLink] = useState<string | null>(null);
+  const packageLinkKey = params.toString();
+  const packageLinked = params.get('package') === '1' || params.has('paid') || params.has('manage');
+  const showPackage = packageOpen || (packageLinked && dismissedPackageLink !== packageLinkKey);
   const [pastPackageCount, setPastPackageCount] = useState(0);
   const choicesRef = useRef<HTMLDivElement>(null);
   const receivePackage = useCallback((value: Coaching | null) => { setPkg(value); if (!value) setPackageOpen(false); }, []);
@@ -92,7 +97,7 @@ export default function CoachHome() {
         <SectionHead title={pkg === undefined ? 'Coaching' : t('Choose how to train')} />
         <MyPackage hideHistory onPastCount={setPastPackageCount} onCurrent={receivePackage} />
       </div>}
-      <GlassSheet open={packageOpen && !!pkg} onClose={() => setPackageOpen(false)} title={activePackage ? 'Your coaching package' : 'Your package request'} className="coach-package-details-sheet">
+      <GlassSheet open={showPackage && !!pkg} onClose={() => { setPackageOpen(false); setDismissedPackageLink(packageLinkKey); }} title={pkg?.status === 'awaiting_payment' || pkg?.status === 'payment_sent' ? 'Coaching payment' : activePackage ? 'Your coaching package' : 'Your package request'} className="coach-package-details-sheet">
         <MyPackage hideHistory onPastCount={setPastPackageCount} next={nextWords} onCurrent={receivePackage} />
       </GlassSheet>
       {meal && (

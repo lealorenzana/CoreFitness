@@ -5,6 +5,7 @@ import { Camera, Copy, Check } from '@phosphor-icons/react';
 import { Chip } from './ui/noc';
 import { Field, TextInput } from './ui/Field';
 import { shrinkImage } from '../lib/image';
+import { toast } from './ui/Toast';
 import { useT } from '../lib/i18n';
 import type { GymPayMethod } from '../lib/api/renewalRequests';
 
@@ -17,18 +18,21 @@ export interface PayOnlineValue { methodId: string | null; reference: string; pr
  * the desk to check. Nothing here moves money — the member pays in their own
  * GCash or bank app, and the gym confirms it reached them.
  */
-export default function PayOnline({ methods, amount, value, onChange, allowProof = true }: {
+export default function PayOnline({ methods, amount, value, onChange, allowProof = true, qrHelp = false, receiptLabel }: {
   methods: GymPayMethod[];
   amount: string;
   value: PayOnlineValue;
   onChange: (v: PayOnlineValue) => void;
-  /** A coach's package takes the reference only (0181) — no screenshot to attach. */
+  /** Receipt upload is enabled only when the caller can persist and review it. */
   allowProof?: boolean;
+  qrHelp?: boolean;
+  receiptLabel?: string;
 }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [big, setBig] = useState(false);
   const m = methods.find((x) => x.id === value.methodId) ?? methods[0];
+  const qrSaveUrl = m.qr_image && /^(https?:\/\/|data:image\/(?:png|jpeg|webp);base64,)/i.test(m.qr_image) ? m.qr_image : null;
   const copy = async (text: string) => {
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* the number is on screen */ }
   };
@@ -63,6 +67,8 @@ export default function PayOnline({ methods, amount, value, onChange, allowProof
           )}
         </div>
       </div>
+      {qrHelp && <p style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>{m.qr_image ? 'Tap the QR code to enlarge it. Scan it using your wallet or bank app.' : 'No QR code was added for this account. You can use the account details above.'}</p>}
+      {qrHelp && qrSaveUrl && <a href={qrSaveUrl} download="payment-qr.png" style={{ fontSize: 12, minHeight: 36, color: 'var(--color-primary-300)' }}>Save QR code</a>}
       {m.instructions && <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>{m.instructions}</p>}
 
       <Field label={t('Reference number from your receipt')}>
@@ -75,16 +81,16 @@ export default function PayOnline({ methods, amount, value, onChange, allowProof
           ? <img src={value.proof} alt="" style={{ width: 52, height: 52, borderRadius: 10, objectFit: 'cover' }} />
           : <span className="grid place-items-center" style={{ width: 52, height: 52, borderRadius: 10, border: '1px dashed var(--color-hairline)' }}><Camera size={20} style={{ color: 'var(--color-text-muted)' }} /></span>}
         <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-          {value.proof ? t('Screenshot added — tap to change') : t('Add a screenshot of the receipt (helps the desk find it)')}
+          {value.proof ? t('Screenshot added — tap to change') : t(receiptLabel ?? 'Add a screenshot of the receipt (helps the desk find it)')}
         </span>
         <input type="file" accept="image/*" className="hidden" aria-label={t('Receipt screenshot')}
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) void shrinkImage(f, 1100, 'photo').then((url) => onChange({ ...value, methodId: m.id, proof: url })).catch(() => undefined);
+            if (f) void shrinkImage(f, 1100, 'photo').then((url) => { if (url.length > 1500000) throw new Error('This image is too large. Choose a smaller receipt image.'); onChange({ ...value, methodId: m.id, proof: url }); }).catch(error => toast.error(error instanceof Error ? error.message : 'The receipt image could not be read'));
           }} />
       </label>}
       {allowProof && <CameraButton title={t('Receipt screenshot')} label={t('Use camera')}
-        onFile={(f) => void shrinkImage(f, 1100, 'photo').then((url) => onChange({ ...value, methodId: m.id, proof: url })).catch(() => undefined)}
+        onFile={(f) => void shrinkImage(f, 1100, 'photo').then((url) => { if (url.length > 1500000) throw new Error('This image is too large. Choose a smaller receipt image.'); onChange({ ...value, methodId: m.id, proof: url }); }).catch(error => toast.error(error instanceof Error ? error.message : 'The receipt image could not be read'))}
         className="inline-flex items-center gap-1.5 self-start" style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-secondary)' }} />}
 
       {big && m.qr_image && createPortal(

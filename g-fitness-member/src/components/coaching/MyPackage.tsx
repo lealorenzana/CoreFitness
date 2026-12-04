@@ -11,6 +11,8 @@ import GlassSheet from '../ui/GlassSheet';
 import { LineRow, NocButton, Panel, ProgressBar, SectionHead, StatusPill } from '../ui/noc';
 import { myConversations } from '../../lib/api/chat';
 import PayChooser from '../payments/PayChooser';
+import CoachingReceipt from './CoachingReceipt';
+import { coachingReceiptsEnabled } from '../../lib/api/coachingReceipts';
 import { listGymPayMethods, type GymPayMethod } from '../../lib/api/renewalRequests';
 import { useGymApp } from '../../hooks/useGymApp';
 import { moduleOn } from '../../lib/gymApp';
@@ -53,6 +55,8 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
   const [settings, setSettings] = useState<CoachingSettings | null | undefined>(undefined);
   const [list, setList] = useState<Coaching[] | null | undefined>(undefined);
   const [coaches, setCoaches] = useState<PublicTrainer[]>([]);
+  const [receiptUploads, setReceiptUploads] = useState(false);
+  useEffect(() => { let alive = true; void coachingReceiptsEnabled().then(value => { if (alive) setReceiptUploads(value); }); return () => { alive = false; }; }, []);
   const [methods, setMethods] = useState<TrainerPaymentMethod[]>([]);
   /** The gym's own accounts (0167), for a package the gym prices. */
   const gymApp = useGymApp();
@@ -195,10 +199,10 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
                 }
                 return (
                   <PayChooser amount={current.price != null ? peso(current.price) : ''}
-                    online={onlineOk ? { purpose: 'coaching', details: { coaching_id: current.id }, returnPath: '/member/book-class?tab=coach', to: direct ? first : 'the gym' } : null}
+                    online={onlineOk ? { purpose: 'coaching', details: { coaching_id: current.id }, returnPath: '/member/book-class?tab=coach&package=1', to: direct ? first : 'the gym' } : null}
                     transfer={accounts.length > 0 ? {
-                      methods: accounts, whose: direct ? `${first}’s` : 'the gym’s', approver: direct ? first : 'the desk', allowProof: false,
-                      send: async (_method, reference) => { await submitCoachingPayment(current.id, reference); toast.success('Sent — they will confirm it'); await load(); },
+                      methods: accounts, whose: direct ? `${first}’s` : 'the gym’s', approver: direct ? first : 'the desk', allowProof: receiptUploads, qrHelp: true, receiptLabel: 'Add a receipt screenshot (optional)',
+                      send: async (_method, reference, proof) => { await submitCoachingPayment(current.id, reference, receiptUploads ? proof : undefined); toast.success('Sent — they will confirm it'); await load(); },
                     } : null}
                     desk={direct ? null : { next: 'Pay at the counter — your coaching starts when the desk records it.' }} />
                 );
@@ -213,6 +217,7 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
                   Sent (ref {current.payReference}). Waiting for {current.feeMode === 'trainer_direct' ? current.trainerName.split(' ')[0] : 'the desk'} to approve it.
                 </p>
               )}
+              {current.status === 'payment_sent' && <CoachingReceipt id={current.id} />}
             </div>
           )}
 

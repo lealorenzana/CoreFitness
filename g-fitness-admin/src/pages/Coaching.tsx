@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import SideWindow from '../components/ui/SideWindow';
+import CoachingReceipt from '../components/CoachingReceipt';
 import FigBreakdown from '../components/ui/FigBreakdown';
 import { useNavigate } from 'react-router-dom';
 import { Handshake, Wallet, UserPlus, Settings2, Search, Info, Check, Clock, BarChart3, X, CircleStop, Maximize2 } from 'lucide-react';
@@ -189,6 +190,7 @@ export default function Coaching({ embedded = false }: { embedded?: boolean } = 
                   <button type="button" className="a-btn violet sm" disabled={busy}
                     onClick={() => void run(() => confirmCoachingPayment(r.id, true, r.pay_reference ? 'online' : 'cash'), 'Confirmed — the coaching has started')}>
                     {r.pay_reference ? 'Confirm' : 'Paid in cash'}</button>
+                  {r.pay_reference && <CoachingReceipt id={r.id} />}
                   {r.pay_reference && <button type="button" className="a-btn ghost sm" disabled={busy} onClick={() => void run(() => confirmCoachingPayment(r.id, false, null), 'They have been asked to check it')}>Not found</button>}
                 </div>
   );

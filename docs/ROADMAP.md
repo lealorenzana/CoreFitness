@@ -1,5 +1,21 @@
 # Roadmap and migration history
 
+**Coaching payment destination, QR and receipt support (2026-12-04).**
+Payment notification links and checkout returns now open the package payment controls.
+Trainers can save/replace/remove their real payment QR; members can enlarge/save it
+and scan using their wallet or bank app. Optional receipt screenshot/camera submission
+and private recipient/member viewing are implemented in member/trainer and admin.
+Migration `0306_coaching_payment_receipts.sql` is prepared, **not applied**: the owner
+must paste it as one migration. Until then, capability detection preserves the existing
+reference-only flow and hides receipt controls. Existing confirmation rules remain.
+The additive RPC-only table restricts receipt viewing to the member and actual recipient,
+rejects unrelated coaches/stand-ins/other gyms, and atomically saves the reference and
+image. Local PostgreSQL tests cover those boundaries, legacy compatibility, stale
+references, raster/size/status validation, repeat application and transaction rollback.
+Member/admin builds, changed-source lint and intercepted Core Fitness Lab phone flows
+verify routing, QR controls, camera, screenshot submission and receipt viewing.
+
+
 **Coaching tarot flow and sessions archive redesign (2026-12-04).**
 Replaced the single-session hero/grid with a swipeable coach deck and matching time
 and confirmation cards. Added physical send-to-back motion, engraved perimeter frames,

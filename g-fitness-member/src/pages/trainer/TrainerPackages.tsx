@@ -12,13 +12,15 @@ import ConnectPayMongo from '../../components/payments/ConnectPayMongo';
 import { errorMessage } from '../../utils/errorMessage';
 import {
   addPaymentMethod, coachingSweep, confirmCoachingPayment, endCoaching, getCoachingSettings, monthsLabel,
-  coachAnswers, coachingApproval, myCoachings, peso, removePaymentMethod, respondCoaching, trainerPaymentMethods,
+  coachAnswers, coachingApproval, myCoachings, peso, removePaymentMethod, respondCoaching, trainerPaymentMethods, setPaymentMethodQr,
   type CoachingApproval,
   type Coaching, type CoachingSettings, type TrainerPaymentMethod,
 } from '../../lib/api/coaching';
 import { getCurrentTrainerId } from '../../services/trainerService';
 import { getHouseRules, type HouseRules } from '../../lib/api/coachingRules';
 import CoachMoney from '../../components/coaching/CoachMoney';
+import CoachingReceipt from '../../components/coaching/CoachingReceipt';
+import { shrinkImage } from '../../lib/image';
 
 const fmt = (ymd: string | null) => (ymd ? new Date(`${ymd}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : '');
 
@@ -51,7 +53,7 @@ export default function TrainerPackages() {
   const [approval, setApproval] = useState<CoachingApproval>('coach');
   // ?offer=<member> (a trainee's place: "Offer them a package") opens the sheet for them.
   const [offering, setOffering] = useState(() => params.get('offer') !== null);
-  const [method, setMethod] = useState({ kind: 'gcash' as TrainerPaymentMethod['kind'], label: 'GCash', accountName: '', accountNumber: '' });
+  const [method, setMethod] = useState({ kind: 'gcash' as TrainerPaymentMethod['kind'], label: 'GCash', accountName: '', accountNumber: '', qrUrl: null as string | null });
   // Read once when the page opens (a clock read during render is not pure).
   const [today] = useState(() => Date.now());
 
@@ -161,6 +163,7 @@ export default function TrainerPackages() {
                       {c.memberName.split(' ')[0]} paid {c.price != null ? peso(c.price) : 'you'}{c.payReference ? ` · ref ${c.payReference}` : ''}
                     </span>
                     <span className="block" style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Check it reached you, then the package starts</span>
+                    <CoachingReceipt id={c.id} />
                     <span className="grid grid-cols-2" style={{ gap: 8, marginTop: 8 }}>
                       <NocButton variant="ghost" disabled={busy} onClick={() => void run(() => confirmCoachingPayment(c.id, false), 'They have been asked to check it')}>Not found</NocButton>
                       <NocButton disabled={busy} onClick={() => void run(() => confirmCoachingPayment(c.id, true), 'Received — the package has started')}>It arrived</NocButton>
@@ -247,14 +250,17 @@ export default function TrainerPackages() {
             <p style={{ fontSize: 12.5, marginBottom: 6, color: 'var(--color-text-muted)' }}>
               At this gym members pay you directly. The gym never sees this money — only that they have a coach.
             </p>
-            {methods.map((m, i) => (
-              <LineRow key={m.id} title={m.label} meta={[m.accountName, m.accountNumber].filter(Boolean).join(' · ') || undefined}
-                action={<StatusPill label="Remove" tone="action" />} last={i === methods.length - 1}
-                onClick={() => void run(() => removePaymentMethod(m.id), 'Removed')} />
-            ))}
+            {methods.map((m, i) => <div key={m.id}>
+              <LineRow title={m.label} meta={[m.accountName, m.accountNumber].filter(Boolean).join(' · ') || undefined} action={<StatusPill label="Remove" tone="action" />} last={i === methods.length - 1} onClick={() => void run(() => removePaymentMethod(m.id), 'Removed')} />
+              <div className="flex items-center" style={{ gap: 12, paddingBottom: 12 }}>
+                {m.qrUrl && <img src={m.qrUrl} alt={`${m.label} payment QR`} style={{ width: 70, height: 70, objectFit: 'contain', background: '#fff', borderRadius: 8 }} />}
+                <label style={{ fontSize: 12, minHeight: 40, display: 'flex', alignItems: 'center', color: 'var(--color-primary-300)', cursor: busy ? 'wait' : 'pointer' }}>{m.qrUrl ? 'Replace payment QR' : 'Add payment QR'}<input type="file" accept="image/*" aria-label={`Payment QR for ${m.label}`} className="hidden" disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (file) void run(async () => { const qr = await shrinkImage(file, 900, 'qr'); if (qr.length > 1500000) throw new Error('Choose a smaller QR image.'); await setPaymentMethodQr(m.id, qr); }, 'Payment QR saved'); event.target.value = ''; }} /></label>
+                {m.qrUrl && <button type="button" disabled={busy} onClick={() => void run(() => setPaymentMethodQr(m.id, null), 'Payment QR removed')} style={{ fontSize: 11, minHeight: 40, color: 'var(--color-text-muted)' }}>Remove QR</button>}
+              </div>
+            </div>)}
             <div className="grid grid-cols-2" style={{ gap: 8, marginTop: 8 }}>
               <Field label="Kind">
-                <Select value={method.kind} onChange={(e) => { const k = e.target.value as TrainerPaymentMethod['kind']; setMethod({ ...method, kind: k, label: k === 'gcash' ? 'GCash' : k === 'maya' ? 'Maya' : k === 'bank' ? 'Bank transfer' : '' }); }}>
+                <Select value={method.kind} onChange={(e) => { const k = e.target.value as TrainerPaymentMethod['kind']; setMethod({ ...method, kind: k, qrUrl: null, label: k === 'gcash' ? 'GCash' : k === 'maya' ? 'Maya' : k === 'bank' ? 'Bank transfer' : '' }); }}>
                   <option value="gcash">GCash</option><option value="maya">Maya</option><option value="bank">Bank</option><option value="other">Other</option>
                 </Select>
               </Field>
@@ -262,10 +268,14 @@ export default function TrainerPackages() {
               <Field label="Account name"><TextInput value={method.accountName} maxLength={80} onChange={(e) => setMethod({ ...method, accountName: e.target.value })} /></Field>
               <Field label="Number"><TextInput value={method.accountNumber} maxLength={60} onChange={(e) => setMethod({ ...method, accountNumber: e.target.value })} /></Field>
             </div>
+            <label className="flex items-center" style={{ gap: 12, marginTop: 10, fontSize: 12, color: 'var(--color-primary-300)', minHeight: 44 }}>
+              {method.qrUrl && <img src={method.qrUrl} alt="New payment QR preview" style={{ width: 70, height: 70, objectFit: 'contain', background: '#fff', borderRadius: 8 }} />}
+              {method.qrUrl ? 'Change QR image' : 'Add a QR image (optional)'}<input type="file" accept="image/*" aria-label="QR image for new payment method" className="hidden" disabled={busy} onChange={event => { const file = event.target.files?.[0]; if (file) void shrinkImage(file, 900, 'qr').then(qr => { if (qr.length > 1500000) throw new Error('Choose a smaller QR image.'); setMethod(previous => ({ ...previous, qrUrl: qr })); }).catch(error => toast.error(error instanceof Error ? error.message : 'The QR image could not be read')); event.target.value = ''; }} />
+            </label>
             <NocButton className="w-full" style={{ marginTop: 10 }} disabled={busy || !method.label.trim() || !method.accountNumber.trim()}
               onClick={() => void run(async () => {
-                await addPaymentMethod({ kind: method.kind, label: method.label.trim(), accountName: method.accountName.trim() || null, accountNumber: method.accountNumber.trim(), qrUrl: null });
-                setMethod({ kind: 'gcash', label: 'GCash', accountName: '', accountNumber: '' });
+                await addPaymentMethod({ kind: method.kind, label: method.label.trim(), accountName: method.accountName.trim() || null, accountNumber: method.accountNumber.trim(), qrUrl: method.qrUrl });
+                setMethod({ kind: 'gcash', label: 'GCash', accountName: '', accountNumber: '', qrUrl: null });
               }, 'Added')}>Add</NocButton>
           </div>
         </>

@@ -115,8 +115,9 @@ export const respondCoaching = (id: string, accept: boolean, price?: number | nu
   call('respond_coaching', { p_id: id, p_accept: accept, p_price: price ?? null }) as Promise<string>;
 export const inviteCoaching = (memberId: string, months: number, price?: number | null) =>
   call('invite_coaching', { p_member: memberId, p_months: months, p_price: price ?? null }) as Promise<string>;
-export const submitCoachingPayment = (id: string, reference: string) =>
-  call('submit_coaching_payment', { p_id: id, p_reference: reference });
+export const submitCoachingPayment = (id: string, reference: string, proof?: string | null) =>
+  proof === undefined ? call('submit_coaching_payment', { p_id: id, p_reference: reference })
+    : call('submit_coaching_payment_with_receipt', { p_id: id, p_reference: reference, p_proof: proof });
 export const confirmCoachingPayment = (id: string, received: boolean) =>
   call('confirm_coaching_payment', { p_id: id, p_received: received, p_method: null });
 export const endCoaching = (id: string, reason?: string | null) =>
@@ -170,3 +171,10 @@ export const STATUS_WORDS: Record<CoachingStatus, string> = {
 
 export const peso = (n: number) => `₱${n.toLocaleString('en-PH', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 export const monthsLabel = (m: number) => `${m} month${m === 1 ? '' : 's'}`;
+
+/** A coach may add or replace their own payment QR without deleting the account. */
+export async function setPaymentMethodQr(id: string, qrUrl: string | null): Promise<void> {
+  const { data, error } = await supabase.from('trainer_payment_methods').update({ qr_url: qrUrl }).eq('id', id).select('id');
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error('The payment method could not be updated. Reload and try again.');
+}

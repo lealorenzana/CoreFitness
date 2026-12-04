@@ -1,5 +1,18 @@
 # Design system
 
+### Coaching payment QR and receipts
+
+Payment notifications and checkout returns open the current package's payment sheet
+through `?tab=coach&package=1`; preserve checkout markers and allow dismissal.
+Show the recipient's real uploaded payment QR, with enlarge/save and wallet-app scanning
+instructions. Never derive a payment QR from an account number. Trainers can add,
+replace or remove a QR under Packages → Money without recreating their account.
+Receipt screenshot and camera controls appear only when the receipt persistence RPC
+is available. Images are resized, stored privately and fetched only after View receipt.
+The member and actual recipient may view them; viewing never confirms payment.
+Keep reference-only payment working before migration 0306 is installed.
+
+
 ### Floating Today notices and coaching navigation
 
 Pinned announcement and event messages appear as compact frosted notifications below
