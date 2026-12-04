@@ -661,7 +661,8 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
         )}
       </Modal>
   );
-  const secondaryCoach = !!selectedTrainer && shownTrainers.findIndex(coach => coach.id === selectedTrainer.id) % 2 === 1;
+  const coachIndex = selectedTrainer ? shownTrainers.findIndex(coach => coach.id === selectedTrainer.id) : -1;
+  const secondaryCoach = coachIndex % 2 === 1;
   const ptConfirmation = mode !== 'pt' ? legacyPtConfirmation : <CenteredDialog open={confirmSlot !== null} onClose={() => { if (!busy) setConfirmSlot(null); }} title={ptInstant ? 'Book your session' : 'Ask for this session'} subtitle={ptInstant ? 'Confirmed when you book' : 'Your coach confirms the request'} className={`pt-tarot-confirm${secondaryCoach ? ' is-secondary' : ''}`} footer={<><NocButton variant="ghost" disabled={busy} onClick={() => setConfirmSlot(null)}>Cancel</NocButton><NocButton variant="ghost" className="pt-confirm-send" style={{ background: 'var(--color-primary-light)', color: 'var(--color-primary-300)', borderColor: 'var(--color-primary-300)' }} disabled={busy} onClick={() => { void submitPtRequest(); }}>{busy ? 'Sending…' : ptInstant ? 'Book session' : 'Send request'}</NocButton></>}>
     {confirmSlot && selectedTrainer && <>
       <div className="pt-confirm-ticket"><TarotFrame /><div className="pt-confirm-person"><Avatar name={trainerName(selectedTrainer)} photoUrl={selectedTrainer.photo_url} size={43} zoom={false} /><div><span>Your coach</span><strong>{trainerName(selectedTrainer)}</strong></div></div><div className="pt-confirm-date"><span><CalendarStar size={15} />{new Date(confirmSlot.startsAt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span><small>{confirmSlot.durationMinutes} min</small></div><strong className="pt-confirm-time">{timeLabel(confirmSlot.startsAt)}</strong></div>
@@ -671,7 +672,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   if (mode === 'pt') return <Page className="pt-tarot-page member-compact-page" dockClear={false}>
     <PageTitle back hub={false} fallback="/member/book-class?tab=coach" title={selectedTrainer ? 'Choose a time' : 'Choose your coach'} />
     <PauseNotice />
-    {loading ? <SkeletonList count={3} /> : selectedTrainer ? <CoachTimesTarot key={selectedTrainer.id} trainer={selectedTrainer} slots={slots} loading={slotsLoading} block={ptBlock} instant={ptInstant} secondary={secondaryCoach} onProfile={() => navigate(`/member/trainer/${selectedTrainer.id}`)} onPick={setConfirmSlot}
+    {loading ? <SkeletonList count={3} /> : selectedTrainer ? <CoachTimesTarot key={selectedTrainer.id} trainer={selectedTrainer} slots={slots} loading={slotsLoading} block={ptBlock} instant={ptInstant} coachIndex={coachIndex} onProfile={() => navigate(`/member/trainer/${selectedTrainer.id}`)} onPick={setConfirmSlot}
       onBack={() => { slotRequest.current++; setSelectedTrainer(null); setSelected(null); setWeekOffset(0); }} onPlans={() => navigate('/member/renew-membership')} />
       : <CoachTarotDeck initialTrainerId={lastPickedTrainer} trainers={shownTrainers} memberId={memberId} workDays={workDays} onPick={trainer => { void openTrainer(trainer); }} />}
     {ptConfirmation}

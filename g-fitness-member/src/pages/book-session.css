@@ -26,11 +26,6 @@
 .pt-coach-schedule { width: 100%; padding-top: 14px; margin-top: 15px; border-top: 1px solid var(--color-hairline); }
 .pt-coach-schedule > div:first-child { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 10px; color: var(--color-text-muted); }
 .pt-coach-schedule > strong { display: block; font-size: 12px; line-height: 1.5; font-weight: 600; margin-top: 6px; }
-.pt-preview-times { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
-.pt-preview-times span { padding: 5px 7px; border: 1px solid var(--color-hairline); border-radius: 8px; font-size: 10px; color: var(--tarot-ink); }
-.pt-coach-week { display: flex; justify-content: center; gap: 7px; margin-top: 12px; }
-.pt-coach-week span { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; font-size: 9px; color: var(--color-text-muted); }
-.pt-coach-week [data-on="true"] { color: var(--tarot-ink); background: var(--tarot-tint); }
 .pt-tarot-cta { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; min-height: 44px; padding: 9px 12px; border: 1px solid color-mix(in srgb,var(--tarot-ink) 35%,var(--color-hairline)); border-radius: 11px; background: var(--tarot-tint); color: var(--tarot-ink); font-size: 12px; font-weight: 650; }
 .pt-tarot-controls { display: flex; align-items: center; justify-content: center; gap: 28px; flex: none; }
 .pt-tarot-controls > button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--color-hairline); border-radius: 50%; background: var(--color-surface); }
@@ -118,65 +113,29 @@
 .pt-tarot-confirm textarea:focus { border-color: var(--color-text-muted); outline: none; box-shadow: none; }.pt-tarot-confirm textarea:focus-visible { outline: 1px solid var(--color-text-muted); outline-offset: 2px; }
 
 .pt-time-intro, .pt-time-coach, .pt-coach-details, .pt-time-footer { touch-action: pan-y pinch-zoom; }
-.coach-tarot-picker:has(.pt-tarot-warp) { container-type: inline-size; }
 
-.pt-tarot-deck.pt-tarot-warp {
-  --warp-card-insets: 26px;
-  flex: 0 0 auto;
-  min-height: 0;
-  perspective: calc((100cqw - var(--warp-card-insets)) * 2.86759);
-}
+/* The full-width booking deck leaves a fixed row for the navigation controls. */
+.member-clean-shell .member-compact-page:has(.pt-booking-picker) > .member-page-header { min-height: 57px; padding-block: 6px !important; }
+.pt-booking-picker { position: relative; display: flex; flex-direction: column; gap: 10px; margin: -12px calc(-1 * var(--gutter, 20px)) 0; min-width: 0; }
+.pt-booking-picker .pt-booking-stage { flex: none; }
+.pt-booking-stage:focus-visible { outline: 2px solid var(--color-primary-300) !important; outline-offset: -2px; }
+.pt-booking-picker .pt-tarot-controls { gap: clamp(8px, 4vw, 24px); }
+.pt-booking-picker .pt-tarot-controls > button { flex: none; }
+.pt-booking-goals { position: absolute; z-index: 2; top: 10px; inset-inline: 0; display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-inline: var(--gutter, 20px); scrollbar-width: none; }
+.pt-booking-goals > * { flex: none; }
+.pt-booking-goals > span { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--color-text-secondary); }
+.pt-booking-stage-empty { display: grid; place-content: center; justify-items: center; gap: 12px; padding-inline: 24px; text-align: center; color: var(--color-text-secondary); font-size: 14px; }
+.pt-booking-stage-empty button { min-height: 44px; padding-inline: 14px; border: 1px solid var(--color-hairline); border-radius: 999px; color: var(--color-primary-300); }
 
-@media (max-width: 374px) {
-  .pt-tarot-deck.pt-tarot-warp { --warp-card-insets: 16px; }
-}
-
-.pt-tarot-warp::after {
-  content: '';
-  position: absolute;
-  z-index: 900;
-  inset: 8% 0;
-  pointer-events: none;
+.pt-time-stage .pt-time-card {
   background:
-    radial-gradient(ellipse 26px 55% at 0% 50%, color-mix(in srgb, var(--color-primary) 17%, transparent), transparent),
-    radial-gradient(ellipse 26px 55% at 100% 50%, color-mix(in srgb, var(--color-secondary) 17%, transparent), transparent);
+    radial-gradient(ellipse at 68% 45%, color-mix(in srgb, var(--tarot-color) 29%, transparent), transparent 66%),
+    linear-gradient(155deg, var(--tarot-ground), color-mix(in srgb, var(--tarot-ground) 42%, var(--surface-solid)));
 }
-
-.pt-tarot-deck.pt-tarot-warp .pt-coach-card[data-position="front"] {
-  position: relative;
-  inset: auto;
-  margin-inline: auto;
-  min-height: clamp(390px, 102vw, 425px);
-}
-
-.pt-tarot-deck.pt-tarot-warp .pt-coach-card {
-  padding-block: 20px 15px;
-  transform-origin: center;
-  transform: translate3d(var(--warp-x), 0, calc(var(--warp-depth) * (100cqw - var(--warp-card-insets)))) rotateY(var(--warp-yaw));
-  filter: brightness(var(--warp-dim)) blur(var(--warp-blur));
-  transition: none;
-  backface-visibility: hidden;
-}
-
-.pt-tarot-warp .pt-coach-portrait {
-  flex: none;
-  min-height: 86px;
-  margin-block: 4px 6px;
-}
-.pt-tarot-warp .pt-coach-portrait > span:first-child { width: 94px; height: 84px; }
-.pt-tarot-warp .pt-coach-portrait::before { width: 104px; height: 104px; }
-.pt-tarot-warp .pt-coach-card h2 { font-size: clamp(23px, 7vw, 29px); margin-top: 4px; }
-.pt-tarot-warp .pt-coach-specialty { margin-top: 4px; }
-.pt-tarot-warp .pt-coach-bio { -webkit-line-clamp: 1; margin-top: 4px; }
-.pt-tarot-warp .pt-coach-rating { margin-top: 3px; }
-.pt-tarot-warp .pt-coach-schedule { margin-top: 8px; padding-top: 8px; }
-.pt-tarot-warp .pt-preview-times,
-.pt-tarot-warp .pt-coach-week { margin-top: 6px; }
-.pt-tarot-warp .pt-tarot-cta { margin-top: 10px; }
-.pt-tarot-warp .pt-tarot-signature { padding-top: 6px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .pt-tarot-warp::after { display: none; }
-  .pt-tarot-deck.pt-tarot-warp .pt-coach-card[data-position="front"] { transform: none; filter: none; }
-  .pt-tarot-deck.pt-tarot-warp .pt-coach-card[data-position="wing"] { visibility: hidden !important; }
+.pt-time-stage .pt-tarot-jewel { background: var(--tarot-gem); }
+.pt-time-coach > [role="img"] {
+  --color-primary: var(--tarot-color);
+  --color-primary-300: var(--tarot-ink);
+  outline: 1px solid color-mix(in srgb, var(--tarot-foil) 55%, transparent);
+  outline-offset: 2px;
 }
