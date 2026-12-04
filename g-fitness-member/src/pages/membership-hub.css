@@ -1,0 +1,236 @@
+.membership-dashboard {
+  --stack: 17px;
+  --membership-warm: var(--color-secondary);
+  --membership-pass-base: color-mix(in srgb, var(--color-primary) 50%, #08131f);
+}
+
+.membership-identity {
+  min-height: 58px;
+  padding: 2px 2px 5px;
+}
+
+.membership-pass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(16px, 4.5vw, 23px);
+  border: 1px solid color-mix(in srgb, var(--color-primary-300) 55%, transparent);
+  border-radius: 21px;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--color-primary) 37%, transparent), transparent 67%),
+    linear-gradient(128deg, var(--membership-pass-base), #0b1424 112%);
+  box-shadow: 0 9px 20px color-mix(in srgb, var(--membership-pass-base) 25%, transparent);
+}
+
+.membership-pass::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: repeating-radial-gradient(ellipse at 110% 58%, transparent 0 14px, #ffffff12 15px, transparent 16px 27px);
+  mask-image: linear-gradient(103deg, transparent 30%, #000);
+  pointer-events: none;
+}
+
+.membership-pass-top,
+.membership-pass-top > span:first-child,
+.membership-pass-term {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.membership-pass-top,
+.membership-pass-term {
+  justify-content: space-between;
+}
+
+.membership-pass-top > span:first-child {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.membership-pass-status {
+  flex: none;
+  border: 1px solid #ffffff38;
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: #0b132c54;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.membership-pass[data-status-tone='action'] .membership-pass-status {
+  background: #161416;
+  border-color: #ffe3a767;
+  color: #ffe3a7;
+}
+
+.membership-plan-name {
+  margin: 14px 0 7px;
+  font-size: clamp(25px, 8vw, 37px);
+  font-weight: 780;
+  line-height: 1.04;
+  letter-spacing: -.05em;
+  overflow-wrap: anywhere;
+}
+
+.membership-pass-copy,
+.membership-pass-term,
+.membership-renewal-status {
+  color: #f1f4fc;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.membership-pass-copy { margin-top: 8px; }
+
+.membership-pass-term strong {
+  margin-right: 2px;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.membership-pass-term > :last-child { text-align: end; }
+.membership-pass [role='progressbar'] { background: #0005 !important; }
+.membership-pass [role='progressbar'] > div { background: #fff !important; }
+
+.membership-renewal-status {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.membership-renew {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 51px;
+  margin-top: 13px;
+  padding: 2px 12px 2px 6px;
+  border: 1px solid #fff7;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-primary-300) 22%, #f8fafc);
+  color: #101827;
+  font-size: 13px;
+  font-weight: 750;
+  transition: transform 160ms ease, box-shadow 200ms ease;
+}
+
+.membership-renew img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  transition: transform 260ms cubic-bezier(.2,.7,.2,1);
+  animation: membership-pass-settle 700ms 90ms cubic-bezier(.2,.7,.2,1) backwards;
+}
+
+@keyframes membership-pass-settle {
+  0% { opacity: .4; transform: translateY(5px) rotate(-12deg); }
+  65% { opacity: 1; transform: translateY(-2px) rotate(4deg); }
+  100% { opacity: 1; transform: translateY(0) rotate(0); }
+}
+
+.membership-renew:hover img,
+.membership-renew:focus-visible img { transform: translateY(-3px) rotate(-8deg) scale(1.1); }
+.membership-renew:active,
+.membership-shortcut:active { transform: scale(.97); }
+
+.membership-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 6px;
+  padding: 1px 0 4px;
+}
+
+.membership-shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  gap: 7px;
+  padding: 4px 2px;
+  color: var(--color-text-primary);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 620;
+  line-height: 1.2;
+  transition: transform 160ms ease;
+}
+
+.membership-shortcut-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 46px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 20%, var(--color-hairline));
+  border-radius: 14px;
+  color: var(--color-primary-300);
+  background: linear-gradient(145deg, var(--color-primary-light), var(--color-surface));
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.membership-shortcut:nth-child(even) .membership-shortcut-icon {
+  color: var(--color-text-primary);
+  box-shadow: inset 0 -3px color-mix(in srgb, var(--membership-warm) 35%, transparent);
+}
+
+.membership-shortcut:hover .membership-shortcut-icon,
+.membership-shortcut:focus-visible .membership-shortcut-icon {
+  transform: translateY(-2px);
+  border-color: var(--color-primary-300);
+}
+
+.membership-gap {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.membership-term-details {
+  overflow: hidden;
+  border: 1px solid var(--color-hairline);
+  border-radius: 17px;
+  background: var(--color-surface);
+}
+
+.membership-term-details summary {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 135px;
+  padding: 16px;
+  cursor: pointer;
+  list-style: none;
+  color: #fff;
+  background:
+    linear-gradient(90deg, #091521 4%, #091521dd 41%, #09152130 100%),
+    url('/images/planner-photos/schedule.webp') right 55% / cover;
+}
+
+.membership-term-details summary::-webkit-details-marker { display: none; }
+.membership-term-details summary span { display: block; font-size: 12px; }
+.membership-term-details summary small { color: #e4ecf8; font-size: 11px; }
+.membership-term-details summary strong { display: block; margin: 4px 0; font-size: 23px; line-height: 1.12; letter-spacing: -.03em; }
+.membership-term-details summary svg { flex: none; transition: transform 180ms ease; }
+.membership-term-details[open] summary svg { transform: rotate(90deg); }
+.membership-term-details .member-fold-content { padding: 15px; }
+
+.membership-dashboard a:focus-visible,
+.membership-dashboard summary:focus-visible {
+  outline: 2px solid var(--color-primary-300);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .membership-dashboard *,
+  .membership-dashboard *::before { animation: none !important; transition: none !important; }
+  .membership-dashboard :is(a, img, svg, .membership-shortcut-icon) { transform: none !important; }
+  .membership-term-details[open] summary svg { transform: rotate(90deg) !important; }
+}

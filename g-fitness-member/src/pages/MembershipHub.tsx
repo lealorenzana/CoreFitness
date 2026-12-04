@@ -6,14 +6,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
 import MemberScene from '../components/ui/MemberScene';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowsClockwise, CaretRight, Check, ClockCounterClockwise, Gear,
+  ArrowUpRight, CaretRight, Check, ClockCounterClockwise, Gear, IdentificationCard,
   ListChecks, Minus, PaperPlaneTilt, SignOut, UserCircle, Warning, Receipt, CalendarDots, FileText, PauseCircle,
 } from '@phosphor-icons/react';
 import { Page } from '../components/ui/page';
 import '../components/ui/page-hero.css';
-import { Eyebrow, InlineStat, LineRow, NocButton, Panel, ProgressBar, SectionHead, StatusPill, TextTabs } from '../components/ui/noc';
+import { Eyebrow, InlineStat, LineRow, NocButton, Panel, ProgressBar, SectionHead, TextTabs } from '../components/ui/noc';
 import Disclosure from '../components/ui/Disclosure';
 import LogoutChoice from '../components/account/LogoutChoice';
 import { SkeletonList } from '../components/ui/Skeleton';
@@ -30,6 +30,7 @@ import { myWaiverStatus, type WaiverStatus } from '../lib/api/waiver';
 import { useTour } from '../components/tour/Tour';
 import { tourFor } from '../lib/tours';
 import { useT } from '../lib/i18n';
+import './membership-hub.css';
 
 const CACHE_KEY = 'member:membership';
 
@@ -158,7 +159,7 @@ export default function MembershipHub() {
 
   // The rows under the cards. Gated as More gates them (0110): a part the gym does
   // not run is not offered here either.
-  type YouRow = Destination & { meta: string; tone?: 'mine' | 'act' | 'info' };
+  type YouRow = Destination & { icon: NonNullable<Destination['icon']>; meta: string };
   const latest = lines[0];
   const youRows = visibleDestinations([
     { label: 'Activity', path: '/member/activity', icon: ClockCounterClockwise,
@@ -166,7 +167,6 @@ export default function MembershipHub() {
     { label: 'Payments', path: '/member/payments', icon: Receipt, meta: 'Every payment, with its receipt' },
     { label: 'Attendance', path: '/member/attendance-history', icon: CalendarDots, meta: 'Every visit, month by month' },
     { label: 'Waiver', path: '/member/waiver', icon: FileText, meta: waiver?.acceptedAt ? 'Signed' : waiver ? 'Not signed yet' : "The gym's waiver" },
-    { label: 'Pause or cancel', path: '/member/pause-or-cancel', module: 'requests', icon: PauseCircle, meta: 'Ask the desk to freeze or end it' },
   ] as YouRow[], gymApp) as YouRow[];
 
   const account: { label: string; icon: typeof Gear; to: string }[] = [
@@ -176,11 +176,11 @@ export default function MembershipHub() {
   ];
 
   return (
-    <Page>
+    <Page className={tab === 'membership' ? 'membership-dashboard' : undefined}>
       {error && <p style={{ fontSize: 12.5, color: 'var(--color-secondary)' }}>{error}</p>}
 
       {/* ── Identity ── */}
-      <button onClick={() => navigate('/member/profile/edit')} className="flex items-center text-left noc-press-soft mh-profile" style={{ gap: 13 }}>
+      <button type="button" onClick={() => navigate('/member/profile/edit')} className={`flex items-center text-left noc-press-soft ${tab === 'membership' ? 'membership-identity' : 'mh-profile'}`} style={{ gap: 13 }}>
         <Avatar name={home.fullName} photoUrl={home.photoUrl} size={48} />
         <span className="min-w-0 flex-1">
           <span className="block truncate" style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text-primary)' }}>{home.fullName}</span>
@@ -210,48 +210,45 @@ export default function MembershipHub() {
       {tab === 'membership' && (<>
 
       {/* ── Membership ── */}
-      <Panel glow={status.tone === 'action' ? 'action' : 'structure'} className="mh-pass">
-        {/* Today's pass, with its own picture behind the plan name (2026-11-25). */}
-        <img className="mh-pass-art" src="/images/membership-hero.png" alt="" aria-hidden onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-        <div className="flex items-center justify-between" style={{ gap: 10 }}>
-          <Eyebrow tone={status.tone === 'action' ? 'action' : undefined}>Membership</Eyebrow>
-          <StatusPill label={status.label} tone={status.tone} />
+      <section className="membership-pass" aria-label="Membership pass" data-status-tone={status.tone}>
+        <div className="membership-pass-top">
+          <span><IdentificationCard size={19} aria-hidden="true" /> Membership pass</span>
+          <span className="membership-pass-status">{status.label}</span>
         </div>
-        <p style={{ fontSize: 24, fontWeight: 700, marginTop: 8, letterSpacing: '-0.02em', color: 'var(--color-text-primary)' }}>
+        <h2 className="membership-plan-name">
           {home.planName ?? 'No membership'}
-        </p>
+        </h2>
 
         {home.frozen ? (
-          <p style={{ marginTop: 8, fontSize: 13, lineHeight: 1.55, color: 'var(--color-text-secondary)' }}>
+          <p className="membership-pass-copy">
             You cannot check in or book while it is frozen, and the days you have left are kept for you.
             Ask the front desk to start it again.
           </p>
         ) : term.kind === 'countdown' && termTotal != null && termTotal > 0 && home.daysLeft != null ? (
           <>
-            <div className="flex items-baseline justify-between" style={{ marginTop: 10, gap: 10 }}>
-              <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-                <span style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-text-primary)' }}>{home.daysLeft}</span>
+            <div className="membership-pass-term">
+              <span>
+                <strong>{home.daysLeft}</strong>
                 {' '}of {termTotal} days left{home.cancelled ? ' · cancelled' : ''}
               </span>
               {home.expiryDate && (
-                <span style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>
+                <span>
                   {home.cancelled ? 'access until' : 'ends'} {shortDate(localDate(home.expiryDate))}
                 </span>
               )}
             </div>
-            <ProgressBar style={{ marginTop: 9 }} fraction={home.daysLeft / termTotal}
-              tone={home.expiringSoon || home.cancelled ? 'action' : 'structure'} />
+            <ProgressBar fraction={home.daysLeft / termTotal} label="Membership term remaining" style={{ marginTop: 8 }} />
           </>
         ) : term.kind === 'unlimited' ? (
-          <p style={{ marginTop: 6, fontSize: 13, color: 'var(--color-text-secondary)' }}>Does not expire</p>
+          <p className="membership-pass-copy">Does not expire</p>
         ) : home.expired && home.expiryDate ? (
-          <p style={{ marginTop: 6, fontSize: 13, color: 'var(--color-secondary)' }}>
+          <p className="membership-pass-copy">
             Ended {shortDate(localDate(home.expiryDate))} — you cannot check in or book until you renew.
           </p>
         ) : null}
 
         {(home.expiringSoon || home.expired) && !home.frozen && (
-          <p className="flex items-start" style={{ gap: 8, marginTop: 12, fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-secondary)' }}>
+          <p className="membership-pass-copy flex items-start" style={{ gap: 8 }}>
             <Warning size={15} weight="fill" className="flex-none" style={{ marginTop: 1 }} aria-hidden />
             {home.expired ? 'Renew at the front desk — payment is in cash.'
               : `Only ${home.daysLeft} ${home.daysLeft === 1 ? 'day' : 'days'} left. Renew at the front desk before it ends — payment is in cash.`}
@@ -259,23 +256,35 @@ export default function MembershipHub() {
         )}
 
         {hub.renewalRequest && (
-          <button onClick={() => navigate('/member/renew-membership')} className="w-full flex items-center text-left"
-            style={{ gap: 8, marginTop: 12, fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-secondary)' }}>
+          <Link to="/member/renew-membership" className="membership-renewal-status">
             <PaperPlaneTilt size={15} weight="fill" className="flex-none" aria-hidden />
             <span className="flex-1">Renewal requested · {hub.renewalRequest.planName} — the desk knows you are coming</span>
             <CaretRight size={13} aria-hidden />
-          </button>
+          </Link>
         )}
 
         {!home.frozen && home.planName && (
-          <div className="flex" style={{ gap: 9, marginTop: 14 }}>
-            <NocButton variant={home.expiringSoon || home.expired ? 'fill' : 'action'} className="flex-1"
-              icon={<ArrowsClockwise size={15} />} onClick={() => navigate('/member/renew-membership')}>
-              {home.expired ? 'Renew membership' : 'Renew or change plan'}
-            </NocButton>
-          </div>
+          <Link to="/member/renew-membership" className="membership-renew">
+            <img src="/images/membership-pass-action.webp" width="46" height="46" alt="" />
+            <span>{home.expired ? 'Renew membership' : 'Renew or change plan'}</span>
+            <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
         )}
-      </Panel>
+      </section>
+
+      <section aria-label="Membership shortcuts" data-you-rows>
+        <div className="membership-shortcuts">
+          {youRows.map(({ path, icon: Icon, label, meta }) => (
+            <Link key={path} to={path} title={meta} className="membership-shortcut">
+              <span className="membership-shortcut-icon"><Icon size={24} weight="duotone" aria-hidden="true" /></span>
+              <span>{label}</span>
+            </Link>
+          ))}
+        </div>
+        {hub.activityGaps.length > 0 && (
+          <p className="membership-gap">Could not load {hub.activityGaps.join(' or ')}. Your activity may be missing entries.</p>
+        )}
+      </section>
 
       {/* The gym's waiver, when there is one to sign (0119). A booking refused
           for want of it tells the member to look here, so this row is what
@@ -294,8 +303,11 @@ export default function MembershipHub() {
 
       {/* ── This term so far ── */}
       {t && !home.frozen && (
-        <details className="member-secondary-fold">
-          <summary>Your activity this membership</summary>
+        <details className="membership-term-details">
+          <summary>
+            <span><small>This membership</small><strong>Your activity</strong><span>{t.visitDays} {t.visitDays === 1 ? 'visit day' : 'visit days'} so far</span></span>
+            <CaretRight size={19} aria-hidden="true" />
+          </summary>
           <div className="member-fold-content">
           <SectionHead title="Your activity" meta={`${t.elapsedDays} ${t.elapsedDays === 1 ? 'day' : 'days'} in`} />
           <div className="grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10, marginTop: 12 }}>
@@ -317,23 +329,12 @@ export default function MembershipHub() {
         </details>
       )}
 
-      {/* ── Everything else about the membership: one described row each, each its own page
-          (redesign, 2026-10-26). The activity preview and its filter chips became the Activity
-          page's own (it has the same filters); the text links became rows. ── */}
-      <section aria-label="Your membership" data-you-rows className="page-hero-list is-rows">
-        {youRows.map((r, i) => (
-          <LineRow key={r.path} icon={r.icon} tone={r.tone ?? 'info'} title={r.label} meta={r.meta}
-            onClick={() => navigate(r.path)} last={i === youRows.length - 1} />
-        ))}
-        {hub.activityGaps.length > 0 && (
-          <p style={{ marginTop: 8, fontSize: 12, color: 'var(--color-secondary)' }}>
-            Could not load {hub.activityGaps.join(' or ')} — your activity may be missing entries.
-          </p>
-        )}
-      </section>
-
       {/* ── Folded: the plan, its history, the account ── one panel of rows, like Browse by kind. */}
       <div className="flex flex-col page-hero-list is-rows">
+        {moduleOn(gymApp, 'requests') && (
+          <LineRow icon={PauseCircle} tone="info" title="Pause or cancel" meta="Ask the desk to freeze or end it"
+            onClick={() => navigate('/member/pause-or-cancel')} />
+        )}
         {home.access && (
           <Disclosure title={`What ${home.planName ?? 'your plan'} includes`} icon={<ListChecks size={17} />}
             meta={home.access.excluded.length ? `${home.access.excluded.length} not included` : 'Everything'}>
