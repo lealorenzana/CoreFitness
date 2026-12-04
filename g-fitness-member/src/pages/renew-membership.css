@@ -6,6 +6,12 @@
   initial-value: transparent;
 }
 
+@property --renewal-panel-tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
 .member-clean-shell main:has(.renewal-picker) {
   --renewal-foil: var(--color-primary-300);
   isolation: isolate;
@@ -242,12 +248,17 @@
 .renewal-carousel button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
 
 .renewal-account-panel {
+  --renewal-panel-tint: var(--renewal-foil);
+  --color-primary: var(--renewal-panel-tint);
+  --color-primary-300: color-mix(in srgb, var(--renewal-panel-tint) 68%, var(--color-text-primary));
+  --renewal-panel-wash: color-mix(in srgb, var(--renewal-panel-tint) 14%, transparent);
   position: relative;
   overflow: hidden;
   padding: 4px;
-  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-hairline));
+  border: 1px solid color-mix(in srgb, var(--renewal-panel-tint) 44%, var(--color-hairline));
   border-radius: 19px;
-  background: radial-gradient(ellipse at top right, var(--color-primary-light), transparent 65%), var(--color-surface);
+  background: radial-gradient(ellipse at top right, var(--renewal-panel-wash), transparent 78%), var(--color-surface);
+  transition: --renewal-panel-tint 360ms ease;
 }
 
 .renewal-account-panel .orb-cell {
@@ -257,7 +268,7 @@
 }
 
 .renewal-account-panel .orb-cell + .orb-cell {
-  border-top: 1px solid var(--color-hairline);
+  border-top: 1px solid color-mix(in srgb, var(--renewal-panel-tint) 18%, var(--color-hairline));
   border-radius: 0 !important;
 }
 
@@ -270,7 +281,7 @@
 
 .renewal-account-panel .orb-cell > button > span:first-child {
   transform: rotate(45deg) scale(.78);
-  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-hairline));
+  border: 1px solid color-mix(in srgb, var(--renewal-panel-tint) 38%, var(--color-hairline));
 }
 
 .renewal-account-panel .orb-cell > button > span:first-child > svg {
@@ -298,7 +309,7 @@
 }
 
 .renewal-account-panel .orb-cell > button[aria-expanded='true'] {
-  background: var(--color-primary-light);
+  background: var(--renewal-panel-wash);
 }
 
 @keyframes renewal-card-in {
@@ -311,7 +322,8 @@
 @keyframes renewal-sigil-orbit { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .member-clean-shell main:has(.renewal-picker)::before { transition: none; }
+  .member-clean-shell main:has(.renewal-picker)::before,
+  .renewal-account-panel { transition: none; }
   .renewal-plan, .renewal-plan::after, .renewal-plan-sigil > svg, .renewal-plan-orbit { animation: none; }
   .renewal-plan-cta:not(:disabled):active { transform: none; }
   .renewal-account-panel .orb-cell > div,
