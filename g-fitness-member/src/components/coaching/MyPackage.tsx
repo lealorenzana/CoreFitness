@@ -12,6 +12,8 @@ import { myConversations } from '../../lib/api/chat';
 import PayChooser from '../payments/PayChooser';
 import CoachingReceipt from './CoachingReceipt';
 import { coachingReceiptsEnabled } from '../../lib/api/coachingReceipts';
+import { TarotFrame } from '../booking/CoachTarot';
+import '../../pages/coaching-tarot-surfaces.css';
 import PackageCancelDialog from './PackageCancelDialog';
 import { listGymPayMethods, type GymPayMethod } from '../../lib/api/renewalRequests';
 import { useGymApp } from '../../hooks/useGymApp';
@@ -114,6 +116,7 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
 
   const mine = (list ?? []).filter((c) => c.iAm === 'member');
   const current = currentMemberCoaching(mine);
+  const paymentPackage = current?.status === 'awaiting_payment' || current?.status === 'payment_sent';
   // The latest cancel ask on this package (newest first from SQL): pending, or the gym's answer to the last one.
   const ask = current ? requests.find((r) => r.coachingId === current.id && r.status !== 'withdrawn') ?? null : null;
   const pendingAsk = ask?.status === 'pending' ? ask : null;
@@ -153,13 +156,25 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
       {list === null && <Panel><p style={{ fontSize: 13.5, color: 'var(--color-secondary)' }}>Your coaching could not be loaded. Pull to try again.</p></Panel>}
 
       {current && (
-        <div data-coaching={current.status} className="flex flex-col" style={{ gap: 10 }}>
+        <div data-coaching={current.status}
+          className={`flex flex-col${paymentPackage ? ' coaching-payment-tarot' : ''}`}
+          style={{ gap: 10 }}>
+          {paymentPackage && <TarotFrame />}
           {/* The active package is a pass, like Today's membership card: the coach's own photo, blurred, is its backdrop. */}
           {current.status === 'active' && <>
             <div className="coach-pass-photo" aria-hidden style={current.trainerPhoto ? { backgroundImage: `url("${current.trainerPhoto}")` } : undefined} />
             <div className="coach-pass-glow" aria-hidden />
           </>}
-          <LineRow
+          {paymentPackage ? (
+            <div className="coaching-payment-identity">
+              <Avatar name={current.trainerName} photoUrl={current.trainerPhoto} size={44} />
+              <div>
+                <p>{current.trainerName}</p>
+                <span>{monthsLabel(current.months)} package</span>
+                <StatusPill label={STATUS_WORDS[current.status]} tone="action" />
+              </div>
+            </div>
+          ) : <LineRow
             gutter={<Avatar name={current.trainerName} photoUrl={current.trainerPhoto} size={current.status === 'active' ? 56 : 44} />}
             gutterWidth={current.status === 'active' ? 70 : 58}
             title={current.trainerName}
@@ -169,7 +184,7 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
               : <StatusPill label={STATUS_WORDS[current.status]} tone={current.status === 'active' ? 'structure' : 'action'} />}
             onClick={current.status === 'active' ? () => navigate(chatPath(current)) : undefined}
             last
-          />
+          />}
 
           {current.status === 'invited' && (
             <div className="flex" style={{ gap: 8, marginTop: 12 }}>

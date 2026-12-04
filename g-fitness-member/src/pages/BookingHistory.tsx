@@ -7,6 +7,7 @@ import {
   ArrowClockwise, Barbell, CalendarBlank, CalendarPlus, Check, Clock, Plus, Repeat as RepeatIcon, Star, UsersThree, WarningCircle,
 } from '@phosphor-icons/react';
 import RepeatDialog from '../components/booking/RepeatDialog';
+import { TarotFrame } from '../components/booking/CoachTarot';
 import {
   getBookingRules, listRepeats, runBookingSweeps, stopRepeat, type BookingRules, type Repeat,
 } from '../lib/api/bookingRules';
@@ -28,6 +29,7 @@ import type { BookingStatus } from '../types/db';
 import { Page, PageTitle } from '../components/ui/page';
 import { Panel, StatusPill, TextTabs } from '../components/ui/noc';
 import './sessions.css';
+import './coaching-tarot-surfaces.css';
 import CancelBookingDialog from '../components/ui/CancelBookingDialog';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
@@ -241,7 +243,7 @@ export default function BookingHistory() {
     return (
       <article key={`${row.kind}-${row.id}`} className="sessions-timeline-item" data-session-id={row.id}>
 
-        <div className="sessions-card">
+        <div className="sessions-card session-tarot-ticket" data-kind={row.kind}>
         <div className="sessions-entry-top"><time dateTime={row.startsAt ?? undefined}>{when ? when.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'Time to be set'}{when && <span>{when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>}</time></div>
         <div className="sessions-card-content flex items-start" style={{ gap: 10 }}>
           <span className="flex-none" style={{ position: 'relative' }}>
@@ -370,7 +372,8 @@ export default function BookingHistory() {
               </div>
             </Panel>
           )}
-          <section className="sessions-overview" aria-label="Session overview">
+          <section className="sessions-overview session-tarot-overview" aria-label="Session overview">
+            <TarotFrame />
             <div className="sessions-overview-heading"><div><span className="sessions-diary-label">Your training diary</span><h2>{tab === 'past' ? 'Training history' : tab === 'cancelled' ? 'Cancelled bookings' : 'Your next sessions'}</h2></div><span className="sessions-period">{period}</span></div>
             <div className="sessions-archive-stats"><div><strong>{visible.length}</strong><span>{tab === 'past' ? 'past' : tab === 'cancelled' ? 'cancelled' : 'upcoming'} {visible.length === 1 ? 'session' : 'sessions'}</span></div><div><p><span>Scheduled time</span><strong>{scheduledTime}</strong></p><p><span>Coaches</span><strong>{knownCoaches}</strong></p></div></div>
           <div className="sessions-filter-panel">
