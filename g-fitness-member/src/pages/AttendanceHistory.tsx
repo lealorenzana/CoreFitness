@@ -171,6 +171,15 @@ export default function AttendanceHistory() {
     return { weekdays, max, peak: weekdays.indexOf(max), time: times.length >= 4 ? clock(new Date(2000, 0, 1, Math.floor(median / 60), median % 60)) : null };
   }, [records, visited, today]);
 
+  const visitTrend = Array.from({ length: 4 }, (_, index) => {
+    const end = addDays(today, (index - 3) * 7);
+    const start = addDays(end, -6);
+    const count = Array.from({ length: 7 }, (_, dayIndex) => addDays(start, dayIndex))
+      .filter(key => visited.has(key)).length;
+    return { start, end, count };
+  });
+  const weekChange = visitTrend[3].count - visitTrend[2].count;
+
   const move = (step: number) => {
     const next = new Date(month.getFullYear(), month.getMonth() + step, 1);
     setMonth(next);
@@ -335,6 +344,26 @@ export default function AttendanceHistory() {
                   <div><dt>Days without a workout log</dt><dd>{elapsedWithoutWorkout ?? '—'}</dd></div>
                 </dl>
               </section>
+              {records && (
+                <section className="attendance-visit-trend">
+                  <SectionHead title="Visit trend" meta="Last 4 weeks" />
+                  <p className="attendance-muted">
+                    <strong>{visitTrend[3].count} {visitTrend[3].count === 1 ? 'visit day' : 'visit days'}</strong> in the last 7 days
+                    {' · '}{weekChange === 0 ? 'Same as the previous 7 days' : `${Math.abs(weekChange)} ${weekChange > 0 ? 'more' : 'fewer'} than the previous 7 days`}
+                  </p>
+                  <ol className="attendance-trend-chart">
+                    {visitTrend.map(({ start, end, count }, index) => (
+                      <li key={start} data-current={index === visitTrend.length - 1 || undefined}>
+                        <span>{shortDate(localDay(start))} – {shortDate(localDay(end))}</span>
+                        <span className="attendance-chart-track" aria-hidden>
+                          <i style={{ width: `${count / 7 * 100}%` }} />
+                        </span>
+                        <span>{count} {count === 1 ? 'day' : 'days'}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
               {habits.max > 0 && (
                 <section className="attendance-habits">
                   <SectionHead title="Your habits" meta="Last 60 days" />

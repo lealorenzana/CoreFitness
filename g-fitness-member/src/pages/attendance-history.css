@@ -4,6 +4,10 @@
   --attendance-line: color-mix(in srgb, var(--color-primary) 26%, var(--color-hairline));
 }
 
+main:has(.attendance-page #attendance-panel-0:not([hidden])) {
+  background-color: var(--surface-solid) !important;
+}
+
 .attendance-content,
 .attendance-pane {
   display: grid;
@@ -52,7 +56,7 @@
 }
 
 .attendance-pane[hidden] { display: none; }
-.attendance-pane:not(#attendance-panel-2) { touch-action: pan-y pinch-zoom; }
+.attendance-pane { touch-action: pan-y pinch-zoom; }
 
 @media (prefers-reduced-motion: no-preference) {
   .attendance-pane:not([hidden]) { animation: attendance-pane-enter 180ms ease-out; }
@@ -62,11 +66,12 @@
   }
 }
 
-.attendance-calendar,
 .attendance-overview,
 .attendance-habits,
 .attendance-recent,
-.attendance-traffic {
+.attendance-traffic,
+.attendance-traffic-week,
+.attendance-visit-trend {
   min-width: 0;
   border: 1px solid var(--color-hairline);
   border-radius: 21px;
@@ -74,10 +79,8 @@
 }
 
 .attendance-calendar {
+  min-width: 0;
   padding: clamp(10px, 3.5vw, 16px);
-  border-color: var(--attendance-line);
-  background: radial-gradient(ellipse at 86% 0%, var(--attendance-tint), transparent 58%), var(--color-surface);
-  box-shadow: 0 10px 30px -24px var(--color-primary);
 }
 
 .attendance-calendar-header,
@@ -228,3 +231,73 @@
 .attendance-habit-summary { margin-top: 10px; color: var(--color-text-secondary); font-size: 12px; }
 .attendance-habit-summary strong { margin-inline-start: 4px; color: var(--attendance-ink); }
 .attendance-recent .attendance-muted { margin-top: 10px; }
+
+.attendance-visit-trend,
+.attendance-traffic-week { padding: 14px; }
+.attendance-visit-trend .attendance-muted,
+.attendance-traffic-week .attendance-muted { margin-top: 6px; }
+.attendance-visit-trend .attendance-muted strong { color: var(--attendance-ink); }
+
+.attendance-trend-chart { display: grid; gap: 10px; margin-top: 14px; }
+.attendance-trend-chart li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 46px;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.attendance-traffic-week .attendance-trend-chart li { grid-template-columns: 30px minmax(0, 1fr) 48px; }
+.attendance-trend-chart li > :last-child { text-align: end; }
+.attendance-trend-chart li[data-current] { color: var(--attendance-ink); font-weight: 700; }
+.attendance-chart-track { height: 6px; border-radius: 5px; background: var(--color-hairline); }
+.attendance-chart-track i { display: block; height: 100%; border-radius: inherit; background: var(--attendance-ink); }
+.attendance-trend-chart li:not([data-current]) .attendance-chart-track i { opacity: .58; }
+
+.attendance-traffic-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 12px;
+}
+.attendance-traffic-days button {
+  position: relative;
+  min-height: 44px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 9px;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 650;
+}
+.attendance-traffic-days button[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto calc(50% - 2px) 5px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--attendance-ink);
+}
+.attendance-traffic-days button[aria-pressed="true"] {
+  border-color: var(--attendance-line);
+  background: var(--attendance-tint);
+  color: var(--attendance-ink);
+}
+.attendance-traffic-windows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.attendance-traffic-windows > div {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  border-top: 1px solid var(--color-hairline);
+  padding-top: 8px;
+}
+.attendance-traffic-windows dt { display: flex; align-items: center; gap: 4px; color: var(--attendance-ink); font-size: 11px; }
+.attendance-traffic-windows dd { display: grid; gap: 3px; margin: 0; font-size: 12px; }
+.attendance-traffic-windows dd > span,
+.attendance-traffic-note { color: var(--color-text-secondary); font-size: 11px; }
+.attendance-traffic-note { margin-top: 10px; }
