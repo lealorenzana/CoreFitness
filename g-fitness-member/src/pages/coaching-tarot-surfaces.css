@@ -1,5 +1,3 @@
-.session-tarot-overview,
-.session-tarot-ticket,
 .coaching-payment-tarot {
   --tarot-color: var(--color-primary);
   --tarot-ink: var(--color-primary-300);
@@ -8,7 +6,6 @@
   isolation: isolate;
 }
 
-.sessions-page .session-tarot-overview,
 .coach-package-details-sheet [data-coaching].coaching-payment-tarot {
   border: 1px solid color-mix(in srgb, var(--tarot-ink) 38%, var(--color-hairline));
   background:
@@ -23,7 +20,6 @@
   border-radius: 22px;
 }
 
-.session-tarot-overview .pt-tarot-frame,
 .coaching-payment-tarot .pt-tarot-frame {
   inset: 8px;
   z-index: -1;
@@ -31,67 +27,12 @@
   opacity: .8;
 }
 
-.session-tarot-overview .pt-tarot-corner,
 .coaching-payment-tarot .pt-tarot-corner {
   width: 20px;
   height: 20px;
 }
 
-.session-tarot-overview .pt-tarot-filigree,
 .coaching-payment-tarot .pt-tarot-filigree { display: none; }
-
-.session-tarot-overview .sessions-overview-heading h2 {
-  font-family: Georgia, serif;
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-.session-tarot-overview .sessions-filter-panel {
-  margin-inline: 0;
-  padding-inline: 0;
-  background: transparent;
-}
-
-.session-tarot-overview .sessions-filter-panel [role='tab'][aria-selected='false'] {
-  color: var(--color-text-secondary) !important;
-}
-
-.sessions-page .session-tarot-overview .sessions-filter-panel [role='tab'][aria-selected='true'] {
-  background: var(--tarot-tint, var(--color-primary-light)) !important;
-  color: var(--tarot-ink) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tarot-ink) 30%, transparent);
-}
-
-.sessions-page .sessions-activity-panel {
-  background: linear-gradient(166deg, color-mix(in srgb, var(--color-primary) 6%, var(--color-bg)), var(--color-bg) 410px);
-}
-
-.sessions-page .session-tarot-ticket {
-  background: linear-gradient(143deg, color-mix(in srgb, var(--tarot-color) 11%, var(--color-surface)), var(--color-surface) 68%);
-  box-shadow: inset 0 0 0 4px var(--color-surface), inset 0 0 0 5px color-mix(in srgb, var(--tarot-ink) 14%, transparent);
-}
-
-.session-tarot-ticket[data-kind='class'] {
-  --tarot-color: var(--color-secondary);
-  --tarot-ink: var(--color-secondary-300);
-}
-
-.session-tarot-ticket .sessions-entry-top::after {
-  content: '';
-  position: absolute;
-  top: 19px;
-  left: calc(50% - 2px);
-  width: 4px;
-  height: 4px;
-  transform: rotate(45deg);
-  background: var(--tarot-ink);
-}
-
-.session-tarot-ticket .sessions-card-title {
-  font-family: Georgia, serif;
-  font-weight: 600;
-  letter-spacing: -.015em;
-}
 
 .coach-package-details-sheet [data-coaching].coaching-payment-tarot {
   padding: 20px clamp(14px, 4.6vw, 22px);
@@ -211,9 +152,4 @@
   background: color-mix(in srgb, var(--tarot-color) 19%, var(--color-surface));
   color: var(--color-text-primary);
   box-shadow: inset 0 0 0 2px var(--color-surface);
-}
-
-@media (max-width: 360px) {
-  .sessions-page .session-tarot-overview { padding-inline: 11px; }
-  .session-tarot-overview .sessions-overview-heading { gap: 7px; }
 }

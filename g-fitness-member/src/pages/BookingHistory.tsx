@@ -7,7 +7,6 @@ import {
   ArrowClockwise, Barbell, CalendarBlank, CalendarPlus, Check, Clock, Plus, Repeat as RepeatIcon, Star, UsersThree, WarningCircle,
 } from '@phosphor-icons/react';
 import RepeatDialog from '../components/booking/RepeatDialog';
-import { TarotFrame } from '../components/booking/CoachTarot';
 import {
   getBookingRules, listRepeats, runBookingSweeps, stopRepeat, type BookingRules, type Repeat,
 } from '../lib/api/bookingRules';
@@ -27,9 +26,8 @@ import { listMemberAttendance } from '../lib/api/attendance';
 import { canRate, getMyRating, currentPeriod } from '../lib/api/trainerRatings';
 import type { BookingStatus } from '../types/db';
 import { Page, PageTitle } from '../components/ui/page';
-import { Panel, StatusPill, TextTabs } from '../components/ui/noc';
+import { StatusPill, TextTabs } from '../components/ui/noc';
 import './sessions.css';
-import './coaching-tarot-surfaces.css';
 import CancelBookingDialog from '../components/ui/CancelBookingDialog';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
@@ -235,6 +233,7 @@ export default function BookingHistory() {
   }
 
   const renderRow = (row: MyBooking) => {
+    const view = sessionId ? detailTab : tab;
     const status = STATUS[row.status];
     const when = row.startsAt ? new Date(row.startsAt) : null;
     const canCancel = row.cancellable && isUpcoming(row, now);
@@ -243,22 +242,26 @@ export default function BookingHistory() {
     return (
       <article key={`${row.kind}-${row.id}`} className="sessions-timeline-item" data-session-id={row.id}>
 
-        <div className="sessions-card session-tarot-ticket" data-kind={row.kind}>
-        <div className="sessions-entry-top"><time dateTime={row.startsAt ?? undefined}>{when ? when.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'Time to be set'}{when && <span>{when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>}</time></div>
-        <div className="sessions-card-content flex items-start" style={{ gap: 10 }}>
-          <span className="flex-none" style={{ position: 'relative' }}>
-            <Avatar name={row.subtitle.replace(/^with /, '')} photoUrl={row.trainerPhoto} size={32} />
-            <span className="absolute grid place-items-center orb-cell orb-cell--busy" style={{
-              right: -4, bottom: -4, width: 20, height: 20, borderRadius: 7, color: 'var(--color-primary-300)',
-            }}>
-              <Icon size={11} weight="bold" />
-            </span>
-          </span>
-          <span className="flex-1 min-w-0">
+        <div className="sessions-entry-date">
+          <time dateTime={row.startsAt ?? undefined}>
+            {when ? <>
+              <span className="sessions-day-number">{when.getDate()}</span>
+              <span>{when.toLocaleDateString('en-US', { month: 'short' })} · {when.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+              <span>{when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>
+            </> : <><span className="sessions-day-number">—</span><span>Unscheduled</span></>}
+          </time>
+        </div>
+        <div className="sessions-entry">
+          <div className="sessions-entry-avatar" aria-hidden="true">
+            {row.kind === 'pt' && row.trainerPhoto
+              ? <Avatar name={row.trainerName ?? ''} photoUrl={row.trainerPhoto} size={32} />
+              : <Icon size={16} />}
+          </div>
+          <div className="sessions-entry-copy">
             <span className="flex items-baseline justify-between" style={{ gap: 8 }}>
-              <span className="sessions-card-title">{row.kind === 'pt' ? row.trainerName ?? row.title : row.title}</span>
+              <span className="sessions-entry-title">{row.kind === 'pt' ? row.trainerName ?? row.title : row.title}</span>
             </span>
-            {tab === 'upcoming' && row.startsAt && <span className="sessions-countdown">{countdown(row.startsAt, now)}</span>}
+            {view === 'upcoming' && row.startsAt && <span className="sessions-countdown">{countdown(row.startsAt, now)}</span>}
             <span className="block" style={{ fontSize: 12, marginTop: 2, lineHeight: 1.45, color: 'var(--color-text-secondary)' }}>
               {[row.kind === 'pt' ? row.title : row.subtitle, `${row.durationMinutes} min`, row.location].filter(Boolean).join(' · ')}
               {row.kind === 'pt' && !closed(row) ? (row.payment === 'paid' ? ' · Paid' : row.payment === 'included' ? ' · In your plan' : '') : ''}
@@ -277,14 +280,14 @@ export default function BookingHistory() {
             )}
 
             <span className="flex items-center flex-wrap" style={{ marginTop: 8, gap: 10 }}>
-              {closed(row) ? null : detailTab === 'past' && row.attended ? (
+              {closed(row) ? null : view === 'past' && row.attended ? (
                 // 0260: the gym's own mark wins over the check-in guess.
                 <span className="inline-flex items-center" data-my-mark={row.attended} style={{ gap: 5, fontSize: 12.5, lineHeight: 1.45,
                   color: row.attended === 'came' ? 'var(--color-primary-300)' : 'var(--color-secondary)' }}>
                   {row.attended === 'came' ? <Check size={13} weight="bold" /> : <WarningCircle size={13} />}
                   {row.attended === 'came' ? 'Marked as there' : 'Marked as a no-show — if you were there, tell the front desk or your coach'}
                 </span>
-              ) : tab === 'past' ? (
+              ) : view === 'past' ? (
                 <span className="inline-flex items-center" style={{ gap: 5, fontSize: 12.5, color: checkedIn ? 'var(--color-primary-300)' : 'var(--color-text-muted)' }}>
                   {checkedIn ? <Check size={13} weight="bold" /> : <Clock size={13} />}
                   {checkedIn ? 'You checked in that day' : 'No check-in that day'}
@@ -292,35 +295,34 @@ export default function BookingHistory() {
               ) : (
                 <StatusPill label={status.label} tone={status.tone} />
               )}
-              <span className="flex items-center ml-auto" style={{ gap: 14, fontSize: 12.5 }}>
-                {tab === 'upcoming' && row.startsAt && <button type="button" className="inline-flex items-center" onClick={() => downloadIcs(row)}><CalendarPlus size={14} />Add to calendar</button>}
-                {tab === 'past' && row.trainerId && evaluate.has(row.trainerId) && (
+              <span className="sessions-entry-actions">
+                {view === 'upcoming' && row.startsAt && <button type="button" className="inline-flex items-center" onClick={() => downloadIcs(row)}><CalendarPlus size={14} />Add to calendar</button>}
+                {view === 'past' && row.trainerId && evaluate.has(row.trainerId) && (
                   <button onClick={() => navigate(`/member/trainer/${row.trainerId}`)} className="inline-flex items-center" style={{ gap: 4, color: 'var(--color-secondary)' }}>
                     <Star size={13} weight="fill" /> Evaluate
                   </button>
                 )}
-                {tab !== 'upcoming' && !(row.kind === 'pt' ? modes?.ptMode === 'off' : modes?.classMode === 'off') && (
+                {view !== 'upcoming' && !(row.kind === 'pt' ? modes?.ptMode === 'off' : modes?.classMode === 'off') && (
                   <button onClick={() => bookAgain(row)} className="inline-flex items-center" style={{ gap: 4, color: 'var(--color-primary-300)' }}>
                     <ArrowClockwise size={13} /> Book again
                   </button>
                 )}
-                {tab === 'upcoming' && mayRepeat && !row.repeating && canCancel && row.startsAt && (
+                {view === 'upcoming' && mayRepeat && !row.repeating && canCancel && row.startsAt && (
                   <button onClick={() => openRepeat(row)} className="inline-flex items-center" data-repeat-weekly style={{ gap: 4, color: 'var(--color-secondary)' }}>
                     <RepeatIcon size={13} /> Repeat weekly
                   </button>
                 )}
-                {tab === 'upcoming' && row.repeating && (
+                {view === 'upcoming' && row.repeating && (
                   <span className="inline-flex items-center" data-is-repeating style={{ gap: 4, color: 'var(--color-primary-300)' }}><RepeatIcon size={13} /> Weekly</span>
                 )}
                 {canCancel && (
-                  <button onClick={() => setPendingCancel(row)} style={{ color: 'var(--color-text-secondary)' }}>
+                  <button className="sessions-danger-action" onClick={() => setPendingCancel(row)}>
                     {row.status === 'pending' ? 'Withdraw' : 'Cancel'}
                   </button>
                 )}
               </span>
             </span>
-          </span>
-        </div>
+          </div>
         </div>
       </article>
     );
@@ -340,14 +342,7 @@ export default function BookingHistory() {
           : modes?.ptMode === 'off' && modes?.classMode === 'off' ? undefined :
           <button
             onClick={() => navigate(kind === 'class' || modes?.ptMode === 'off' ? '/member/book-class?tab=classes' : '/member/book-session')}
-            className="inline-flex items-center"
-            style={{
-              gap: 5, height: 36, padding: '0 14px', borderRadius: 999,
-              fontSize: 13, fontWeight: 600,
-              color: 'var(--color-primary-300)',
-              background: 'var(--color-primary-light)',
-              border: '1px solid color-mix(in srgb, var(--color-primary) 35%, transparent)',
-            }}
+            className="sessions-book-action"
           >
             <Plus size={14} weight="bold" /> Book
           </button>
@@ -361,8 +356,7 @@ export default function BookingHistory() {
         <>
           {tab === 'upcoming' && <MySmallGroups />}
           {rules?.myPause && (
-            <Panel glow="action">
-              <div className="flex items-start" data-my-pause style={{ gap: 10 }}>
+              <div className="flex items-start sessions-pause-note" data-my-pause style={{ gap: 10 }}>
                 <WarningCircle size={18} style={{ color: 'var(--color-secondary)', flexShrink: 0, marginTop: 1 }} />
                 <p style={{ fontSize: 13, lineHeight: 1.55, color: 'var(--color-text-primary)' }}>
                   You can’t book in the app until{' '}
@@ -370,12 +364,7 @@ export default function BookingHistory() {
                   {' '}— {rules.myPause.reason}. The front desk can still book for you.
                 </p>
               </div>
-            </Panel>
           )}
-          <section className="sessions-overview session-tarot-overview" aria-label="Session overview">
-            <TarotFrame />
-            <div className="sessions-overview-heading"><div><span className="sessions-diary-label">Your training diary</span><h2>{tab === 'past' ? 'Training history' : tab === 'cancelled' ? 'Cancelled bookings' : 'Your next sessions'}</h2></div><span className="sessions-period">{period}</span></div>
-            <div className="sessions-archive-stats"><div><strong>{visible.length}</strong><span>{tab === 'past' ? 'past' : tab === 'cancelled' ? 'cancelled' : 'upcoming'} {visible.length === 1 ? 'session' : 'sessions'}</span></div><div><p><span>Scheduled time</span><strong>{scheduledTime}</strong></p><p><span>Coaches</span><strong>{knownCoaches}</strong></p></div></div>
           <div className="sessions-filter-panel">
           <TextTabs<Tab>
             label="Your sessions"
@@ -388,7 +377,6 @@ export default function BookingHistory() {
             onChange={setTab}
           />
           </div>
-          </section>
 
           {/* Classes and 1-on-1 apart only where there are classes to tell apart (simplify, 2026-10-28). */}
           {(classesOn || rows.some((r) => r.kind === 'class')) && <div className="sessions-kind-filters" role="group" aria-label="Session type">
@@ -399,7 +387,13 @@ export default function BookingHistory() {
           </div>}
 
           <section className="sessions-activity-panel" aria-label="Session activity">
-          <div className="sessions-activity-heading"><h2>{tab === 'upcoming' ? 'Coming up' : tab === 'past' ? 'Session history' : 'Cancelled sessions'}</h2><span>{visible.length} {visible.length === 1 ? 'session' : 'sessions'}</span></div>
+          <div className="sessions-activity-heading">
+            <h2>{tab === 'upcoming' ? 'Coming up' : tab === 'past' ? 'Session history' : 'Cancelled sessions'}</h2>
+            <span>{visible.length} {visible.length === 1 ? 'session' : 'sessions'}</span>
+          </div>
+          {visible.length > 0 && (
+            <p className="sessions-activity-meta">{period} · {scheduledTime} scheduled{knownCoaches > 0 ? ` · ${knownCoaches} ${knownCoaches === 1 ? 'coach' : 'coaches'}` : ''}</p>
+          )}
           {tab === 'upcoming' && repeats.length > 0 && (
             <section data-my-repeats>
               <h2 style={{ fontSize: 'var(--text-title)', fontWeight: 700, color: 'var(--color-text-primary)' }}>Every week</h2>
