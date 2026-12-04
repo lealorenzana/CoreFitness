@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, CalendarBlank, CaretLeft, CaretRight, CheckCircle, Clock, Fire, Minus, Target } from '@phosphor-icons/react';
+import { Barbell, CalendarBlank, CaretLeft, CaretRight, CheckCircle, Clock, Fire, Target } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { getCurrentUser } from '../utils/auth';
 import { listMemberAttendancePage } from '../lib/api/attendance';
@@ -25,17 +25,16 @@ const clock = (at: string | Date) => (typeof at === 'string' ? new Date(at) : at
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const MARKS = [
-  { id: 'visit', label: 'Check-in', icon: CheckCircle },
-  { id: 'workout', label: 'Workout', icon: Barbell },
-  { id: 'scheduled', label: 'Booking or event', icon: CalendarBlank },
-  { id: 'planned', label: 'Training plan', icon: Target },
-  { id: 'rest', label: 'No workout logged', icon: Minus },
+  { id: 'visit', label: 'Check-in' },
+  { id: 'workout', label: 'Workout' },
+  { id: 'scheduled', label: 'Booking or event' },
+  { id: 'planned', label: 'Training plan' },
+  { id: 'rest', label: 'No workout logged' },
 ] as const;
 type Mark = (typeof MARKS)[number]['id'];
 
-function DayMark({ mark }: { mark: (typeof MARKS)[number] }) {
-  const Icon = mark.icon;
-  return <Icon className="attendance-day-mark" data-mark={mark.id} size={12} weight="bold" aria-hidden />;
+function DayMark({ mark }: { mark: Mark }) {
+  return <i className="attendance-day-mark" data-mark={mark} aria-hidden />;
 }
 
 function computeStreaks(days: Set<string>, today: string) {
@@ -200,7 +199,11 @@ export default function AttendanceHistory() {
             <button type="button" onClick={moveToToday}>Today</button>
           </div>
           <div className="attendance-calendar-grid">
-            {WEEKDAYS.map(label => <span key={label} className="attendance-weekday">{label}</span>)}
+            {WEEKDAYS.map((label, index) => (
+              <span key={label} className="attendance-weekday" data-selected={index === (localDay(day).getDay() + 6) % 7 || undefined}>
+                {label}
+              </span>
+            ))}
             {Array.from({ length: offset }, (_, index) => <span key={`blank-${index}`} aria-hidden />)}
             {Array.from({ length: monthDays }, (_, index) => {
               const date = new Date(month.getFullYear(), month.getMonth(), index + 1);
@@ -217,17 +220,16 @@ export default function AttendanceHistory() {
               return (
                 <button key={key} type="button" aria-pressed={key === day} aria-current={key === today ? 'date' : undefined}
                   aria-label={[fullDate(date), ...marks.map(mark => mark.label), ...(inStreak ? ['Current visit streak'] : [])].join(', ')}
-                  data-visited={markers.visit || undefined} data-in-week={(key >= startOfWeek && key <= addDays(startOfWeek, 6)) || undefined}
                   data-streak={!!inStreak || undefined}
                   onClick={() => setDay(key)}>
                   <span>{date.getDate()}</span>
-                  <span className="attendance-day-marks">{marks.map(mark => <DayMark key={mark.id} mark={mark} />)}</span>
+                  {marks.length > 0 && <span className="attendance-day-marks">{marks.map(mark => <DayMark key={mark.id} mark={mark.id} />)}</span>}
                 </button>
               );
             })}
           </div>
           <div className="attendance-legend" aria-label="Calendar symbols">
-            {MARKS.map(mark => <span key={mark.id}><DayMark mark={mark} />{mark.label}</span>)}
+            {MARKS.map(mark => <span key={mark.id}><DayMark mark={mark.id} />{mark.label}</span>)}
           </div>
           <div className="attendance-calendar-week">
             <span><strong>{thisWeek ? 'This week' : weekRangeLabel(localDay(startOfWeek))}</strong> {records ? `· ${weekVisits} ${weekVisits === 1 ? 'visit day' : 'visit days'}` : ''}</span>

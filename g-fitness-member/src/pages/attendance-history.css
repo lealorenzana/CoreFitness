@@ -36,6 +36,13 @@
   box-shadow: 0 10px 30px -24px var(--color-primary);
 }
 
+@media (max-width: 640px) {
+  .attendance-calendar {
+    margin-inline: calc(1px - var(--gutter, 20px));
+    padding-inline: clamp(10px, 3vw, 14px);
+  }
+}
+
 .attendance-calendar-header,
 .attendance-calendar-meta,
 .attendance-calendar-week {
@@ -61,49 +68,74 @@
 .attendance-calendar-meta button { padding-inline: 9px; font-size: 12px; font-weight: 650; }
 .attendance-calendar-meta { color: var(--color-text-secondary); font-size: 12px; }
 
-.attendance-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.attendance-weekday { padding-block: 3px; text-align: center; font-size: 10px; font-weight: 650; color: var(--color-text-secondary); }
-.attendance-calendar-grid button {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 3px;
-  min-width: 0;
-  min-height: 46px;
-  padding: 3px 1px;
+.attendance-calendar-grid {
+  --attendance-cell: color-mix(in srgb, var(--color-text-primary) 7%, var(--surface-solid));
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(4px, 1.5vw, 6px);
+}
+.attendance-weekday {
+  display: grid;
+  place-items: center;
+  min-height: 27px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 999px;
+  background: var(--attendance-cell);
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.attendance-weekday[data-selected] {
+  background: color-mix(in srgb, var(--color-text-primary) 13%, var(--surface-solid));
+  border-color: var(--color-hairline);
   color: var(--color-text-primary);
+}
+.attendance-calendar-grid button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 1;
+  min-height: 39px;
+  border: 1px solid transparent;
+  border-radius: clamp(9px, 3vw, 13px);
+  background: var(--attendance-cell);
+  color: var(--color-text-secondary);
   font-size: 13px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-.attendance-calendar-grid button[data-in-week] { background: var(--attendance-tint); }
-.attendance-calendar-grid button[data-visited] { border-color: var(--attendance-line); }
 .attendance-calendar-grid button[data-streak] { box-shadow: inset 0 -2px var(--attendance-ink); }
-.attendance-calendar-grid button[aria-current='date'] { color: var(--attendance-ink); text-decoration: underline; text-underline-offset: 3px; }
+.attendance-calendar-grid button[aria-current='date'] { color: var(--color-text-primary); }
 .attendance-calendar-grid button[aria-pressed='true'] {
-  border-color: var(--attendance-ink);
-  background: color-mix(in srgb, var(--color-primary) 21%, var(--color-surface));
-  box-shadow: inset 0 0 0 1px var(--attendance-tint);
+  border-color: var(--attendance-line);
+  background: color-mix(in srgb, var(--color-primary) 16%, var(--attendance-cell));
+  color: var(--color-text-primary);
 }
 .attendance-day-marks {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
-  gap: 1px 2px;
-  width: min(100%, 40px);
-  min-height: 10px;
+  gap: 2px;
+  pointer-events: none;
 }
-.attendance-day-marks .attendance-day-mark { width: 9px; height: 9px; }
+.attendance-day-mark {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.attendance-day-marks .attendance-day-mark { width: 5px; height: 5px; }
 .attendance-day-mark[data-mark='visit'] { color: var(--attendance-ink); }
-.attendance-day-mark[data-mark='workout'] { color: var(--color-text-primary); }
+.attendance-day-mark[data-mark='workout'] { border-radius: 1px; color: var(--color-text-primary); }
 .attendance-day-mark[data-mark='scheduled'] { color: var(--color-secondary-300); }
-.attendance-day-mark[data-mark='planned'] { color: var(--color-text-secondary); }
-.attendance-day-mark[data-mark='rest'] { color: var(--color-text-muted); }
-.attendance-day-marks .attendance-day-mark[data-mark='rest'] { opacity: .65; }
+.attendance-day-mark[data-mark='planned'] { border: 1px solid currentColor; background: transparent; color: var(--attendance-ink); }
+.attendance-calendar .attendance-day-mark[data-mark='rest'] { height: 2px; color: var(--color-text-muted); }
 .attendance-legend { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 12px; }
 .attendance-legend > span { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--color-text-secondary); }
 .attendance-calendar-week {
