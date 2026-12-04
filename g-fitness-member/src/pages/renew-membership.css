@@ -17,7 +17,7 @@ body:has(.renewal-picker) {
   --renewal-foil: var(--color-primary-300);
 }
 
-body:has(.renewal-picker .renewal-plan:is([data-tier='freemium'], [data-tier='pro'])) {
+body:has(.renewal-picker :is(.renewal-plan, .renewal-checkout):is([data-tier='freemium'], [data-tier='pro'])) {
   --renewal-foil: var(--color-secondary);
 }
 
@@ -249,6 +249,87 @@ body:has(.renewal-picker .renewal-plan:is([data-tier='freemium'], [data-tier='pr
 .renewal-benefits-dialog [data-dialog-close] {
   color: var(--color-primary-300);
   border-color: color-mix(in srgb, var(--renewal-foil) 33%, var(--color-hairline));
+}
+
+.renewal-checkout {
+  --color-primary: var(--renewal-foil);
+  --color-primary-300: color-mix(in srgb, var(--renewal-foil) 68%, var(--color-text-primary));
+  display: grid;
+  gap: 14px;
+  width: min(100%, 520px);
+  margin-inline: auto;
+  padding-block: 3px 4px;
+}
+
+.renewal-checkout-back { display: grid; place-items: center; color: var(--renewal-foil); }
+.renewal-checkout-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--renewal-foil) 50%, var(--color-hairline));
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at right top, color-mix(in srgb, var(--renewal-foil) 22%, transparent), transparent 78%),
+    var(--color-surface);
+}
+.renewal-checkout-summary h2 { margin-bottom: 3px; overflow-wrap: anywhere; font-size: 17px; font-weight: 700; }
+.renewal-checkout-summary p { display: flex; flex-wrap: wrap; gap: 4px 9px; align-items: baseline; }
+.renewal-checkout-summary p strong { font-size: clamp(25px, 8vw, 34px); font-weight: 750; line-height: 1.08; letter-spacing: -.04em; }
+.renewal-checkout-summary p span { font-size: 12px; color: var(--color-text-secondary); }
+.renewal-checkout-sigil {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid color-mix(in srgb, var(--renewal-foil) 45%, transparent);
+  border-radius: 50%;
+  color: var(--color-primary-300);
+}
+.renewal-checkout-terms {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-inline-start: 2px solid var(--renewal-foil);
+  border-radius: 0 10px 10px 0;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.renewal-checkout-terms strong { color: var(--color-text-primary); }
+.renewal-checkout-options { display: grid; gap: 10px; min-width: 0; }
+.renewal-checkout-options h2 { font-size: 15px; font-weight: 700; }
+.renewal-checkout-options [data-pay-way] { padding: 10px 12px !important; overflow-wrap: anywhere; }
+.renewal-checkout-options [data-pay-way][aria-checked='false'] { background: var(--color-surface) !important; }
+.renewal-checkout-options button:has([data-pay-go]) {
+  border-color: transparent !important;
+  border-radius: 999px !important;
+  background: var(--color-text-primary) !important;
+  color: var(--color-bg) !important;
+}
+.renewal-checkout-alternate { padding-top: 12px; border-top: 1px solid var(--color-hairline); }
+.renewal-checkout-alternate button {
+  height: auto !important;
+  min-height: 44px;
+  padding-block: 8px !important;
+  white-space: normal !important;
+  border-color: color-mix(in srgb, var(--renewal-foil) 41%, var(--color-hairline)) !important;
+  background: var(--color-surface) !important;
+  color: var(--color-primary-300) !important;
+}
+.renewal-checkout-alternate p { line-height: 1.5; }
+.renewal-checkout-help {
+  display: flex;
+  justify-self: start;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--color-primary-300);
+  font-size: 13px;
+  font-weight: 650;
 }
 
 .renewal-plan-cta {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowRight, CaretLeft, CaretRight, Check, Clock, CrownSimple, Diamond, HandCoins, IdentificationCard, Lightning, Lock, PaperPlaneTilt, Sparkle, X } from '@phosphor-icons/react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, CaretLeft, CaretRight, Check, Clock, CrownSimple, Diamond, HandCoins, IdentificationCard, Lightning, Lock, PaperPlaneTilt, Sparkle, X } from '@phosphor-icons/react';
 import { toast } from '../components/ui/Toast';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { errorMessage } from '../utils/errorMessage';
@@ -17,7 +17,6 @@ import type { MembershipPlanRow, PlanTier } from '../types/db';
 import { Page, PageTitle } from '../components/ui/page';
 import { Chip, Eyebrow, NocButton, Panel, SectionHead, StatusPill } from '../components/ui/noc';
 import Disclosure from '../components/ui/Disclosure';
-import GlassSheet from '../components/ui/GlassSheet';
 import CenteredDialog from '../components/ui/CenteredDialog';
 import './renew-membership.css';
 import PayChooser from '../components/payments/PayChooser';
@@ -125,6 +124,9 @@ function AccessList({ included, excluded }: { included: string[]; excluded: stri
 
 export default function RenewMembership() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const checkoutId = params.get('checkout');
   const [plans, setPlans] = useState<MembershipPlanRow[]>([]);
   const [current, setCurrent] = useState<MembershipWithPlan | null>(null);
   const [trialUsed, setTrialUsed] = useState(false);
@@ -144,7 +146,6 @@ export default function RenewMembership() {
   /** Null before 0091 — the request flow then falls back to instructions only. */
   const [requests, setRequests] = useState<RenewalRequest[] | null>(null);
   const [quote, setQuote] = useState<RefundQuote | null>(null);
-  const [sheet, setSheet] = useState(false);
   const [when, setWhen] = useState<string | null>(null);
   // 0167: the gym's own accounts, when it takes payments online.
   const gymApp = useGymApp();
@@ -212,7 +213,8 @@ export default function RenewMembership() {
         // Nothing is pre-selected. The old screen defaulted to the plan the
         // member was already on, so the button read "Renew Free Access — ₱0"
         // before they had touched anything. A link from Today can focus a plan for browsing.
-        const asked = new URLSearchParams(window.location.search).get('plan');
+        const url = new URLSearchParams(window.location.search);
+        const asked = url.get('checkout') ?? url.get('plan');
         if (asked && available.some((p) => p.id === asked && p.is_active)) setBrowseId(asked);
       } catch (err) {
         if (!cancelled) toast.error(errorMessage(err, 'Could not load the plans'));
@@ -224,7 +226,7 @@ export default function RenewMembership() {
   }, []);
 
   const currentPlan = current?.membership_plans ?? null;
-  const selected = plans.find((p) => p.id === selectedId) ?? null;
+  const selected = plans.find((p) => p.id === (checkoutId ?? selectedId)) ?? null;
 
   /**
    * A plan the member cannot choose, and the reason why. Only the Freemium trial
@@ -283,7 +285,22 @@ export default function RenewMembership() {
       enabled: true,
     };
   };
-  const action = actionFor(selected);
+  const openCheckout = (id: string) => {
+    setBrowseId(id);
+    const next = new URLSearchParams(params);
+    next.set('checkout', id);
+    setParams(next, { state: { ...location.state, renewalCheckout: true } });
+  };
+
+  const closeCheckout = (replace = false) => {
+    if (!replace && location.state?.renewalCheckout) {
+      navigate(-1);
+      return;
+    }
+    const next = new URLSearchParams(params);
+    next.delete('checkout');
+    setParams(next, { replace: true });
+  };
 
   const openRequest = requests?.find((r) => r.status === 'open') ?? null;
   // A decision the member has not acted on: declined (with the reason) or
@@ -325,7 +342,7 @@ export default function RenewMembership() {
   /** After the desk is told (or sent a reference): the request panel takes over. */
   const sent = async (paid: boolean) => {
     await reload();
-    setSheet(false);
+    if (window.location.pathname === location.pathname && window.location.search === location.search) closeCheckout(true);
     setSelectedId(null);
     toast.success(paid ? 'Sent — waiting for the desk to approve your payment' : 'Sent — the front desk knows you are coming');
   };
@@ -346,6 +363,98 @@ export default function RenewMembership() {
     if (price === 0 || plan.duration_days == null || plan.duration_days < 60) return null;
     return `${peso(Math.round(price / (plan.duration_days / 30)))} a month`;
   };
+
+  if (checkoutId && selected && !lockedReason(selected) && actionFor(selected).enabled) {
+    const Sigil = TIER_SIGIL[selected.tier];
+    const price = Number(selected.price);
+    return (
+      <Page className="member-compact-page renewal-picker">
+        <header className="member-page-header">
+          <button type="button" className="renewal-checkout-back" aria-label="Back to membership plans" onClick={() => closeCheckout()}>
+            <ArrowLeft size={18} aria-hidden />
+          </button>
+          <div className="member-title-row"><h1>Payment options</h1></div>
+        </header>
+        <div className="renewal-checkout" data-tier={selected.tier} key={selected.id}>
+          <section className="renewal-checkout-summary" aria-label="Selected membership plan">
+            <div>
+              <h2>{selected.name}</h2>
+              <p><strong>{price > 0 ? peso(price) : 'Free'}</strong><span>{describeTerm(selected)}</span></p>
+            </div>
+            <span className="renewal-checkout-sigil"><Sigil size={30} weight="duotone" aria-hidden /></span>
+          </section>
+          {/* 0243: the gym lets members switch online — say exactly what happens to the days left, BEFORE paying. */}
+          {payMongo && Number(selected.price) > 0 && switchOnline && switchTerm && (
+            <div className="renewal-checkout-terms" data-switch-online={switchRule}>
+              <strong>When your plan starts</strong>
+              <span className="block" style={{ marginTop: 3 }}>
+                {switchRule === 'start_now'
+                  ? <>{selected.name} starts today{switchTerm.end ? ` and runs to ${longDate(switchTerm.end)}` : ''}. The {daysLeft} day{daysLeft === 1 ? '' : 's'} left on {current?.membership_plans?.name} end today and are not refunded.</>
+                  : <>Your {daysLeft} {current?.membership_plans?.name} day{daysLeft === 1 ? ' is' : 's are'} kept; {selected.name} starts on {longDate(switchTerm.start)}{switchTerm.end ? ` and runs to ${longDate(switchTerm.end)}` : ''}.</>}
+              </span>
+              <span className="block" style={{ marginTop: 3, color: 'var(--color-text-muted)' }}>{gym?.gym_name ?? 'Your gym'}&rsquo;s rule for switching plans online.</span>
+            </div>
+          )}
+          {payMongo && Number(selected.price) > 0 && switchMidTerm && !switchOnline && (
+            <p className="renewal-checkout-terms" data-switch-at-desk>
+              You are on {current?.membership_plans?.name} until {current?.expiry_date ? new Date(`${current.expiry_date}T00:00:00`).toLocaleDateString('en-PH', { month: 'long', day: 'numeric' }) : 'it ends'}.
+              Paying online renews the plan you have; switching to {selected.name} now is done at the desk, so nothing you have paid is lost.
+            </p>
+          )}
+          <section className="renewal-checkout-options" aria-labelledby="renewal-checkout-method">
+            <h2 id="renewal-checkout-method">Payment method</h2>
+            <PayChooser
+              amount={peso(Number(selected.price))}
+              online={payMongo && Number(selected.price) > 0 && (!switchMidTerm || switchOnline)
+                ? { purpose: 'membership', details: { plan_id: selected.id }, returnPath: '/member/renew', to: gym?.gym_name ?? 'the gym' } : null}
+              transfer={canPayOnline ? {
+                methods: payMethods, whose: 'the gym’s', approver: 'the desk',
+                send: async (methodId, reference, proof) => { await requestRenewalPaid(selected.id, methodId, reference, proof); await sent(true); },
+              } : null}
+              desk={{
+                next: Number(selected.price) > 0
+                  ? `Bring ${peso(Number(selected.price))} in cash — your plan changes when the desk records it.`
+                  : 'Nothing to pay — the desk moves you when you come in.',
+                button: openRequest ? 'Replace my request' : Number(selected.price) > 0 ? 'I’ll pay at the desk' : 'Tell the desk I am coming',
+                choose: async () => { await requestRenewal(selected.id, when ? `Coming ${when.toLowerCase()}` : undefined); await sent(false); },
+                body: (
+                  <div className="flex flex-col" style={{ gap: 10 }}>
+                    <div>
+                      <p className="inline-flex items-center" style={{ gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--color-primary-300)' }}>
+                        <Clock size={13} /> When will you come? (optional)
+                      </p>
+                      <div className="flex flex-wrap" style={{ gap: 8, marginTop: 8 }}>
+                        {['Today', 'Tomorrow', 'This week'].map((w) => (
+                          <Chip key={w} label={w} on={when === w} onClick={() => setWhen(when === w ? null : w)} />
+                        ))}
+                      </div>
+                    </div>
+                    {openRequest && (
+                      <p style={{ fontSize: 12.5, color: 'var(--color-secondary)' }}>
+                        This replaces your open request for {openRequest.planName}.
+                      </p>
+                    )}
+                  </div>
+                ),
+              }}
+            />
+          </section>
+          {payMongo && switchMidTerm && current && Number(current.membership_plans?.price ?? 0) > 0 && (
+            <div className="renewal-checkout-alternate" data-renew-current-instead>
+              <PayMongoPay purpose="membership" details={{ plan_id: current.plan_id }} amount={peso(Number(current.membership_plans?.price ?? 0))}
+                label={`Renew ${current.membership_plans?.name} instead — pay ${peso(Number(current.membership_plans?.price ?? 0))} now`}
+                returnPath="/member/renew" note={`Renews ${current.membership_plans?.name} instead — it runs on from your end date. GCash, Maya, card or QRPh, straight to the gym.`} />
+            </div>
+          )}
+          <button type="button" className="renewal-checkout-help" onClick={() => {
+            setSelectedId(selected.id);
+            setConfirmed(true);
+            closeCheckout(true);
+          }}>View payment instructions <ArrowRight size={15} aria-hidden /></button>
+        </div>
+      </Page>
+    );
+  }
 
   if (confirmed && selected) {
     const free = Number(selected.price) === 0;
@@ -387,7 +496,7 @@ export default function RenewMembership() {
             <SectionHead title="Pay in the app" />
             <ol className="flex flex-col" style={{ gap: 10, marginTop: 12 }}>
               {[
-                'Tap Back to plans below to open payment options.',
+                'Open payment options below.',
                 'Choose Pay online — GCash, Maya, card or QR Ph.',
                 `Pay ${peso(Number(selected.price))}. It is confirmed the moment it goes through, and your plan changes by itself.`,
               ].map((s, i) => (
@@ -405,7 +514,7 @@ export default function RenewMembership() {
               {[
                 `Send exactly ${peso(Number(selected.price))} to one of these:`,
                 'Keep the reference number from your receipt (a screenshot helps).',
-                'Tap Back to plans, choose Send to the gym, and type the reference.',
+                'Open payment options, choose Send to the gym, and enter the reference.',
                 'The desk checks it reached them and approves — your plan changes then.',
               ].map((s, i) => (
                 <li key={i} className="flex" style={{ gap: 12, fontSize: 13.5, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
@@ -444,8 +553,8 @@ export default function RenewMembership() {
         </section>
 
         {!free && (payMongo || payMethods.length > 0) && (
-          <NocButton variant="fill" onClick={() => { setConfirmed(false); setSheet(true); }} className="w-full" data-howto-pay-now>
-            Back to plans — pay now
+          <NocButton variant="fill" onClick={() => { setConfirmed(false); openCheckout(selected.id); }} className="w-full" data-howto-pay-now>
+            Open payment options
           </NocButton>
         )}
         <NocButton variant="ghost" onClick={() => navigate('/member/payments')} className="w-full">
@@ -602,7 +711,7 @@ export default function RenewMembership() {
                     <button type="button" className="renewal-plan-cta" disabled={!!locked || !choice.enabled}
                       onClick={() => {
                         setSelectedId(focused.id);
-                        if (requests) setSheet(true);
+                        if (requests) openCheckout(focused.id);
                         else setConfirmed(true);
                       }}>
                       {locked ? 'Trial unavailable' : !choice.enabled ? choice.label : isCurrent ? 'Renew this plan' : 'Choose this plan'}
@@ -701,82 +810,7 @@ export default function RenewMembership() {
             )}
           </div>}
 
-          <GlassSheet
-            open={sheet && selected != null}
-            onClose={() => setSheet(false)}
-            title={action.label}
-            subtitle={selected && Number(selected.price) > 0 ? `${peso(Number(selected.price))} · choose how you will pay` : 'Nothing to pay — the desk moves you'}
-            footer={
-              <NocButton variant="ghost" className="w-full" onClick={() => { setSheet(false); setConfirmed(true); }}>
-                Just show me what to do
-              </NocButton>
-            }
-          >
-            {/* 0243: the gym lets members switch online — say exactly what happens to the days left, BEFORE paying. */}
-            {selected && payMongo && Number(selected.price) > 0 && switchOnline && switchTerm && (
-              <div style={{ marginBottom: 14, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--color-hairline)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}
-                data-switch-online={switchRule}>
-                <b style={{ color: 'var(--color-text-primary)' }}>Switching to {selected.name} — {peso(Number(selected.price))}</b>
-                <span className="block" style={{ marginTop: 3 }}>
-                  {switchRule === 'start_now'
-                    ? <>{selected.name} starts today{switchTerm.end ? ` and runs to ${longDate(switchTerm.end)}` : ''}. The {daysLeft} day{daysLeft === 1 ? '' : 's'} left on {current?.membership_plans?.name} end today and are not refunded.</>
-                    : <>Your {daysLeft} {current?.membership_plans?.name} day{daysLeft === 1 ? ' is' : 's are'} kept; {selected.name} starts on {longDate(switchTerm.start)}{switchTerm.end ? ` and runs to ${longDate(switchTerm.end)}` : ''}.</>}
-                </span>
-                <span className="block" style={{ marginTop: 3, color: 'var(--color-text-muted)' }}>{gym?.gym_name ?? 'Your gym'}&rsquo;s rule for switching plans online.</span>
-              </div>
-            )}
-            {selected && payMongo && Number(selected.price) > 0 && switchMidTerm && !switchOnline && (
-              <p style={{ fontSize: 12.5, marginBottom: 14, color: 'var(--color-text-secondary)' }} data-switch-at-desk>
-                You are on {current?.membership_plans?.name} until {current?.expiry_date ? new Date(`${current.expiry_date}T00:00:00`).toLocaleDateString('en-PH', { month: 'long', day: 'numeric' }) : 'it ends'}.
-                Paying online renews the plan you have; switching to {selected.name} now is done at the desk, so nothing you have paid is lost.
-              </p>
-            )}
-            {selected && payMongo && switchMidTerm && current && Number(current.membership_plans?.price ?? 0) > 0 && (
-              <div style={{ marginBottom: 16 }} data-renew-current-instead>
-                <PayMongoPay purpose="membership" details={{ plan_id: current.plan_id }} amount={peso(Number(current.membership_plans?.price ?? 0))}
-                  label={`Renew ${current.membership_plans?.name} instead — pay ${peso(Number(current.membership_plans?.price ?? 0))} now`}
-                  returnPath="/member/renew" note={`Renews ${current.membership_plans?.name} instead — it runs on from your end date. GCash, Maya, card or QRPh, straight to the gym.`} />
-                <p style={{ fontSize: 12, marginTop: 12, color: 'var(--color-text-muted)' }}>Or, for {selected.name}:</p>
-              </div>
-            )}
-            {selected && (
-              <PayChooser
-                amount={peso(Number(selected.price))}
-                online={payMongo && Number(selected.price) > 0 && (!switchMidTerm || switchOnline)
-                  ? { purpose: 'membership', details: { plan_id: selected.id }, returnPath: '/member/renew', to: gym?.gym_name ?? 'the gym' } : null}
-                transfer={canPayOnline ? {
-                  methods: payMethods, whose: 'the gym’s', approver: 'the desk',
-                  send: async (methodId, reference, proof) => { await requestRenewalPaid(selected.id, methodId, reference, proof); await sent(true); },
-                } : null}
-                desk={{
-                  next: Number(selected.price) > 0
-                    ? `Bring ${peso(Number(selected.price))} in cash — your plan changes when the desk records it.`
-                    : 'Nothing to pay — the desk moves you when you come in.',
-                  button: openRequest ? 'Replace my request' : Number(selected.price) > 0 ? 'I’ll pay at the desk' : 'Tell the desk I am coming',
-                  choose: async () => { await requestRenewal(selected.id, when ? `Coming ${when.toLowerCase()}` : undefined); await sent(false); },
-                  body: (
-                    <div className="flex flex-col" style={{ gap: 10 }}>
-                      <div>
-                        <p className="inline-flex items-center" style={{ gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--color-primary-300)' }}>
-                          <Clock size={13} /> When will you come? (optional)
-                        </p>
-                        <div className="flex flex-wrap" style={{ gap: 8, marginTop: 8 }}>
-                          {['Today', 'Tomorrow', 'This week'].map((w) => (
-                            <Chip key={w} label={w} on={when === w} onClick={() => setWhen(when === w ? null : w)} />
-                          ))}
-                        </div>
-                      </div>
-                      {openRequest && (
-                        <p style={{ fontSize: 12.5, color: 'var(--color-secondary)' }}>
-                          This replaces your open request for {openRequest.planName}.
-                        </p>
-                      )}
-                    </div>
-                  ),
-                }}
-              />
-            )}
-          </GlassSheet>
+
         </>
       )}
     </Page>
