@@ -19,15 +19,12 @@
 }
 
 .member-clean-shell main:has(.attendance-page) {
-  --attendance-grid-line: color-mix(in srgb, var(--color-primary) 8%, transparent);
   scroll-padding-block-start: 130px;
   background-color: var(--color-bg) !important;
-  background-image:
-    radial-gradient(ellipse at 17% 12%, color-mix(in srgb, var(--color-primary) 21%, transparent), transparent 58%),
-    radial-gradient(ellipse at 100% 64%, color-mix(in srgb, var(--color-secondary) 12%, transparent), transparent 55%),
-    linear-gradient(var(--attendance-grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--attendance-grid-line) 1px, transparent 1px);
-  background-size: auto, auto, 24px 24px, 24px 24px;
+}
+
+:root:not([data-mode="light"]) .member-clean-shell main:has(.attendance-page) {
+  background-color: #000 !important;
 }
 
 .attendance-content,
