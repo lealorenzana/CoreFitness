@@ -93,6 +93,9 @@ export default function CoachHome() {
         <button type="button" onClick={() => navigate('/member/sessions?show=past&kind=pt')}>Past <span>{past.length}</span></button>
         {pkg && <button type="button" onClick={() => setPackageOpen(true)}>{activePackage ? 'My package' : 'My request'}</button>}
       </div>
+      {pkg && !activePackage && !ptOff && (
+        <SeeAll label={t('Ask for a session')} onClick={() => navigate('/member/book-session')} />
+      )}
       {!pkg && <div className="coach-package-section" ref={choicesRef}>
         <SectionHead title={pkg === undefined ? 'Coaching' : t('Choose how to train')} />
         <MyPackage hideHistory onPastCount={setPastPackageCount} onCurrent={receivePackage} />

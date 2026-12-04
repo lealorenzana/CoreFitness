@@ -348,11 +348,6 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
           <TrainingChoices settings={settings} ptMode={ptMode} />
         </div>
       )}
-      {/* Waiting on a package (asked, offered, paying): a single session is still open meanwhile. */}
-      {current && current.status !== 'active' && !ptOff && (
-        <TrainingChoices settings={null} ptMode={ptMode} />
-      )}
-
       {!hideHistory && past.length > 0 && (
         <button type="button" data-package-history className="coach-package-history-link" onClick={() => navigate('/member/coaching-history')}>
           <span>Past packages <small>{past.length}</small></span><CaretRight size={16} aria-hidden="true" />
