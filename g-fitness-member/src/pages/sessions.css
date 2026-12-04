@@ -86,60 +86,8 @@
 .sessions-pause-note { padding-bottom: 10px; border-bottom: 1px solid var(--session-rule); }
 .sessions-month-heading { margin: 19px 0 2px; color: var(--session-muted); font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
 
-.sessions-timeline-item {
-  display: grid;
-  grid-template-columns: 59px minmax(0, 1fr);
-  gap: 12px;
-}
-.sessions-entry-date { position: relative; padding-top: 14px; text-align: center; }
-.sessions-entry-date::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 13px;
-  bottom: -13px;
-  border-left: 1px dashed var(--session-rule);
-  pointer-events: none;
-}
-.sessions-timeline-item:not(:has(+ .sessions-timeline-item)) .sessions-entry-date::before { bottom: 15px; }
-.sessions-entry-date time {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding-bottom: 5px;
-  background: var(--color-bg);
-  color: var(--session-muted);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-}
-.sessions-day-number {
-  display: grid;
-  place-items: center;
-  width: 31px;
-  height: 31px;
-  margin-bottom: 2px;
-  border: 1px solid var(--session-rule);
-  border-radius: 50%;
-  background: var(--color-surface);
-  color: var(--color-text-primary);
-  font-size: 12px;
-  font-weight: 700;
-}
-.sessions-entry {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-  padding: 15px 0 10px;
-  border-bottom: 1px solid var(--session-rule);
-}
-.sessions-entry-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.sessions-entry-avatar { display: grid; place-items: center; border-radius: 9px; width: 32px; height: 32px; flex: none; background: var(--color-surface); color: var(--session-muted); }
-.sessions-entry-title { font-size: 16px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
 .sessions-countdown { display: block; margin-top: 4px; font-size: 11px; color: var(--color-primary-300); }
-.sessions-entry-copy svg { flex-shrink: 0; }
+.sessions-page .member-history-copy svg { flex-shrink: 0; }
 .sessions-entry-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; width: 100%; }
 .sessions-entry-actions:empty { display: none; }
 .sessions-entry-actions button {
@@ -160,7 +108,3 @@
 .sessions-empty-icon { display: grid; place-items: center; width: 40px; height: 40px; color: var(--session-muted); }
 .sessions-empty-state h3 { font-size: 16px; font-weight: 700; }
 .sessions-empty-state p { color: var(--session-muted); font-size: 13px; line-height: 1.55; }
-
-@media (max-width: 360px) {
-  .sessions-timeline-item { grid-template-columns: 51px minmax(0, 1fr); gap: 8px; }
-}

@@ -1,0 +1,36 @@
+.package-history-page { --stack: 14px; flex: 1; }
+
+.member-clean-shell .package-history-page > .member-page-header {
+  background: var(--color-bg) !important;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.package-history-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  color: var(--color-text-secondary);
+}
+.package-history-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+.package-history-search input:focus { outline: 0; box-shadow: none; }
+.package-history-search:focus-within { outline: 2px solid var(--color-primary-300); outline-offset: 1px; }
+
+.package-history-count { padding: 0 0 6px; color: var(--color-text-secondary); font-size: 12px; border-bottom: 1px solid var(--color-hairline); }
+.package-history-status { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; margin-top: 3px; color: var(--color-text-secondary); font-size: 12px; }
+.package-history-dates, .package-history-reason { margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--color-text-primary); }
+.package-history-dates > span, .package-history-reason > span { display: block; font-size: 11px; color: var(--color-text-secondary); }
+.package-history-dates { font-size: 11px; color: var(--color-text-secondary); }
+.package-history-dates > span { font-size: 12px; color: var(--color-text-primary); }
+.package-history-empty { padding-block: 15px; color: var(--color-text-secondary); font-size: 13px; }

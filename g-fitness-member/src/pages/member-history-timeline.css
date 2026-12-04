@@ -1,0 +1,56 @@
+.member-history-row {
+  display: grid;
+  grid-template-columns: 59px minmax(0, 1fr);
+  gap: 12px;
+}
+.member-history-date { position: relative; padding-top: 14px; text-align: center; }
+.member-history-date::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 13px;
+  bottom: -13px;
+  border-left: 1px dashed var(--color-hairline);
+  pointer-events: none;
+}
+.member-history-row:not(:has(+ .member-history-row)) .member-history-date::before { bottom: 15px; }
+.member-history-date time {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding-bottom: 5px;
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.member-history-day {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  margin-bottom: 2px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.member-history-entry {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 15px 0 10px;
+  border-bottom: 1px solid var(--color-hairline);
+}
+.member-history-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.member-history-avatar { display: grid; place-items: center; border-radius: 9px; width: 32px; height: 32px; flex: none; background: var(--color-surface); color: var(--color-text-secondary); }
+.member-history-title { font-size: 16px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+
+@media (max-width: 360px) {
+  .member-history-row { grid-template-columns: 51px minmax(0, 1fr); gap: 8px; }
+}

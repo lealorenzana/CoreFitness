@@ -28,6 +28,7 @@ import type { BookingStatus } from '../types/db';
 import { Page, PageTitle } from '../components/ui/page';
 import { StatusPill, TextTabs } from '../components/ui/noc';
 import './sessions.css';
+import './member-history-timeline.css';
 import CancelBookingDialog from '../components/ui/CancelBookingDialog';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
@@ -240,26 +241,26 @@ export default function BookingHistory() {
     const checkedIn = row.startsAt ? visitDays.has(localDateKey(row.startsAt)) : false;
     const Icon = row.kind === 'pt' ? Barbell : UsersThree;
     return (
-      <article key={`${row.kind}-${row.id}`} className="sessions-timeline-item" data-session-id={row.id}>
+      <article key={`${row.kind}-${row.id}`} className="member-history-row" data-session-id={row.id}>
 
-        <div className="sessions-entry-date">
+        <div className="member-history-date">
           <time dateTime={row.startsAt ?? undefined}>
             {when ? <>
-              <span className="sessions-day-number">{when.getDate()}</span>
+              <span className="member-history-day">{when.getDate()}</span>
               <span>{when.toLocaleDateString('en-US', { month: 'short' })} · {when.toLocaleDateString('en-US', { weekday: 'short' })}</span>
               <span>{when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>
-            </> : <><span className="sessions-day-number">—</span><span>Unscheduled</span></>}
+            </> : <><span className="member-history-day">—</span><span>Unscheduled</span></>}
           </time>
         </div>
-        <div className="sessions-entry">
-          <div className="sessions-entry-avatar" aria-hidden="true">
+        <div className="member-history-entry">
+          <div className="member-history-avatar" aria-hidden="true">
             {row.kind === 'pt' && row.trainerPhoto
               ? <Avatar name={row.trainerName ?? ''} photoUrl={row.trainerPhoto} size={32} />
               : <Icon size={16} />}
           </div>
-          <div className="sessions-entry-copy">
+          <div className="member-history-copy">
             <span className="flex items-baseline justify-between" style={{ gap: 8 }}>
-              <span className="sessions-entry-title">{row.kind === 'pt' ? row.trainerName ?? row.title : row.title}</span>
+              <span className="member-history-title">{row.kind === 'pt' ? row.trainerName ?? row.title : row.title}</span>
             </span>
             {view === 'upcoming' && row.startsAt && <span className="sessions-countdown">{countdown(row.startsAt, now)}</span>}
             <span className="block" style={{ fontSize: 12, marginTop: 2, lineHeight: 1.45, color: 'var(--color-text-secondary)' }}>
