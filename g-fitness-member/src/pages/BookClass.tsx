@@ -619,6 +619,12 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   const ClassCalendar = mode === 'classes' ? NotebookClassCalendar : ArtCalendar;
   const weekClasses = filter === 'classes' ? week.grid.am.concat(week.grid.mid, week.grid.pm)
     .reduce((total, cell) => total + cell.count, 0) : 0;
+  // The notebook stamp counts the Monday to Sunday week its diary shows, so the number matches the dots under it.
+  const diaryMonday = new Date(chosenDay.getFullYear(), chosenDay.getMonth(), chosenDay.getDate() - (chosenDay.getDay() + 6) % 7);
+  const diaryNextMonday = new Date(diaryMonday.getFullYear(), diaryMonday.getMonth(), diaryMonday.getDate() + 7);
+  const diaryClasses = visibleClasses.filter((c) => { const d = new Date(c.scheduledAt); return d >= diaryMonday && d < diaryNextMonday; }).length;
+  const todayKey = dayKeyOf(week.days[0]);
+  const diaryIsThisWeek = weekOffset === 0 && todayKey >= dayKeyOf(diaryMonday) && todayKey < dayKeyOf(diaryNextMonday);
 
   const legacyPtConfirmation = (
       <Modal
@@ -676,7 +682,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
       <PauseNotice />
       {showTrainHero && (mode === 'classes' ? <section className="notebook-intro" aria-label="Group classes">
         <div><span className="notebook-eyebrow">Group training</span><h2>A little time.<br />A stronger you.</h2></div>
-        <div className="notebook-week-stamp"><strong>{loading ? '—' : weekClasses}</strong><span>classes<br />this week</span></div>
+        <div className="notebook-week-stamp"><strong>{loading ? '—' : diaryClasses}</strong><span>{diaryClasses === 1 ? 'class' : 'classes'}<br />{diaryIsThisWeek ? 'this week' : 'that week'}</span></div>
       </section> : <section className="classes-welcome train-hero" aria-label={filter === 'classes' ? 'Group classes' : 'Gym events'}>
         <div className="train-hero-copy">
           <div className="train-hero-label">{filter === 'classes' ? 'Group training' : 'From your gym'}</div>
