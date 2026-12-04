@@ -3,10 +3,7 @@
   --attendance-ink: var(--color-primary-300);
   --attendance-tint: color-mix(in srgb, var(--color-primary) 15%, transparent);
   --attendance-line: color-mix(in srgb, var(--color-primary) 30%, var(--color-hairline));
-  --attendance-reflection: color-mix(in srgb, var(--color-secondary) 13%, transparent);
-  --attendance-glass: color-mix(in srgb, var(--surface-solid) 88%, transparent);
-  --attendance-sheen: linear-gradient(128deg, var(--attendance-tint), transparent 53%, var(--attendance-reflection));
-  --attendance-ray: linear-gradient(104deg, var(--attendance-ink), var(--color-primary) 58%, var(--color-secondary));
+  --attendance-fill: var(--surface-solid);
 }
 
 .member-clean-shell .attendance-page.member-compact-page { gap: 10px !important; }
@@ -58,15 +55,8 @@
   padding: 4px;
   border: 1px solid var(--attendance-line);
   border-radius: 14px;
-  background: var(--attendance-sheen), var(--surface-solid);
-  box-shadow: 0 7px 20px -10px var(--color-primary), inset 0 1px var(--attendance-line);
-}
-
-@supports (backdrop-filter: blur(1px)) {
-  .attendance-section-tabs {
-    background: var(--attendance-sheen), var(--attendance-glass);
-    backdrop-filter: blur(20px);
-  }
+  background: var(--attendance-fill);
+  box-shadow: inset 0 1px var(--attendance-line);
 }
 
 .attendance-section-tabs button {
@@ -87,7 +77,7 @@
 
 .attendance-section-tabs button[aria-selected="true"] {
   border-color: var(--attendance-line);
-  background: var(--attendance-sheen), linear-gradient(var(--attendance-tint), transparent);
+  background: var(--attendance-tint);
   box-shadow: inset 0 -2px var(--attendance-ink), 0 0 14px -5px var(--color-primary);
   color: var(--color-text-primary);
 }
@@ -112,12 +102,12 @@
   min-width: 0;
   border: 1px solid var(--attendance-line);
   border-radius: 16px;
-  background: var(--attendance-sheen), var(--attendance-glass);
-  box-shadow: inset 0 1px var(--attendance-line), 0 10px 28px -24px var(--color-primary);
+  background: var(--attendance-fill);
+  box-shadow: inset 0 1px var(--attendance-line);
 }
 
 .attendance-page .attendance-traffic.member-panel {
-  background: var(--attendance-sheen), var(--attendance-glass) !important;
+  background: var(--attendance-fill) !important;
   border-radius: 16px !important;
 }
 
@@ -128,8 +118,7 @@
 
 .attendance-calendar-header {
   padding-block-end: 9px;
-  border-block-end: 1px solid transparent;
-  border-image: linear-gradient(90deg, var(--attendance-ink), var(--attendance-line), transparent) 1;
+  border-block-end: 1px solid var(--attendance-line);
 }
 
 .attendance-calendar-header,
@@ -153,12 +142,12 @@
   border-radius: 12px;
   color: var(--attendance-ink);
 }
-.attendance-calendar-nav button { border: 1px solid var(--attendance-line); background: var(--attendance-glass); }
+.attendance-calendar-nav button { border: 1px solid var(--attendance-line); background: var(--attendance-fill); }
 .attendance-calendar-meta button { padding-inline: 9px; font-size: 12px; font-weight: 650; }
 .attendance-calendar-meta { color: var(--color-text-secondary); font-size: 12px; }
 
 .attendance-calendar-grid {
-  --attendance-cell: color-mix(in srgb, var(--color-primary) 8%, var(--attendance-glass));
+  --attendance-cell: color-mix(in srgb, var(--color-primary) 8%, var(--attendance-fill));
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: clamp(4px, 1.5vw, 6px);
@@ -189,7 +178,7 @@
   min-height: 39px;
   border: 1px solid var(--attendance-line);
   border-radius: clamp(9px, 3vw, 13px);
-  background: linear-gradient(145deg, var(--attendance-tint), transparent 75%), var(--attendance-cell);
+  background: var(--attendance-cell);
   color: var(--color-text-secondary);
   font-size: 13px;
   font-weight: 650;
@@ -199,7 +188,7 @@
 .attendance-calendar-grid button[aria-current='date'] { color: var(--color-text-primary); }
 .attendance-calendar-grid button[aria-pressed='true'] {
   border-color: var(--attendance-ink);
-  background: var(--attendance-sheen), var(--attendance-cell);
+  background: var(--attendance-tint);
   box-shadow: inset 0 -2px var(--attendance-ink), 0 0 15px -6px var(--color-primary);
   color: var(--color-text-primary);
 }
@@ -248,7 +237,6 @@
   margin-top: 12px;
   padding: 9px 10px;
   border-block: 1px solid var(--attendance-line);
-  background: linear-gradient(90deg, var(--attendance-tint), transparent);
   font-size: 12px;
   color: var(--color-text-secondary);
 }
@@ -262,7 +250,7 @@
 .attendance-page button:focus-visible { outline: 2px solid var(--attendance-ink); outline-offset: 2px; }
 
 .attendance-overview { overflow: hidden; }
-.attendance-overview-title { position: relative; display: flex; align-items: center; min-height: 54px; padding: 14px 15px; background: var(--attendance-sheen); border-bottom: 1px solid var(--attendance-line); }
+.attendance-overview-title { position: relative; display: flex; align-items: center; min-height: 54px; padding: 14px 15px; border-bottom: 1px solid var(--attendance-line); }
 .attendance-overview-title h2 { position: relative; z-index: 1; font-size: 17px; font-weight: 730; }
 .attendance-overview-title img { position: absolute; inset: -12px 12px auto auto; width: 80px; height: 80px; object-fit: contain; opacity: .84; filter: drop-shadow(0 0 8px var(--color-primary)); pointer-events: none; }
 .attendance-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 13px; }
@@ -279,7 +267,7 @@
 .attendance-usual strong, .attendance-usual svg { color: var(--attendance-ink); }
 .attendance-habit-chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
 .attendance-habit-chart > div { display: grid; justify-items: center; grid-template-rows: 14px 40px 14px; align-items: end; gap: 5px; font-size: 10px; color: var(--color-text-secondary); }
-.attendance-habit-chart i { display: block; width: min(100%, 20px); height: max(2px, var(--bar-height)); border-radius: 5px 5px 2px 2px; background: linear-gradient(to top, var(--color-primary), var(--attendance-ink)); }
+.attendance-habit-chart i { display: block; width: min(100%, 20px); height: max(2px, var(--bar-height)); border-radius: 5px 5px 2px 2px; background: var(--attendance-ink); }
 .attendance-habit-summary { margin-top: 10px; color: var(--color-text-secondary); font-size: 12px; }
 .attendance-habit-summary strong { margin-inline-start: 4px; color: var(--attendance-ink); }
 .attendance-recent .attendance-muted { margin-top: 10px; }
@@ -304,7 +292,7 @@
 .attendance-trend-chart li > :last-child { text-align: end; }
 .attendance-trend-chart li[data-current] { color: var(--attendance-ink); font-weight: 700; }
 .attendance-chart-track { height: 6px; border-radius: 5px; background: var(--color-hairline); }
-.attendance-chart-track i { display: block; height: 100%; border-radius: inherit; background: var(--attendance-ray); }
+.attendance-chart-track i { display: block; height: 100%; border-radius: inherit; background: var(--attendance-ink); }
 .attendance-trend-chart li:not([data-current]) .attendance-chart-track i { opacity: .58; }
 
 .attendance-traffic-days {
@@ -357,3 +345,52 @@
 .attendance-traffic-windows dd > span,
 .attendance-traffic-note { color: var(--color-text-secondary); font-size: 11px; }
 .attendance-traffic-note { margin-top: 10px; }
+
+/* Match the scan lines, illuminated edges and moving reflection in Progress Lab. */
+:root:not([data-mode="light"]) .attendance-page {
+  --attendance-fill: color-mix(in srgb, var(--color-primary-700) 16%, transparent);
+  --attendance-lines: repeating-linear-gradient(rgb(255 255 255 / .035) 0 1px, transparent 1px 3px);
+  --attendance-sweep: linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--attendance-ink) 18%, transparent) 45%, rgb(255 255 255 / .07) 50%, transparent 60%);
+  --attendance-edge-light: color-mix(in srgb, var(--attendance-ink) 42%, transparent);
+  --attendance-glow: color-mix(in srgb, var(--attendance-ink) 60%, transparent);
+}
+
+:root:not([data-mode="light"]) .attendance-page .attendance-section-tabs {
+  background: var(--attendance-lines), color-mix(in srgb, var(--color-primary-700) 16%, #000);
+  border-color: var(--attendance-edge-light);
+}
+
+:root:not([data-mode="light"]) .attendance-page :is(
+  .attendance-overview, .attendance-visit-trend, .attendance-habits,
+  .attendance-traffic.member-panel, .attendance-traffic-week, .attendance-recent
+) {
+  background: var(--attendance-sweep) 120% 0 / 300% 100% no-repeat, var(--attendance-lines), var(--attendance-fill) !important;
+  border-color: var(--attendance-edge-light);
+  box-shadow: inset 0 1px var(--attendance-edge-light), inset 0 0 28px -12px var(--attendance-glow), 0 0 26px -12px var(--attendance-glow) !important;
+}
+
+:root:not([data-mode="light"]) .attendance-calendar-grid button {
+  background-image: var(--attendance-lines);
+}
+
+:root:not([data-mode="light"]) .attendance-page :is(.attendance-stat-grid dd, .attendance-kicker, .attendance-calendar-header h2, .attendance-habit-chart strong, .attendance-trend-chart li[data-current] > :last-child) {
+  text-shadow: 0 0 12px var(--attendance-glow);
+}
+
+:root:not([data-mode="light"]) .attendance-page :is(.attendance-habit-chart i, .attendance-chart-track i) {
+  box-shadow: 0 0 8px var(--attendance-glow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-mode="light"]) .attendance-page :is(
+    .attendance-overview, .attendance-visit-trend, .attendance-habits,
+    .attendance-traffic, .attendance-traffic-week, .attendance-recent
+  ) {
+    animation: attendance-sweep 7s ease-in-out infinite;
+  }
+
+  @keyframes attendance-sweep {
+    0%, 20% { background-position: 120% 0, 0 0; }
+    70%, 100% { background-position: -40% 0, 0 0; }
+  }
+}
