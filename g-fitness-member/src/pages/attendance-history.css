@@ -113,6 +113,21 @@
   background: color-mix(in srgb, var(--color-primary) 16%, var(--attendance-cell));
   color: var(--color-text-primary);
 }
+.attendance-day-content {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding-top: 4px;
+  line-height: 1;
+}
+.attendance-day-icon {
+  display: grid;
+  place-items: center;
+  height: 11px;
+  color: var(--attendance-ink);
+}
+.attendance-day-icon[data-mark='scheduled'] { color: var(--color-secondary-300); }
+.attendance-day-icon[data-mark='rest'] { color: var(--color-text-muted); }
 .attendance-day-marks {
   position: absolute;
   inset-block-start: 2px;

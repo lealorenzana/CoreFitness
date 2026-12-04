@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, CalendarBlank, CaretLeft, CaretRight, CheckCircle, Clock, Fire, Target } from '@phosphor-icons/react';
+import { Barbell, CalendarBlank, CaretLeft, CaretRight, CheckCircle, Clock, Fire, Minus, Target } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { getCurrentUser } from '../utils/auth';
 import { listMemberAttendancePage } from '../lib/api/attendance';
@@ -25,11 +25,11 @@ const clock = (at: string | Date) => (typeof at === 'string' ? new Date(at) : at
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const MARKS = [
-  { id: 'visit', label: 'Check-in' },
-  { id: 'workout', label: 'Workout' },
-  { id: 'scheduled', label: 'Booking or event' },
-  { id: 'planned', label: 'Training plan' },
-  { id: 'rest', label: 'No workout logged' },
+  { id: 'visit', label: 'Check-in', icon: CheckCircle },
+  { id: 'workout', label: 'Workout', icon: Barbell },
+  { id: 'scheduled', label: 'Booking or event', icon: CalendarBlank },
+  { id: 'planned', label: 'Training plan', icon: Target },
+  { id: 'rest', label: 'No workout logged', icon: Minus },
 ] as const;
 type Mark = (typeof MARKS)[number]['id'];
 
@@ -216,13 +216,20 @@ export default function AttendanceHistory() {
                 rest: key < today && !!data?.workouts && !data.workouts.has(key),
               };
               const marks = MARKS.filter(mark => markers[mark.id]);
+              const featured = marks.find(mark => mark.id === 'workout') ?? marks[0];
+              const DateIcon = featured?.icon;
               const inStreak = streaksOn && streakStart && key >= streakStart && key <= streakEnd;
               return (
                 <button key={key} type="button" aria-pressed={key === day} aria-current={key === today ? 'date' : undefined}
                   aria-label={[fullDate(date), ...marks.map(mark => mark.label), ...(inStreak ? ['Current visit streak'] : [])].join(', ')}
                   data-streak={!!inStreak || undefined}
                   onClick={() => setDay(key)}>
-                  <span>{date.getDate()}</span>
+                  <span className="attendance-day-content">
+                    <span>{date.getDate()}</span>
+                    <span className="attendance-day-icon" data-mark={featured?.id} aria-hidden>
+                      {DateIcon && <DateIcon size={11} weight="bold" />}
+                    </span>
+                  </span>
                   {marks.length > 0 && <span className="attendance-day-marks">{marks.map(mark => <DayMark key={mark.id} mark={mark.id} />)}</span>}
                 </button>
               );
