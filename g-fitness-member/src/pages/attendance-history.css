@@ -132,7 +132,7 @@
 }
 .attendance-day-marks .attendance-day-mark { width: 5px; height: 5px; }
 .attendance-day-mark[data-mark='visit'] { color: var(--attendance-ink); }
-.attendance-day-mark[data-mark='workout'] { border-radius: 1px; color: var(--color-text-primary); }
+.attendance-day-mark[data-mark='workout'] { color: var(--color-text-primary); }
 .attendance-day-mark[data-mark='scheduled'] { color: var(--color-secondary-300); }
 .attendance-day-mark[data-mark='planned'] { border: 1px solid currentColor; background: transparent; color: var(--attendance-ink); }
 .attendance-calendar .attendance-day-mark[data-mark='rest'] { height: 2px; color: var(--color-text-muted); }
