@@ -1,262 +1,306 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check } from '@phosphor-icons/react';
+import { Barbell, CalendarBlank, CaretLeft, CaretRight, CheckCircle, Clock, Fire, Minus, Target } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { getCurrentUser } from '../utils/auth';
-import { listMemberAttendance } from '../lib/api/attendance';
-import type { AttendanceRow } from '../types/db';
-import { dateKey, localDateKey } from '../utils/dates';
+import { listMemberAttendancePage } from '../lib/api/attendance';
+import { listEvents, listRegistrations, type EventRow } from '../lib/api/events';
+import { DAY_FULL, listMyPlan } from '../lib/api/gymPlans';
+import { listWorkoutDays } from '../lib/api/routines';
+import type { AttendanceRow, GymPlanRow } from '../types/db';
+import { addDays, dateKey, localDateKey, monthKey, weekRangeLabel } from '../utils/dates';
+import { loadCalendarBookings } from '../services/todayCalendar';
 import { Page, PageTitle } from '../components/ui/page';
-import { PageHero } from '../components/ui/PageHero';
-import WeekMarks from '../components/ui/WeekMarks';
-import ArtCalendar from '../components/ui/ArtCalendar';
-import { Eyebrow, InlineStat, LineRow, SectionHead, SeeAll } from '../components/ui/noc';
+import { LineRow, SectionHead, SeeAll } from '../components/ui/noc';
 import GymTrafficCard from '../components/ui/GymTrafficCard';
 import DayWorkoutsSheet from '../components/ui/DayWorkoutsSheet';
-import { listWorkoutDays } from '../lib/api/routines';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
+import './attendance-history.css';
 
+const localDay = (key: string) => new Date(`${key}T00:00:00`);
+const shortDate = (day: Date) => day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const fullDate = (day: Date) => day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+const clock = (at: string | Date) => (typeof at === 'string' ? new Date(at) : at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/** 'YYYY-MM-DD' as local parts — `new Date('YYYY-MM-DD')` reads it as UTC. */
-function localDay(key: string): Date {
-  const [y, m, d] = key.split('-').map(Number);
-  return new Date(y, m - 1, d);
+const MARKS = [
+  { id: 'visit', label: 'Check-in', icon: CheckCircle },
+  { id: 'workout', label: 'Workout', icon: Barbell },
+  { id: 'scheduled', label: 'Booking or event', icon: CalendarBlank },
+  { id: 'planned', label: 'Training plan', icon: Target },
+  { id: 'rest', label: 'No workout logged', icon: Minus },
+] as const;
+type Mark = (typeof MARKS)[number]['id'];
+
+function DayMark({ mark }: { mark: (typeof MARKS)[number] }) {
+  const Icon = mark.icon;
+  return <Icon className="attendance-day-mark" data-mark={mark.id} size={12} weight="bold" aria-hidden />;
 }
 
-/** Longest run of consecutive calendar days, and the run ending today. */
-function computeStreaks(dateStrings: string[]): { current: number; longest: number } {
-  const days = new Set(dateStrings);
-  let longest = 0;
+function computeStreaks(days: Set<string>, today: string) {
+  let best = 0;
   let run = 0;
-  const sorted = [...days].sort();
-  for (let i = 0; i < sorted.length; i++) {
-    if (i > 0) {
-      const diffDays = Math.round((localDay(sorted[i]).getTime() - localDay(sorted[i - 1]).getTime()) / 86_400_000);
-      run = diffDays === 1 ? run + 1 : 1;
-    } else {
-      run = 1;
-    }
-    longest = Math.max(longest, run);
+  let previous = '';
+  for (const day of [...days].sort()) {
+    run = previous && day === addDays(previous, 1) ? run + 1 : 1;
+    best = Math.max(best, run);
+    previous = day;
   }
   let current = 0;
-  const cursor = new Date();
-  // Today is not over: a member who trained yesterday and has not come in yet
-  // still has a run, and reading "0" at 6am says it broke when it has not.
-  if (!days.has(dateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
-  // `dateKey`, not `toISOString()`: the set is keyed on local dates, and before
-  // 8am Manila the UTC key is yesterday — every streak read as 0.
-  while (days.has(dateKey(cursor))) {
-    current += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return { current, longest };
+  let day = days.has(today) ? today : addDays(today, -1);
+  while (days.has(day)) { current += 1; day = addDays(day, -1); }
+  return { current, best };
 }
 
-/**
- * Every visit, the week, and the month (Nocturne redesign).
- *
- * **"Attendance Rate" is gone, and on purpose.** It divided the last thirty
- * days' visits by thirty — seven visits read as "23%" — which is a daily target
- * nobody set, dressed as a measurement. The same shape of invented denominator
- * as the hardcoded 20-visits "Consistency Score" removed from Progress. The count
- * of visits in the last thirty days says the true thing without grading it.
- *
- * The month grid now pages back through any month with a check-in, rather than a
- * select that only offered the current year.
- *
- * Reworked 2026-09-19: the month says how it compares with the one before;
- * "Your habits" states the usual time and weekday from real check-ins; "When the
- * gym is busy" reads `gym_traffic()` (0091), the function the admin Dashboard's
- * heatmap now uses too; and Recent visits is a preview of five with "See all"
- * to its own page — a list never grows in place.
- */
-const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+async function loadVisitHistory(memberId: string) {
+  const batch = 500;
+  const first = await listMemberAttendancePage(memberId, 0, batch - 1);
+  const rows = first.rows;
+  for (let offset = batch; offset < first.total; offset += batch) {
+    const next = await listMemberAttendancePage(memberId, offset, offset + batch - 1);
+    rows.push(...next.rows);
+  }
+  return rows;
+}
 
 export default function AttendanceHistory() {
-  const streaksOn = moduleOn(useGymApp(), 'streaks');
+  const gym = useGymApp();
+  const slotsOn = moduleOn(gym, 'slots');
+  const eventsOn = moduleOn(gym, 'events');
+  const streaksOn = moduleOn(gym, 'streaks');
   const navigate = useNavigate();
-  const now = new Date();
-  // Read once — Date.now() inside a memo is impure (react-hooks/purity).
-  const [openedAt] = useState(() => Date.now());
-  const [cursor, setCursor] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
-  const [records, setRecords] = useState<AttendanceRow[]>([]);
-  // Lazy, so a signed-out render starts not-loading instead of flipping state
-  // synchronously inside the effect.
-  const [loading, setLoading] = useState(() => getCurrentUser() != null);
+  const memberId = getCurrentUser()?.id;
+  const [openedAt] = useState(() => new Date());
+  const today = dateKey(openedAt);
+  const [month, setMonth] = useState(() => new Date(openedAt.getFullYear(), openedAt.getMonth(), 1));
+  const [day, setDay] = useState(today);
+  const [openWorkout, setOpenWorkout] = useState<string | null>(null);
+  const [records, setRecords] = useState<AttendanceRow[] | null | undefined>(memberId ? undefined : []);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [plan, setPlan] = useState<GymPlanRow[] | null>();
+  const [events, setEvents] = useState<EventRow[] | null>();
+  const [monthData, setMonthData] = useState<{
+    month: string; workouts: Set<string> | null; schedule: Awaited<ReturnType<typeof loadCalendarBookings>> | null;
+  } | null>(null);
 
   useEffect(() => {
-    const user = getCurrentUser();
-    if (!user) return;
-    listMemberAttendance(user.id)
-      .then(setRecords)
-      .catch(() => setRecords([]))
-      .finally(() => setLoading(false));
-  }, []);
-
-  /** Days in the shown month with a finished workout (0086), for the barbell mark. */
-  const [workoutDays, setWorkoutDays] = useState<Set<string>>(new Set());
-  /** The day tapped open in the calendar. */
-  const [openDay, setOpenDay] = useState<string | null>(null);
-
-  useEffect(() => {
-    const user = getCurrentUser();
-    if (!user) return;
-    const from = dateKey(new Date(cursor.getFullYear(), cursor.getMonth(), 1));
-    const to = dateKey(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0));
+    if (!memberId) return;
     let alive = true;
-    listWorkoutDays(user.id, from, to)
-      .then((days) => { if (alive) setWorkoutDays(days); })
-      .catch(() => { /* the calendar still works without the marks */ });
+    void loadVisitHistory(memberId).then(rows => { if (alive) setRecords(rows); }, () => { if (alive) setRecords(null); });
     return () => { alive = false; };
-  }, [cursor]);
+  }, [memberId, loadAttempt]);
 
-  const openDaySheet = (key: string) => setOpenDay(key);
+  useEffect(() => {
+    if (!memberId) return;
+    let alive = true;
+    void listMyPlan(memberId).then(rows => { if (alive) setPlan(rows); }, () => { if (alive) setPlan(null); });
+    return () => { alive = false; };
+  }, [memberId]);
 
-  // `localDateKey`, not `.slice(0, 10)`: the column is UTC, so a 7am visit was
-  // filed to the previous day while the grid plotted it on the right one.
-  const checkInDates = useMemo(() => records.map((r) => localDateKey(r.check_in_time)), [records]);
-  const visited = useMemo(() => new Set(checkInDates), [checkInDates]);
+  useEffect(() => {
+    if (!memberId || !eventsOn) return;
+    let alive = true;
+    void Promise.all([listEvents(), listRegistrations()]).then(([all, registrations]) => {
+      const registered = new Set(registrations.filter(row => row.member_id === memberId).map(row => row.event_id));
+      if (alive) setEvents(all.filter(event => !event.cancelled && registered.has(event.id)));
+    }, () => { if (alive) setEvents(null); });
+    return () => { alive = false; };
+  }, [memberId, eventsOn]);
 
-  /** This week, Sunday to Saturday — derived from the same rows, so it cannot disagree. */
-  const week = useMemo(() => {
-    const t = new Date();
-    const sunday = new Date(t.getFullYear(), t.getMonth(), t.getDate() - t.getDay());
-    const days: boolean[] = [];
-    const dayNumbers: number[] = [];
-    for (let i = 0; i < 7; i += 1) {
-      const d = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + i);
-      days.push(visited.has(dateKey(d)));
-      dayNumbers.push(d.getDate());
+  useEffect(() => {
+    if (!memberId) return;
+    let alive = true;
+    const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+    void Promise.all([
+      listWorkoutDays(memberId, dateKey(month), dateKey(last)).catch(() => null),
+      loadCalendarBookings(memberId, month, slotsOn).catch(() => null),
+    ]).then(([workouts, schedule]) => {
+      if (alive) setMonthData({ month: monthKey(month), workouts, schedule });
+    });
+    return () => { alive = false; };
+  }, [memberId, month, slotsOn]);
+
+  const visitsByDay = useMemo(() => {
+    const groups = new Map<string, AttendanceRow[]>();
+    for (const row of records ?? []) {
+      const key = localDateKey(row.check_in_time);
+      const previous = groups.get(key);
+      if (previous) previous.push(row); else groups.set(key, [row]);
     }
-    return { days, dayNumbers, todayIndex: t.getDay() };
-  }, [visited]);
+    return groups;
+  }, [records]);
 
-  const { current: currentStreak, longest: longestStreak } = useMemo(() => computeStreaks(checkInDates), [checkInDates]);
-  const last30 = useMemo(() => {
-    const t = new Date();
-    const cutoff = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 29).getTime();
-    return [...visited].filter((d) => localDay(d).getTime() >= cutoff).length;
-  }, [visited]);
+  const visited = useMemo(() => new Set(visitsByDay.keys()), [visitsByDay]);
+  const streaks = useMemo(() => computeStreaks(visited, today), [visited, today]);
+  const data = monthData?.month === monthKey(month) ? monthData : null;
+  const monthDays = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const monthVisits = [...visitsByDay].filter(([key]) => key.startsWith(monthKey(month)));
+  const monthCheckins = monthVisits.reduce((total, [, rows]) => total + rows.length, 0);
+  const last30 = [...visited].filter(key => key >= addDays(today, -29) && key <= today).length;
+  const startOfWeek = addDays(day, -((localDay(day).getDay() + 6) % 7));
+  const thisWeek = today >= startOfWeek && today <= addDays(startOfWeek, 6);
+  const weekVisits = Array.from({ length: 7 }, (_, index) => addDays(startOfWeek, index)).filter(key => visited.has(key)).length;
+  const streakEnd = visited.has(today) ? today : addDays(today, -1);
+  const streakStart = streaks.current ? addDays(streakEnd, 1 - streaks.current) : null;
+  const elapsedWithoutWorkout = data?.workouts && Array.from({ length: monthDays }, (_, index) => addDays(dateKey(month), index))
+    .filter(key => key < today && !data.workouts?.has(key)).length;
+  const dayVisits = visitsByDay.get(day) ?? [];
+  const dayBookings = data?.schedule?.bookings[day] ?? [];
+  const dayEvents = eventsOn ? events?.filter(event => localDateKey(event.starts_at) === day) ?? [] : [];
+  const dayPlan = day >= today && plan?.find(row => row.active && row.day_of_week === localDay(day).getDay());
+  const didWorkout = data?.workouts?.has(day);
+  const agendaPending = !!memberId && (!data || (eventsOn && events === undefined) || (day >= today && plan === undefined));
 
-  const recent = useMemo(
-    () => [...records].sort((a, b) => b.check_in_time.localeCompare(a.check_in_time)).slice(0, 5),
-    [records],
-  );
-
-  /** The usual time (median of the last 60 days) and the most-visited weekday. */
   const habits = useMemo(() => {
-    const since = openedAt - 60 * 86_400_000;
-    const lately = records.filter((r) => new Date(r.check_in_time).getTime() >= since);
-    if (lately.length < 4) return null;
-    const mins = lately.map((r) => { const d = new Date(r.check_in_time); return d.getHours() * 60 + d.getMinutes(); })
-      .sort((a, b) => a - b);
-    const mid = mins[Math.floor(mins.length / 2)];
-    const at = new Date(2000, 0, 1, Math.floor(mid / 60), mid % 60);
-    const perDay = new Array(7).fill(0);
-    for (const k of new Set(lately.map((r) => localDateKey(r.check_in_time)))) perDay[localDay(k).getDay()] += 1;
-    const top = perDay.indexOf(Math.max(...perDay));
-    return {
-      time: at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
-      weekday: WEEKDAY[top],
-      weekdayCount: perDay[top],
-      visits: lately.length,
-    };
-  }, [records, openedAt]);
+    const cutoff = addDays(today, -59);
+    const weekdays = new Array<number>(7).fill(0);
+    for (const key of visited) if (key >= cutoff && key <= today) weekdays[(localDay(key).getDay() + 6) % 7] += 1;
+    const times = (records ?? []).filter(row => {
+      const key = localDateKey(row.check_in_time);
+      return key >= cutoff && key <= today;
+    }).map(row => {
+      const at = new Date(row.check_in_time);
+      return at.getHours() * 60 + at.getMinutes();
+    }).sort((a, b) => a - b);
+    const median = times[Math.floor(times.length / 2)];
+    const max = Math.max(...weekdays);
+    return { weekdays, max, peak: weekdays.indexOf(max), time: times.length >= 4 ? clock(new Date(2000, 0, 1, Math.floor(median / 60), median % 60)) : null };
+  }, [records, visited, today]);
 
-  const earliest = checkInDates.length ? localDay([...checkInDates].sort()[0]) : now;
-  const canGoBack = cursor.getTime() > new Date(earliest.getFullYear(), earliest.getMonth(), 1).getTime();
-  const canGoForward = cursor.getFullYear() < now.getFullYear()
-    || (cursor.getFullYear() === now.getFullYear() && cursor.getMonth() < now.getMonth());
+  const move = (step: number) => {
+    const next = new Date(month.getFullYear(), month.getMonth() + step, 1);
+    setMonth(next);
+    setDay(monthKey(next) === monthKey(openedAt) ? today : dateKey(next));
+  };
+  const moveToToday = () => {
+    if (monthKey(month) !== monthKey(openedAt)) setMonth(new Date(openedAt.getFullYear(), openedAt.getMonth(), 1));
+    setDay(today);
+  };
 
-
+  const offset = (month.getDay() + 6) % 7;
   return (
-    <Page className="has-page-hero cf-panels">
-      <PageTitle back fallback="/member/membership" title="Attendance" />
-      <PageHero label="Attendance" kicker="Your visits" lead="Show up," accent="it counts."
-        text={loading ? 'Every check-in, day by day.' : `${last30} ${last30 === 1 ? 'visit' : 'visits'} in the last 30 days · ${records.length} in all.`}
-        art="/images/attendance-hero.png" />
+    <Page className="member-compact-page attendance-page">
+      <PageTitle back hub={false} fallback="/member/membership" title="Attendance" />
 
-      {loading ? <SkeletonList count={3} /> : (
-        <>
-          <section>
-            <Eyebrow>This week</Eyebrow>
-            <div style={{ marginTop: 10 }}>
-              <WeekMarks days={week.days} dayNumbers={week.dayNumbers} todayIndex={week.todayIndex} />
+      <div className="attendance-content">
+        <section className="attendance-calendar" aria-label="General calendar">
+          <header className="attendance-calendar-header">
+            <div>
+              <p className="attendance-kicker"><CalendarBlank size={14} aria-hidden /> General calendar</p>
+              <h2 aria-live="polite">{month.toLocaleDateString('en-US', { month: 'long' })} <small>{month.getFullYear()}</small></h2>
             </div>
-            <div className="att-stats">
-              <InlineStat value={records.length} label="check-ins in all" />
-              {streaksOn && <InlineStat value={currentStreak} label={currentStreak === 1 ? 'day in a row, now' : 'days in a row, now'} />}
-              {streaksOn && <InlineStat value={longestStreak} label="longest run of days" />}
+            <div className="attendance-calendar-nav">
+              <button type="button" aria-label="Previous month" onClick={() => move(-1)}><CaretLeft size={16} /></button>
+              <button type="button" aria-label="Next month" onClick={() => move(1)}><CaretRight size={16} /></button>
             </div>
-          </section>
+          </header>
+          <div className="attendance-calendar-meta">
+            <span>{records === undefined ? 'Loading check-ins…' : records === null ? 'Check-ins unavailable' : `${monthVisits.length} ${monthVisits.length === 1 ? 'visit day' : 'visit days'} this month`}</span>
+            <button type="button" onClick={moveToToday}>Today</button>
+          </div>
+          <div className="attendance-calendar-grid">
+            {WEEKDAYS.map(label => <span key={label} className="attendance-weekday">{label}</span>)}
+            {Array.from({ length: offset }, (_, index) => <span key={`blank-${index}`} aria-hidden />)}
+            {Array.from({ length: monthDays }, (_, index) => {
+              const date = new Date(month.getFullYear(), month.getMonth(), index + 1);
+              const key = dateKey(date);
+              const markers: Record<Mark, boolean> = {
+                visit: visited.has(key),
+                workout: !!data?.workouts?.has(key),
+                scheduled: !!data?.schedule?.bookings[key]?.length || (eventsOn && !!events?.some(item => localDateKey(item.starts_at) === key)),
+                planned: key >= today && !!plan?.some(item => item.active && item.day_of_week === date.getDay()),
+                rest: key < today && !!data?.workouts && !data.workouts.has(key),
+              };
+              const marks = MARKS.filter(mark => markers[mark.id]);
+              const inStreak = streaksOn && streakStart && key >= streakStart && key <= streakEnd;
+              return (
+                <button key={key} type="button" aria-pressed={key === day} aria-current={key === today ? 'date' : undefined}
+                  aria-label={[fullDate(date), ...marks.map(mark => mark.label), ...(inStreak ? ['Current visit streak'] : [])].join(', ')}
+                  data-visited={markers.visit || undefined} data-in-week={(key >= startOfWeek && key <= addDays(startOfWeek, 6)) || undefined}
+                  data-streak={!!inStreak || undefined}
+                  onClick={() => setDay(key)}>
+                  <span>{date.getDate()}</span>
+                  <span className="attendance-day-marks">{marks.map(mark => <DayMark key={mark.id} mark={mark} />)}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="attendance-legend" aria-label="Calendar symbols">
+            {MARKS.map(mark => <span key={mark.id}><DayMark mark={mark} />{mark.label}</span>)}
+          </div>
+          <div className="attendance-calendar-week">
+            <span><strong>{thisWeek ? 'This week' : weekRangeLabel(localDay(startOfWeek))}</strong> {records ? `· ${weekVisits} ${weekVisits === 1 ? 'visit day' : 'visit days'}` : ''}</span>
+            {streaksOn && records && (
+              <span className="attendance-streak" aria-label={`Current visit streak: ${streaks.current} ${streaks.current === 1 ? 'day' : 'days'}`}>
+                <Fire size={14} weight={streaks.current ? 'fill' : 'regular'} aria-hidden /> Streak · {streaks.current} {streaks.current === 1 ? 'day' : 'days'}
+              </span>
+            )}
+          </div>
+          <div className="attendance-agenda">
+            <h3 aria-live="polite">{fullDate(localDay(day))}</h3>
+            {records === undefined && <p className="attendance-muted" role="status">Loading your check-ins…</p>}
+            {records === null && <p className="attendance-muted">Check-ins could not be loaded. <button type="button" onClick={() => { setRecords(undefined); setLoadAttempt(count => count + 1); }}>Try again</button></p>}
+            {dayVisits.map(row => <LineRow key={row.id} icon={CheckCircle} title={row.activity ?? 'Gym check-in'} meta={`Checked in at ${clock(row.check_in_time)}`} />)}
+            {didWorkout && <LineRow icon={Barbell} title="Workout logged" meta="View exercises and sets" onClick={() => setOpenWorkout(day)} />}
+            {dayBookings.map((booking, index) => <LineRow key={`${booking.title}-${index}`} icon={CalendarBlank} title={booking.title} meta={booking.time} onClick={() => navigate(booking.path)} />)}
+            {dayEvents.map(event => <LineRow key={event.id} icon={CalendarBlank} title={event.title} meta={`Registered event · ${clock(event.starts_at)}`} onClick={() => navigate('/member/events')} />)}
+            {dayPlan && <LineRow icon={Target} title="Planned training" onClick={() => navigate('/member/gym-plan')} />}
+            {day < today && data?.workouts && !didWorkout && <p className="attendance-muted">No workout logged.</p>}
+            {agendaPending && <p className="attendance-muted" role="status">Loading your schedule…</p>}
+            {data && (!data.workouts || !data.schedule || data.schedule.slotsUnavailable || (eventsOn && events === null) || (day >= today && plan === null)) &&
+              <p className="attendance-muted">Some calendar entries could not be loaded.</p>}
+            {records && !agendaPending && data?.workouts && data.schedule && !data.schedule.slotsUnavailable && (!eventsOn || events) && plan && day >= today &&
+              !dayVisits.length && !didWorkout && !dayBookings.length && !dayEvents.length && !dayPlan &&
+              <p className="attendance-muted">Nothing recorded or scheduled for this date.</p>}
+          </div>
+        </section>
 
-          <ArtCalendar appearance="gym" month={cursor} onMonthChange={setCursor} label="Attendance calendar"
-            canPrevious={canGoBack} canNext={canGoForward} selected={openDay ?? undefined}
-            onSelect={(day) => openDaySheet(dateKey(day))}
-            dayState={(day) => ({
-              marked: visited.has(dateKey(day)), disabled: day.getTime() > now.getTime(),
-              description: [visited.has(dateKey(day)) ? 'Visited' : 'No check-in', workoutDays.has(dateKey(day)) ? 'Workout completed' : ''].filter(Boolean).join(', '),
-            })} />
-          <p className="calendar-explainer">A dot marks a visit. Tap a date to see your check-in and workout.</p>
-
-          {/* ── Your habits ── */}
-          {habits && (
-            <section>
-              <SectionHead title="Your habits" meta="last 60 days" />
-              <div className="grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12, marginTop: 12 }}>
-                <InlineStat value={habits.time} label="your usual check-in time" />
-                <InlineStat value={habits.weekday.slice(0, 3)} label={`your most regular day · ${habits.weekdayCount} ${habits.weekdayCount === 1 ? 'visit' : 'visits'}`} />
+        {records === undefined ? <div className="attendance-insights"><SkeletonList count={2} /></div> : (
+          <div className="attendance-insights">
+            <section className="attendance-overview">
+              <div className="attendance-overview-title">
+                <h2>Attendance stats</h2>
+                <img src="/images/attendance-hero.png" alt="" aria-hidden />
               </div>
+              <dl className="attendance-stat-grid">
+                <div><dt>Visit days · last 30 days</dt><dd>{records ? last30 : '—'}</dd></div>
+                <div><dt>Total check-ins</dt><dd>{records?.length ?? '—'}</dd></div>
+                <div><dt>Check-ins · {month.toLocaleDateString('en-US', { month: 'short' })}</dt><dd>{records ? monthCheckins : '—'}</dd></div>
+                {streaksOn && <div><dt>Longest visit streak</dt><dd>{records ? streaks.best : '—'} <small>days</small></dd></div>}
+                <div><dt>Workout days · {month.toLocaleDateString('en-US', { month: 'short' })}</dt><dd>{data?.workouts?.size ?? '—'}</dd></div>
+                <div><dt>Days without a workout log</dt><dd>{elapsedWithoutWorkout ?? '—'}</dd></div>
+              </dl>
             </section>
-          )}
-
-          {/* ── The gym, not just you (0091) ── */}
-          <GymTrafficCard />
-
-          {/* ── Visits ── */}
-          <section>
-            <SectionHead title="Recent visits" />
-            {recent.length === 0 ? (
-              <p style={{ padding: '12px 0', fontSize: 13, color: 'var(--color-text-muted)' }}>No check-ins yet.</p>
-            ) : (
-              <div style={{ marginTop: 4 }}>
-                {recent.map((r, i) => {
-                  const at = new Date(r.check_in_time);
-                  return (
-                    <LineRow
-                      key={r.id}
-                      gutterWidth={56}
-                      gutter={at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                      // The activity only when it was recorded (0018); older rows
-                      // have none and get no placeholder.
-                      title={r.activity ?? 'Gym floor'}
-                      meta={`${at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} · ${r.method === 'qr' ? 'QR code' : 'Recorded by the desk'}`}
-                      last={i === recent.length - 1}
-                    />
-                  );
-                })}
-              </div>
+            {habits.max > 0 && (
+              <section className="attendance-habits">
+                <SectionHead title="Your habits" meta="Last 60 days" />
+                {habits.time && <p className="attendance-usual"><Clock size={16} aria-hidden /> Usual check-in <strong>{habits.time}</strong></p>}
+                <div className="attendance-habit-chart" aria-label="Visit days by weekday">
+                  {habits.weekdays.map((value, index) => <div key={WEEKDAYS[index]} aria-label={`${DAY_FULL[(index + 1) % 7]}, ${value} visit days`}>
+                    <strong>{value}</strong><i style={{ '--bar-height': `${value / habits.max * 100}%` } as CSSProperties} /><span>{WEEKDAYS[index]}</span>
+                  </div>)}
+                </div>
+                {habits.weekdays.filter(value => value === habits.max).length === 1 && (
+                  <p className="attendance-habit-summary">Most regular day <strong>{DAY_FULL[(habits.peak + 1) % 7]}</strong></p>
+                )}
+              </section>
             )}
-            {records.length > recent.length && (
-              <SeeAll label="See all visits" count={records.length} onClick={() => navigate('/member/visits')} />
-            )}
-          </section>
-        </>
-      )}
-      {/* ── A day, opened: its check-ins, then what was done ── */}
-      <DayWorkoutsSheet
-        memberId={getCurrentUser()?.id ?? null}
-        day={openDay}
-        onClose={() => setOpenDay(null)}
-        subtitle={openDay ? (visited.has(openDay) ? 'You were at the gym' : 'No check-in this day') : undefined}
-        before={openDay ? records.filter((r) => localDateKey(r.check_in_time) === openDay).map((r) => (
-          <p key={r.id} className="flex items-center" style={{ gap: 8, fontSize: 13.5, color: 'var(--color-text-secondary)' }}>
-            <Check size={15} weight="bold" style={{ color: 'var(--color-primary-300)' }} />
-            Checked in at {new Date(r.check_in_time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-          </p>
-        )) : null}
-      />
+            <GymTrafficCard />
+            <section className="attendance-recent">
+              <SectionHead title="Recent visits" />
+              {records?.slice(0, 5).map((row, index) => (
+                <LineRow key={row.id} gutterWidth={53} gutter={shortDate(new Date(row.check_in_time))}
+                  title={row.activity ?? 'Gym floor'} meta={`${clock(row.check_in_time)} · ${row.method === 'qr' ? 'QR code' : 'Recorded by the desk'}`}
+                  last={index === Math.min(records.length, 5) - 1} />
+              ))}
+              {records?.length === 0 && <p className="attendance-muted">No check-ins yet.</p>}
+              {(records === null || (records?.length ?? 0) > 5) && <SeeAll label="See all visits" count={records?.length} onClick={() => navigate('/member/visits')} />}
+            </section>
+          </div>
+        )}
+      </div>
+      <DayWorkoutsSheet memberId={memberId ?? null} day={openWorkout} onClose={() => setOpenWorkout(null)} />
     </Page>
   );
 }
