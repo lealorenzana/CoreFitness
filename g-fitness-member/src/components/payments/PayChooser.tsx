@@ -20,9 +20,10 @@ export type PayWay = 'online' | 'transfer' | 'desk';
  * send to, `desk` when paying at the counter is possible. Nothing here prices
  * anything — PayMongo is sent the purpose, a reference goes to the desk to approve.
  */
-export default function PayChooser({ amount, online, transfer, desk }: {
+export default function PayChooser({ amount, online, transfer, desk, compact = false }: {
   /** The amount, already formatted ("₱1,500"). */
   amount: string;
+  compact?: boolean;
   /** `details` may be made at the tap (a shop order is created first, then paid). */
   online?: { purpose: MemberPurpose; details: Record<string, unknown> | (() => Promise<Record<string, unknown>>); returnPath: string; to?: string } | null;
   transfer?: {
@@ -90,7 +91,7 @@ export default function PayChooser({ amount, online, transfer, desk }: {
 
   return (
     <div className="flex flex-col" style={{ gap: 12 }} data-pay-chooser>
-      <div role="radiogroup" aria-label="How you will pay" className="flex flex-col" style={{ gap: 8 }}>
+      {(!compact || ways.length > 1 || way !== 'transfer') && <div role="radiogroup" aria-label="How you will pay" className="flex flex-col" style={{ gap: 8 }}>
         {ways.map((w) => {
           const on = w === way;
           return (
@@ -112,10 +113,12 @@ export default function PayChooser({ amount, online, transfer, desk }: {
             </button>
           );
         })}
-      </div>
+      </div>}
 
       {way === 'transfer' && transfer && (
-        <PayOnline methods={transfer.methods} amount={amount} value={pay} onChange={setPay} allowProof={transfer.allowProof ?? true} qrHelp={transfer.qrHelp} receiptLabel={transfer.receiptLabel} />
+        <PayOnline methods={transfer.methods} amount={amount} value={pay} onChange={setPay} allowProof={transfer.allowProof ?? true}
+          qrHelp={transfer.qrHelp} receiptLabel={transfer.receiptLabel} compact={compact}
+          reviewHint={compact ? `${transfer.approver === 'the desk' ? 'The front desk' : transfer.approver} will confirm the payment.` : undefined} />
       )}
       {way === 'desk' && desk?.body}
 

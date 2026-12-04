@@ -127,6 +127,76 @@
   padding-top: 12px;
 }
 
+.coaching-payment-tarot [data-pay]:has([data-compact-transfer]) > div:first-child > span {
+  display: none;
+}
+
+.coaching-payment-tarot [data-pay-chooser] { margin-top: 8px; }
+
+[data-compact-transfer] [data-transfer-details] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--tarot-ink) 25%, var(--color-hairline));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--tarot-color) 8%, var(--color-surface));
+}
+
+[data-compact-transfer] [data-transfer-details]:has([data-transfer-qr]) {
+  grid-template-columns: clamp(78px, 24vw, 100px) minmax(0, 1fr);
+  gap: 11px !important;
+}
+
+[data-compact-transfer] [data-transfer-details] p { overflow-wrap: anywhere; }
+[data-compact-transfer] [data-transfer-details] p:nth-child(2) { color: var(--color-text-primary) !important; }
+[data-compact-transfer] [data-transfer-details] div > button:not([aria-label]) { max-width: 100%; text-align: start; overflow-wrap: anywhere; }
+[data-compact-transfer] [data-transfer-details] div > button > svg { flex: none; }
+[data-compact-transfer] [data-transfer-qr] > button { width: 100% !important; }
+[data-compact-transfer] [data-transfer-qr] img { width: 100% !important; height: auto !important; aspect-ratio: 1; border-radius: 9px !important; }
+
+[data-transfer-qr] > a {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 40px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--tarot-ink);
+}
+
+.coaching-transfer-scan-note { margin-top: 5px; font-size: 11px; line-height: 1.45; }
+
+[data-compact-transfer] [data-transfer-reference] {
+  border-top: 1px solid var(--color-hairline);
+  padding-top: 10px;
+}
+
+.coaching-transfer-review h3 { font-size: 14px; font-weight: 700; }
+.coaching-transfer-review p { margin-top: 2px; font-size: 12px; color: var(--color-text-secondary); }
+
+[data-compact-transfer] [data-transfer-proof] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px !important;
+}
+
+[data-compact-transfer] [data-transfer-proof] > :is(label, button) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 9px;
+  font-size: 11px !important;
+  color: var(--color-text-primary) !important;
+}
+
+[data-compact-transfer] [data-transfer-proof] > label { gap: 6px !important; }
+[data-compact-transfer] [data-transfer-proof] > label > :is(img, span:first-child) { width: 23px !important; height: 23px !important; flex: none; border: 0 !important; }
+[data-compact-transfer] [data-transfer-proof] > label > span:nth-child(2) { font-size: 11px !important; }
+[data-compact-transfer] [data-transfer-proof] > label:focus-within { outline: 2px solid var(--tarot-ink); outline-offset: -2px; }
+
 .coaching-payment-tarot [data-pay-way] {
   border-radius: 10px !important;
 }

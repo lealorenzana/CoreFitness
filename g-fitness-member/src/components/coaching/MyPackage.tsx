@@ -221,10 +221,10 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
                   return <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>{first} has not added how to pay them yet. Ask them in your chat.</p>;
                 }
                 return (
-                  <PayChooser amount={current.price != null ? peso(current.price) : ''}
+                  <PayChooser compact amount={current.price != null ? peso(current.price) : ''}
                     online={onlineOk ? { purpose: 'coaching', details: { coaching_id: current.id }, returnPath: '/member/book-class?tab=coach&package=1', to: direct ? first : 'the gym' } : null}
                     transfer={accounts.length > 0 ? {
-                      methods: accounts, whose: direct ? `${first}’s` : 'the gym’s', approver: direct ? first : 'the desk', allowProof: receiptUploads, qrHelp: true, receiptLabel: 'Add a receipt screenshot (optional)',
+                      methods: accounts, whose: direct ? `${first}’s` : 'the gym’s', approver: direct ? first : 'the desk', allowProof: receiptUploads, qrHelp: true, receiptLabel: 'Add screenshot (optional)',
                       send: async (_method, reference, proof) => { await submitCoachingPayment(current.id, reference, receiptUploads ? proof : undefined); toast.success('Sent — they will confirm it'); await load(); },
                     } : null}
                     desk={direct ? null : { next: 'Pay at the counter — your coaching starts when the desk records it.' }} />
