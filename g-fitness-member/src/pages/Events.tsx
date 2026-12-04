@@ -9,7 +9,7 @@ import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
 import { errorMessage } from '../utils/errorMessage';
 import {
-  listEvents, listRegistrations, registerForEvent, cancelRegistration,
+  eventHeadcounts, listEvents, listRegistrations, registerForEvent, cancelRegistration,
   eventStatus, type EventRow,
 } from '../lib/api/events';
 import { getCurrentMemberId } from '../services/bookingService';
@@ -65,12 +65,12 @@ export default function Events() {
     try {
       const id = await getCurrentMemberId();
       setMemberId(id);
-      const [rows, regs] = await Promise.all([listEvents(), listRegistrations()]);
+      const [rows, regs, heads] = await Promise.all([listEvents(), listRegistrations(), eventHeadcounts()]);
 
-      // Headcounts come from the registration rows themselves. A stored
-      // `attendees` column would drift the moment anyone cancelled.
-      const tally = new Map<string, number>();
-      for (const r of regs) tally.set(r.event_id, (tally.get(r.event_id) ?? 0) + 1);
+      // Headcounts are counted from the registrations at read time, never a stored column that drifts. A member sees
+      // only their own row, so the gym's count comes from SQL (0309); before it, the rows we can see.
+      const tally = heads ?? new Map<string, number>();
+      if (!heads) for (const r of regs) tally.set(r.event_id, (tally.get(r.event_id) ?? 0) + 1);
 
       setEvents(rows);
       setCounts(tally);

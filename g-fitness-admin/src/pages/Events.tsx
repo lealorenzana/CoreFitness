@@ -297,7 +297,7 @@ export default function Events() {
         <RailAction icon={Bell} label="Send an announcement" href="/notifications" />
       </RailCard>
       <TipCard title="Cancel or delete">
-        Cancelling keeps the event and everyone&rsquo;s sign-up, and members see it as cancelled. Deleting removes both. Either asks why.
+        Cancelling keeps the event and everyone&rsquo;s sign-up, and members see it as cancelled. Deleting removes both. Either asks why, and everyone signed up is told, as they are when an event moves.
       </TipCard>
     </>
   );
@@ -408,7 +408,7 @@ export default function Events() {
       </FitBody>
 
       <ReasonDialog isOpen={!!toCancel} onClose={() => setToCancel(null)} title="Cancel the event"
-        message={<>Cancel <b className="text-white">{toCancel?.title}</b>? It stays in members&rsquo; app as cancelled, and everyone who signed up keeps their sign-up. Nothing is deleted.</>}
+        message={<>Cancel <b className="text-white">{toCancel?.title}</b>? It stays in members&rsquo; app as cancelled, everyone who signed up keeps their sign-up and is told. Nothing is deleted.</>}
         confirmText="Cancel the event" quick={CANCEL_REASONS} onConfirm={cancelEvent} />
 
       <ConfirmDialog isOpen={!!toReinstate} onClose={() => setToReinstate(null)} onConfirm={reinstateEvent}

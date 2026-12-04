@@ -67,6 +67,7 @@ Every AI working on this repo (Claude, Codex, any other) reads this file first, 
 
 - [ ] Paste `0308_package_rules_and_cancellations.sql` (package approval fix, package cancel and refunds, the
   single sessions setting) before the next deploy of the member or admin app: both call its functions.
+- [ ] Then paste `0309_events_slots_groups_fixes.sql` (events capacity and notices, slots, small groups, AI log date).
 - [ ] Turn on leaked-password protection (Supabase: Authentication, Sign In / Providers, Email).
 - [ ] Publish the 2026-11-29 gym Terms (platform: Settings, Gym documents).
 - [ ] Remove the 50 demo gyms (platform button).

@@ -1,5 +1,22 @@
 # Roadmap and migration history
 
+**Events, time slots, small groups and the AI coach, 0309 (2026-12-04).** Part 2 of the owner's booking audit.
+Migration `0309_events_slots_groups_fixes.sql` is prepared, **not applied**: paste it after 0308 and before the next
+member deploy (the Events page reads `event_headcounts()`, and falls back to its old count without it).
+- **Events:** a member reads only their own registration, so the member page counted 0 or 1, never said Full, and
+  SQL let anyone register past capacity, on a cancelled event or one already over. Now `event_headcounts()` for the
+  screen and a trigger on `event_registrations` (full, cancelled, over; a member also not once started or with
+  Events off; the desk may add someone at the door of a running event). Cancelling, putting back, moving or the desk
+  deleting an event tells everyone signed up.
+- **Time slots:** changing or deleting a slot, or Fill from hours, left bookings for times that no longer exist
+  (hidden, still filling the member's slots a day, refused at a "booked only" door). A deferred trigger now cancels
+  them and tells the member; a slot that only moved its end keeps its bookings. Booking a slot needs the waiver.
+- **Small groups:** a member joining an open group is held to membership, booking pause and waiver like any
+  booking; nobody leaves a session that started; the coach is told when someone leaves; a declined group session
+  tells its people.
+- **AI coach:** "log a workout" used `current_date` (UTC), refusing today before 8 am Manila. Now `manila_today()`.
+- Harness: `scripts/sql/events-slots-groups.mjs` (BEFORE=0309 fails 28 checks).
+
 **Package rules and cancellations, 0308 (2026-12-04).** The owner's audit of coach bookings.
 Migration `0308_package_rules_and_cancellations.sql` is prepared, **not applied**: paste it
 before deploying the member or admin app (both call its functions).

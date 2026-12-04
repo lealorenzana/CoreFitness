@@ -91,7 +91,17 @@ export async function deleteEvent(id: string): Promise<void> {
   assertWrote(data, 'That event could not be deleted. Please refresh and try again.');
 }
 
-/** All registrations, for headcounts across the events list. */
+/**
+ * How many signed up for each event (0309). A member reads only their own registration, so counting rows gave
+ * 0 or 1 and never said Full; this definer count is the gym's real number. Null before 0309: count the rows.
+ */
+export async function eventHeadcounts(): Promise<Map<string, number> | null> {
+  const { data, error } = await supabase.rpc('event_headcounts');
+  if (error) return null;
+  return new Map(((data ?? []) as { event_id: string; taken: number }[]).map((r) => [r.event_id, Number(r.taken)]));
+}
+
+/** All registrations this person may read: the member their own, the desk everyone's. */
 export async function listRegistrations(): Promise<EventRegistrationRow[]> {
   const { data, error } = await supabase
     .from('event_registrations')
