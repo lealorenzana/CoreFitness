@@ -13,6 +13,7 @@ import { myConversations } from '../../lib/api/chat';
 import PayChooser from '../payments/PayChooser';
 import CoachingReceipt from './CoachingReceipt';
 import { coachingReceiptsEnabled } from '../../lib/api/coachingReceipts';
+import CenteredDialog from '../ui/CenteredDialog';
 import { listGymPayMethods, type GymPayMethod } from '../../lib/api/renewalRequests';
 import { useGymApp } from '../../hooks/useGymApp';
 import { moduleOn } from '../../lib/gymApp';
@@ -21,7 +22,8 @@ import { errorMessage } from '../../utils/errorMessage';
 import { addDays, todayKey } from '../../utils/dates';
 import { listPublicTrainers, trainerName, type PublicTrainer } from '../../lib/api/directory';
 import {
-  coachingApproval, coachingSweep, currentMemberCoaching, endCoaching, getCoachingSettings, monthsLabel, myCoachings, OPEN_STATUSES, peso,
+  cancelUnpaidCoaching, coachingApproval, coachingSweep, currentMemberCoaching, endCoaching, getCoachingSettings, monthsLabel, myCoachings, OPEN_STATUSES, peso,
+  unpaidCoachingCancellationEnabled,
   respondCoaching, setCoachingStandin, STATUS_WORDS, submitCoachingPayment, trainerPaymentMethods,
   type Coaching, type CoachingApproval, type CoachingSettings, type TrainerPaymentMethod,
 } from '../../lib/api/coaching';
@@ -71,6 +73,9 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
   const [openedAt] = useState(() => Date.now()); // how far through the package, as of opening the screen
   const [standinOpen, setStandinOpen] = useState(false);
   const [endOpen, setEndOpen] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [canCancelUnpaid, setCanCancelUnpaid] = useState(false);
   /** Who approves a member's pick (0258), for the waiting line. */
   const [approval, setApproval] = useState<CoachingApproval>('coach');
   useEffect(() => { void coachingApproval().then(setApproval); }, []);
@@ -109,6 +114,14 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
 
   const mine = (list ?? []).filter((c) => c.iAm === 'member');
   const current = currentMemberCoaching(mine);
+  useEffect(() => {
+    if (current?.status !== 'awaiting_payment') return;
+    let live = true;
+    void unpaidCoachingCancellationEnabled().then(enabled => {
+      if (live) setCanCancelUnpaid(enabled);
+    });
+    return () => { live = false; };
+  }, [current?.status]);
   const past = mine.filter((c) => !OPEN_STATUSES.includes(c.status)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   useEffect(() => { if (list != null) onPastCount?.(past.length); }, [list, past.length, onPastCount]);
   const coach = current ? coaches.find((t) => t.id === current.trainerId) ?? null : null;
@@ -218,6 +231,10 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
                 </p>
               )}
               {current.status === 'payment_sent' && <CoachingReceipt id={current.id} />}
+              {current.status === 'awaiting_payment' && canCancelUnpaid && !confirming && (
+                <NocButton variant="ghost" className="w-full" style={{ marginTop: 12 }} disabled={busy}
+                  onClick={() => { setCancelReason(''); setCancelTarget(current.id); }}>Cancel unpaid package</NocButton>
+              )}
             </div>
           )}
 
@@ -334,6 +351,23 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
           </div>
         </GlassSheet>
       )}
+
+      <CenteredDialog open={!!cancelTarget} onClose={() => { if (!busy) setCancelTarget(null); }}
+        title="Cancel unpaid package?" subtitle="Your coach will be notified. Only cancel if you haven’t sent payment."
+        footer={<div className="flex flex-wrap justify-end gap-2">
+          <NocButton variant="ghost" disabled={busy} onClick={() => setCancelTarget(null)}>Keep package</NocButton>
+          <NocButton variant="fill" disabled={busy || !cancelTarget || current?.id !== cancelTarget || current?.status !== 'awaiting_payment'}
+            onClick={() => {
+              if (cancelTarget) void run(async () => {
+                await cancelUnpaidCoaching(cancelTarget, cancelReason);
+                setCancelTarget(null);
+              }, 'Package cancelled');
+            }}>Cancel package</NocButton>
+        </div>}>
+        <Field label="Reason (optional)">
+          <TextInput value={cancelReason} onChange={event => setCancelReason(event.target.value)} maxLength={200} />
+        </Field>
+      </CenteredDialog>
 
       <GlassSheet open={endOpen} onClose={() => setEndOpen(false)} title="End your package"
         subtitle={current ? `With ${current.trainerName}. Your chat and its history stay.` : undefined}

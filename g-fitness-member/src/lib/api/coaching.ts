@@ -122,6 +122,13 @@ export const confirmCoachingPayment = (id: string, received: boolean) =>
   call('confirm_coaching_payment', { p_id: id, p_received: received, p_method: null });
 export const endCoaching = (id: string, reason?: string | null) =>
   call('end_coaching', { p_id: id, p_reason: reason ?? null });
+export const cancelUnpaidCoaching = (id: string, reason: string) =>
+  call('cancel_unpaid_coaching', { p_id: id, p_reason: reason.trim() || null });
+
+export async function unpaidCoachingCancellationEnabled(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('cancel_unpaid_coaching_enabled');
+  return !error && data === true;
+}
 export const setCoachingStandin = (id: string, trainerId: string, from: string, to: string) =>
   call('set_coaching_standin', { p_id: id, p_trainer: trainerId, p_from: from, p_to: to });
 

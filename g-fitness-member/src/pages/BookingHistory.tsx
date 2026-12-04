@@ -2,7 +2,7 @@ import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
 import { useUrlState } from '../hooks/useUrlState';
 import { usePaged } from '../hooks/usePaging';
 import Pager from '../components/ui/Pager';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowClockwise, Barbell, CalendarBlank, CalendarPlus, Check, Clock, Plus, Repeat as RepeatIcon, Star, UsersThree, WarningCircle,
 } from '@phosphor-icons/react';
@@ -26,7 +26,7 @@ import { listMemberAttendance } from '../lib/api/attendance';
 import { canRate, getMyRating, currentPeriod } from '../lib/api/trainerRatings';
 import type { BookingStatus } from '../types/db';
 import { Page, PageTitle } from '../components/ui/page';
-import { NocButton, Panel, StatusPill, TextTabs } from '../components/ui/noc';
+import { Panel, StatusPill, TextTabs } from '../components/ui/noc';
 import './sessions.css';
 import CancelBookingDialog from '../components/ui/CancelBookingDialog';
 import { useGymApp } from '../hooks/useGymApp';
@@ -178,6 +178,10 @@ export default function BookingHistory() {
 
   const ofKind = useCallback((r: MyBooking) => (kind === 'all' || r.kind === kind) && (!sessionId || r.id === sessionId), [kind, sessionId]);
   const closed = (r: MyBooking) => r.status === 'rejected' || r.status === 'cancelled';
+  const selectedSession = sessionId ? rows.find(row => row.id === sessionId) : undefined;
+  const detailTab = selectedSession
+    ? closed(selectedSession) ? 'cancelled' : isUpcoming(selectedSession, now) ? 'upcoming' : 'past'
+    : tab;
 
   const upcoming = useMemo(
     () => rows.filter((r) => isUpcoming(r, now) && ofKind(r)).sort((a, b) => (a.startsAt ?? '').localeCompare(b.startsAt ?? '')),
@@ -259,7 +263,7 @@ export default function BookingHistory() {
             </span>
 
             {/* Cancelled / declined: who, and why — the reason is the gym's own words (0081). */}
-            {tab === 'cancelled' && (
+            {closed(row) && (
               <span className="block" style={{ fontSize: 12.5, marginTop: 6, lineHeight: 1.45,
                 color: row.status === 'rejected' ? 'var(--color-secondary)' : 'var(--color-text-muted)' }}>
                 {row.status === 'rejected' ? 'Declined' : 'Cancelled'}
@@ -271,7 +275,7 @@ export default function BookingHistory() {
             )}
 
             <span className="flex items-center flex-wrap" style={{ marginTop: 8, gap: 10 }}>
-              {tab === 'cancelled' ? null : tab === 'past' && row.attended ? (
+              {closed(row) ? null : detailTab === 'past' && row.attended ? (
                 // 0260: the gym's own mark wins over the check-in guess.
                 <span className="inline-flex items-center" data-my-mark={row.attended} style={{ gap: 5, fontSize: 12.5, lineHeight: 1.45,
                   color: row.attended === 'came' ? 'var(--color-primary-300)' : 'var(--color-secondary)' }}>
@@ -329,7 +333,9 @@ export default function BookingHistory() {
         hub={false}
         fallback="/member/book-class?tab=coach"
         title={sessionId ? 'Session details' : 'Your sessions'}
-        action={modes?.ptMode === 'off' && modes?.classMode === 'off' ? undefined :
+        action={sessionId ?
+          <Link className="sessions-index-link" to={`/member/sessions?show=${detailTab}&kind=${selectedSession?.kind ?? kind}`} replace>All sessions</Link>
+          : modes?.ptMode === 'off' && modes?.classMode === 'off' ? undefined :
           <button
             onClick={() => navigate(kind === 'class' || modes?.ptMode === 'off' ? '/member/book-class?tab=classes' : '/member/book-session')}
             className="inline-flex items-center"
@@ -345,9 +351,11 @@ export default function BookingHistory() {
           </button>
         }
       />
-      {sessionId && <NocButton variant="ghost" onClick={() => navigate(`/member/sessions?show=${tab}&kind=${kind}`)}>All your sessions</NocButton>}
-
-      {loading ? <SkeletonList /> : (
+      {loading ? <SkeletonList /> : sessionId ? (
+        <section className="sessions-activity-panel" aria-label="Booking details">
+          {selectedSession ? renderRow(selectedSession) : <p role="status">This booking could not be found. Open All sessions to see your bookings.</p>}
+        </section>
+      ) : (
         <>
           {tab === 'upcoming' && <MySmallGroups />}
           {rules?.myPause && (
