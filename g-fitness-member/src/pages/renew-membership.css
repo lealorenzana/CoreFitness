@@ -1,5 +1,36 @@
 .renewal-picker { --stack: 12px; }
 
+@property --renewal-grid-tint {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+.member-clean-shell main:has(.renewal-picker) {
+  --renewal-foil: var(--color-primary-300);
+  isolation: isolate;
+}
+
+.member-clean-shell main:has(.renewal-plan:is([data-tier='freemium'], [data-tier='pro'])) {
+  --renewal-foil: var(--color-secondary);
+}
+
+.member-clean-shell main:has(.renewal-picker)::before {
+  --renewal-grid-tint: var(--renewal-foil);
+  --renewal-grid-line: color-mix(in srgb, var(--renewal-grid-tint) 22%, transparent);
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, var(--renewal-grid-line) 1px, transparent 1px) center top / 32px 32px,
+    linear-gradient(to bottom, var(--renewal-grid-line) 1px, transparent 1px) center top / 32px 32px,
+    radial-gradient(ellipse at 50% 34%, color-mix(in srgb, var(--renewal-grid-tint) 13%, transparent), transparent 68%);
+  mask-image: linear-gradient(to bottom, #000 10%, #000 63%, rgb(0 0 0 / .45));
+  transition: --renewal-grid-tint 360ms ease;
+}
+
 .renewal-carousel { min-width: 0; touch-action: pan-y; }
 
 .renewal-pager {
@@ -27,7 +58,6 @@
 .renewal-pager button:disabled { opacity: .35; }
 
 .renewal-plan {
-  --renewal-foil: var(--color-primary-300);
   --renewal-slide: 14px;
   position: relative;
   isolation: isolate;
@@ -40,8 +70,6 @@
   animation: renewal-card-in 310ms cubic-bezier(.18,.7,.25,1) backwards;
 }
 
-.renewal-plan[data-tier='freemium'],
-.renewal-plan[data-tier='pro'] { --renewal-foil: var(--color-secondary); }
 .renewal-plan[data-direction='previous'] { --renewal-slide: -14px; }
 
 .renewal-plan[data-current='true'] {
@@ -283,6 +311,7 @@
 @keyframes renewal-sigil-orbit { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
+  .member-clean-shell main:has(.renewal-picker)::before { transition: none; }
   .renewal-plan, .renewal-plan::after, .renewal-plan-sigil > svg, .renewal-plan-orbit { animation: none; }
   .renewal-plan-cta:not(:disabled):active { transform: none; }
   .renewal-account-panel .orb-cell > div,
