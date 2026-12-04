@@ -284,6 +284,7 @@ export default function AttendanceHistory() {
                     rest: key < today && !!data?.workouts && !data.workouts.has(key),
                   };
                   const marks = MARKS.filter(mark => markers[mark.id]);
+                  const cornerMarks = marks.filter(mark => mark.id !== 'rest');
                   const featured = marks.find(mark => mark.id === 'workout') ?? marks[0];
                   const DateIcon = featured?.icon;
                   const inStreak = streaksOn && streakStart && key >= streakStart && key <= streakEnd;
@@ -295,10 +296,14 @@ export default function AttendanceHistory() {
                       <span className="attendance-day-content">
                         <span>{date.getDate()}</span>
                         <span className="attendance-day-icon" data-mark={featured?.id} aria-hidden>
-                          {DateIcon && <DateIcon size={11} weight="bold" />}
+                          {DateIcon && <DateIcon size={13} weight="bold" />}
                         </span>
                       </span>
-                      {marks.length > 0 && <span className="attendance-day-marks">{marks.map(mark => <DayMark key={mark.id} mark={mark.id} />)}</span>}
+                      {cornerMarks.length > 0 && (
+                        <span className="attendance-day-marks">
+                          {cornerMarks.map(mark => <DayMark key={mark.id} mark={mark.id} />)}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -338,8 +343,7 @@ export default function AttendanceHistory() {
             {records === undefined ? <SkeletonList count={2} /> : <>
               <section className="attendance-overview">
                 <div className="attendance-overview-title">
-                  <h2>Attendance stats</h2>
-                  <img src="/images/attendance-hero.png" alt="" aria-hidden />
+                  <SectionHead title="Attendance stats" />
                 </div>
                 <dl className="attendance-stat-grid">
                   <div><dt>Visit days · last 30 days</dt><dd>{records ? last30 : '—'}</dd></div>

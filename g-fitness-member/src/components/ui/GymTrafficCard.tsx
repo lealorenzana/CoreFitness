@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Clock, TrendUp, UsersThree } from '@phosphor-icons/react';
+import { Clock, TrendUp } from '@phosphor-icons/react';
 import { BANDS, BAND_LABEL, getGymTraffic, type Band, type TrafficCell } from '../../lib/api/gymTraffic';
-import { Eyebrow, Panel, SectionHead } from './noc';
+import { Panel, SectionHead } from './noc';
 
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -81,12 +81,7 @@ export default function GymTrafficCard() {
   return (
     <>
       <Panel className="attendance-traffic" filled>
-        <div className="flex items-center justify-between" style={{ gap: 10 }}>
-          <Eyebrow>
-            <span className="inline-flex items-center" style={{ gap: 6 }}><UsersThree size={13} weight="bold" /> When the gym is busy</span>
-          </Eyebrow>
-          <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>last 30 days</span>
-        </div>
+        <SectionHead title="When the gym is busy" meta="Last 30 days" />
 
         <div className="attendance-traffic-days" role="group" aria-label="Day of the week">
           {DAY_ORDER.map(d => (
@@ -96,7 +91,7 @@ export default function GymTrafficCard() {
         </div>
 
         {total < 3 ? (
-          <p style={{ fontSize: 12.5, marginTop: 14, color: 'var(--color-text-muted)' }}>
+          <p className="attendance-traffic-note">
             Too few check-ins on {DAY[dow]}s lately to say.
           </p>
         ) : (
