@@ -129,26 +129,111 @@ export function CoachTimesTarot({ trainer, slots, loading, block, instant, coach
   const first = slots.find(slot => !slot.conflict) ?? slots[0];
   const chosen = selected ?? (first ? dayKey(new Date(first.startsAt)) : dayKey(days[0]));
   const daySlots = slots.filter(slot => dayKey(new Date(slot.startsAt)) === chosen);
-  return <section ref={stage} style={themeStyle} className={`pt-time-stage${flipped ? ' is-flipped' : ''}`} onPointerDown={flipDown} onPointerUp={flipUp} onPointerCancel={() => { swipe.current = null; }}><div className="pt-time-flipper"><div className="pt-time-face pt-time-front pt-tarot-card pt-time-card" inert={flipped} aria-hidden={flipped} aria-label={`Open times with ${trainerName(trainer)}`}>
-    <TarotFrame /><div className="pt-tarot-eyebrow"><button type="button" onClick={onBack}><ArrowLeft size={14} />Coaches</button><span>Choose your time</span></div>
-    <div className="pt-time-coach"><Avatar name={trainerName(trainer)} photoUrl={trainer.photo_url} size={52} zoom={false} /><div><span className="pt-tarot-kicker">Your coach</span><h2>{trainerName(trainer)}</h2><p>{trainer.specialization ?? 'Personal training'}</p><button type="button" className="pt-about-coach" onClick={() => flip(true)}>About your coach ↻</button></div></div>
-    <div className="pt-time-intro"><CalendarBlank size={20} weight="duotone" /><div><h3>A time for your training.</h3><p>Choose a date, then an open time.</p></div></div>
-    <div className="pt-date-strip scrollbar-hide" role="group" aria-label="Choose session date">{days.map(date => {
-      const key = dayKey(date), count = slots.filter(slot => dayKey(new Date(slot.startsAt)) === key).length;
-      return <button type="button" key={key} aria-pressed={chosen === key} aria-label={`${date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${count} times`} onClick={() => setSelected(key)}><span>{date.toLocaleDateString('en-US', { weekday: 'short' })}</span><strong>{date.getDate()}</strong><i>{loading ? '·' : count || '–'}</i></button>;
-    })}</div>
-    {block && <div className="pt-tarot-block"><p>{block}</p><button type="button" onClick={onPlans}>See plans<ArrowRight size={14} /></button></div>}
-    <div className="pt-time-day"><span>{new Date(`${chosen}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span><small>{loading ? 'Loading' : `${daySlots.length} times`}</small></div>
-    <div className="pt-time-list scrollbar-hide">{loading ? <SkeletonList count={2} /> : !daySlots.length ? <p className="pt-no-times">{slots.length ? 'No open times on this date. Choose another date above.' : 'No open times in the next 14 days. Try another coach.'}</p> : <><div className="pt-slot-grid">{daySlots.map(slot => <button type="button" key={slot.startsAt} disabled={!!block || !!slot.conflict} onClick={() => onPick(slot)} aria-label={`${time(slot.startsAt)}, ${slot.durationMinutes} minutes with ${trainer.first_name}${slot.conflict ? `. Clashes with ${slot.conflict}` : ''}`}><strong>{time(slot.startsAt)}</strong><span>{slot.conflict ? 'Already booked' : block ? 'Locked' : `${slot.durationMinutes} min`}</span></button>)}</div>{daySlots.some(slot => slot.conflict) && <div className="pt-slot-conflicts">{daySlots.filter(slot => slot.conflict).map(slot => <p key={slot.startsAt}>{time(slot.startsAt)} · {slot.conflict}</p>)}</div>}</>}</div>
-    <footer className="pt-time-footer"><Clock size={15} /><p>{instant ? 'Your session is confirmed when you book.' : 'Pick a time to send a request. Your coach confirms it.'}</p></footer>
-  </div><div className="pt-time-face pt-time-back pt-tarot-card pt-time-card" inert={!flipped} aria-hidden={!flipped}>
-    <TarotFrame /><div className="pt-tarot-eyebrow"><button type="button" onClick={() => flip(false)}><ArrowLeft size={14} />Back to times</button><span>Meet your coach</span></div>
-    <div className="pt-time-coach"><Avatar name={trainerName(trainer)} photoUrl={trainer.photo_url} size={64} zoom={false} /><div><span className="pt-tarot-kicker">Your coach</span><h2>{trainerName(trainer)}</h2><p>{trainer.specialization ?? 'Personal training'}</p></div></div>
-    <div className="pt-coach-details scrollbar-hide"><h3>Training with {trainer.first_name}</h3><p>{trainer.bio || 'Open their profile to explore their coaching background and approach.'}</p>
-      {!!trainer.years_experience && <div className="pt-coach-detail-fact"><strong>{trainer.years_experience}</strong><span>years coaching</span></div>}
-      {!!trainer.focus_areas?.length && <><h4>Focus areas</h4><div className="pt-coach-detail-tags">{trainer.focus_areas.map(focus => <span key={focus}>{focus}</span>)}</div></>}
-      {!!trainer.certifications?.length && <><h4>Qualifications</h4><ul>{trainer.certifications.map(cert => <li key={cert}>{cert}</li>)}</ul></>}
-    </div><button type="button" className="pt-tarot-cta" onClick={onProfile}>View full coach profile<ArrowRight size={16} /></button><footer className="pt-time-footer"><p>Swipe the card to return to your dates and times.</p></footer>
-  </div></div></section>;
+  const conflicts = daySlots.filter(slot => slot.conflict);
+  const name = trainerName(trainer);
+  const rail = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    const track = rail.current;
+    const activeDate = track?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (!track || !activeDate) return;
+    const start = activeDate.offsetLeft - 2;
+    const end = start + activeDate.offsetWidth + 4;
+    if (start < track.scrollLeft) track.scrollLeft = start;
+    if (end > track.scrollLeft + track.clientWidth) track.scrollLeft = end - track.clientWidth;
+  }, [chosen]);
+
+  const coach = (
+    <div className="pt-time-coach">
+      <Avatar name={name} photoUrl={trainer.photo_url} size={48} zoom={false} />
+      <div>
+        <h2>{name}</h2>
+        <p>{trainer.specialization ?? 'Personal training'}</p>
+      </div>
+    </div>
+  );
+
+  return (
+    <section ref={stage} style={themeStyle} className={`pt-time-stage${flipped ? ' is-flipped' : ''}`}
+      onPointerDown={flipDown} onPointerUp={flipUp} onPointerCancel={() => { swipe.current = null; }}>
+      <div className="pt-time-flipper">
+        <div className="pt-time-face pt-time-front pt-tarot-card pt-time-card" inert={flipped} aria-hidden={flipped} aria-label={`Open times with ${name}`}>
+          <TarotFrame />
+          <div className="pt-time-actions">
+            <button type="button" onClick={onBack}><ArrowLeft size={15} />Coaches</button>
+            <button type="button" onClick={() => flip(true)}>About your coach</button>
+          </div>
+          {coach}
+          <div className="pt-time-intro">
+            <CalendarBlank size={18} weight="duotone" />
+            <h3>Dates and times</h3>
+          </div>
+          <div ref={rail} className="pt-date-strip scrollbar-hide" role="group" aria-label="Choose session date">
+            {days.map(date => {
+              const key = dayKey(date);
+              const count = slots.filter(slot => dayKey(new Date(slot.startsAt)) === key).length;
+              return (
+                <button type="button" key={key} aria-pressed={chosen === key} aria-label={`${date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${count} times`} onClick={() => setSelected(key)}>
+                  <span>{date.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+                  <strong>{date.getDate()}</strong>
+                  <small>{loading ? '·' : count || '–'}</small>
+                </button>
+              );
+            })}
+          </div>
+          {block && <div className="pt-tarot-block"><p>{block}</p><button type="button" onClick={onPlans}>See plans<ArrowRight size={14} /></button></div>}
+          <div className="pt-time-day">
+            <span>{new Date(`${chosen}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+            <small>{loading ? 'Loading' : `${daySlots.length} ${daySlots.length === 1 ? 'time' : 'times'}`}</small>
+          </div>
+          <div className="pt-time-list">
+            {loading ? <SkeletonList count={2} /> : !daySlots.length ? (
+              <p className="pt-no-times">{slots.length ? 'No open times on this date. Choose another date above.' : 'No open times in the next 14 days. Try another coach.'}</p>
+            ) : (
+              <>
+                <div className="pt-slot-grid">
+                  {daySlots.map(slot => (
+                    <button type="button" key={slot.startsAt} disabled={!!block || !!slot.conflict} onClick={() => onPick(slot)}
+                      aria-label={`${time(slot.startsAt)}, ${slot.durationMinutes} minutes with ${trainer.first_name}${slot.conflict ? `. Clashes with ${slot.conflict}` : ''}`}>
+                      <strong>{time(slot.startsAt)}</strong>
+                      <span>{slot.conflict ? 'Already booked' : block ? 'Locked' : `${slot.durationMinutes} min`}</span>
+                    </button>
+                  ))}
+                </div>
+                {conflicts.length > 0 && <div className="pt-slot-conflicts">{conflicts.map(slot => <p key={slot.startsAt}>{time(slot.startsAt)} · {slot.conflict}</p>)}</div>}
+              </>
+            )}
+          </div>
+          <footer className="pt-time-footer">
+            <Clock size={15} />
+            <p>{instant ? 'Your session is confirmed when you book.' : 'Your coach confirms the time you request.'}</p>
+          </footer>
+        </div>
+        <div className="pt-time-face pt-time-back pt-tarot-card pt-time-card" inert={!flipped} aria-hidden={!flipped}>
+          <TarotFrame />
+          <div className="pt-time-actions">
+            <button type="button" onClick={() => flip(false)}><ArrowLeft size={15} />Back to times</button>
+          </div>
+          {coach}
+          <div className="pt-coach-details">
+            {trainer.bio && <p>{trainer.bio}</p>}
+            {!!trainer.years_experience && <div className="pt-coach-detail-fact"><strong>{trainer.years_experience}</strong><span>{trainer.years_experience === 1 ? 'year coaching' : 'years coaching'}</span></div>}
+            {!!trainer.focus_areas?.length && (
+              <section>
+                <h3>Focus areas</h3>
+                <div className="pt-coach-detail-tags">{trainer.focus_areas.map(focus => <span key={focus}>{focus}</span>)}</div>
+              </section>
+            )}
+            {!!trainer.certifications?.length && (
+              <section>
+                <h3>Qualifications</h3>
+                <ul>{trainer.certifications.map(cert => <li key={cert}>{cert}</li>)}</ul>
+              </section>
+            )}
+          </div>
+          <button type="button" className="pt-tarot-cta" onClick={onProfile}>View full coach profile<ArrowRight size={16} /></button>
+        </div>
+      </div>
+    </section>
+  );
 }
