@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, CaretLeft, CaretRight, Check, Clock, CrownSimple, Diamond, HandCoins, Lightning, Lock, PaperPlaneTilt, Sparkle, X } from '@phosphor-icons/react';
+import { ArrowRight, CaretLeft, CaretRight, Check, Clock, CrownSimple, Diamond, HandCoins, IdentificationCard, Lightning, Lock, PaperPlaneTilt, Sparkle, X } from '@phosphor-icons/react';
 import { toast } from '../components/ui/Toast';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { errorMessage } from '../utils/errorMessage';
@@ -618,85 +618,87 @@ export default function RenewMembership() {
             {focusedAccess && <AccessList included={focusedAccess.included} excluded={focusedAccess.excluded} />}
           </CenteredDialog>
 
-          {/* ── What you have ── */}
-          {current && currentPlan && (() => {
-            const today = new Date();
-            const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-            const daysLeft = current.expiry_date
-              ? Math.round((new Date(`${current.expiry_date}T00:00:00`).getTime() - midnight.getTime()) / 86_400_000)
-              : null;
-            const usable = current.status === 'active' && (current.never_expires || (daysLeft ?? -1) >= 0);
-            const term = membershipTerm(daysLeft, current.never_expires);
-            const access = planAccess(currentPlan, matrix[currentPlan.id]);
+          {(currentPlan || quote) && <div className="renewal-account-panel" role="group" aria-label="Membership and refund details">
+            {/* ── What you have ── */}
+            {current && currentPlan && (() => {
+              const today = new Date();
+              const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+              const daysLeft = current.expiry_date
+                ? Math.round((new Date(`${current.expiry_date}T00:00:00`).getTime() - midnight.getTime()) / 86_400_000)
+                : null;
+              const usable = current.status === 'active' && (current.never_expires || (daysLeft ?? -1) >= 0);
+              const term = membershipTerm(daysLeft, current.never_expires);
+              const access = planAccess(currentPlan, matrix[currentPlan.id]);
 
-            return (
-              <Disclosure title="Current membership" meta={currentPlan.name}>
-                <div className="flex items-start justify-between" style={{ gap: 12 }}>
-                  <div className="min-w-0">
-                    <Eyebrow>Your plan today</Eyebrow>
-                    <p style={{ fontSize: 20, fontWeight: 600, marginTop: 6, color: 'var(--color-text-primary)' }}>{currentPlan.name}</p>
-                  </div>
-                  <StatusPill label={usable ? 'Active' : current.status} tone={usable ? 'structure' : 'action'} />
-                </div>
-
-                <div className="rule" style={{ margin: '14px 0' }} />
-
-                {term.kind === 'unlimited' ? (
-                  <p style={{ fontSize: 14, color: 'var(--color-text-primary)' }}>{term.caption}</p>
-                ) : current.expiry_date ? (
-                  <div className="flex items-end justify-between" style={{ gap: 12 }}>
-                    <div>
-                      <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Valid until</p>
-                      <p style={{ fontSize: 14, marginTop: 3, color: 'var(--color-text-primary)' }}>
-                        {new Date(`${current.expiry_date}T00:00:00`).toLocaleDateString('en-US', {
-                          month: 'short', day: 'numeric', year: 'numeric',
-                        })}
-                      </p>
+              return (
+                <Disclosure title="Current membership" icon={<IdentificationCard size={17} weight="duotone" />} meta={currentPlan.name}>
+                  <div className="flex items-start justify-between" style={{ gap: 12 }}>
+                    <div className="min-w-0">
+                      <Eyebrow>Your plan today</Eyebrow>
+                      <p style={{ fontSize: 20, fontWeight: 600, marginTop: 6, color: 'var(--color-text-primary)' }}>{currentPlan.name}</p>
                     </div>
-                    <div className="text-right">
-                      <p className="flex items-baseline justify-end" style={{ gap: 5 }}>
-                        <span style={{ fontSize: 26, fontWeight: 600, lineHeight: 1, color: 'var(--color-text-primary)' }}>{term.value}</span>
-                        {term.unit && <span style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>{term.unit}</span>}
-                      </p>
-                      <p style={{ fontSize: 12, marginTop: 3, color: 'var(--color-text-muted)' }}>{term.caption}</p>
-                    </div>
+                    <StatusPill label={usable ? 'Active' : current.status} tone={usable ? 'structure' : 'action'} />
                   </div>
-                ) : (
-                  // No date and not a lifetime plan: never activated. Saying
-                  // nothing is how this used to render as a blank card.
-                  <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-                    Not activated yet — the front desk starts it when you first pay.
+
+                  <div className="rule" style={{ margin: '14px 0' }} />
+
+                  {term.kind === 'unlimited' ? (
+                    <p style={{ fontSize: 14, color: 'var(--color-text-primary)' }}>{term.caption}</p>
+                  ) : current.expiry_date ? (
+                    <div className="flex items-end justify-between" style={{ gap: 12 }}>
+                      <div>
+                        <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Valid until</p>
+                        <p style={{ fontSize: 14, marginTop: 3, color: 'var(--color-text-primary)' }}>
+                          {new Date(`${current.expiry_date}T00:00:00`).toLocaleDateString('en-US', {
+                            month: 'short', day: 'numeric', year: 'numeric',
+                          })}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="flex items-baseline justify-end" style={{ gap: 5 }}>
+                          <span style={{ fontSize: 26, fontWeight: 600, lineHeight: 1, color: 'var(--color-text-primary)' }}>{term.value}</span>
+                          {term.unit && <span style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>{term.unit}</span>}
+                        </p>
+                        <p style={{ fontSize: 12, marginTop: 3, color: 'var(--color-text-muted)' }}>{term.caption}</p>
+                      </div>
+                    </div>
+                  ) : (
+                    // No date and not a lifetime plan: never activated. Saying
+                    // nothing is how this used to render as a blank card.
+                    <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>
+                      Not activated yet — the front desk starts it when you first pay.
+                    </p>
+                  )}
+
+                  {access && (
+                    <div style={{ marginTop: 14 }}>
+                      <AccessList included={access.included} excluded={access.excluded} />
+                    </div>
+                  )}
+                </Disclosure>
+              );
+            })()}
+
+            {/* What cancelling today would pay back — the desk's own figure. */}
+            {quote && (
+              <Disclosure title="Refund estimate" icon={<HandCoins size={17} weight="duotone" />}
+                meta={quote.amount != null ? formatPeso(quote.amount) : 'Ask the desk'}>
+                <p style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--color-text-primary)' }}>{quote.rule_label}</p>
+                {basisLine(quote) && (
+                  <p style={{ fontSize: 12.5, marginTop: 6, color: 'var(--color-text-secondary)' }}>{basisLine(quote)}</p>
+                )}
+                {quote.fee_deducted > 0 && (
+                  <p style={{ fontSize: 12.5, marginTop: 4, color: 'var(--color-text-secondary)' }}>
+                    Less a {formatPeso(quote.fee_deducted)} processing fee.
                   </p>
                 )}
-
-                {access && (
-                  <div style={{ marginTop: 14 }}>
-                    <AccessList included={access.included} excluded={access.excluded} />
-                  </div>
-                )}
-              </Disclosure>
-            );
-          })()}
-
-          {/* What cancelling today would pay back — the desk's own figure. */}
-          {quote && (
-            <Disclosure title="If you cancelled today" icon={<HandCoins size={17} />}
-              meta={quote.amount != null ? formatPeso(quote.amount) : 'Ask the desk'}>
-              <p style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--color-text-primary)' }}>{quote.rule_label}</p>
-              {basisLine(quote) && (
-                <p style={{ fontSize: 12.5, marginTop: 6, color: 'var(--color-text-secondary)' }}>{basisLine(quote)}</p>
-              )}
-              {quote.fee_deducted > 0 && (
-                <p style={{ fontSize: 12.5, marginTop: 4, color: 'var(--color-text-secondary)' }}>
-                  Less a {formatPeso(quote.fee_deducted)} processing fee.
+                <p style={{ fontSize: 12, marginTop: 10, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
+                  This is what you could receive if you cancelled today. The front desk handles cancellations.{' '}
+                  <button onClick={() => navigate('/terms')} style={{ color: 'var(--color-primary-300)' }}>How refunds work</button>
                 </p>
-              )}
-              <p style={{ fontSize: 12, marginTop: 10, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
-                The same calculation the front desk uses. Cancelling is done at the desk, with a reason.{' '}
-                <button onClick={() => navigate('/terms')} style={{ color: 'var(--color-primary-300)' }}>How refunds work</button>
-              </p>
-            </Disclosure>
-          )}
+              </Disclosure>
+            )}
+          </div>}
 
           <GlassSheet
             open={sheet && selected != null}

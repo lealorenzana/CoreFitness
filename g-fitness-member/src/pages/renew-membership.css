@@ -213,15 +213,64 @@
 .renewal-plan-cta:not(:disabled):active { transform: scale(.98); }
 .renewal-carousel button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
 
-.renewal-picker > .orb-cell > button > .truncate {
-  white-space: normal;
-  overflow-wrap: anywhere;
+.renewal-account-panel {
+  position: relative;
+  overflow: hidden;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-hairline));
+  border-radius: 19px;
+  background: radial-gradient(ellipse at top right, var(--color-primary-light), transparent 65%), var(--color-surface);
 }
 
-.renewal-picker > .orb-cell > button > .truncate + span {
+.renewal-account-panel .orb-cell {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.renewal-account-panel .orb-cell + .orb-cell {
+  border-top: 1px solid var(--color-hairline);
+  border-radius: 0 !important;
+}
+
+.renewal-account-panel .orb-cell > button {
+  min-height: 50px !important;
+  gap: 8px !important;
+  padding: 8px 10px !important;
+  border-radius: 12px;
+}
+
+.renewal-account-panel .orb-cell > button > span:first-child {
+  transform: rotate(45deg) scale(.78);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-hairline));
+}
+
+.renewal-account-panel .orb-cell > button > span:first-child > svg {
+  transform: rotate(-45deg) scale(1.14);
+}
+
+.renewal-account-panel .orb-cell > button > .truncate {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px !important;
+}
+
+.renewal-account-panel .orb-cell > button > .truncate + span {
   max-width: 34%;
   text-align: end;
   overflow-wrap: anywhere;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary) !important;
+}
+
+.renewal-account-panel .orb-cell > button:focus-visible {
+  outline: 2px solid var(--color-primary-300);
+  outline-offset: -2px;
+}
+
+.renewal-account-panel .orb-cell > button[aria-expanded='true'] {
+  background: var(--color-primary-light);
 }
 
 @keyframes renewal-card-in {
@@ -236,4 +285,6 @@
 @media (prefers-reduced-motion: reduce) {
   .renewal-plan, .renewal-plan::after, .renewal-plan-sigil > svg, .renewal-plan-orbit { animation: none; }
   .renewal-plan-cta:not(:disabled):active { transform: none; }
+  .renewal-account-panel .orb-cell > div,
+  .renewal-account-panel .orb-cell > button > svg { transition: none !important; }
 }
