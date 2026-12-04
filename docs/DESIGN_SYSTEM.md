@@ -2,13 +2,13 @@
 
 ### Floating Today notices and coaching navigation
 
-Pinned announcement and event messages appear automatically as a floating notification
-below Today's compact toolbar. Portal the notification above the page, keep it pinned
-while the page scrolls, and bound its height on short phones. It must never push the
-hero or other content down. Keep images, View update and the gym's account-only Hide
-behavior. Render nothing when there is no pin. No Gym updates launcher or dialog.
-Member hours, ordinary event diary entries and notification setup retain their
-original locations; release notices already float.
+Pinned announcement and event messages appear as compact frosted notifications below
+Today's toolbar, portalled outside page flow. Use a short text preview, an opaque-enough
+solid-color mix and blur; never show the attachment in the floating preview. View update
+opens a centered detail dialog containing the full text and image, then the original
+action link. Preserve owner-controlled Hide, scrolling persistence and the no-pin state.
+There is no Gym updates launcher. Member hours, normal event entries and notification
+setup stay in their original positions.
 
 The Coach carousel always includes a dedicated package card and an All coaches card.
 An existing package opens its management/details; without one, the package card
@@ -37,22 +37,45 @@ booking prompt or spacer. Keep existing capacity, booking and cancellation rules
 
 ### Your sessions
 
-The summary meets the compact header without a top gap and contains three count/status filters, followed by a compact session-type
-strip and a separate rounded activity sheet that fills the remaining viewport, following the supplied stacked-panel
-reference. Empty states use a centered calendar cue and guidance, without adding
-another booking button or a blank area beneath the panel. Summary, history panel and session cards use opaque gradients mixed from
-the gym's primary color and theme surfaces, including light mode. Keep real date rails and all booking/history actions.
+Use the compact 66px header with one Book action. An edge-to-edge summary meets the
+header and reflects the selected status/type: actual session count, scheduled duration,
+known coaches and date range. Past history must not lead with unrelated current-month
+statistics. Scheduled time describes booking duration, never completed exercise time.
+Keep compact Upcoming/Past/Cancelled count tabs and a separate quiet type filter.
 
-Use the supplied schedule reference: a compact 66px header, 20px title and one
-Book action, then an edge-to-edge rounded monthly overview with the actual month, total bookings and
-check-in/cancellation breakdown. “With check-in” reflects check-in evidence,
-not an invented attendance mark. Status tabs have separate count badges, and
-the quieter session-type choices sit in the same filter panel. Keep date-gutter
-timeline cards. Do not show a large empty-upcoming hero in history. Each card
-keeps the actual coach, duration, payment and attendance/cancellation information.
-Calendar export, cancellation/withdrawal, repeat controls, evaluation, rebooking,
-pagination and session deep links retain their existing rules. Cards use gym
-tints and neutral borders in dark mode and opaque light surfaces in light mode.
+History uses full-width cards grouped by month. Each card leads with its actual date/time
+and the coach's name (or class title), then duration, payment/location and existing
+attendance/cancellation information. Remove the narrow date gutter and repeated generic
+PT titles. Keep calendar export, cancellation/withdrawal, repeats, evaluation, rebooking,
+pagination and session deep links. Empty panels fill the remaining viewport without
+extra dock clearance or duplicate booking buttons. Surfaces use readable gym-primary
+gradients, including opaque light-mode treatments.
+
+### Coaching tarot cards
+
+The single-session picker and its booking/confirmation steps use gym-themed tarot
+frames with engraved perimeter artwork. Keep ornament away from labels and controls.
+Use primary/secondary gym tones, a centered coach portrait, real ratings, specialties
+and real available-time previews. Unpublished ratings use the existing Not rated yet
+state. Swiping moves the front card aside before it returns behind the next card;
+never crossfade or allow competing gestures during this sequence. Respect reduced motion.
+
+The time card centers the profile, preserves independently scrollable dates, and lists
+real slots with disabled conflicts/plan gates. Put long clash reasons below the compact
+time buttons. The bottom instruction uses a frosted strip and vignette. Swipe the card
+or use About your coach to flip to the actual bio, focus areas and qualifications;
+keep dates selected on return. The confirmation uses a matching ticket and readable
+notes field while preserving the existing request/instant-confirmation behavior.
+
+Package coach selection uses the same deck with more space, foil borders, a restrained
+light sweep and glow on each reveal. These are visual treatments, not claimed rarity
+or coach quality. Place Your focus above the deck; keep search/sort in an explicit
+filter dialog. Selecting a card opens the dedicated package route. Term selection
+uses the gym's actual lengths, prices and approval rules, with a compact header and
+one request action. Do not invent a recommended term or imply a price for trainer-direct
+packages. History is a paginated archive of original terms. The hub's Past packages
+link sits below Upcoming sessions. The two training-choice cards use a minimal version
+of the frame and keep their existing two-column layout and swipeable details.
 
 ### Coach training choices
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import CenteredDialog from '../ui/CenteredDialog';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Megaphone, PushPin, X } from '@phosphor-icons/react';
 import { NocButton } from '../ui/noc';
@@ -18,6 +19,7 @@ export default function PinnedAnnouncementCard({ openLinks = true, appearance = 
   const navigate = useNavigate();
   const [pin, setPin] = useState<PinnedAnnouncement | null>(null);
   const [busy, setBusy] = useState(false);
+  const [viewing, setViewing] = useState(false);
   useEffect(() => {
     let alive = true;
     void (async () => { const p = await myPinnedAnnouncement(); if (alive) setPin(p); })();
@@ -32,22 +34,21 @@ export default function PinnedAnnouncementCard({ openLinks = true, appearance = 
     finally { setBusy(false); }
   };
 
-  if (appearance === 'notice') return createPortal(
-    <div className="today-pinned-overlay"><section className="today-pinned-notice" aria-label={t('Pinned by your gym')} data-pinned-announcement>
-      <div className="today-pinned-notice-top">
-        <span className="today-pinned-notice-emblem" aria-hidden="true"><Megaphone size={21} weight="duotone" /></span>
-        <span className="today-pinned-notice-label">{t('From your gym')}</span>
-        {pin.hideable && <button type="button" className="today-pinned-notice-dismiss" aria-label={t('Hide announcement')} title={t('Hide announcement')} disabled={busy} onClick={() => void hide()}><X size={17} aria-hidden="true" /></button>}
-      </div>
-      {pin.image_url && <img src={pin.image_url} alt="" className="today-pinned-notice-image" />}
-      <h2>{pin.title}</h2>
-      <p className="today-pinned-notice-message">{pin.message}</p>
-      <footer>
-        <span className="today-pinned-notice-pin"><PushPin size={13} weight="fill" aria-hidden="true" />{t('Pinned announcement')}</span>
-        {openLinks && pin.action_url && <button type="button" className="today-pinned-notice-open" onClick={() => navigate(pin.action_url!)}>{t('View update')}<ArrowUpRight size={16} aria-hidden="true" /></button>}
-      </footer>
-    </section></div>, document.getElementById('phone-overlay-root') ?? document.body,
-  );
+  if (appearance === 'notice') return <>
+    {createPortal(<div className="today-pinned-overlay"><section className="today-pinned-notice is-compact" aria-label={t('Pinned by your gym')} data-pinned-announcement>
+      <span className="today-pinned-notice-emblem" aria-hidden="true"><Megaphone size={20} weight="duotone" /></span>
+      <button type="button" className="today-pin-preview" aria-label={t('View pinned announcement')} onClick={() => setViewing(true)}>
+        <span>{t('From your gym')}</span><strong>{pin.title}</strong><p>{pin.message}</p>
+      </button>
+      {pin.hideable && <button type="button" className="today-pinned-notice-dismiss" aria-label={t('Hide announcement')} disabled={busy} onClick={() => void hide()}><X size={16} /></button>}
+      <button type="button" className="today-pin-view" onClick={() => setViewing(true)}>{t('View update')}<ArrowUpRight size={14} /></button>
+    </section></div>, document.getElementById('phone-overlay-root') ?? document.body)}
+    <CenteredDialog open={viewing} onClose={() => setViewing(false)} title={pin.title} subtitle={t('Pinned by your gym')}>
+      {pin.image_url && <img src={pin.image_url} alt="" className="today-pin-detail-image" />}
+      <p className="today-pin-detail-message">{pin.message}</p>
+      {openLinks && pin.action_url && <NocButton variant="ghost" onClick={() => navigate(pin.action_url!)}>{t('Open update')}<ArrowUpRight size={16} /></NocButton>}
+    </CenteredDialog>
+  </>;
 
   return (
     <section aria-label={t('Pinned by your gym')} data-pinned-announcement

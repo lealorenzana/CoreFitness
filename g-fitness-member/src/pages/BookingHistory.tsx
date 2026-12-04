@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
 import { useUrlState } from '../hooks/useUrlState';
 import { usePaged } from '../hooks/usePaging';
 import Pager from '../components/ui/Pager';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowClockwise, Barbell, CalendarBlank, CalendarPlus, Check, Clock, Plus, Repeat as RepeatIcon, Star, UsersThree, WarningCircle, XCircle,
+  ArrowClockwise, Barbell, CalendarBlank, CalendarPlus, Check, Clock, Plus, Repeat as RepeatIcon, Star, UsersThree, WarningCircle,
 } from '@phosphor-icons/react';
 import RepeatDialog from '../components/booking/RepeatDialog';
 import {
@@ -191,12 +191,12 @@ export default function BookingHistory() {
   const paged = usePaged(visible, undefined, `${tab}:${kind}`);
 
 
-  // This month, from the session's own date.
-  // A local month key, never from toISOString() — Manila's first eight hours are yesterday in UTC.
-  const monthKey = `${new Date(now).getFullYear()}-${String(new Date(now).getMonth() + 1).padStart(2, '0')}`;
-  const inMonth = rows.filter((r) => r.startsAt && localDateKey(r.startsAt).startsWith(monthKey));
-  const attended = inMonth.filter((r) => r.status === 'approved' && !isUpcoming(r, now) && r.startsAt && visitDays.has(localDateKey(r.startsAt))).length;
-  const cancelledCount = inMonth.filter(closed).length;
+  const scheduledMinutes = visible.reduce((total, row) => total + row.durationMinutes, 0);
+  const scheduledTime = scheduledMinutes < 60 ? `${scheduledMinutes}m` : `${(scheduledMinutes / 60).toLocaleString('en-US', { maximumFractionDigits: 1 })}h`;
+  const knownCoaches = new Set(visible.map(row => row.trainerId).filter(Boolean)).size;
+  const historyMonth = (row: MyBooking) => row.startsAt ? new Date(row.startsAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Time not set';
+  const dateRange = visible.filter(row => row.startsAt).map(row => row.startsAt!).sort();
+  const period = dateRange.length ? [...new Set([dateRange[0], dateRange[dateRange.length - 1]].map(value => new Date(value).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })))].join(' – ') : 'Your gym diary';
 
   const mayRepeat = !!rules && rules.repeatsOn && rules.repeatWho.includes('member');
   const openRepeat = (r: MyBooking) => setRepeating(r);
@@ -236,10 +236,9 @@ export default function BookingHistory() {
     const Icon = row.kind === 'pt' ? Barbell : UsersThree;
     return (
       <article key={`${row.kind}-${row.id}`} className="sessions-timeline-item" data-session-id={row.id}>
-        <time className="sessions-date" dateTime={row.startsAt ?? undefined} title={when?.toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' })}>
-          {when ? <><small>{when.toLocaleDateString('en-US', { month: 'short' })}</small><strong>{when.getDate()}</strong><span>{when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span></> : <span>Time<br />to be set</span>}
-        </time>
+
         <div className="sessions-card">
+        <div className="sessions-entry-top"><time dateTime={row.startsAt ?? undefined}>{when ? when.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'Time to be set'}{when && <span>{when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>}</time></div>
         <div className="sessions-card-content flex items-start" style={{ gap: 10 }}>
           <span className="flex-none" style={{ position: 'relative' }}>
             <Avatar name={row.subtitle.replace(/^with /, '')} photoUrl={row.trainerPhoto} size={32} />
@@ -251,11 +250,11 @@ export default function BookingHistory() {
           </span>
           <span className="flex-1 min-w-0">
             <span className="flex items-baseline justify-between" style={{ gap: 8 }}>
-              <span className="sessions-card-title">{row.title}</span>
+              <span className="sessions-card-title">{row.kind === 'pt' ? row.trainerName ?? row.title : row.title}</span>
             </span>
             {tab === 'upcoming' && row.startsAt && <span className="sessions-countdown">{countdown(row.startsAt, now)}</span>}
             <span className="block" style={{ fontSize: 12, marginTop: 2, lineHeight: 1.45, color: 'var(--color-text-secondary)' }}>
-              {[row.subtitle, `${row.durationMinutes} min`, row.location].filter(Boolean).join(' · ')}
+              {[row.kind === 'pt' ? row.title : row.subtitle, `${row.durationMinutes} min`, row.location].filter(Boolean).join(' · ')}
               {row.kind === 'pt' && !closed(row) ? (row.payment === 'paid' ? ' · Paid' : row.payment === 'included' ? ' · In your plan' : '') : ''}
             </span>
 
@@ -337,9 +336,9 @@ export default function BookingHistory() {
             style={{
               gap: 5, height: 36, padding: '0 14px', borderRadius: 999,
               fontSize: 13, fontWeight: 600,
-              color: 'var(--color-secondary-300)',
-              background: 'var(--noc-action-surface)',
-              border: '1px solid color-mix(in srgb, var(--color-secondary) 35%, transparent)',
+              color: 'var(--color-primary-300)',
+              background: 'var(--color-primary-light)',
+              border: '1px solid color-mix(in srgb, var(--color-primary) 35%, transparent)',
             }}
           >
             <Plus size={14} weight="bold" /> Book
@@ -363,10 +362,9 @@ export default function BookingHistory() {
               </div>
             </Panel>
           )}
-          {/* ── This month ── */}
-          <section className="sessions-overview" aria-label="This month">
-            <div className="sessions-overview-heading"><CalendarBlank size={18} weight="duotone" aria-hidden="true" /><div><h2>This month</h2><span>{new Date(now).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span></div></div>
-            <div className="sessions-overview-stats"><div className="sessions-overview-total"><strong>{inMonth.length}</strong><span>{inMonth.length === 1 ? 'booking' : 'bookings'}</span></div><div className="sessions-overview-breakdown"><p><Check size={14} aria-hidden="true" /><span>With check-in</span><strong>{attended}</strong></p><p><XCircle size={14} aria-hidden="true" /><span>Cancelled / declined</span><strong>{cancelledCount}</strong></p></div></div>
+          <section className="sessions-overview" aria-label="Session overview">
+            <div className="sessions-overview-heading"><div><span className="sessions-diary-label">Your training diary</span><h2>{tab === 'past' ? 'Training history' : tab === 'cancelled' ? 'Cancelled bookings' : 'Your next sessions'}</h2></div><span className="sessions-period">{period}</span></div>
+            <div className="sessions-archive-stats"><div><strong>{visible.length}</strong><span>{tab === 'past' ? 'past' : tab === 'cancelled' ? 'cancelled' : 'upcoming'} {visible.length === 1 ? 'session' : 'sessions'}</span></div><div><p><span>Scheduled time</span><strong>{scheduledTime}</strong></p><p><span>Coaches</span><strong>{knownCoaches}</strong></p></div></div>
           <div className="sessions-filter-panel">
           <TextTabs<Tab>
             label="Your sessions"
@@ -439,7 +437,10 @@ export default function BookingHistory() {
             </div>
           ) : (
             <section className="noc-rows">
-              {paged.rows.map(r => renderRow(r))}
+              {paged.rows.map((r, i) => <Fragment key={`${r.kind}-${r.id}`}>
+                {(i === 0 || historyMonth(paged.rows[i - 1]) !== historyMonth(r)) && <h3 className="sessions-month-heading">{historyMonth(r)}</h3>}
+                {renderRow(r)}
+              </Fragment>)}
               <Pager page={paged.page} pages={paged.pages} total={paged.total}
                 noun={paged.total === 1 ? 'session' : 'sessions'} onPage={paged.setPage} />
             </section>

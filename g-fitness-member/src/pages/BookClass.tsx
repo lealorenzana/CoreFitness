@@ -34,7 +34,8 @@ import { joinWaitlist, leaveWaitlist } from '../lib/api/waitlist';
 import { weekRangeLabel } from '../utils/dates';
 import { useSetTabHeader } from '../components/layout/tabHeaderStore';
 import type { ClassLevel } from '../types/db';
-import { Page } from '../components/ui/page';
+import { Page, PageTitle } from '../components/ui/page';
+import { CoachTarotDeck, CoachTimesTarot, TarotFrame } from '../components/booking/CoachTarot';
 import ArtCalendar from '../components/ui/ArtCalendar';
 import NotebookClassCalendar from './train/NotebookClassCalendar';
 import NotebookClassCard from './train/NotebookClassCard';
@@ -367,6 +368,8 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   const [selectedTrainer, setSelectedTrainer] = useState<PublicTrainer | null>(null);
   const [slots, setSlots] = useState<BookableSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
+  const slotRequest = useRef(0);
+  const [lastPickedTrainer, setLastPickedTrainer] = useState<string | null>(deepLinkTrainerId);
   const [confirmSlot, setConfirmSlot] = useState<BookableSlot | null>(null);
   const [notes, setNotes] = useState('');
 
@@ -440,6 +443,8 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   };
 
   const openTrainer = useCallback(async (trainer: PublicTrainer) => {
+    const request = ++slotRequest.current;
+    setLastPickedTrainer(trainer.id);
     setSelectedTrainer(trainer);
     // Each coach has their own hours, so a day picked against the last one
     // would filter this one's list against a day they may not even work.
@@ -447,11 +452,12 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
     setSlots([]);
     setSlotsLoading(true);
     try {
-      setSlots(await listOpenPtSlots(trainer.id, 14, memberId ?? undefined));
+      const open = await listOpenPtSlots(trainer.id, 14, memberId ?? undefined);
+      if (request === slotRequest.current) setSlots(open);
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not load open times'));
+      if (request === slotRequest.current) toast.error(errorMessage(err, 'Could not load open times'));
     } finally {
-      setSlotsLoading(false);
+      if (request === slotRequest.current) setSlotsLoading(false);
     }
   }, [memberId]);
 
@@ -463,11 +469,11 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   const deepLinkDone = useRef(false);
   useEffect(() => {
     if (deepLinkDone.current || !deepLinkTrainerId || trainers.length === 0) return;
-    const match = trainers.find((t) => t.id === deepLinkTrainerId);
+    const match = trainers.find((t) => t.id === deepLinkTrainerId && (!onlyTrainers || onlyTrainers.includes(t.id)));
     if (!match) return;
     deepLinkDone.current = true;
     void (async () => { await openTrainer(match); })();
-  }, [deepLinkTrainerId, trainers, openTrainer]);
+  }, [deepLinkTrainerId, trainers, openTrainer, onlyTrainers]);
 
   const submitClassBooking = async () => {
     if (!memberId || !confirmClass) return;
@@ -613,6 +619,57 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   const ClassCalendar = mode === 'classes' ? NotebookClassCalendar : ArtCalendar;
   const weekClasses = filter === 'classes' ? week.grid.am.concat(week.grid.mid, week.grid.pm)
     .reduce((total, cell) => total + cell.count, 0) : 0;
+
+  const legacyPtConfirmation = (
+      <Modal
+        isOpen={confirmSlot !== null}
+        onClose={() => !busy && setConfirmSlot(null)}
+        title="Ask for this session"
+        subtitle={ptInstant ? 'Confirmed the moment you ask' : 'Asked now; the coach confirms it'}
+        confirmLabel={busy ? 'Sending…' : 'Ask for it'}
+        cancelLabel="Cancel"
+        confirmDisabled={busy}
+        onConfirm={submitPtRequest}>
+        {confirmSlot && selectedTrainer && (
+          <div>
+            {[
+              { label: 'Coach', value: trainerName(selectedTrainer) },
+              { label: 'When', value: `${dayTitle(new Date(confirmSlot.startsAt))}, ${timeLabel(confirmSlot.startsAt)}` },
+              { label: 'Length', value: `${confirmSlot.durationMinutes} min` },
+            ].map((row) => (
+              <div key={row.label} className="flex items-center justify-between"
+                style={{ padding: '10px 0', borderBottom: '1px solid var(--color-separator)', fontSize: 14 }}>
+                <span style={{ color: 'var(--color-text-muted)' }}>{row.label}</span>
+                <span className="text-right" style={{ color: 'var(--color-text-primary)' }}>{row.value}</span>
+              </div>
+            ))}
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              placeholder="Anything your coach should know? (optional)"
+              className="field-input w-full resize-none"
+              style={{ marginTop: 12 }}
+            />
+          </div>
+        )}
+      </Modal>
+  );
+  const secondaryCoach = !!selectedTrainer && shownTrainers.findIndex(coach => coach.id === selectedTrainer.id) % 2 === 1;
+  const ptConfirmation = mode !== 'pt' ? legacyPtConfirmation : <CenteredDialog open={confirmSlot !== null} onClose={() => { if (!busy) setConfirmSlot(null); }} title={ptInstant ? 'Book your session' : 'Ask for this session'} subtitle={ptInstant ? 'Confirmed when you book' : 'Your coach confirms the request'} className={`pt-tarot-confirm${secondaryCoach ? ' is-secondary' : ''}`} footer={<><NocButton variant="ghost" disabled={busy} onClick={() => setConfirmSlot(null)}>Cancel</NocButton><NocButton variant="ghost" className="pt-confirm-send" style={{ background: 'var(--color-primary-light)', color: 'var(--color-primary-300)', borderColor: 'var(--color-primary-300)' }} disabled={busy} onClick={() => { void submitPtRequest(); }}>{busy ? 'Sending…' : ptInstant ? 'Book session' : 'Send request'}</NocButton></>}>
+    {confirmSlot && selectedTrainer && <>
+      <div className="pt-confirm-ticket"><TarotFrame /><div className="pt-confirm-person"><Avatar name={trainerName(selectedTrainer)} photoUrl={selectedTrainer.photo_url} size={43} zoom={false} /><div><span>Your coach</span><strong>{trainerName(selectedTrainer)}</strong></div></div><div className="pt-confirm-date"><span><CalendarStar size={15} />{new Date(confirmSlot.startsAt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span><small>{confirmSlot.durationMinutes} min</small></div><strong className="pt-confirm-time">{timeLabel(confirmSlot.startsAt)}</strong></div>
+      <label className="pt-confirm-notes"><span>A note for your coach · optional</span><textarea value={notes} onChange={event => setNotes(event.target.value)} rows={2} placeholder="Anything they should know?" className="field-input" /></label>
+    </>}
+  </CenteredDialog>;
+  if (mode === 'pt') return <Page className="pt-tarot-page member-compact-page" dockClear={false}>
+    <PageTitle back hub={false} fallback="/member/book-class?tab=coach" title={selectedTrainer ? 'Choose a time' : 'Choose your coach'} />
+    <PauseNotice />
+    {loading ? <SkeletonList count={3} /> : selectedTrainer ? <CoachTimesTarot key={selectedTrainer.id} trainer={selectedTrainer} slots={slots} loading={slotsLoading} block={ptBlock} instant={ptInstant} secondary={secondaryCoach} onProfile={() => navigate(`/member/trainer/${selectedTrainer.id}`)} onPick={setConfirmSlot}
+      onBack={() => { slotRequest.current++; setSelectedTrainer(null); setSelected(null); setWeekOffset(0); }} onPlans={() => navigate('/member/renew-membership')} />
+      : <CoachTarotDeck initialTrainerId={lastPickedTrainer} trainers={shownTrainers} memberId={memberId} workDays={workDays} onPick={trainer => { void openTrainer(trainer); }} />}
+    {ptConfirmation}
+  </Page>;
 
   return (
     <Page className={filter === 'classes' ? 'member-classes' : undefined}>
@@ -966,39 +1023,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
         )}
       </Modal>
 
-      <Modal
-        isOpen={confirmSlot !== null}
-        onClose={() => !busy && setConfirmSlot(null)}
-        title="Ask for this session"
-        subtitle={ptInstant ? 'Confirmed the moment you ask' : 'Asked now; the coach confirms it'}
-        confirmLabel={busy ? 'Sending…' : 'Ask for it'}
-        cancelLabel="Cancel"
-        confirmDisabled={busy}
-        onConfirm={submitPtRequest}>
-        {confirmSlot && selectedTrainer && (
-          <div>
-            {[
-              { label: 'Coach', value: trainerName(selectedTrainer) },
-              { label: 'When', value: `${dayTitle(new Date(confirmSlot.startsAt))}, ${timeLabel(confirmSlot.startsAt)}` },
-              { label: 'Length', value: `${confirmSlot.durationMinutes} min` },
-            ].map((row) => (
-              <div key={row.label} className="flex items-center justify-between"
-                style={{ padding: '10px 0', borderBottom: '1px solid var(--color-separator)', fontSize: 14 }}>
-                <span style={{ color: 'var(--color-text-muted)' }}>{row.label}</span>
-                <span className="text-right" style={{ color: 'var(--color-text-primary)' }}>{row.value}</span>
-              </div>
-            ))}
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              placeholder="Anything your coach should know? (optional)"
-              className="field-input w-full resize-none"
-              style={{ marginTop: 12 }}
-            />
-          </div>
-        )}
-      </Modal>
+      {ptConfirmation}
     </Page>
   );
 }

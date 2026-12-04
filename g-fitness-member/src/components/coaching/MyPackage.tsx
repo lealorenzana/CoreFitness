@@ -41,9 +41,11 @@ const fmt = (ymd: string | null) => (ymd ? new Date(`${ymd}T00:00:00`).toLocaleD
  * room), how far through it you are, a stand-in when your coach is away,
  * switch or end. No package: where to find a coach.
  */
-export default function MyPackage({ next, onCurrent }: {
+export default function MyPackage({ next, onCurrent, hideHistory = false, onPastCount }: {
   /** The next session with this coach, already worded — or null for none booked; undefined to say nothing. */
   next?: string | null;
+  hideHistory?: boolean;
+  onPastCount?: (count: number) => void;
   /** Reports the current active/request/payment package so the hub reflects its real state. */
   onCurrent?: (c: Coaching | null) => void;
 } = {}) {
@@ -104,6 +106,7 @@ export default function MyPackage({ next, onCurrent }: {
   const mine = (list ?? []).filter((c) => c.iAm === 'member');
   const current = currentMemberCoaching(mine);
   const past = mine.filter((c) => !OPEN_STATUSES.includes(c.status)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  useEffect(() => { if (list != null) onPastCount?.(past.length); }, [list, past.length, onPastCount]);
   const coach = current ? coaches.find((t) => t.id === current.trainerId) ?? null : null;
   useEffect(() => { if (list != null) onCurrent?.(current); }, [current, list, onCurrent]);
 
@@ -302,7 +305,7 @@ export default function MyPackage({ next, onCurrent }: {
         <TrainingChoices settings={null} ptMode={ptMode} />
       )}
 
-      {past.length > 0 && (
+      {!hideHistory && past.length > 0 && (
         <button type="button" data-package-history className="coach-package-history-link" onClick={() => navigate('/member/coaching-history')}>
           <span>Past packages <small>{past.length}</small></span><CaretRight size={16} aria-hidden="true" />
         </button>
@@ -395,7 +398,7 @@ function TrainingChoices({ settings, ptMode }: { settings: CoachingSettings | nu
     <div className="flex flex-col" style={{ gap: 10 }} data-training-choices>
       {one && (
         <Panel>
-          <div data-choice="session">
+          <div data-choice="session"><span className="coach-choice-engraving" aria-hidden="true" />
             <span className="coach-choice-symbol" aria-hidden="true"><CalendarCheck size={25} weight="duotone" /></span>
             <p className="coach-choice-title">{t('One session')}</p>
             <CoachChoicePages label="One session" overview="Focused support, one session at a time." details={`Pick a coach and a time; ${approvalWords(ptMode)}.`} />
@@ -407,7 +410,7 @@ function TrainingChoices({ settings, ptMode }: { settings: CoachingSettings | nu
       )}
       {pkg && (
         <Panel>
-          <div data-choice="package">
+          <div data-choice="package"><span className="coach-choice-engraving" aria-hidden="true" />
             <span className="coach-choice-symbol" aria-hidden="true"><UserCircle size={25} weight="duotone" /></span>
             <p className="coach-choice-title">{t('Coaching package')}</p>
             <CoachChoicePages label="Coaching package" overview="Ongoing sessions, chat and progress with one coach." details={`${months ? `${months} months. ` : ''}${fee.trim()}${startLine}`} />

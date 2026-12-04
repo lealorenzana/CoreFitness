@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { MagnifyingGlass } from '@phosphor-icons/react';
+import { CalendarBlank, MagnifyingGlass } from '@phosphor-icons/react';
 import { Page, PageTitle } from '../components/ui/page';
 import Avatar from '../components/ui/Avatar';
 import Pager from '../components/ui/Pager';
@@ -23,12 +23,12 @@ export default function CoachingHistory() {
   const paged = usePaged(filtered, 20, query);
   return <Page className="member-compact-page package-history-page">
     <PageTitle back hub={false} fallback="/member/book-class?tab=coach" title="Past packages" />
-    <div className="package-history-intro"><p>Your coaching history</p><span>{rows?.length ?? '—'} previous {rows?.length === 1 ? 'package' : 'packages'}</span></div>
+    <section className="package-archive-intro"><span className="package-archive-mark"><CalendarBlank size={26} weight="duotone" /></span><div><span>Your coaching archive</span><h2>{rows?.length ?? '—'} <small>{rows?.length === 1 ? 'past package' : 'past packages'}</small></h2><p>Previous terms and requests, kept together.</p></div></section>
     {rows === undefined ? <SkeletonList count={4} /> : rows === null ? <div role="alert"><p>Your package history could not be loaded.</p><NocButton variant="ghost" onClick={() => { setRows(undefined); void load(); }}>Try again</NocButton></div> : rows.length === 0 ? <p className="package-directory-empty">No past packages yet. Previous coaching terms will appear here.</p> : <>
       <label className="package-coach-search"><MagnifyingGlass size={18} aria-hidden="true" /><input type="search" aria-label="Search package history" placeholder="Search by coach" value={query} onChange={event => setQuery(event.target.value)} /></label>
-      <div className="package-history-list">{paged.rows.map(c => <article className="package-history-card" key={c.id}>
-        <div className="package-history-coach"><Avatar name={c.trainerName} photoUrl={c.trainerPhoto} size={44} /><div className="package-history-copy"><h2>{c.trainerName}</h2><p>{monthsLabel(c.months)} coaching</p></div><StatusPill label={STATUS_WORDS[c.status]} tone="muted" /></div>
-        {(c.startsOn || c.endsOn) && <p className="package-history-term"><span>Original term</span>{date(c.startsOn)} – {date(c.endsOn)}</p>}
+      <div className="package-history-list">{paged.rows.map((c, index) => <article className="package-history-card" key={c.id}>
+        <div className="package-history-ticket-top"><span>Package {String((paged.page - 1) * 20 + index + 1).padStart(2, '0')}</span><StatusPill label={STATUS_WORDS[c.status]} tone="muted" /></div><div className="package-history-coach"><Avatar name={c.trainerName} photoUrl={c.trainerPhoto} size={44} /><div className="package-history-copy"><h2>{c.trainerName}</h2><p>{monthsLabel(c.months)} coaching</p></div></div>
+        {(c.startsOn || c.endsOn) && <div className="package-history-term"><span>Original term</span><div><p><small>From</small>{date(c.startsOn)}</p><p><small>Until</small>{date(c.endsOn)}</p></div></div>}
       </article>)}</div>
       {filtered.length === 0 && <p className="package-directory-empty">No packages match that coach.</p>}
       <Pager page={paged.page} pages={paged.pages} total={paged.total} noun={paged.total === 1 ? 'package' : 'packages'} onPage={paged.setPage} />

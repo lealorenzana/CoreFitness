@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarCheck, ChatCircleText, HourglassMedium, ForkKnife } from '@phosphor-icons/react';
+import { CalendarCheck, ChatCircleText, HourglassMedium, ForkKnife, CaretRight } from '@phosphor-icons/react';
 import { myMealPlan, type MyMealPlan } from '../../lib/api/mealPlans';
 import './coach.css';
 import './coach-glass.css';
@@ -10,7 +10,7 @@ import { LineRow, SeeAll, SectionHead } from '../../components/ui/noc';
 import SuggestedTimes from '../../components/coaching/SuggestedTimes';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import MyPackage from '../../components/coaching/MyPackage';
-import { currentMemberCoaching, myCoachings, type Coaching } from '../../lib/api/coaching';
+import { currentMemberCoaching, myCoachings, OPEN_STATUSES, type Coaching } from '../../lib/api/coaching';
 import { getCurrentMemberId, isUpcoming, listMyBookings, type MyBooking } from '../../services/bookingService';
 import { useT } from '../../lib/i18n';
 import { useBookingModes } from '../../hooks/useBookingModes';
@@ -45,6 +45,7 @@ export default function CoachHome() {
   /** The package running now (2026-11-14): one coach, so one card — no session list, no Find a coach. */
   const [pkg, setPkg] = useState<Coaching | null | undefined>(undefined);
   const [packageOpen, setPackageOpen] = useState(false);
+  const [pastPackageCount, setPastPackageCount] = useState(0);
   const choicesRef = useRef<HTMLDivElement>(null);
   const receivePackage = useCallback((value: Coaching | null) => { setPkg(value); if (!value) setPackageOpen(false); }, []);
 
@@ -53,7 +54,7 @@ export default function CoachHome() {
       const id = await getCurrentMemberId();
       const [list, packages, threads] = await Promise.all([id ? listMyBookings(id) : Promise.resolve([]), myCoachings(), myConversations().catch(() => undefined)]);
       setMessageUnread((threads ?? []).reduce((sum, thread) => sum + thread.unread, 0));
-      if (packages !== null) setPkg(currentMemberCoaching(packages));
+      if (packages !== null) { setPkg(currentMemberCoaching(packages)); setPastPackageCount(packages.filter(c => c.iAm === 'member' && !OPEN_STATUSES.includes(c.status)).length); }
       setRows(list.filter((r) => r.kind === 'pt'));
     } catch {
       setRows(null);
@@ -89,10 +90,10 @@ export default function CoachHome() {
       </div>
       {!pkg && <div className="coach-package-section" ref={choicesRef}>
         <SectionHead title={pkg === undefined ? 'Coaching' : t('Choose how to train')} />
-        <MyPackage onCurrent={receivePackage} />
+        <MyPackage hideHistory onPastCount={setPastPackageCount} onCurrent={receivePackage} />
       </div>}
       <GlassSheet open={packageOpen && !!pkg} onClose={() => setPackageOpen(false)} title={activePackage ? 'Your coaching package' : 'Your package request'} className="coach-package-details-sheet">
-        <MyPackage next={nextWords} onCurrent={receivePackage} />
+        <MyPackage hideHistory onPastCount={setPastPackageCount} next={nextWords} onCurrent={receivePackage} />
       </GlassSheet>
       {meal && (
         <div className="noc-rows" data-meal-row>
@@ -136,6 +137,7 @@ export default function CoachHome() {
         {past.length > 0 && <SeeAll label="Past sessions" count={past.length} onClick={() => navigate('/member/sessions?show=past&kind=pt')} />}
       </section>
       )}
+      {pastPackageCount > 0 && <button type="button" data-package-history className="coach-package-history-link" onClick={() => navigate('/member/coaching-history')}><span>Past packages <small>{pastPackageCount}</small></span><CaretRight size={16} aria-hidden="true" /></button>}
       </div>
 
 

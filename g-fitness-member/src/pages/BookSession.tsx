@@ -1,5 +1,4 @@
 import { Page, PageTitle } from '../components/ui/page';
-import { PageHero } from '../components/ui/PageHero';
 import BookClass from './BookClass';
 import { useBookingModes } from '../hooks/useBookingModes';
 
@@ -12,7 +11,7 @@ export default function BookSession() {
   const ptOff = useBookingModes()?.ptMode === 'off';
   if (ptOff) {
     return (
-      <Page>
+      <Page className="member-compact-page">
         <PageTitle back fallback="/member/book-class?tab=coach" title="Ask for a session" />
         <p data-pt-booking-off style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--color-text-secondary)' }}>
           Your gym books 1-on-1 sessions at the front desk, not in the app. Ask at the desk, or message your coach.
@@ -20,14 +19,5 @@ export default function BookSession() {
       </Page>
     );
   }
-  return (
-    <div className="flex flex-col">
-      <Page className="has-page-hero">
-        <PageTitle back fallback="/member/book-class?tab=coach" title="Ask for a session" />
-        <PageHero label="1-on-1 coaching" kicker="1-on-1 coaching" lead="Your coach," accent="your time."
-          text="Pick a coach, then one of their open times. They confirm it." art="/images/member-training.png" />
-      </Page>
-      <BookClass mode="pt" />
-    </div>
-  );
+  return <BookClass mode="pt" />;
 }

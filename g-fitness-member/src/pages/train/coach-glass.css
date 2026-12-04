@@ -138,3 +138,11 @@
 @keyframes coach-photo-drift { from { transform: scale(1.03) translateY(0); } to { transform: scale(1.08) translateY(-1%); } }
 @keyframes coach-deck-light { from { transform: translateX(-6%); opacity: .7; } to { transform: translateX(6%); opacity: .95; } }
 @keyframes coach-sheet-rise { from { opacity: 0; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
+
+/* A minimal tarot family resemblance for the two training choices. */
+.member-train[data-train-tab="coach"] [data-training-choices] > * { --choice-engraving: var(--color-primary-300); }
+.member-train[data-train-tab="coach"] [data-training-choices] > *:has([data-choice="package"]) { --choice-engraving: var(--color-secondary-300); }
+.coach-choice-engraving { position: absolute; pointer-events: none; inset: -11px -7px -7px; border: 1px solid color-mix(in srgb,var(--choice-engraving) 21%,transparent); border-radius: 18px; }
+.coach-choice-engraving::before,.coach-choice-engraving::after { content: ''; position: absolute; width: 15px; height: 15px; border-color: color-mix(in srgb,var(--choice-engraving) 45%,transparent); border-style: solid; }
+.coach-choice-engraving::before { left: 4px; top: 4px; border-width: 1px 0 0 1px; border-top-left-radius: 7px; }.coach-choice-engraving::after { right: 4px; bottom: 4px; border-width: 0 1px 1px 0; border-bottom-right-radius: 7px; }
+.member-train[data-train-tab="coach"] .member-coach [data-choice] > .coach-choice-title { font-family: Georgia,serif; font-size: 23px !important; font-weight: 600; letter-spacing: -.03em; }

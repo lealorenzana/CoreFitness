@@ -1,5 +1,27 @@
 # Roadmap and migration history
 
+**Coaching tarot flow and sessions archive redesign (2026-12-04).**
+Replaced the single-session hero/grid with a swipeable coach deck and matching time
+and confirmation cards. Added physical send-to-back motion, engraved perimeter frames,
+gym primary/secondary tones, real rating summaries and an accessible reduced-motion
+path. Time cards center the coach, keep date scrolling separate from the coach-detail
+flip, preserve slot/plan restrictions and show long conflict reasons separately.
+Package coaches now uses a larger foil/glow deck, focus picker and retained search/sort.
+Package lengths and history have compact headers and matching term/archive layouts.
+The minimal choice cards retain their swipe information; Past packages now follows
+Upcoming sessions. Existing booking and package writes remain behind explicit actions.
+
+Pinned notices are now compact glass previews. Attachments render only after View
+update opens the details. Sessions now leads with context for the selected status/type
+and full-width coach/date cards grouped by month, replacing the monthly chart/date rail.
+Core Fitness Lab browser fixtures verify physical swiping without fades, card flipping
+and independent date scrolling, published/withheld ratings, conflicts, plan gates,
+package-restricted coaches, notes and booking writes, package term/request parameters,
+focus/search/sort, 45-record history pagination/search, minimal choice swipes and
+history-link placement. Existing session actions remain verified. Visual review covers
+393 × 852 light/dark blue and emerald, with 360px and reduced-motion checks. Member
+build, changed-source lint and diff checks pass. No live gym data was used.
+
 **Pinned notification correction (2026-12-04).** Removed the Gym updates launcher
 and dialog. Pinned announcements, including event announcements, now appear directly
 as bounded floating notifications below Today’s toolbar without affecting page flow.

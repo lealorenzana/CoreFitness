@@ -72,14 +72,16 @@ export default function TrainWith({ trainerId, firstName, presence, inline = fal
     }
   };
 
-  const options = <div className="flex flex-col" style={{ gap: 8 }} role="radiogroup" aria-label="How long">
-    {settings.lengths.map(m => <button key={m} type="button" role="radio" aria-checked={months === m} data-length={m} onClick={() => setMonths(m)} className="text-left" style={{ minHeight: 64, padding: '12px 14px', borderRadius: 12, border: `1px solid ${months === m ? 'var(--color-primary)' : 'var(--color-separator)'}` }}><strong className="block">{monthsLabel(m)}</strong><span className="block" style={{ marginTop: 4, fontSize: 12, color: 'var(--color-text-secondary)' }}>{costLine(m)}</span></button>)}
+  const options = <div className={inline ? 'package-term-options' : 'flex flex-col'} style={{ gap: 8 }} role="radiogroup" aria-label="How long">
+    {settings.lengths.map(m => <button key={m} type="button" role="radio" aria-checked={months === m} data-length={m} onClick={() => setMonths(m)} className="text-left" style={{ minHeight: 64, padding: '12px 14px', borderRadius: 12, border: `1px solid ${months === m ? 'var(--color-primary)' : 'var(--color-separator)'}` }}><strong className="block package-term-number">{inline ? m : monthsLabel(m)}</strong>{inline && <span className="package-term-unit">{m === 1 ? 'month' : 'months'}</span>}<span className="block package-term-cost" style={{ marginTop: 4, fontSize: 12, color: 'var(--color-text-secondary)' }}>{inline && settings.feeMode !== 'gym_priced' ? '' : costLine(m)}</span></button>)}
   </div>;
-  const submit = <NocButton className="w-full" disabled={busy || months == null || (settings.feeMode === 'gym_priced' && months != null && priceOf(months) == null)} onClick={() => void ask()}>{busy ? 'Sending…' : 'Send my request'}</NocButton>;
+  const submit = <NocButton className="w-full" style={inline ? { background: 'var(--color-primary-light)', color: 'var(--color-primary-300)', borderColor: 'var(--color-primary-300)' } : undefined} disabled={busy || months == null || (settings.feeMode === 'gym_priced' && months != null && priceOf(months) == null)} onClick={() => void ask()}>{busy ? 'Sending…' : 'Send my request'}</NocButton>;
   if (inline) return <section className="flex flex-col" style={{ gap: 16 }} data-package-request>
     <h2>Choose your package length</h2>
     <p style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{approval === 'desk' ? 'The front desk confirms your request.' : approval === 'coach_desk' ? `${firstName} accepts, then the front desk confirms.` : `${firstName} accepts or declines your request.`} Each training session is scheduled separately after your package starts.</p>
-    {options}{submit}
+    {options}
+    <div className="package-cost-note"><span>Payment</span><p>{settings.feeMode === 'trainer_direct' ? `You pay ${firstName} directly. They share their price when they accept.` : settings.feeMode === 'included' ? 'Included in your plan.' : 'Your selected term shows the gym’s price. Payment is arranged with the gym.'}</p></div>
+    <div className="package-request-submit">{submit}<small>{months ? `${monthsLabel(months)} with ${firstName}` : 'Select a term above to continue'}</small></div>
   </section>;
   return (
     <>
