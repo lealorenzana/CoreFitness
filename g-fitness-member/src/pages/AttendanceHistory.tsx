@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Barbell, CalendarBlank, CaretLeft, CaretRight, CheckCircle, Clock, Fire, Minus, Target } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
@@ -23,6 +23,7 @@ const shortDate = (day: Date) => day.toLocaleDateString('en-US', { month: 'short
 const fullDate = (day: Date) => day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 const clock = (at: string | Date) => (typeof at === 'string' ? new Date(at) : at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const PANELS = ['Calendar', 'Stats', 'Gym traffic', 'Visits'] as const;
 
 const MARKS = [
   { id: 'visit', label: 'Check-in', icon: CheckCircle },
@@ -74,6 +75,9 @@ export default function AttendanceHistory() {
   const today = dateKey(openedAt);
   const [month, setMonth] = useState(() => new Date(openedAt.getFullYear(), openedAt.getMonth(), 1));
   const [day, setDay] = useState(today);
+  const [panel, setPanel] = useState(0);
+  const deck = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [openWorkout, setOpenWorkout] = useState<string | null>(null);
   const [records, setRecords] = useState<AttendanceRow[] | null | undefined>(memberId ? undefined : []);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -178,136 +182,193 @@ export default function AttendanceHistory() {
   };
 
   const offset = (month.getDay() + 6) % 7;
+  const selectPanel = (next: number) => {
+    if (next < 0 || next >= PANELS.length || next === panel) return;
+    setPanel(next);
+    deck.current?.closest('main')?.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const finishSwipe = (event: TouchEvent) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) >= 52 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      selectPanel(panel + (dx < 0 ? 1 : -1));
+    }
+  };
+
   return (
     <Page className="member-compact-page attendance-page">
       <PageTitle back hub={false} fallback="/member/membership" title="Attendance" />
 
-      <div className="attendance-content">
-        <section className="attendance-calendar" aria-label="General calendar">
-          <header className="attendance-calendar-header">
-            <div>
-              <p className="attendance-kicker"><CalendarBlank size={14} aria-hidden /> General calendar</p>
-              <h2 aria-live="polite">{month.toLocaleDateString('en-US', { month: 'long' })} <small>{month.getFullYear()}</small></h2>
-            </div>
-            <div className="attendance-calendar-nav">
-              <button type="button" aria-label="Previous month" onClick={() => move(-1)}><CaretLeft size={16} /></button>
-              <button type="button" aria-label="Next month" onClick={() => move(1)}><CaretRight size={16} /></button>
-            </div>
-          </header>
-          <div className="attendance-calendar-meta">
-            <span>{records === undefined ? 'Loading check-ins…' : records === null ? 'Check-ins unavailable' : `${monthVisits.length} ${monthVisits.length === 1 ? 'visit day' : 'visit days'} this month`}</span>
-            <button type="button" onClick={moveToToday}>Today</button>
-          </div>
-          <div className="attendance-calendar-grid">
-            {WEEKDAYS.map((label, index) => (
-              <span key={label} className="attendance-weekday" data-selected={index === (localDay(day).getDay() + 6) % 7 || undefined}>
-                {label}
-              </span>
-            ))}
-            {Array.from({ length: offset }, (_, index) => <span key={`blank-${index}`} aria-hidden />)}
-            {Array.from({ length: monthDays }, (_, index) => {
-              const date = new Date(month.getFullYear(), month.getMonth(), index + 1);
-              const key = dateKey(date);
-              const markers: Record<Mark, boolean> = {
-                visit: visited.has(key),
-                workout: !!data?.workouts?.has(key),
-                scheduled: !!data?.schedule?.bookings[key]?.length || (eventsOn && !!events?.some(item => localDateKey(item.starts_at) === key)),
-                planned: key >= today && !!plan?.some(item => item.active && item.day_of_week === date.getDay()),
-                rest: key < today && !!data?.workouts && !data.workouts.has(key),
-              };
-              const marks = MARKS.filter(mark => markers[mark.id]);
-              const featured = marks.find(mark => mark.id === 'workout') ?? marks[0];
-              const DateIcon = featured?.icon;
-              const inStreak = streaksOn && streakStart && key >= streakStart && key <= streakEnd;
-              return (
-                <button key={key} type="button" aria-pressed={key === day} aria-current={key === today ? 'date' : undefined}
-                  aria-label={[fullDate(date), ...marks.map(mark => mark.label), ...(inStreak ? ['Current visit streak'] : [])].join(', ')}
-                  data-streak={!!inStreak || undefined}
-                  onClick={() => setDay(key)}>
-                  <span className="attendance-day-content">
-                    <span>{date.getDate()}</span>
-                    <span className="attendance-day-icon" data-mark={featured?.id} aria-hidden>
-                      {DateIcon && <DateIcon size={11} weight="bold" />}
-                    </span>
-                  </span>
-                  {marks.length > 0 && <span className="attendance-day-marks">{marks.map(mark => <DayMark key={mark.id} mark={mark.id} />)}</span>}
-                </button>
-              );
-            })}
-          </div>
-          <div className="attendance-legend" aria-label="Calendar symbols">
-            {MARKS.map(mark => <span key={mark.id}><DayMark mark={mark.id} />{mark.label}</span>)}
-          </div>
-          <div className="attendance-calendar-week">
-            <span><strong>{thisWeek ? 'This week' : weekRangeLabel(localDay(startOfWeek))}</strong> {records ? `· ${weekVisits} ${weekVisits === 1 ? 'visit day' : 'visit days'}` : ''}</span>
-            {streaksOn && records && (
-              <span className="attendance-streak" aria-label={`Current visit streak: ${streaks.current} ${streaks.current === 1 ? 'day' : 'days'}`}>
-                <Fire size={14} weight={streaks.current ? 'fill' : 'regular'} aria-hidden /> Streak · {streaks.current} {streaks.current === 1 ? 'day' : 'days'}
-              </span>
-            )}
-          </div>
-          <div className="attendance-agenda">
-            <h3 aria-live="polite">{fullDate(localDay(day))}</h3>
-            {records === undefined && <p className="attendance-muted" role="status">Loading your check-ins…</p>}
-            {records === null && <p className="attendance-muted">Check-ins could not be loaded. <button type="button" onClick={() => { setRecords(undefined); setLoadAttempt(count => count + 1); }}>Try again</button></p>}
-            {dayVisits.map(row => <LineRow key={row.id} icon={CheckCircle} title={row.activity ?? 'Gym check-in'} meta={`Checked in at ${clock(row.check_in_time)}`} />)}
-            {didWorkout && <LineRow icon={Barbell} title="Workout logged" meta="View exercises and sets" onClick={() => setOpenWorkout(day)} />}
-            {dayBookings.map((booking, index) => <LineRow key={`${booking.title}-${index}`} icon={CalendarBlank} title={booking.title} meta={booking.time} onClick={() => navigate(booking.path)} />)}
-            {dayEvents.map(event => <LineRow key={event.id} icon={CalendarBlank} title={event.title} meta={`Registered event · ${clock(event.starts_at)}`} onClick={() => navigate('/member/events')} />)}
-            {dayPlan && <LineRow icon={Target} title="Planned training" onClick={() => navigate('/member/gym-plan')} />}
-            {day < today && data?.workouts && !didWorkout && <p className="attendance-muted">No workout logged.</p>}
-            {agendaPending && <p className="attendance-muted" role="status">Loading your schedule…</p>}
-            {data && (!data.workouts || !data.schedule || data.schedule.slotsUnavailable || (eventsOn && events === null) || (day >= today && plan === null)) &&
-              <p className="attendance-muted">Some calendar entries could not be loaded.</p>}
-            {records && !agendaPending && data?.workouts && data.schedule && !data.schedule.slotsUnavailable && (!eventsOn || events) && plan && day >= today &&
-              !dayVisits.length && !didWorkout && !dayBookings.length && !dayEvents.length && !dayPlan &&
-              <p className="attendance-muted">Nothing recorded or scheduled for this date.</p>}
-          </div>
-        </section>
-
-        {records === undefined ? <div className="attendance-insights"><SkeletonList count={2} /></div> : (
-          <div className="attendance-insights">
-            <section className="attendance-overview">
-              <div className="attendance-overview-title">
-                <h2>Attendance stats</h2>
-                <img src="/images/attendance-hero.png" alt="" aria-hidden />
-              </div>
-              <dl className="attendance-stat-grid">
-                <div><dt>Visit days · last 30 days</dt><dd>{records ? last30 : '—'}</dd></div>
-                <div><dt>Total check-ins</dt><dd>{records?.length ?? '—'}</dd></div>
-                <div><dt>Check-ins · {month.toLocaleDateString('en-US', { month: 'short' })}</dt><dd>{records ? monthCheckins : '—'}</dd></div>
-                {streaksOn && <div><dt>Longest visit streak</dt><dd>{records ? streaks.best : '—'} <small>days</small></dd></div>}
-                <div><dt>Workout days · {month.toLocaleDateString('en-US', { month: 'short' })}</dt><dd>{data?.workouts?.size ?? '—'}</dd></div>
-                <div><dt>Days without a workout log</dt><dd>{elapsedWithoutWorkout ?? '—'}</dd></div>
-              </dl>
-            </section>
-            {habits.max > 0 && (
-              <section className="attendance-habits">
-                <SectionHead title="Your habits" meta="Last 60 days" />
-                {habits.time && <p className="attendance-usual"><Clock size={16} aria-hidden /> Usual check-in <strong>{habits.time}</strong></p>}
-                <div className="attendance-habit-chart" aria-label="Visit days by weekday">
-                  {habits.weekdays.map((value, index) => <div key={WEEKDAYS[index]} aria-label={`${DAY_FULL[(index + 1) % 7]}, ${value} visit days`}>
-                    <strong>{value}</strong><i style={{ '--bar-height': `${value / habits.max * 100}%` } as CSSProperties} /><span>{WEEKDAYS[index]}</span>
-                  </div>)}
+      <div className="attendance-content" ref={deck}>
+        <div className="attendance-section-tabs" role="tablist" aria-label="Attendance sections">
+          {PANELS.map((label, index) => (
+            <button key={label} id={`attendance-tab-${index}`} type="button" role="tab"
+              aria-controls={`attendance-panel-${index}`} aria-selected={panel === index}
+              tabIndex={panel === index ? 0 : -1} onClick={() => selectPanel(index)}
+              onKeyDown={event => {
+                const next = {
+                  ArrowLeft: Math.max(0, index - 1),
+                  ArrowRight: Math.min(PANELS.length - 1, index + 1),
+                  Home: 0,
+                  End: PANELS.length - 1,
+                }[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                selectPanel(next);
+                document.getElementById(`attendance-tab-${next}`)?.focus();
+              }}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="attendance-panel-deck"
+          onTouchStart={event => {
+            const touch = event.touches[0];
+            touchStart.current = event.touches.length === 1 && !(event.target as Element).closest('.overflow-x-auto')
+              ? { x: touch.clientX, y: touch.clientY }
+              : null;
+          }}
+          onTouchCancel={() => { touchStart.current = null; }}
+          onTouchEnd={finishSwipe}>
+          <div className="attendance-pane" id="attendance-panel-0" role="tabpanel" aria-labelledby="attendance-tab-0" hidden={panel !== 0}>
+            <section className="attendance-calendar" aria-label="General calendar">
+              <header className="attendance-calendar-header">
+                <div>
+                  <p className="attendance-kicker"><CalendarBlank size={14} aria-hidden /> General calendar</p>
+                  <h2 aria-live="polite">{month.toLocaleDateString('en-US', { month: 'long' })} <small>{month.getFullYear()}</small></h2>
                 </div>
-                {habits.weekdays.filter(value => value === habits.max).length === 1 && (
-                  <p className="attendance-habit-summary">Most regular day <strong>{DAY_FULL[(habits.peak + 1) % 7]}</strong></p>
+                <div className="attendance-calendar-nav">
+                  <button type="button" aria-label="Previous month" onClick={() => move(-1)}><CaretLeft size={16} /></button>
+                  <button type="button" aria-label="Next month" onClick={() => move(1)}><CaretRight size={16} /></button>
+                </div>
+              </header>
+              <div className="attendance-calendar-meta">
+                <span>{records === undefined ? 'Loading check-ins…' : records === null ? 'Check-ins unavailable' : `${monthVisits.length} ${monthVisits.length === 1 ? 'visit day' : 'visit days'} this month`}</span>
+                <button type="button" onClick={moveToToday}>Today</button>
+              </div>
+              <div className="attendance-calendar-grid">
+                {WEEKDAYS.map((label, index) => (
+                  <span key={label} className="attendance-weekday" data-selected={index === (localDay(day).getDay() + 6) % 7 || undefined}>
+                    {label}
+                  </span>
+                ))}
+                {Array.from({ length: offset }, (_, index) => <span key={`blank-${index}`} aria-hidden />)}
+                {Array.from({ length: monthDays }, (_, index) => {
+                  const date = new Date(month.getFullYear(), month.getMonth(), index + 1);
+                  const key = dateKey(date);
+                  const markers: Record<Mark, boolean> = {
+                    visit: visited.has(key),
+                    workout: !!data?.workouts?.has(key),
+                    scheduled: !!data?.schedule?.bookings[key]?.length || (eventsOn && !!events?.some(item => localDateKey(item.starts_at) === key)),
+                    planned: key >= today && !!plan?.some(item => item.active && item.day_of_week === date.getDay()),
+                    rest: key < today && !!data?.workouts && !data.workouts.has(key),
+                  };
+                  const marks = MARKS.filter(mark => markers[mark.id]);
+                  const featured = marks.find(mark => mark.id === 'workout') ?? marks[0];
+                  const DateIcon = featured?.icon;
+                  const inStreak = streaksOn && streakStart && key >= streakStart && key <= streakEnd;
+                  return (
+                    <button key={key} type="button" aria-pressed={key === day} aria-current={key === today ? 'date' : undefined}
+                      aria-label={[fullDate(date), ...marks.map(mark => mark.label), ...(inStreak ? ['Current visit streak'] : [])].join(', ')}
+                      data-streak={!!inStreak || undefined}
+                      onClick={() => setDay(key)}>
+                      <span className="attendance-day-content">
+                        <span>{date.getDate()}</span>
+                        <span className="attendance-day-icon" data-mark={featured?.id} aria-hidden>
+                          {DateIcon && <DateIcon size={11} weight="bold" />}
+                        </span>
+                      </span>
+                      {marks.length > 0 && <span className="attendance-day-marks">{marks.map(mark => <DayMark key={mark.id} mark={mark.id} />)}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="attendance-legend" aria-label="Calendar symbols">
+                {MARKS.map(mark => <span key={mark.id}><DayMark mark={mark.id} />{mark.label}</span>)}
+              </div>
+              <div className="attendance-calendar-week">
+                <span><strong>{thisWeek ? 'This week' : weekRangeLabel(localDay(startOfWeek))}</strong> {records ? `· ${weekVisits} ${weekVisits === 1 ? 'visit day' : 'visit days'}` : ''}</span>
+                {streaksOn && records && (
+                  <span className="attendance-streak" aria-label={`Current visit streak: ${streaks.current} ${streaks.current === 1 ? 'day' : 'days'}`}>
+                    <Fire size={14} weight={streaks.current ? 'fill' : 'regular'} aria-hidden /> Streak · {streaks.current} {streaks.current === 1 ? 'day' : 'days'}
+                  </span>
                 )}
-              </section>
-            )}
-            <GymTrafficCard />
-            <section className="attendance-recent">
-              <SectionHead title="Recent visits" />
-              {records?.slice(0, 5).map((row, index) => (
-                <LineRow key={row.id} gutterWidth={53} gutter={shortDate(new Date(row.check_in_time))}
-                  title={row.activity ?? 'Gym floor'} meta={`${clock(row.check_in_time)} · ${row.method === 'qr' ? 'QR code' : 'Recorded by the desk'}`}
-                  last={index === Math.min(records.length, 5) - 1} />
-              ))}
-              {records?.length === 0 && <p className="attendance-muted">No check-ins yet.</p>}
-              {(records === null || (records?.length ?? 0) > 5) && <SeeAll label="See all visits" count={records?.length} onClick={() => navigate('/member/visits')} />}
+              </div>
+              <div className="attendance-agenda">
+                <h3 aria-live="polite">{fullDate(localDay(day))}</h3>
+                {records === undefined && <p className="attendance-muted" role="status">Loading your check-ins…</p>}
+                {records === null && <p className="attendance-muted">Check-ins could not be loaded. <button type="button" onClick={() => { setRecords(undefined); setLoadAttempt(count => count + 1); }}>Try again</button></p>}
+                {dayVisits.map(row => <LineRow key={row.id} icon={CheckCircle} title={row.activity ?? 'Gym check-in'} meta={`Checked in at ${clock(row.check_in_time)}`} />)}
+                {didWorkout && <LineRow icon={Barbell} title="Workout logged" meta="View exercises and sets" onClick={() => setOpenWorkout(day)} />}
+                {dayBookings.map((booking, index) => <LineRow key={`${booking.title}-${index}`} icon={CalendarBlank} title={booking.title} meta={booking.time} onClick={() => navigate(booking.path)} />)}
+                {dayEvents.map(event => <LineRow key={event.id} icon={CalendarBlank} title={event.title} meta={`Registered event · ${clock(event.starts_at)}`} onClick={() => navigate('/member/events')} />)}
+                {dayPlan && <LineRow icon={Target} title="Planned training" onClick={() => navigate('/member/gym-plan')} />}
+                {day < today && data?.workouts && !didWorkout && <p className="attendance-muted">No workout logged.</p>}
+                {agendaPending && <p className="attendance-muted" role="status">Loading your schedule…</p>}
+                {data && (!data.workouts || !data.schedule || data.schedule.slotsUnavailable || (eventsOn && events === null) || (day >= today && plan === null)) &&
+                  <p className="attendance-muted">Some calendar entries could not be loaded.</p>}
+                {records && !agendaPending && data?.workouts && data.schedule && !data.schedule.slotsUnavailable && (!eventsOn || events) && plan && day >= today &&
+                  !dayVisits.length && !didWorkout && !dayBookings.length && !dayEvents.length && !dayPlan &&
+                  <p className="attendance-muted">Nothing recorded or scheduled for this date.</p>}
+              </div>
             </section>
           </div>
-        )}
+
+          <div className="attendance-pane" id="attendance-panel-1" role="tabpanel" aria-labelledby="attendance-tab-1" hidden={panel !== 1}>
+            {records === undefined ? <SkeletonList count={2} /> : <>
+              <section className="attendance-overview">
+                <div className="attendance-overview-title">
+                  <h2>Attendance stats</h2>
+                  <img src="/images/attendance-hero.png" alt="" aria-hidden />
+                </div>
+                <dl className="attendance-stat-grid">
+                  <div><dt>Visit days · last 30 days</dt><dd>{records ? last30 : '—'}</dd></div>
+                  <div><dt>Total check-ins</dt><dd>{records?.length ?? '—'}</dd></div>
+                  <div><dt>Check-ins · {month.toLocaleDateString('en-US', { month: 'short' })}</dt><dd>{records ? monthCheckins : '—'}</dd></div>
+                  {streaksOn && <div><dt>Longest visit streak</dt><dd>{records ? streaks.best : '—'} <small>days</small></dd></div>}
+                  <div><dt>Workout days · {month.toLocaleDateString('en-US', { month: 'short' })}</dt><dd>{data?.workouts?.size ?? '—'}</dd></div>
+                  <div><dt>Days without a workout log</dt><dd>{elapsedWithoutWorkout ?? '—'}</dd></div>
+                </dl>
+              </section>
+              {habits.max > 0 && (
+                <section className="attendance-habits">
+                  <SectionHead title="Your habits" meta="Last 60 days" />
+                  {habits.time && <p className="attendance-usual"><Clock size={16} aria-hidden /> Usual check-in <strong>{habits.time}</strong></p>}
+                  <div className="attendance-habit-chart" aria-label="Visit days by weekday">
+                    {habits.weekdays.map((value, index) => <div key={WEEKDAYS[index]} aria-label={`${DAY_FULL[(index + 1) % 7]}, ${value} visit days`}>
+                      <strong>{value}</strong><i style={{ '--bar-height': `${value / habits.max * 100}%` } as CSSProperties} /><span>{WEEKDAYS[index]}</span>
+                    </div>)}
+                  </div>
+                  {habits.weekdays.filter(value => value === habits.max).length === 1 && (
+                    <p className="attendance-habit-summary">Most regular day <strong>{DAY_FULL[(habits.peak + 1) % 7]}</strong></p>
+                  )}
+                </section>
+              )}
+            </>}
+          </div>
+          <div className="attendance-pane" id="attendance-panel-2" role="tabpanel" aria-labelledby="attendance-tab-2" hidden={panel !== 2}>
+            <GymTrafficCard />
+          </div>
+          <div className="attendance-pane" id="attendance-panel-3" role="tabpanel" aria-labelledby="attendance-tab-3" hidden={panel !== 3}>
+              <section className="attendance-recent">
+                <SectionHead title="Recent visits" />
+                {records === undefined && <SkeletonList count={2} />}
+                {records?.slice(0, 5).map((row, index) => (
+                  <LineRow key={row.id} gutterWidth={53} gutter={shortDate(new Date(row.check_in_time))}
+                    title={row.activity ?? 'Gym floor'} meta={`${clock(row.check_in_time)} · ${row.method === 'qr' ? 'QR code' : 'Recorded by the desk'}`}
+                    last={index === Math.min(records.length, 5) - 1} />
+                ))}
+                {records?.length === 0 && <p className="attendance-muted">No check-ins yet.</p>}
+                {records === null && <p className="attendance-muted">Recent visits could not be loaded.</p>}
+                {(records === null || (records?.length ?? 0) > 5) && <SeeAll label="See all visits" count={records?.length} onClick={() => navigate('/member/visits')} />}
+              </section>
+          </div>
+        </div>
       </div>
       <DayWorkoutsSheet memberId={memberId ?? null} day={openWorkout} onClose={() => setOpenWorkout(null)} />
     </Page>

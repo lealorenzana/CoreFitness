@@ -17,8 +17,7 @@ function bandOf(h: number): Band {
  * see one picture of the gym.
  *
  * Bars are **average check-ins in that band on that weekday**, and the busiest
- * band is the scale — a relative picture, labelled as one. Renders nothing
- * when the function is unavailable, and says so when there is too little data.
+ * band is the scale — a relative picture, labelled as one.
  */
 export default function GymTrafficCard() {
   const [cells, setCells] = useState<TrafficCell[] | null | undefined>(undefined);
@@ -34,7 +33,11 @@ export default function GymTrafficCard() {
     return () => { alive = false; };
   }, []);
 
-  if (cells === undefined || cells === null) return null;
+  if (cells == null) return (
+    <Panel className="attendance-traffic">
+      <p role="status">{cells === undefined ? 'Loading gym traffic…' : 'Gym traffic is unavailable.'}</p>
+    </Panel>
+  );
 
   const avg = (band: Band) => {
     const c = cells.find((x) => x.dow === dow && x.band === band);
@@ -52,7 +55,7 @@ export default function GymTrafficCard() {
   const busiest = used.length ? used.reduce((a, b) => (avg(b) > avg(a) ? b : a)) : null;
 
   return (
-    <Panel>
+    <Panel className="attendance-traffic">
       <div className="flex items-center justify-between" style={{ gap: 10 }}>
         <Eyebrow>
           <span className="inline-flex items-center" style={{ gap: 6 }}><UsersThree size={13} weight="bold" /> When the gym is busy</span>

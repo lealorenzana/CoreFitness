@@ -5,24 +5,68 @@
 }
 
 .attendance-content,
-.attendance-insights {
+.attendance-pane {
   display: grid;
   align-content: start;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
 }
 
-@media (min-width: 900px) {
+.attendance-content {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+@media (max-width: 640px) {
   .attendance-content {
-    grid-template-columns: minmax(0, 1.54fr) minmax(0, 1fr);
-    align-items: start;
+    width: auto;
+    margin-inline: calc(10px - var(--gutter, 20px));
+  }
+}
+
+.attendance-section-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.attendance-section-tabs button {
+  min-height: 44px;
+  padding-inline: 3px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.attendance-section-tabs button[aria-selected="true"] {
+  border-color: var(--attendance-line);
+  background: var(--attendance-tint);
+  color: var(--attendance-ink);
+}
+
+.attendance-pane[hidden] { display: none; }
+.attendance-pane:not(#attendance-panel-2) { touch-action: pan-y pinch-zoom; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .attendance-pane:not([hidden]) { animation: attendance-pane-enter 180ms ease-out; }
+
+  @keyframes attendance-pane-enter {
+    from { transform: translateY(4px); opacity: .75; }
   }
 }
 
 .attendance-calendar,
 .attendance-overview,
 .attendance-habits,
-.attendance-recent {
+.attendance-recent,
+.attendance-traffic {
   min-width: 0;
   border: 1px solid var(--color-hairline);
   border-radius: 21px;
@@ -34,13 +78,6 @@
   border-color: var(--attendance-line);
   background: radial-gradient(ellipse at 86% 0%, var(--attendance-tint), transparent 58%), var(--color-surface);
   box-shadow: 0 10px 30px -24px var(--color-primary);
-}
-
-@media (max-width: 640px) {
-  .attendance-calendar {
-    margin-inline: calc(1px - var(--gutter, 20px));
-    padding-inline: clamp(10px, 3vw, 14px);
-  }
 }
 
 .attendance-calendar-header,
