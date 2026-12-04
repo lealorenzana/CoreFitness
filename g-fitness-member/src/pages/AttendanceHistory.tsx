@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, CalendarBlank, CaretLeft, CaretRight, CheckCircle, Clock, Fire, Minus, Target } from '@phosphor-icons/react';
+import { Barbell, ChartBar, CalendarBlank, CaretLeft, CaretRight, CheckCircle, Clock, Fire, ListBullets, Minus, Target, UsersThree } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { getCurrentUser } from '../utils/auth';
 import { listMemberAttendancePage } from '../lib/api/attendance';
@@ -23,7 +23,12 @@ const shortDate = (day: Date) => day.toLocaleDateString('en-US', { month: 'short
 const fullDate = (day: Date) => day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 const clock = (at: string | Date) => (typeof at === 'string' ? new Date(at) : at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const PANELS = ['Calendar', 'Stats', 'Gym traffic', 'Visits'] as const;
+const PANELS = [
+  { label: 'Calendar', icon: CalendarBlank },
+  { label: 'Stats', icon: ChartBar },
+  { label: 'Gym traffic', icon: UsersThree },
+  { label: 'Visits', icon: ListBullets },
+] as const;
 
 const MARKS = [
   { id: 'visit', label: 'Check-in', icon: CheckCircle },
@@ -215,7 +220,7 @@ export default function AttendanceHistory() {
 
       <div className="attendance-content" ref={deck}>
         <div className="attendance-section-tabs" role="tablist" aria-label="Attendance sections">
-          {PANELS.map((label, index) => (
+          {PANELS.map(({ label, icon: Icon }, index) => (
             <button key={label} id={`attendance-tab-${index}`} type="button" role="tab"
               aria-controls={`attendance-panel-${index}`} aria-selected={panel === index}
               tabIndex={panel === index ? 0 : -1} onClick={() => selectPanel(index)}
@@ -231,7 +236,8 @@ export default function AttendanceHistory() {
                 selectPanel(next);
                 document.getElementById(`attendance-tab-${next}`)?.focus();
               }}>
-              {label}
+              <Icon size={16} aria-hidden />
+              <span>{label}</span>
             </button>
           ))}
         </div>
