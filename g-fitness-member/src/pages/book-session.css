@@ -118,3 +118,65 @@
 .pt-tarot-confirm textarea:focus { border-color: var(--color-text-muted); outline: none; box-shadow: none; }.pt-tarot-confirm textarea:focus-visible { outline: 1px solid var(--color-text-muted); outline-offset: 2px; }
 
 .pt-time-intro, .pt-time-coach, .pt-coach-details, .pt-time-footer { touch-action: pan-y pinch-zoom; }
+.coach-tarot-picker:has(.pt-tarot-warp) { container-type: inline-size; }
+
+.pt-tarot-deck.pt-tarot-warp {
+  --warp-card-insets: 26px;
+  flex: 0 0 auto;
+  min-height: 0;
+  perspective: calc((100cqw - var(--warp-card-insets)) * 2.86759);
+}
+
+@media (max-width: 374px) {
+  .pt-tarot-deck.pt-tarot-warp { --warp-card-insets: 16px; }
+}
+
+.pt-tarot-warp::after {
+  content: '';
+  position: absolute;
+  z-index: 900;
+  inset: 8% 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 26px 55% at 0% 50%, color-mix(in srgb, var(--color-primary) 17%, transparent), transparent),
+    radial-gradient(ellipse 26px 55% at 100% 50%, color-mix(in srgb, var(--color-secondary) 17%, transparent), transparent);
+}
+
+.pt-tarot-deck.pt-tarot-warp .pt-coach-card[data-position="front"] {
+  position: relative;
+  inset: auto;
+  margin-inline: auto;
+  min-height: clamp(390px, 102vw, 425px);
+}
+
+.pt-tarot-deck.pt-tarot-warp .pt-coach-card {
+  padding-block: 20px 15px;
+  transform-origin: center;
+  transform: translate3d(var(--warp-x), 0, calc(var(--warp-depth) * (100cqw - var(--warp-card-insets)))) rotateY(var(--warp-yaw));
+  filter: brightness(var(--warp-dim)) blur(var(--warp-blur));
+  transition: none;
+  backface-visibility: hidden;
+}
+
+.pt-tarot-warp .pt-coach-portrait {
+  flex: none;
+  min-height: 86px;
+  margin-block: 4px 6px;
+}
+.pt-tarot-warp .pt-coach-portrait > span:first-child { width: 94px; height: 84px; }
+.pt-tarot-warp .pt-coach-portrait::before { width: 104px; height: 104px; }
+.pt-tarot-warp .pt-coach-card h2 { font-size: clamp(23px, 7vw, 29px); margin-top: 4px; }
+.pt-tarot-warp .pt-coach-specialty { margin-top: 4px; }
+.pt-tarot-warp .pt-coach-bio { -webkit-line-clamp: 1; margin-top: 4px; }
+.pt-tarot-warp .pt-coach-rating { margin-top: 3px; }
+.pt-tarot-warp .pt-coach-schedule { margin-top: 8px; padding-top: 8px; }
+.pt-tarot-warp .pt-preview-times,
+.pt-tarot-warp .pt-coach-week { margin-top: 6px; }
+.pt-tarot-warp .pt-tarot-cta { margin-top: 10px; }
+.pt-tarot-warp .pt-tarot-signature { padding-top: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-tarot-warp::after { display: none; }
+  .pt-tarot-deck.pt-tarot-warp .pt-coach-card[data-position="front"] { transform: none; filter: none; }
+  .pt-tarot-deck.pt-tarot-warp .pt-coach-card[data-position="wing"] { visibility: hidden !important; }
+}
