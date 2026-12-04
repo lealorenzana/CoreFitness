@@ -58,29 +58,30 @@
 .pt-tarot-corner { position: absolute; width: 45px; height: 45px; fill: none; stroke: var(--tarot-foil); stroke-width: .65; stroke-linecap: round; opacity: .7; }
 .pt-tarot-corner.tl { top: -9px; left: -9px; }.pt-tarot-corner.tr { top: -9px; right: -9px; transform: rotate(90deg); }.pt-tarot-corner.br { bottom: -9px; right: -9px; transform: rotate(180deg); }.pt-tarot-corner.bl { bottom: -9px; left: -9px; transform: rotate(270deg); }
 
-/* The visible face determines the card height, keeping the complete schedule in page flow. */
+/* Both faces share the same grid row, sized by the taller face. */
 .pt-time-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: safe center;
   align-self: center;
+  flex: 1 0 auto;
   width: min(100%, 480px);
   perspective: 1400px;
   touch-action: pan-y pinch-zoom;
 }
 .pt-time-flipper {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   transform-style: preserve-3d;
   transition: transform .55s cubic-bezier(.22,.8,.23,1);
 }
 .pt-time-stage.is-flipped .pt-time-flipper { transform: rotateY(180deg); }
 .pt-time-face {
+  grid-area: 1 / 1;
   gap: 12px;
   padding: 16px clamp(16px, 5vw, 28px) 22px;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-}
-.pt-time-face[aria-hidden="true"] {
-  position: absolute;
-  inset: 0;
-  overflow: clip;
 }
 .pt-time-back { transform: rotateY(180deg); }
 .pt-time-stage .pt-tarot-frame { inset: 9px; border-radius: 42px 42px 26px 26px; }
@@ -158,6 +159,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  margin-top: auto;
   padding-top: 11px;
   border-top: 1px solid var(--color-hairline);
   color: var(--tarot-ink);
@@ -173,7 +175,7 @@
 .pt-coach-detail-fact span { color: var(--color-text-secondary); font-size: 12px; }
 .pt-coach-detail-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .pt-coach-detail-tags span { padding: 5px 8px; border: 1px solid var(--color-hairline); border-radius: 8px; font-size: 11px; }
-.pt-time-back .pt-tarot-cta { margin-top: 2px; }
+.pt-time-back .pt-tarot-cta { margin-top: auto; }
 /* Package cards use the same deck with a foil reveal, never a fictitious rarity score. */
 .pt-package-focus { display: flex; gap: 9px; align-items: flex-end; }.pt-package-focus label { flex: 1; min-width: 0; }.pt-package-focus label > span { display: block; color: var(--color-text-muted); font-size: 10px; margin-bottom: 5px; }.pt-package-focus select { width: 100%; background: var(--color-surface); border-radius: 12px !important; }.pt-package-focus > button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--color-hairline); border-radius: 12px; color: var(--color-primary-300); background: var(--color-surface); }
 .package-tarot-page .pt-tarot-deck { min-height: 470px; }.package-tarot-page .pt-coach-card { padding-top: 30px; }.pt-package-profile p { margin-top: 9px; font-size: 11px; line-height: 1.65; color: var(--color-text-secondary); }
