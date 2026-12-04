@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, ChatCircleText, Lock, Plus } from '@phosphor-icons/react';
+import { Barbell, Camera, CaretDown, ChatCircleText, CheckCircle, ClipboardText, Lock, Plus, Scales } from '@phosphor-icons/react';
 import { LineRow, NocButton, Panel, SectionHead, StatusPill } from '../ui/noc';
 import { Field, TextArea, TextInput } from '../ui/Field';
 import { SkeletonList } from '../ui/Skeleton';
@@ -13,6 +13,10 @@ import {
   WORK_STATUS as STATUS, dueLabel, roomClasswork, startAssignment, submitCheckin, type Classwork, type Room,
 } from '../../lib/api/rooms';
 import { cropPhoto } from '../ui/PhotoCropper';
+import './classwork.css';
+
+type WorkView = 'todo' | 'handedIn';
+const needsAction = (work: Classwork) => !work.myStatus || work.myStatus === 'assigned' || work.myStatus === 'missing';
 
 /**
  * A room's Classwork (0129). The trainer sees each piece with its hand-in
@@ -26,6 +30,7 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
   const [open, setOpen] = useState<string | null>(null);
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
+  const [workView, setWorkView] = useState<WorkView | null>(null);
 
   const load = useCallback(async () => { setWork(await roomClasswork(room.id)); }, [room.id]);
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
@@ -47,11 +52,19 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
   if (work === undefined) return <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Classwork is not switched on at your gym yet.</p>;
 
   const today = todayKey();
-  const groups = [
-    { title: 'Due soon', items: work.filter((w) => w.dueOn >= today && w.dueOn <= addDays(today, 6)) },
-    { title: 'Upcoming', items: work.filter((w) => w.dueOn > addDays(today, 6)) },
+  const weekEnd = addDays(today, 6);
+  const todo = mode === 'member' ? work.filter(needsAction).sort((a, b) => a.dueOn.localeCompare(b.dueOn)) : [];
+  const handedIn = mode === 'member' ? work.filter(w => !needsAction(w)).sort((a, b) => b.dueOn.localeCompare(a.dueOn)) : [];
+  const view = workView ?? (todo.length > 0 || handedIn.length === 0 ? 'todo' : 'handedIn');
+  const groups = (mode === 'trainer' ? [
+    { title: 'Due soon', items: work.filter((w) => w.dueOn >= today && w.dueOn <= weekEnd) },
+    { title: 'Upcoming', items: work.filter((w) => w.dueOn > weekEnd) },
     { title: 'Past', items: work.filter((w) => w.dueOn < today) },
-  ].filter((g) => g.items.length > 0);
+  ] : view === 'todo' ? [
+    { title: 'Overdue', items: todo.filter(w => w.dueOn < today) },
+    { title: 'Due this week', items: todo.filter(w => w.dueOn >= today && w.dueOn <= weekEnd) },
+    { title: 'Later', items: todo.filter(w => w.dueOn > weekEnd) },
+  ] : [{ title: '', items: handedIn }]).filter(g => g.items.length > 0);
 
   // A photo check-in (0132): the photo joins their private album and is
   // handed in, which shows that one photo to this room's coach only.
@@ -92,7 +105,27 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
   };
 
   return (
-    <div className="flex flex-col" style={{ gap: 14 }}>
+    <div className={mode === 'member' ? 'room-classwork' : 'flex flex-col gap-[14px]'}>
+      {mode === 'member' && (
+        <div className="room-classwork-top">
+          <div className="room-classwork-heading">
+            <ClipboardText size={20} weight="duotone" aria-hidden />
+            <h2>Classwork</h2>
+            {work.length > 0 && todo.length === 0 && (
+              <span className="room-classwork-caught-up"><CheckCircle size={15} aria-hidden /> Caught up</span>
+            )}
+          </div>
+          {work.length > 0 && (
+            <div className="room-classwork-filters" role="group" aria-label="Filter classwork">
+              {([['todo', 'To do', todo.length], ['handedIn', 'Handed in', handedIn.length]] as const).map(([id, label, count]) => (
+                <button key={id} type="button" aria-pressed={view === id} onClick={() => { setWorkView(id); setOpen(null); }}>
+                  {label} <span>{count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {mode === 'trainer' && !room.archived && (
         <NocButton variant="action" icon={<Plus size={16} />} onClick={() => setAssigning(true)}>Assign</NocButton>
       )}
@@ -102,10 +135,14 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
             : 'Nothing set for you yet.'}
         </p>
       )}
+      {mode === 'member' && work.length > 0 && groups.length === 0 && (
+        <p className="room-classwork-empty">{view === 'todo' ? 'You have no assignments to turn in.' : 'Your hand-ins and coach feedback will appear here.'}</p>
+      )}
 
       {groups.map((g) => (
-        <section key={g.title}>
-          <SectionHead title={g.title} meta={`${g.items.length}`} />
+        <section key={g.title} className={mode === 'member' ? 'room-classwork-group' : undefined}>
+          {mode === 'trainer' ? <SectionHead title={g.title} meta={`${g.items.length}`} />
+            : g.title && <h3 className="room-classwork-group-label">{g.title}</h3>}
           {g.items.map((w, i) => {
             const icon = w.kind === 'workout' ? <Barbell size={18} aria-hidden /> : <ChatCircleText size={18} aria-hidden />;
             if (mode === 'trainer') {
@@ -118,14 +155,21 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
             }
             const st = w.myStatus ? STATUS[w.myStatus] : null;
             const expanded = open === w.id;
+            const MemberIcon = w.kind === 'workout' ? Barbell : w.checkinType === 'photo' ? Camera : w.checkinType === 'weight' ? Scales : ChatCircleText;
             return (
-              <div key={w.id}>
-                <LineRow gutter={icon} gutterWidth={28} title={w.title} last={i === g.items.length - 1 && !expanded}
-                  meta={`Due ${dueLabel(w.dueOn)}${w.myPoints > 0 ? ` · +${w.myPoints} points` : ''}`}
-                  action={st ? <StatusPill label={st.label} tone={st.tone} /> : undefined}
-                  onClick={() => { setOpen(expanded ? null : w.id); setAnswer(w.myAnswerText ?? (w.myAnswerNumber?.toString() ?? '')); }} />
+              <div key={w.id} className="room-classwork-item" data-overdue={g.title === 'Overdue' || undefined}>
+                <button type="button" className="room-classwork-row" aria-expanded={expanded}
+                  onClick={() => { setOpen(expanded ? null : w.id); setAnswer(w.myAnswerText ?? (w.myAnswerNumber?.toString() ?? '')); }}>
+                  <span className="room-classwork-icon"><MemberIcon size={20} weight="duotone" aria-hidden /></span>
+                  <span className="room-classwork-row-copy">
+                    <strong>{w.title}</strong>
+                    <span>{w.kind === 'workout' ? 'Workout' : 'Check-in'} · Due {dueLabel(w.dueOn)}{w.myPoints > 0 && ` · +${w.myPoints} points`}</span>
+                  </span>
+                  <CaretDown className="room-classwork-caret" size={14} aria-hidden />
+                  {st && <span className="room-classwork-status"><StatusPill label={st.label} tone={st.tone} /></span>}
+                </button>
                 {expanded && (
-                  <Panel style={{ marginTop: 8, marginBottom: 8 }}>
+                  <div className="room-classwork-detail">
                     {w.instructions && <p style={{ fontSize: 13, whiteSpace: 'pre-wrap', color: 'var(--color-text-secondary)' }}>{w.instructions}</p>}
                     {w.myReturnComment && (
                       <p style={{ fontSize: 13, marginTop: 8, color: 'var(--color-primary-300)' }}>
@@ -168,7 +212,7 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
                         </NocButton>
                       </>
                     )}
-                  </Panel>
+                  </div>
                 )}
               </div>
             );
