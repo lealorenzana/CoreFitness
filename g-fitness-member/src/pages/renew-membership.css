@@ -1,0 +1,239 @@
+.renewal-picker { --stack: 12px; }
+
+.renewal-carousel { min-width: 0; touch-action: pan-y; }
+
+.renewal-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  margin: 0 0 5px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.renewal-pager button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 100px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.renewal-pager button:disabled { opacity: .35; }
+
+.renewal-plan {
+  --renewal-foil: var(--color-primary-300);
+  --renewal-slide: 14px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--renewal-foil) 55%, var(--color-hairline));
+  border-radius: 23px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--renewal-foil) 12%, var(--color-surface)), var(--color-surface) 62%);
+  color: var(--color-text-primary);
+  box-shadow: 0 11px 28px -22px var(--renewal-foil);
+  animation: renewal-card-in 310ms cubic-bezier(.18,.7,.25,1) backwards;
+}
+
+.renewal-plan[data-tier='freemium'],
+.renewal-plan[data-tier='pro'] { --renewal-foil: var(--color-secondary); }
+.renewal-plan[data-direction='previous'] { --renewal-slide: -14px; }
+
+.renewal-plan[data-current='true'] {
+  border-color: var(--renewal-foil);
+  box-shadow: 0 10px 28px -16px var(--renewal-foil);
+}
+
+.renewal-plan::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 5px;
+  border: 1px solid color-mix(in srgb, var(--renewal-foil) 24%, transparent);
+  border-radius: 18px;
+  pointer-events: none;
+}
+
+.renewal-plan::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(114deg, transparent 43%, color-mix(in srgb, var(--renewal-foil) 26%, transparent) 50%, transparent 57%);
+  transform: translateX(105%);
+  animation: renewal-card-shimmer 850ms 100ms ease-out both;
+  pointer-events: none;
+}
+
+.renewal-plan-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 150px;
+  display: flex;
+  align-items: end;
+  padding: 17px;
+  background: radial-gradient(ellipse at 78% 40%, color-mix(in srgb, var(--renewal-foil) 16%, transparent), transparent 58%);
+}
+
+.renewal-plan-sigil {
+  position: absolute;
+  top: 24px;
+  right: 17px;
+  display: grid;
+  place-items: center;
+  width: clamp(69px, 23vw, 94px);
+  aspect-ratio: 1;
+  color: var(--renewal-foil);
+  pointer-events: none;
+}
+
+.renewal-plan-sigil > svg {
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--renewal-foil) 63%, transparent));
+  animation: renewal-sigil-lift 690ms cubic-bezier(.2,.75,.25,1) backwards;
+}
+
+.renewal-plan-orbit,
+.renewal-plan-orbit::before,
+.renewal-plan-orbit::after {
+  position: absolute;
+  border: 1px solid currentColor;
+}
+
+.renewal-plan-orbit {
+  inset: 3px;
+  border-radius: 50%;
+  opacity: .58;
+  animation: renewal-sigil-orbit 10s linear infinite;
+}
+
+.renewal-plan-orbit::before {
+  content: '';
+  inset: 11px;
+  transform: rotate(45deg);
+  border-radius: 8px;
+  opacity: .6;
+}
+
+.renewal-plan-orbit::after {
+  content: '';
+  inset: -3px auto auto calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: currentColor;
+  box-shadow: 0 0 9px currentColor;
+}
+
+.renewal-plan-identity { min-width: 0; width: calc(100% - clamp(65px, 23vw, 94px)); }
+
+.renewal-plan-status {
+  display: inline-block;
+  margin-bottom: 7px;
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  color: var(--color-text-primary);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.renewal-plan h2 {
+  font-size: clamp(23px, 6.6vw, 31px);
+  font-weight: 750;
+  letter-spacing: -.04em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.renewal-plan-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 4px;
+}
+
+.renewal-plan-price strong {
+  font-size: clamp(29px, 9.7vw, 43px);
+  font-weight: 760;
+  line-height: 1;
+  letter-spacing: -.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.renewal-plan-price span,
+.renewal-plan-rate { color: var(--color-text-primary); font-size: 12px; }
+.renewal-plan-rate { margin-top: 5px; }
+.renewal-plan-body { padding: 14px 17px 17px; }
+
+.renewal-plan-description,
+.renewal-full-description {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  margin-bottom: 10px;
+}
+
+.renewal-plan-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.renewal-benefits,
+.renewal-plan-note { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.renewal-benefits { min-height: 44px; color: var(--color-primary-300); font-weight: 700; }
+.renewal-plan-note { margin-top: 8px; color: var(--color-text-secondary); }
+
+.renewal-plan-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 9px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--color-text-primary);
+  color: var(--color-bg);
+  font-size: 14px;
+  font-weight: 720;
+}
+
+.renewal-plan-cta:disabled { opacity: .55; }
+.renewal-plan-cta:not(:disabled):active { transform: scale(.98); }
+.renewal-carousel button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+
+.renewal-picker > .orb-cell > button > .truncate {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.renewal-picker > .orb-cell > button > .truncate + span {
+  max-width: 34%;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+@keyframes renewal-card-in {
+  from { transform: perspective(700px) translateX(var(--renewal-slide)) scale(.975); }
+  to { transform: none; }
+}
+
+@keyframes renewal-card-shimmer { from { transform: translateX(-105%); } to { transform: translateX(105%); } }
+@keyframes renewal-sigil-lift { from { opacity: .4; transform: translateY(7px) rotate(-16deg) scale(.8); } to { opacity: 1; transform: none; } }
+@keyframes renewal-sigil-orbit { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .renewal-plan, .renewal-plan::after, .renewal-plan-sigil > svg, .renewal-plan-orbit { animation: none; }
+  .renewal-plan-cta:not(:disabled):active { transform: none; }
+}

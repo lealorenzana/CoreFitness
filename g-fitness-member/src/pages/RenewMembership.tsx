@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Clock, HandCoins, Lock, PaperPlaneTilt, X } from '@phosphor-icons/react';
+import { ArrowRight, CaretLeft, CaretRight, Check, Clock, CrownSimple, Diamond, HandCoins, Lightning, Lock, PaperPlaneTilt, Sparkle, X } from '@phosphor-icons/react';
 import { toast } from '../components/ui/Toast';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { errorMessage } from '../utils/errorMessage';
@@ -18,6 +18,8 @@ import { Page, PageTitle } from '../components/ui/page';
 import { Chip, Eyebrow, NocButton, Panel, SectionHead, StatusPill } from '../components/ui/noc';
 import Disclosure from '../components/ui/Disclosure';
 import GlassSheet from '../components/ui/GlassSheet';
+import CenteredDialog from '../components/ui/CenteredDialog';
+import './renew-membership.css';
 import PayChooser from '../components/payments/PayChooser';
 import PayMongoPay from '../components/payments/PayMongoPay';
 import { gymOnlinePay, myDayPass, reconcilePending, waitForPayment, type DayPassState } from '../lib/api/paymongo';
@@ -83,6 +85,7 @@ import { basisLine, formatPeso, getRefundQuote, type RefundQuote } from '../lib/
 /** Cheapest commitment first, so the list reads as a ladder. Typed as a full
  *  Record on purpose: a new tier without a rank is a compile error. */
 const TIER_ORDER: Record<PlanTier, number> = { free: 0, freemium: 1, premium: 2, pro: 3 };
+const TIER_SIGIL = { free: Diamond, freemium: Sparkle, premium: Lightning, pro: CrownSimple };
 
 /** What moving from the current plan to this one actually is. */
 type Move = 'current' | 'upgrade' | 'downgrade' | 'sidegrade';
@@ -125,6 +128,10 @@ export default function RenewMembership() {
   const [plans, setPlans] = useState<MembershipPlanRow[]>([]);
   const [current, setCurrent] = useState<MembershipWithPlan | null>(null);
   const [trialUsed, setTrialUsed] = useState(false);
+  const [browseId, setBrowseId] = useState<string | null>(null);
+  const [browseDirection, setBrowseDirection] = useState(1);
+  const [showBenefits, setShowBenefits] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirmed, setConfirmed] = useState(false);
@@ -204,10 +211,9 @@ export default function RenewMembership() {
         setTrialUsed(usedTrial);
         // Nothing is pre-selected. The old screen defaulted to the plan the
         // member was already on, so the button read "Renew Free Access — ₱0"
-        // before they had touched anything. The one exception is a plan the
-        // member chose themselves: Today's "You picked Premium" sends ?plan=.
+        // before they had touched anything. A link from Today can focus a plan for browsing.
         const asked = new URLSearchParams(window.location.search).get('plan');
-        if (asked && available.some((p) => p.id === asked && p.is_active)) setSelectedId(asked);
+        if (asked && available.some((p) => p.id === asked && p.is_active)) setBrowseId(asked);
       } catch (err) {
         if (!cancelled) toast.error(errorMessage(err, 'Could not load the plans'));
       } finally {
@@ -243,15 +249,24 @@ export default function RenewMembership() {
     return to > from ? 'upgrade' : to < from ? 'downgrade' : 'sidegrade';
   };
 
-  const move = selected ? moveFor(selected) : null;
+  const focused = plans.find(plan => plan.id === browseId) ?? plans.find(plan => plan.id === currentPlan?.id) ?? plans[0];
+  const focusedIndex = focused ? plans.indexOf(focused) : -1;
+  const focusedAccess = focused ? planAccess(focused, matrix[focused.id]) : null;
+  const browse = (step: number) => {
+    const next = plans[focusedIndex + step];
+    if (!next) return;
+    setBrowseDirection(step);
+    setBrowseId(next.id);
+  };
 
   /**
    * The primary button's wording, and whether pressing it means anything.
    * Renewing a plan that never expires is guarded: there is no term to extend,
    * so the button would be asking for cash in exchange for nothing.
    */
-  const action: { label: string; enabled: boolean; note?: string } = (() => {
+  const actionFor = (selected: MembershipPlanRow | null): { label: string; enabled: boolean; note?: string } => {
     if (!selected) return { label: 'Choose a plan above', enabled: false };
+    const move = moveFor(selected);
     if (move === 'current') {
       if (selected.duration_days == null) {
         return {
@@ -267,7 +282,8 @@ export default function RenewMembership() {
       label: `${move === 'downgrade' ? 'Switch to' : 'Upgrade to'} ${selected.name} — ${peso(Number(selected.price))}`,
       enabled: true,
     };
-  })();
+  };
+  const action = actionFor(selected);
 
   const openRequest = requests?.find((r) => r.status === 'open') ?? null;
   // A decision the member has not acted on: declined (with the reason) or
@@ -371,7 +387,7 @@ export default function RenewMembership() {
             <SectionHead title="Pay in the app" />
             <ol className="flex flex-col" style={{ gap: 10, marginTop: 12 }}>
               {[
-                'Tap Back to plans below, then Continue.',
+                'Tap Back to plans below to open payment options.',
                 'Choose Pay online — GCash, Maya, card or QR Ph.',
                 `Pay ${peso(Number(selected.price))}. It is confirmed the moment it goes through, and your plan changes by itself.`,
               ].map((s, i) => (
@@ -389,7 +405,7 @@ export default function RenewMembership() {
               {[
                 `Send exactly ${peso(Number(selected.price))} to one of these:`,
                 'Keep the reference number from your receipt (a screenshot helps).',
-                'Tap Back to plans, then Continue, choose Send to the gym, and type the reference.',
+                'Tap Back to plans, choose Send to the gym, and type the reference.',
                 'The desk checks it reached them and approves — your plan changes then.',
               ].map((s, i) => (
                 <li key={i} className="flex" style={{ gap: 12, fontSize: 13.5, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
@@ -440,8 +456,8 @@ export default function RenewMembership() {
   }
 
   return (
-    <Page>
-      <PageTitle back fallback="/member/membership" title="Plans" subtitle="Renew, upgrade or change your plan" />
+    <Page className="member-compact-page renewal-picker">
+      <PageTitle back hub={false} fallback="/member/membership" title="Membership plans" />
       {/* Just today (0194): a day pass, for someone without a running membership. */}
       {dayPass?.today && (
         <div className="mt-3" data-day-pass-today><Panel>
@@ -529,6 +545,79 @@ export default function RenewMembership() {
             </Panel>
           ) : null}
 
+          {focused && (() => {
+            const isCurrent = focused.id === currentPlan?.id;
+            const locked = lockedReason(focused);
+            const choice = actionFor(focused);
+            const highlights = focusedAccess?.included.slice(0, 3) ?? [];
+            const price = Number(focused.price);
+            const Sigil = TIER_SIGIL[focused.tier];
+            return (
+              <section aria-label="Browse membership plans" className="renewal-carousel"
+                onTouchStart={event => {
+                  const point = event.touches[0];
+                  touchStart.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
+                }}
+                onTouchCancel={() => { touchStart.current = null; }}
+                onTouchEnd={event => {
+                  const start = touchStart.current;
+                  touchStart.current = null;
+                  if (!start) return;
+                  const point = event.changedTouches[0];
+                  const dx = point.clientX - start.x;
+                  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(point.clientY - start.y) * 1.4) browse(dx < 0 ? 1 : -1);
+                }}>
+                {plans.length > 1 && (
+                  <div className="renewal-pager">
+                    <button type="button" aria-label="Previous plan" disabled={focusedIndex === 0} onClick={() => browse(-1)}><CaretLeft size={17} /></button>
+                    <span aria-live="polite">Plan {focusedIndex + 1} of {plans.length}</span>
+                    <button type="button" aria-label="Next plan" disabled={focusedIndex === plans.length - 1} onClick={() => browse(1)}><CaretRight size={17} /></button>
+                  </div>
+                )}
+                <article className="renewal-plan" key={focused.id} data-current={isCurrent} data-tier={focused.tier}
+                  data-direction={browseDirection > 0 ? 'next' : 'previous'} aria-labelledby="renewal-plan-name">
+                  <div className="renewal-plan-hero">
+                    <div className="renewal-plan-sigil" aria-hidden="true">
+                      <span className="renewal-plan-orbit" />
+                      <Sigil size={38} weight="duotone" />
+                    </div>
+                    <div className="renewal-plan-identity">
+                      {(isCurrent || focused.tier === 'freemium') && <span className="renewal-plan-status">{isCurrent ? 'Your current plan' : 'One trial per member'}</span>}
+                      <h2 id="renewal-plan-name">{focused.name}</h2>
+                      <p className="renewal-plan-price">
+                        {(price !== 0 || focused.name.trim().toLowerCase() !== 'free') && <strong>{price === 0 ? 'Free' : peso(price)}</strong>}
+                        <span>{describeTerm(focused)}</span>
+                      </p>
+                      {perMonth(focused) && <p className="renewal-plan-rate">{perMonth(focused)} equivalent</p>}
+                    </div>
+                  </div>
+                  <div className="renewal-plan-body">
+                    {focused.description && <p className="renewal-plan-description">{focused.description}</p>}
+                    <AccessList included={highlights} excluded={[]} />
+                    {(focused.description || (focusedAccess && (focusedAccess.excluded.length > 0 || focusedAccess.included.length > highlights.length))) && (
+                      <button type="button" className="renewal-benefits" onClick={() => setShowBenefits(true)}>Plan details <CaretRight size={14} /></button>
+                    )}
+                    {locked && <p className="renewal-plan-note"><Lock size={14} />{locked}</p>}
+                    {choice.note && <p className="renewal-plan-note">{choice.note}</p>}
+                    <button type="button" className="renewal-plan-cta" disabled={!!locked || !choice.enabled}
+                      onClick={() => {
+                        setSelectedId(focused.id);
+                        if (requests) setSheet(true);
+                        else setConfirmed(true);
+                      }}>
+                      {locked ? 'Trial unavailable' : !choice.enabled ? choice.label : isCurrent ? 'Renew this plan' : 'Choose this plan'}
+                      {!locked && choice.enabled && <ArrowRight size={17} />}
+                    </button>
+                  </div>
+                </article>
+              </section>
+            );
+          })()}
+          <CenteredDialog open={showBenefits && !!focused} onClose={() => setShowBenefits(false)} title={focused ? `${focused.name} benefits` : 'Plan benefits'}>
+            {focused?.description && <p className="renewal-full-description">{focused.description}</p>}
+            {focusedAccess && <AccessList included={focusedAccess.included} excluded={focusedAccess.excluded} />}
+          </CenteredDialog>
+
           {/* ── What you have ── */}
           {current && currentPlan && (() => {
             const today = new Date();
@@ -541,7 +630,7 @@ export default function RenewMembership() {
             const access = planAccess(currentPlan, matrix[currentPlan.id]);
 
             return (
-              <Panel glow="structure" filled>
+              <Disclosure title="Current membership" meta={currentPlan.name}>
                 <div className="flex items-start justify-between" style={{ gap: 12 }}>
                   <div className="min-w-0">
                     <Eyebrow>Your plan today</Eyebrow>
@@ -585,7 +674,7 @@ export default function RenewMembership() {
                     <AccessList included={access.included} excluded={access.excluded} />
                   </div>
                 )}
-              </Panel>
+              </Disclosure>
             );
           })()}
 
@@ -607,106 +696,6 @@ export default function RenewMembership() {
                 <button onClick={() => navigate('/terms')} style={{ color: 'var(--color-primary-300)' }}>How refunds work</button>
               </p>
             </Disclosure>
-          )}
-
-          {/* ── What else exists ── */}
-          <section>
-            <SectionHead title="All plans" meta={`${plans.length} offered`} />
-            <div role="radiogroup" aria-label="Plans" className="flex flex-col" style={{ gap: 10, marginTop: 12 }}>
-              {plans.map((plan) => {
-                const isSelected = plan.id === selectedId;
-                const isCurrent = plan.id === currentPlan?.id;
-                const locked = lockedReason(plan);
-                const access = planAccess(plan, matrix[plan.id]);
-                const kind = moveFor(plan);
-
-                return (
-                  <button
-                    key={plan.id}
-                    role="radio"
-                    aria-checked={isSelected}
-                    disabled={locked != null}
-                    onClick={() => setSelectedId(plan.id)}
-                    className="w-full text-left"
-                    style={{
-                      padding: 'var(--card-pad)',
-                      borderRadius: 'var(--radius-card)',
-                      background: isSelected ? 'color-mix(in srgb, var(--color-primary) 10%, var(--color-surface))' : 'transparent',
-                      border: `1px solid ${isSelected ? 'var(--color-primary)' : 'var(--color-hairline)'}`,
-                      boxShadow: isSelected ? '0 0 22px -12px var(--color-primary)' : 'none',
-                      opacity: locked ? 0.6 : 1,
-                    }}
-                  >
-                    <div className="flex items-start justify-between" style={{ gap: 12 }}>
-                      <div className="min-w-0">
-                        <div className="flex items-center flex-wrap" style={{ gap: 8 }}>
-                          <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text-primary)' }}>{plan.name}</span>
-                          {isCurrent && <StatusPill label="Current" tone="structure" />}
-                          {/* The move is named on the plan, not only on the
-                              button, so the ladder reads while scanning. */}
-                          {!isCurrent && kind === 'upgrade' && <StatusPill label="Upgrade" tone="action" />}
-                          {!isCurrent && kind === 'downgrade' && <StatusPill label="Costs less" tone="muted" />}
-                        </div>
-                        <p style={{ fontSize: 12.5, marginTop: 4, color: 'var(--color-text-muted)' }}>
-                          {describeTerm(plan)}
-                          {perMonth(plan) ? ` · ${perMonth(plan)}` : ''}
-                          {plan.tier === 'freemium' && ' · one per member'}
-                        </p>
-                      </div>
-                      <span className="flex-none" style={{ fontSize: 18, fontWeight: 600, color: 'var(--color-secondary)' }}>
-                        {Number(plan.price) === 0 ? 'Free' : peso(Number(plan.price))}
-                      </span>
-                    </div>
-
-                    {/* Access before description: the admin's free-text
-                        description is a sales line; these are the columns the
-                        booking triggers actually enforce. */}
-                    {access && (
-                      <div style={{ marginTop: 12 }}>
-                        <AccessList included={access.included} excluded={access.excluded} />
-                      </div>
-                    )}
-
-                    {locked && (
-                      <p className="flex items-center" style={{ gap: 6, marginTop: 10, fontSize: 12.5, color: 'var(--color-secondary)' }}>
-                        <Lock size={13} className="flex-none" /> {locked}
-                      </p>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <p style={{ fontSize: 12.5, lineHeight: 1.6, color: 'var(--color-text-muted)' }}>
-            {gym?.gym_name ?? 'The gym'} takes <span style={{ color: 'var(--color-text-primary)' }}>cash at the front desk</span>.
-            Your plan changes the moment staff record it — nothing is charged through the app, and choosing here does
-            not reserve or commit anything.
-          </p>
-
-          {action.note && (
-            <p className="text-center" style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>{action.note}</p>
-          )}
-
-          {/* The choice stays in reach however long the list — it sticks to the
-              bottom once a plan is picked, clear of the assistant's bubble. */}
-          {selected && action.enabled && (
-            <div style={{
-              position: 'sticky', bottom: 12, zIndex: 5, marginRight: 66,
-              display: 'flex', alignItems: 'center', gap: 10, padding: 8, paddingLeft: 14,
-              borderRadius: 20, background: 'var(--raised-solid, var(--color-surface-raised))', border: '1px solid var(--color-hairline)',
-              boxShadow: '0 12px 32px -12px rgba(0,0,0,0.75)',
-            }}>
-              <span className="flex-1 min-w-0">
-                <span className="block truncate" style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)' }}>{selected.name}</span>
-                <span className="block" style={{ fontSize: 12, color: 'var(--color-secondary)' }}>
-                  {Number(selected.price) === 0 ? 'Free' : peso(Number(selected.price))}
-                </span>
-              </span>
-              <NocButton variant="fill" className="flex-none" onClick={() => (requests ? setSheet(true) : setConfirmed(true))}>
-                Continue
-              </NocButton>
-            </div>
           )}
 
           <GlassSheet
