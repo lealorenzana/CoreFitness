@@ -8,6 +8,8 @@ import { HandHeart, Lock, SealCheck, Sparkle, Users } from '@phosphor-icons/reac
 import LevelProgressCard from '../components/ui/LevelProgressCard';
 import { SkeletonList } from '../components/ui/Skeleton';
 import GlassSheet from '../components/ui/GlassSheet';
+import CenteredDialog from '../components/ui/CenteredDialog';
+import { AchievementCoin } from '../components/you/AchievementCoin';
 import { toast } from '../components/ui/Toast';
 import { errorMessage } from '../utils/errorMessage';
 import {
@@ -22,6 +24,7 @@ import { getCurrentMemberId } from '../services/bookingService';
 import { Page, PageTitle } from '../components/ui/page';
 import { LineRow, Panel, ProgressBar, SectionHead, TextTabs } from '../components/ui/noc';
 import { CountRing } from '../components/workout/WorkoutParts';
+import './achievements-pixel.css';
 
 type Filter = 'all' | 'earned' | 'locked';
 type Units = Map<string, { label: string; unit: string | null; isBoolean: boolean }>;
@@ -143,8 +146,8 @@ export default function Achievements() {
   const earnedCount = catalog.filter((a) => has(a.key)).length;
   const fraction = catalog.length ? earnedCount / catalog.length : 0;
   const unlockedOn = (key: string) =>
-    new Date(`${unlocked.get(key)}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const frac = (def: AchievementDef) => (has(def.key) ? 1 : progressFraction(progress?.get(def.key)));
+    new Date(`${unlocked.get(key)?.slice(0, 10)}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const frac = (def: AchievementDef) => (has(def.key) ? 1 : def.secret ? null : progressFraction(progress?.get(def.key)));
 
   const recent = catalog.filter((a) => has(a.key))
     .sort((a, b) => (unlocked.get(b.key) ?? '').localeCompare(unlocked.get(a.key) ?? ''))
@@ -152,36 +155,52 @@ export default function Achievements() {
   // The next three worth chasing: furthest along first, and something actually
   // started (a 0% "closest" is not close to anything).
   const closest = catalog
-    .filter((a) => !has(a.key) && (frac(a) ?? 0) > 0)
+    .filter((a) => !a.secret && !has(a.key) && (frac(a) ?? 0) > 0)
     .sort((a, b) => (frac(b) ?? 0) - (frac(a) ?? 0) || TIER_RANK[a.tier] - TIER_RANK[b.tier])
     .slice(0, 3);
 
   const visible = (def: AchievementDef) => filter === 'all' || (filter === 'earned') === has(def.key);
   const lockedCount = catalog.length - earnedCount;
+  const detailHidden = detail?.secret && !has(detail.key);
+  const detailTitle = detailHidden ? 'Secret badge' : detail?.title ?? '';
+  const detailSubtitle = detail && !detailHidden
+    ? `${tierStyle(detail.tier).label} · ${detail.category}${detail.points && pointsOn ? ` · +${detail.points} points` : ''}`
+    : undefined;
+  const detailContent = detail && (
+    <AchievementDetail def={detail} have={has(detail.key)} unlockedOn={has(detail.key) ? unlockedOn(detail.key) : null}
+      progress={progress?.get(detail.key)} units={units} rarity={detailHidden ? null : rarityLine(rarity?.get(detail.key), role)}
+      fraction={frac(detail)} pixel={!isTrainer} />
+  );
 
   return (
-    <Page>
+    <Page className={isTrainer ? undefined : 'member-compact-page achievements-pixel-page'}>
       {/* Back undoes the last step. It navigated to Progress (or the trainer
           profile) whatever the member had come from. */}
-      <PageTitle back fallback={isTrainer ? '/trainer/profile' : '/member/membership?tab=badges'}
-        title={isTrainer ? 'Achievements' : 'Every badge'}
-        subtitle={loading ? 'Checking what you have earned…' : `${earnedCount} of ${catalog.length} unlocked`} />
+      <PageTitle back hub={isTrainer ? undefined : false} fallback={isTrainer ? '/trainer/profile' : '/member/membership?tab=badges'}
+        title="Achievements"
+        subtitle={isTrainer ? loading ? 'Checking what you have earned…' : `${earnedCount} of ${catalog.length} unlocked` : undefined} />
 
       {loading ? (
         <SkeletonList count={4} />
       ) : (
         <>
           {/* ── The collection at a glance ── */}
-          <Panel glow="structure">
-            <div className="flex items-center" style={{ gap: 18 }}>
-              <CountRing size={112} stroke={9} fraction={fraction}>
+          <Panel glow="structure" className={isTrainer ? undefined : 'achievements-pixel-scoreboard'}>
+            <div className="flex items-center achievements-score-layout" style={{ gap: 18 }}>
+              {isTrainer ? <CountRing size={112} stroke={9} fraction={fraction}>
                 <div>
                   <p className="tabular-nums" style={{ fontSize: 26, fontWeight: 800, lineHeight: 1, color: 'var(--color-text-primary)' }}>
                     {Math.round(fraction * 100)}%
                   </p>
                   <p style={{ fontSize: 11.5, marginTop: 4, color: 'var(--color-text-muted)' }}>collected</p>
                 </div>
-              </CountRing>
+              </CountRing> : (
+                <div className="achievements-pixel-score">
+                  <strong>{Math.round(fraction * 100)}<small>%</small></strong>
+                  <span>Collected</span>
+                  <ProgressBar fraction={fraction} label="Badge collection progress" />
+                </div>
+              )}
               <div className="flex-1 min-w-0">
                 <p style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-text-primary)' }}>
                   {earnedCount} of {catalog.length}
@@ -215,9 +234,9 @@ export default function Achievements() {
               <SectionHead title="Recently earned" meta={`Latest ${unlockedOn(recent[0].key)}`} />
               <div className="flex overflow-x-auto scrollbar-hide noc-rows" style={{ gap: 14, marginTop: 4, padding: '10px 6px', marginLeft: -6, marginRight: -6 }}>
                 {recent.map((def) => (
-                  <button key={def.key} onClick={() => setDetail(def)} className="flex-none flex flex-col items-center noc-press"
+                  <button type="button" key={def.key} onClick={() => setDetail(def)} className="flex-none flex flex-col items-center noc-press achievements-recent-badge"
                     style={{ width: 76, gap: 8 }} aria-label={`${def.title}, earned ${unlockedOn(def.key)}`}>
-                    <Medallion def={def} have size={60} shine />
+                    <Medallion def={def} have size={isTrainer ? 60 : 54} shine={isTrainer || def.key === recent[0].key} pixel={!isTrainer} />
                     <span className="w-full truncate text-center" style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{def.title}</span>
                   </button>
                 ))}
@@ -229,12 +248,12 @@ export default function Achievements() {
           {closest.length > 0 && (
             <section>
               <SectionHead title="Closest to unlocking" />
-              <div style={{ marginTop: 4 }}>
+              <div className="achievements-pixel-list" style={{ marginTop: 4 }}>
                 {closest.map((def, i) => {
                   const p = progress?.get(def.key);
                   return (
                     <LineRow key={def.key} gutterWidth={46}
-                      gutter={<Medallion def={def} have={false} size={40} />}
+                      gutter={<Medallion def={def} have={false} size={40} pixel={!isTrainer} />}
                       title={def.title}
                       meta={
                         <>
@@ -256,13 +275,13 @@ export default function Achievements() {
 
           {/* Members get the level rules restated here; a trainer has no level.
               `linkToAchievements` is off because we are already on that page. */}
-          {!isTrainer && <LevelProgressCard linkToAchievements={false} />}
+          {!isTrainer && <div className="achievements-pixel-level"><LevelProgressCard linkToAchievements={false} /></div>}
 
-          <TextTabs<Filter> label="Show" active={filter} onChange={setFilter} tabs={[
+          <div className="achievements-pixel-filters"><TextTabs<Filter> label="Show" active={filter} onChange={setFilter} tabs={[
             { id: 'all', label: `All ${catalog.length}` },
             { id: 'earned', label: `Earned ${earnedCount}` },
             { id: 'locked', label: `Locked ${lockedCount}` },
-          ]} />
+          ]} /></div>
 
           {categories.map((cat) => {
             const all = catalog.filter((a) => a.category === cat);
@@ -276,7 +295,7 @@ export default function Achievements() {
             return (
               <section key={cat}>
                 <SectionHead title={cat} meta={`${got} of ${all.length}`} />
-                <div className="noc-rows" style={{ marginTop: 4 }}>
+                <div className="noc-rows achievements-pixel-list" style={{ marginTop: 4 }}>
                   {sorted.map((def, i) => {
                     const have = has(def.key);
                     const p = progress?.get(def.key);
@@ -288,9 +307,9 @@ export default function Achievements() {
                       <LineRow
                         key={def.key}
                         gutterWidth={46}
-                        gutter={<Medallion def={def} have={have} size={40} />}
+                        gutter={<Medallion def={def} have={have} size={40} pixel={!isTrainer} />}
                         title={hidden ? 'Secret badge' : def.title}
-                        dim={!have}
+                        dim={isTrainer && !have}
                         // A locked row states the rule that would unlock it —
                         // every one but a secret, which the gym chose to keep
                         // quiet — and, since 0093, how far along you are.
@@ -322,20 +341,19 @@ export default function Achievements() {
         </>
       )}
 
-      <GlassSheet open={!!detail} onClose={() => setDetail(null)} title={detail ? (detail.secret && !has(detail.key) ? 'Secret badge' : detail.title) : ''}
-        subtitle={detail ? `${tierStyle(detail.tier).label} · ${detail.category}${detail.points && pointsOn ? ` · +${detail.points} points` : ''}` : undefined}>
-        {detail && (
-          <AchievementDetail def={detail} have={has(detail.key)} unlockedOn={has(detail.key) ? unlockedOn(detail.key) : null}
-            progress={progress?.get(detail.key)} units={units} rarity={rarityLine(rarity?.get(detail.key), role)}
-            fraction={frac(detail)} />
-        )}
-      </GlassSheet>
+      {isTrainer ? (
+        <GlassSheet open={!!detail} onClose={() => setDetail(null)} title={detailTitle} subtitle={detailSubtitle}>{detailContent}</GlassSheet>
+      ) : (
+        <CenteredDialog open={!!detail} onClose={() => setDetail(null)} title={detailTitle} subtitle={detailSubtitle}
+          className="achievements-pixel-detail">{detailContent}</CenteredDialog>
+      )}
     </Page>
   );
 }
 
 /** A badge: the icon in a disc ringed in its tier's colour — lit when earned, a quiet outline when not. */
-function Medallion({ def, have, size, shine = false }: { def: AchievementDef; have: boolean; size: number; shine?: boolean }) {
+function Medallion({ def, have, size, shine = false, pixel = false }: { def: AchievementDef; have: boolean; size: number; shine?: boolean; pixel?: boolean }) {
+  if (pixel) return <AchievementCoin def={def} earned={have} size={size} spin={shine} />;
   const ring = tierStyle(def.tier).ring;
   const Icon = def.icon;
   // Wave 2: an earned badge is a medal in its real metal (the top tier in the
@@ -370,7 +388,7 @@ function Medallion({ def, have, size, shine = false }: { def: AchievementDef; ha
 }
 
 function AchievementDetail({
-  def, have, unlockedOn, progress, units, rarity, fraction,
+  def, have, unlockedOn, progress, units, rarity, fraction, pixel,
 }: {
   def: AchievementDef;
   have: boolean;
@@ -379,6 +397,7 @@ function AchievementDetail({
   units: Units;
   rarity: string | null;
   fraction: number | null;
+  pixel: boolean;
 }) {
   const ring = tierStyle(def.tier).ring;
   const line = amountLine(def, progress, units);
@@ -386,13 +405,15 @@ function AchievementDetail({
   return (
     <div className="flex flex-col items-center text-center" style={{ paddingBottom: 8 }}>
       <div className="relative grid place-items-center" style={{ width: 132, height: 132, marginTop: 4 }}>
-        {have && (
+        {have && !pixel && (
           <>
             <span aria-hidden className="absolute rounded-full noc-gw-burst" style={{ inset: 22, border: `2px solid ${ring}` }} />
             <span aria-hidden className="absolute rounded-full" style={{ inset: 8, background: `radial-gradient(circle, ${tierStyle(def.tier).glow} 0%, transparent 70%)` }} />
           </>
         )}
-        <span className="noc-pop"><Medallion def={def} have={have} size={96} /></span>
+        {pixel ? <Medallion def={def} have={have} size={116} pixel shine /> : (
+          <span className="noc-pop"><Medallion def={def} have={have} size={96} /></span>
+        )}
       </div>
 
       {have ? (
@@ -419,7 +440,7 @@ function AchievementDetail({
               <HandHeart size={14} /> Given by the gym, not counted automatically.
             </p>
           ) : line && (
-            <div className="w-full text-left" style={{ marginTop: 16, padding: 14, borderRadius: 14, background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgb(var(--hair-rgb, 233 233 237) / 0.08)' }}>
+            <div className="w-full text-left achievements-detail-progress" style={{ marginTop: 16, padding: 14, borderRadius: 14, background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgb(var(--hair-rgb, 233 233 237) / 0.08)' }}>
               <div className="flex items-baseline justify-between" style={{ gap: 10 }}>
                 <span style={{ fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>Your progress</span>
                 {fraction != null && (

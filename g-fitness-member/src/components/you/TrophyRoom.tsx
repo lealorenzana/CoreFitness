@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, LockKeyhole, Shield, Sparkles, Target, TrendingUp, Trophy, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Shield, Sparkles, Target, TrendingUp, Trophy } from 'lucide-react';
 import CenteredDialog from '../ui/CenteredDialog';
 import { SkeletonList } from '../ui/Skeleton';
 import { ACHIEVEMENT_ICONS, tierStyle, type AchievementDef } from '../../data/achievements';
@@ -13,54 +13,19 @@ import { storedSession } from '../../lib/offlineReads';
 import { useGymApp } from '../../hooks/useGymApp';
 import { usePointsOn } from '../../hooks/usePointsOn';
 import { moduleOn } from '../../lib/gymApp';
+import { AchievementCoin, achievementMetal, Coin, PixelIcon } from './AchievementCoin';
 import './trophy-room.css';
 
-const EDGE_LAYERS = Array.from({ length: 15 }, (_, index) => index);
 const PREVIEW_COUNT = 6;
 const COMPLETION_SEGMENTS = 10;
-
-// Column order of the 16px tiles in achievement-pixels.png.
-const PIXEL_SOURCE: Record<string, LucideIcon> = { ...ACHIEVEMENT_ICONS, LockKeyhole, TrendingUp };
-const PIXEL_ICONS = (
-  'Award CalendarCheck CalendarHeart ClipboardList Crown Dumbbell Flame Footprints Gem Gift ' +
-  'GraduationCap Handshake Heart HeartHandshake Medal Moon Mountain PartyPopper Repeat Rocket Ruler ' +
-  'Shapes Shield Smile Sparkles Star Sunrise Swords Target ThumbsUp Timer Trophy UserCheck Users Zap LockKeyhole TrendingUp'
-).split(' ').map(name => PIXEL_SOURCE[name]);
 
 type Badge = { def: AchievementDef; unlockedOn?: string };
 type Filter = 'earned' | 'locked';
 
 const badgeTitle = ({ def, unlockedOn }: Badge) => def.secret && !unlockedOn ? 'Secret badge' : def.title;
-const badgeMetal = (badge: Badge) => {
-  if (badge.unlockedOn) return tierStyle(badge.def.tier).ring;
-  if (badge.def.secret) return '#677287';
-  return `color-mix(in srgb, ${tierStyle(badge.def.tier).ring} 48%, #677287)`;
-};
-
-function PixelIcon({ icon }: { icon: LucideIcon }) {
-  const position = Math.max(0, PIXEL_ICONS.indexOf(icon));
-  return <span className="trophy-pixel-icon" aria-hidden="true" style={{
-    backgroundSize: `${PIXEL_ICONS.length * 100}% 100%`,
-    backgroundPositionX: `${position * 100 / (PIXEL_ICONS.length - 1)}%`,
-  }} />;
-}
-
-function Coin({ icon, metal, spin = false }: { icon: LucideIcon; metal: string; spin?: boolean }) {
-  return (
-    <span className="trophy-coin" data-spin={spin || undefined} aria-hidden="true" style={{ '--coin-metal': metal } as CSSProperties}>
-      <span className="trophy-coin-spin">
-        {EDGE_LAYERS.map(index => (
-          <i key={index} className="trophy-coin-edge" style={{ '--edge-position': index / (EDGE_LAYERS.length - 1) - .5 } as CSSProperties} />
-        ))}
-        <span className="trophy-coin-face"><PixelIcon icon={icon} /></span>
-        <span className="trophy-coin-face trophy-coin-back"><PixelIcon icon={icon} /></span>
-      </span>
-    </span>
-  );
-}
 
 function BadgeCoin({ badge, spin }: { badge: Badge; spin?: boolean }) {
-  return <Coin icon={badge.def.secret && !badge.unlockedOn ? LockKeyhole : badge.def.icon} metal={badgeMetal(badge)} spin={spin} />;
+  return <AchievementCoin def={badge.def} earned={!!badge.unlockedOn} spin={spin} />;
 }
 
 function BadgeShelf() {
@@ -173,7 +138,7 @@ function BadgeShelf() {
             <ul className="trophy-shelf">
               {visible.slice(0, PREVIEW_COUNT).map(badge => (
                 <li key={badge.def.key}>
-                  <button type="button" className="trophy-tile" data-earned={!!badge.unlockedOn} style={{ '--tile-metal': badgeMetal(badge) } as CSSProperties} onClick={() => setDetail(badge)}>
+                  <button type="button" className="trophy-tile" data-earned={!!badge.unlockedOn} style={{ '--tile-metal': achievementMetal(badge.def, !!badge.unlockedOn) } as CSSProperties} onClick={() => setDetail(badge)}>
                     <BadgeCoin badge={badge} />
                     <strong>{badgeTitle(badge)}</strong>
                     <span>{badge.def.secret && !badge.unlockedOn ? 'Hidden' : tierStyle(badge.def.tier).label}</span>
