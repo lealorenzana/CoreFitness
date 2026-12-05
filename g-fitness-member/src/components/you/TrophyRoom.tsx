@@ -1,142 +1,202 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, Sparkles, TrendingUp } from 'lucide-react';
-import { SectionHead } from '../ui/noc';
-import { Medal } from '../ui/lively';
+import { ArrowRight, LockKeyhole, Shield, Sparkles, TrendingUp, Trophy, type LucideIcon } from 'lucide-react';
+import CenteredDialog from '../ui/CenteredDialog';
+import { SkeletonList } from '../ui/Skeleton';
 import { tierStyle, type AchievementDef } from '../../data/achievements';
 import {
-  achievementByKey, catalogFor, getProgression, LEVEL_ACCENT, levelLabel, listUnlocks, loadCatalogue, type Progression,
+  catalogFor, getProgression, LEVEL_ACCENT, levelLabel, listUnlocks, loadCatalogue, type Progression,
 } from '../../lib/api/achievements';
 import { personalRecords, recordValue, type Record_ } from '../../lib/api/records';
 import { storedSession } from '../../lib/offlineReads';
 import { useGymApp } from '../../hooks/useGymApp';
 import { moduleOn } from '../../lib/gymApp';
+import './trophy-room.css';
 
-/**
- * You as a trophy room (wave 2, 2026-10-27, mock-up approved): the earned
- * level with both of the next level's requirements filling, a shelf of the
- * member's badges as medals (the newest shining), and their latest records.
- * Each part reads what its own screen reads and draws nothing when that is
- * empty or switched off. Since the simplify (2026-10-28) You draws it in two
- * places: `part="level"` above You's tabs, `part="shelf"` (badges and records,
- * each with See all) as the Badges & records tab.
- */
+const EDGE_LAYERS = Array.from({ length: 15 }, (_, index) => index);
+const PREVIEW_COUNT = 6;
 
-const NEW_DAYS = 7;
+type Badge = { def: AchievementDef; unlockedOn?: string };
+type Filter = 'earned' | 'locked';
 
-interface Data {
-  prog: Progression | null;
-  badges: { def: AchievementDef; on: string }[];
-  total: number;
-  records: Record_[];
+const badgeTitle = ({ def, unlockedOn }: Badge) => def.secret && !unlockedOn ? 'Secret badge' : def.title;
+
+function Coin({ icon: Icon, metal, spin = false }: { icon: LucideIcon; metal: string; spin?: boolean }) {
+  return (
+    <span className="trophy-coin" data-spin={spin || undefined} aria-hidden="true" style={{ '--coin-metal': metal } as CSSProperties}>
+      <span className="trophy-coin-spin">
+        {EDGE_LAYERS.map(index => (
+          <i key={index} className="trophy-coin-edge" style={{ '--edge-position': index / (EDGE_LAYERS.length - 1) - .5 } as CSSProperties} />
+        ))}
+        <span className="trophy-coin-face"><Icon strokeWidth={2.1} /></span>
+        <span className="trophy-coin-face trophy-coin-back"><Icon strokeWidth={2.1} /></span>
+      </span>
+    </span>
+  );
 }
 
-export default function TrophyRoom({ part }: { part: 'level' | 'shelf' }) {
+function BadgeCoin({ badge, spin }: { badge: Badge; spin?: boolean }) {
+  return <Coin icon={badge.unlockedOn ? badge.def.icon : LockKeyhole}
+    metal={badge.unlockedOn ? tierStyle(badge.def.tier).ring : '#677287'} spin={spin} />;
+}
+
+function BadgeShelf() {
   const navigate = useNavigate();
-  const app = useGymApp();
-  const progressOn = moduleOn(app, 'progress');
-  const [d, setD] = useState<Data | null>(null);
-  const [now] = useState(() => Date.now());
+  const [badges, setBadges] = useState<Badge[] | null>();
+  const [records, setRecords] = useState<Record_[]>([]);
+  const [filter, setFilter] = useState<Filter>();
+  const [detail, setDetail] = useState<Badge | null>(null);
 
   useEffect(() => {
     const uid = storedSession()?.user.id;
-    if (!uid) return;
+    if (!uid) { setBadges(null); return; }
     let alive = true;
-    void (async () => {
-      const [prog, unlocks, records] = await Promise.all([
-        getProgression().catch(() => null),
-        loadCatalogue().then(() => listUnlocks(uid)).catch(() => []),
-        personalRecords(uid).catch(() => null),
-      ]);
-      // Newest first; one record per exercise, the latest.
-      const badges = unlocks.map((u) => ({ def: achievementByKey(u.achievement_key), on: u.unlocked_on }))
-        .filter((b): b is { def: AchievementDef; on: string } => b.def != null)
-        .sort((a, b) => b.on.localeCompare(a.on));
-      const seen = new Set<string>();
-      const latest = (records ?? []).filter((r) => (seen.has(r.exerciseName) ? false : (seen.add(r.exerciseName), true)));
-      if (alive) setD({ prog, badges, total: catalogFor('member').length, records: latest.slice(0, 3) });
-    })();
+    void Promise.all([loadCatalogue(), listUnlocks(uid)]).then(([, unlocks]) => {
+      if (!alive) return;
+      const dates = new Map(unlocks.map(row => [row.achievement_key, row.unlocked_on]));
+      setBadges(catalogFor('member').map(def => ({ def, unlockedOn: dates.get(def.key) })));
+    }, () => { if (alive) setBadges(null); });
+    void personalRecords(uid).then(rows => {
+      if (!alive) return;
+      const names = new Set<string>();
+      setRecords((rows ?? []).filter(row => {
+        if (names.has(row.exerciseName)) return false;
+        names.add(row.exerciseName);
+        return true;
+      }).slice(0, 3));
+    }, () => {});
     return () => { alive = false; };
   }, []);
 
-  if (!d) return null;
-  if (part === 'level' && !progressOn) return null;
-  const { prog } = d;
-  const Emblem = prog?.level === 'advanced' ? Sparkles : prog?.level === 'intermediate' ? Shield : TrendingUp;
-  const accent = prog ? LEVEL_ACCENT[prog.level] : 'var(--color-secondary)';
-  const req = prog && prog.nextLevel ? [
-    { label: 'Training days', have: prog.trainingDays, need: prog.nextDays },
-    { label: 'Consistent weeks', have: prog.consistentWeeks, need: prog.nextWeeks },
-  ].filter((r) => r.need != null && (r.need as number) > 0) : [];
+  if (badges === undefined) return <SkeletonList count={2} />;
+
+  const earned = (badges ?? []).filter(badge => badge.unlockedOn)
+    .sort((a, b) => (b.unlockedOn ?? '').localeCompare(a.unlockedOn ?? ''));
+  const locked = (badges ?? []).filter(badge => !badge.unlockedOn);
+  const active = filter ?? (earned.length ? 'earned' : 'locked');
+  const visible = active === 'earned' ? earned : locked;
+  const featured = earned[0] ?? locked.find(badge => !badge.def.secret) ?? locked[0];
+  const hiddenDetail = detail?.def.secret && !detail.unlockedOn;
 
   return (
-    <div className="flex flex-col" style={{ gap: 4 }} data-trophy-room>
-      {part === 'level' && prog && (
-        <button type="button" onClick={() => navigate('/member/achievements')} className="lv-in text-left noc-press-soft"
-          style={{ ['--i' as string]: 0, padding: 16, borderRadius: 20, border: '1px solid color-mix(in srgb, var(--color-primary) 45%, transparent)',
-            background: 'linear-gradient(150deg, var(--color-primary-light), var(--color-surface) 70%)' }} data-trophy-level>
-          <span className="flex items-center" style={{ gap: 14 }}>
-            <span data-tl-emblem className="grid place-items-center flex-none" style={{ width: 76, height: 76, borderRadius: 24, color: accent,
-              background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, ${accent} 30%, transparent), var(--color-surface-raised) 70%)`,
-              border: `1px solid color-mix(in srgb, ${accent} 50%, transparent)`, boxShadow: `0 0 30px color-mix(in srgb, ${accent} 25%, transparent)` }}>
-              <Emblem size={36} className="lv-sway" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span data-tl-eyebrow className="eyebrow block" style={{ color: accent }}>Earned level</span>
-              <span data-tl-name className="block" style={{ fontSize: 22, fontWeight: 800, marginTop: 2, color: 'var(--color-text-primary)' }}>{levelLabel(prog.level)}</span>
-              <span data-tl-sub className="block" style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-                {prog.nextLevel ? `${levelLabel(prog.nextLevel)} needs both:` : 'The top level'}
-              </span>
-            </span>
-          </span>
-          {req.map((r, i) => (
-            <span key={r.label} data-tl-req className="block" style={{ marginTop: i ? 8 : 12, fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
-              <span className="flex justify-between"><span>{r.label}</span><span className="tabular-nums">{r.have} / {r.need}</span></span>
-              <span data-tl-track className="block overflow-hidden" style={{ height: 8, borderRadius: 4, marginTop: 5, background: 'var(--color-surface-high)' }}>
-                <span data-tl-fill className="block lv-fill" style={{ ['--i' as string]: i + 1, height: '100%', borderRadius: 4,
-                  width: `${Math.min(100, Math.round((r.have / (r.need as number)) * 100))}%`, background: `linear-gradient(90deg, ${accent}, color-mix(in srgb, ${accent} 60%, #fff))` }} />
-              </span>
-            </span>
-          ))}
-        </button>
-      )}
+    <div className="trophy-room" data-trophy-room>
+      <section className="trophy-stage" aria-label="Trophy room">
+        <div className="trophy-stage-copy">
+          <h2>Trophy room</h2>
+          {badges ? (
+            <>
+              <p className="trophy-earned"><strong>{earned.length}</strong><span>of {badges.length}<br /> badges earned</span></p>
+              {badges.length > 0 && <progress className="trophy-meter" value={earned.length} max={badges.length} aria-label="Badge collection progress" />}
+            </>
+          ) : <p className="trophy-meta">Badges could not be loaded.</p>}
+        </div>
+        <div className="trophy-display">
+          {featured ? (
+            <button type="button" className="trophy-featured" onClick={() => setDetail(featured)}>
+              <BadgeCoin badge={featured} spin />
+              <span>{featured.unlockedOn ? 'Latest unlock' : 'Locked badge'}</span>
+              <strong>{badgeTitle(featured)}</strong>
+            </button>
+          ) : <Coin icon={Trophy} metal="var(--color-primary)" spin />}
+        </div>
+      </section>
 
-      {part === 'shelf' && d.badges.length === 0 && d.records.length === 0 && (
-        <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }} data-trophy-empty>
-          No badges or records yet — they arrive as you train. <button type="button" onClick={() => navigate('/member/achievements')}
-            style={{ color: 'var(--color-primary-300)', fontWeight: 600 }}>See every badge</button>
-        </p>
-      )}
+      <section className="trophy-collection" aria-label="Badge collection">
+        <div className="trophy-section-head">
+          <h2>Badge collection</h2>
+          <button type="button" className="trophy-link" onClick={() => navigate('/member/achievements')}>View all <ArrowRight size={15} aria-hidden /></button>
+        </div>
+        {badges && badges.length > 0 && (
+          <>
+            <div className="trophy-filters" role="group" aria-label="Badge status">
+              <button type="button" aria-pressed={active === 'earned'} onClick={() => setFilter('earned')}>Earned <span>{earned.length}</span></button>
+              <button type="button" aria-pressed={active === 'locked'} onClick={() => setFilter('locked')}>Locked <span>{locked.length}</span></button>
+            </div>
+            <ul className="trophy-shelf">
+              {visible.slice(0, PREVIEW_COUNT).map(badge => (
+                <li key={badge.def.key}>
+                  <button type="button" className="trophy-tile" onClick={() => setDetail(badge)}>
+                    <BadgeCoin badge={badge} />
+                    <strong>{badgeTitle(badge)}</strong>
+                    <span>{badge.def.secret && !badge.unlockedOn ? 'Hidden' : tierStyle(badge.def.tier).label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {visible.length === 0 && <p className="trophy-meta">{active === 'earned' ? 'Your earned badges will appear here.' : 'You’ve earned every badge in this collection.'}</p>}
+            {visible.length > PREVIEW_COUNT && (
+              <button type="button" className="trophy-link" onClick={() => navigate(`/member/achievements?show=${active}`)}>
+                See all {visible.length} {active} badges <ArrowRight size={15} aria-hidden />
+              </button>
+            )}
+          </>
+        )}
+        {badges?.length === 0 && <p className="trophy-meta">Your gym hasn’t published any badges yet.</p>}
+      </section>
 
-      {part === 'shelf' && d.badges.length > 0 && (
-        <section className="lv-in" style={{ ['--i' as string]: 1 }} data-trophy-badges>
-          <SectionHead title="Badges" meta={<button type="button" className="lv-see-all noc-press-soft" onClick={() => navigate('/member/achievements')}>{d.badges.length} of {Math.max(d.total, d.badges.length)} · See all</button>} />
-          <button type="button" onClick={() => navigate('/member/achievements')} className="lv-shelf w-full text-left" aria-label="Your badges. See all">
-            {d.badges.slice(0, 8).map((b) => (
-              <figure key={b.def.key}>
-                <Medal tier={tierStyle(b.def.tier).ring} icon={b.def.icon} size={64}
-                  shine={now - new Date(b.on).getTime() < NEW_DAYS * 86_400_000} />
-                <figcaption>{b.def.title}</figcaption>
-              </figure>
-            ))}
-          </button>
+      {records.length > 0 && (
+        <section className="trophy-records" aria-label="Personal records">
+          <div className="trophy-section-head">
+            <h2>Personal records</h2>
+            <button type="button" className="trophy-link" onClick={() => navigate('/member/records/all')}>View all <ArrowRight size={15} aria-hidden /></button>
+          </div>
+          <dl>
+            {records.map(row => <div key={row.id}><dt>{row.exerciseName}</dt><dd>{recordValue(row.kind, row.value)}</dd></div>)}
+          </dl>
         </section>
       )}
 
-      {part === 'shelf' && d.records.length > 0 && (
-        <section className="lv-in" style={{ ['--i' as string]: 2 }} data-trophy-records>
-          <SectionHead title="Your records" meta={<button type="button" className="lv-see-all noc-press-soft" onClick={() => navigate('/member/records/all')}>See all</button>} />
-          <button type="button" onClick={() => navigate('/member/records/all')} className="grid w-full text-left"
-            style={{ gridTemplateColumns: `repeat(${d.records.length}, minmax(0, 1fr))`, gap: 8, marginTop: 10 }}>
-            {d.records.map((r) => (
-              <span key={r.id} style={{ padding: 12, borderRadius: 16, border: '1px solid var(--color-hairline)', background: 'var(--color-surface)' }}>
-                <span className="block truncate" style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{r.exerciseName}</span>
-                <span className="block tabular-nums" style={{ fontSize: 19, fontWeight: 800, marginTop: 2, color: 'var(--color-text-primary)' }}>{recordValue(r.kind, r.value)}</span>
-              </span>
-            ))}
-          </button>
-        </section>
-      )}
+      <CenteredDialog open={!!detail} onClose={() => setDetail(null)} title={detail ? badgeTitle(detail) : ''}>
+        {detail && (
+          <div className="trophy-detail">
+            <BadgeCoin badge={detail} spin />
+            <p className="trophy-detail-status">{hiddenDetail ? 'Locked' : `${detail.unlockedOn ? 'Earned' : 'Locked'} · ${tierStyle(detail.def.tier).label}`}</p>
+            <p>{hiddenDetail ? 'The badge and its requirements will be revealed when you earn it.' : detail.unlockedOn ? detail.def.description : detail.def.requirement}</p>
+            {detail.unlockedOn && <p className="trophy-meta">Unlocked {new Date(detail.unlockedOn).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>}
+          </div>
+        )}
+      </CenteredDialog>
     </div>
   );
+}
+
+function TrainingLevel() {
+  const navigate = useNavigate();
+  const [prog, setProg] = useState<Progression | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void getProgression().then(value => { if (alive) setProg(value); }, () => {});
+    return () => { alive = false; };
+  }, []);
+
+  if (!prog) return null;
+  const icon = prog.level === 'advanced' ? Sparkles : prog.level === 'intermediate' ? Shield : TrendingUp;
+  const requirements = prog.nextLevel ? [
+    { label: 'Training days', have: prog.trainingDays, need: prog.nextDays },
+    { label: 'Consistent weeks', have: prog.consistentWeeks, need: prog.nextWeeks },
+  ] : [];
+
+  return (
+    <section className="trophy-level" aria-label="Training level">
+      <div className="trophy-level-heading">
+        <Coin icon={icon} metal={LEVEL_ACCENT[prog.level]} />
+        <div><h2>{levelLabel(prog.level)}</h2><p className="trophy-meta">Training level</p></div>
+        <button type="button" className="trophy-link" onClick={() => navigate('/member/achievements')}>Level details <ArrowRight size={15} aria-hidden /></button>
+      </div>
+      {prog.nextLevel && <p className="trophy-meta">Next level · {levelLabel(prog.nextLevel)}</p>}
+      {requirements.map(({ label, have, need }) => need != null && need > 0 && (
+        <div className="trophy-level-meter" key={label}>
+          <span>{label}</span><span>{have} / {need}</span>
+          <progress className="trophy-meter" value={Math.min(have, need)} max={need} aria-label={label} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export default function TrophyRoom({ part }: { part: 'level' | 'shelf' }) {
+  const app = useGymApp();
+  if (part === 'level') return moduleOn(app, 'progress') ? <TrainingLevel /> : null;
+  return <BadgeShelf />;
 }
