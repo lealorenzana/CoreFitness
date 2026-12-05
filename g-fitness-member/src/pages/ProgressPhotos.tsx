@@ -15,10 +15,12 @@ import {
 } from '../lib/api/photos';
 import { cropPhoto } from '../components/ui/PhotoCropper';
 import { ZoomImg } from '../components/ui/PhotoViewer';
+import './membership-page-theme.css';
 
 const POSES: { id: Pose; label: string }[] = [
   { id: 'front', label: 'Front' }, { id: 'side', label: 'Side' }, { id: 'back', label: 'Back' }, { id: 'other', label: 'Other' },
 ];
+const PAGE_STYLE = 'member-compact-page membership-themed-page membership-themed-photos';
 const dateLabel = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 /**
@@ -69,9 +71,9 @@ export default function ProgressPhotos() {
   const allDays = useMemo(() => [...new Set((photos ?? []).filter((p) => filter === 'all' || p.pose === filter).map((p) => p.takenOn))], [photos, filter]);
   const days = usePaged(allDays, 6, filter);
 
-  if (photos === null) return <Page><PageTitle back title="Progress photos" /><SkeletonList /></Page>;
+  if (photos === null) return <Page className={PAGE_STYLE}><PageTitle back title="Progress photos" /><SkeletonList /></Page>;
   if (photos === undefined) {
-    return <Page><PageTitle back title="Progress photos" /><p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Progress photos are not switched on at your gym yet.</p></Page>;
+    return <Page className={PAGE_STYLE}><PageTitle back title="Progress photos" /><p className="membership-page-section" style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Progress photos are not switched on at your gym yet.</p></Page>;
   }
 
   const shown = photos.filter((p) => filter === 'all' || p.pose === filter);
@@ -79,10 +81,10 @@ export default function ProgressPhotos() {
   const pick = (id: string) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c.slice(-1), id]));
 
   return (
-    <Page>
+    <Page className={PAGE_STYLE}>
       <PageTitle back fallback="/member/membership?tab=progress" title="Progress photos" subtitle="Private — only you, unless you share with your coach" />
 
-      <Panel onClick={() => void share()} ariaLabel={shared ? 'Stop sharing photos with my coach' : 'Share photos with my coach'}>
+      <Panel className="membership-page-feature" onClick={() => void share()} ariaLabel={shared ? 'Stop sharing photos with my coach' : 'Share photos with my coach'}>
         <div className="flex items-center justify-between" style={{ gap: 12 }}>
           <div>
             <p className="flex items-center" style={{ gap: 6, fontSize: 14, fontWeight: 700, color: 'var(--color-text-primary)' }}>
@@ -100,7 +102,7 @@ export default function ProgressPhotos() {
         </div>
       </Panel>
 
-      <section>
+      <section className="membership-page-section membership-photo-upload">
         <SectionHead title="Add a photo" />
         <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
           <Field label="Pose">
@@ -115,16 +117,15 @@ export default function ProgressPhotos() {
         <Field label="Note (optional)">
           <TextInput value={note} maxLength={200} aria-label="Note" placeholder="e.g. 68 kg, week 4" onChange={(e) => setNote(e.target.value)} />
         </Field>
-        <label className="flex items-center justify-center noc-press" style={{ gap: 8, height: 44, borderRadius: 12, cursor: 'pointer',
-          border: '1px solid var(--color-secondary)', color: 'var(--color-secondary)', fontWeight: 600, fontSize: 14, opacity: busy ? 0.5 : 1 }}>
+        <label className="membership-photo-upload-action noc-press" data-busy={busy || undefined}>
           <Camera size={18} aria-hidden /> {busy ? 'Adding…' : 'Take or choose a photo'}
-          <input type="file" accept="image/*" capture="environment" className="hidden" disabled={busy} aria-label="Add a progress photo"
+          <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy} aria-label="Add a progress photo"
             onChange={(e) => { void add(e.target.files?.[0]); e.target.value = ''; }} />
         </label>
       </section>
 
       {pair.length === 2 && (
-        <section>
+        <section className="membership-page-section">
           <SectionHead title="Compare" meta={`${dateLabel(pair[0].takenOn)} → ${dateLabel(pair[1].takenOn)}`} />
           <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 }}>
             {[...pair].sort((a, b) => a.takenOn.localeCompare(b.takenOn)).map((p) => (
@@ -134,11 +135,11 @@ export default function ProgressPhotos() {
               </figure>
             ))}
           </div>
-          <NocButton variant="ghost" className="w-full" style={{ marginTop: 8 }} onClick={() => setCompare([])}>Clear compare</NocButton>
+          <NocButton variant="ghost" className="membership-page-share w-full" style={{ marginTop: 8 }} onClick={() => setCompare([])}>Clear compare</NocButton>
         </section>
       )}
 
-      <section>
+      <section className="membership-page-section">
         <SectionHead title="Your album" meta={`${photos.length}`} />
         <div className="flex flex-wrap" style={{ gap: 8, marginBottom: 10 }}>
           <Chip label="All" on={filter === 'all'} onClick={() => setFilter('all')} />

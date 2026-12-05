@@ -1,11 +1,11 @@
-.membership-themed-page {
+:is(.membership-themed-page, .member-clean-shell:has(.membership-themed-body) #phone-overlay-root) {
   --membership-page-edge: color-mix(in srgb, var(--color-primary) 22%, var(--color-hairline));
   --membership-page-tint: color-mix(in srgb, var(--color-primary) 8%, var(--surface-solid, var(--color-surface)));
   --membership-page-band: color-mix(in srgb, var(--color-primary) 24%, var(--surface-solid, var(--color-surface)));
   --membership-page-focus: color-mix(in srgb, var(--color-primary) 43%, var(--surface-solid, var(--color-surface)));
 }
 
-:root[data-mode='light'] .membership-themed-page {
+:root[data-mode='light'] :is(.membership-themed-page, .member-clean-shell:has(.membership-themed-body) #phone-overlay-root) {
   --membership-page-tint: color-mix(in srgb, var(--color-primary) 4%, #fff);
   --membership-page-band: color-mix(in srgb, var(--color-primary) 12%, #fff);
   --membership-page-focus: color-mix(in srgb, var(--color-primary) 18%, #fff);
@@ -75,6 +75,74 @@
   background: var(--membership-page-focus);
 }
 .membership-themed-page [data-settings-list] [data-assistant-setting] { flex-wrap: wrap; }
+
+.membership-themed-photos .membership-photo-upload {
+  display: grid;
+  gap: 10px;
+}
+.membership-themed-photos .membership-photo-upload-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--membership-page-edge);
+  background: var(--membership-page-band);
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.membership-themed-photos .membership-photo-upload-action:focus-within {
+  outline: 2px solid var(--color-primary-300);
+  outline-offset: 2px;
+}
+.membership-themed-photos .membership-photo-upload-action[data-busy] {
+  opacity: .5;
+  cursor: default;
+}
+
+.membership-themed-body > div { gap: 16px !important; }
+.membership-themed-body > div > :is(.member-panel, section),
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [data-flow-q] {
+  min-width: 0;
+  border: 1px solid var(--membership-page-edge);
+  border-radius: 20px !important;
+  background: var(--membership-page-tint) !important;
+}
+.membership-themed-body > div > .member-panel,
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [data-flow-q] {
+  padding: 16px !important;
+  border-radius: 22px !important;
+  background: var(--membership-page-focus) !important;
+}
+.membership-themed-body > div > .member-panel > .noc-sweep { display: none; }
+.membership-themed-body > div > section:not(.orb-cell) { padding: 13px 14px; }
+.membership-themed-body > div > .member-panel button,
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role='dialog']:has([data-flow-steps]) > div:last-child button {
+  border-radius: 999px !important;
+}
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [data-flow-q] {
+  margin-top: 12px;
+}
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [data-flow-q] h2 {
+  margin-top: 0 !important;
+  font-size: 22px !important;
+}
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [data-flow-steps] > div {
+  height: 4px !important;
+  box-shadow: none !important;
+}
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [data-flow-body] {
+  margin-top: 14px !important;
+  padding: 14px !important;
+  border: 1px solid var(--membership-page-edge);
+  border-radius: 20px;
+  background: var(--membership-page-tint);
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .membership-themed-page :is(.membership-page-section, .membership-page-dashboard, .membership-page-feature) {
