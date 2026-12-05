@@ -94,7 +94,7 @@ function BadgeShelf() {
     return () => { alive = false; };
   }, []);
 
-  if (badges === undefined) return <SkeletonList count={2} />;
+  if (badges === undefined) return <div data-trophy-room><SkeletonList count={2} /></div>;
 
   const earned = (badges ?? []).filter(badge => badge.unlockedOn)
     .sort((a, b) => (b.unlockedOn ?? '').localeCompare(a.unlockedOn ?? ''));
@@ -199,7 +199,17 @@ function BadgeShelf() {
             <button type="button" className="trophy-link" onClick={() => navigate('/member/records/all')}>View all <ArrowRight size={15} aria-hidden /></button>
           </div>
           <dl>
-            {records.map(row => <div key={row.id}><dt>{row.exerciseName}</dt><dd>{recordValue(row.kind, row.value)}</dd></div>)}
+            {records.map(row => (
+              <div key={row.id} data-kind={row.kind}>
+                <dt>
+                  <span className="trophy-record-icon">
+                    <PixelIcon icon={row.kind === 'weight' ? ACHIEVEMENT_ICONS.Dumbbell : ACHIEVEMENT_ICONS.Timer} />
+                  </span>
+                  <span>{row.exerciseName}</span>
+                </dt>
+                <dd>{recordValue(row.kind, row.value)}</dd>
+              </div>
+            ))}
           </dl>
         </section>
       )}
