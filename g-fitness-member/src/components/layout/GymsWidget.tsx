@@ -18,12 +18,12 @@ export default function GymsWidget({ onOpen, current, compact }: { onOpen: () =>
     return () => { alive = false; };
   }, []);
   const name = gym ? gym.shortName?.trim() || gym.gymName || '' : '';
-  const label = gym ? `${t('Gyms')}: ${name}, ${gym.gymCount} ${gym.gymCount === 1 ? t('gym') : t('gyms')}` : t('Gyms');
+  const label = `${t('Switch gym')}${name ? ` · ${name}` : ''}`;
   if (compact) return (
     <button type="button" data-more-row className="mb-count mb-gyms-box" data-tone="soft" onClick={onOpen} aria-current={current ? 'page' : undefined} aria-label={label}>
       <span className="mb-gyms-box-mark" aria-hidden="true">{gym && <GymMark name={gym.gymName ?? ''} logoUrl={gym.logoUrl} size={40} />}</span>
       <strong className="mb-gyms-box-name">{gym ? name : gym === null ? t('Gyms') : '·'}</strong>
-      <small>{gym ? (gym.gymCount > 1 ? `${gym.gymCount} ${t('gyms')} · ${t('Switch')}` : t('Your gym')) : t('Your gym')}</small>
+      <small>{t('Switch gym')}</small>
     </button>
   );
   return (
@@ -34,10 +34,7 @@ export default function GymsWidget({ onOpen, current, compact }: { onOpen: () =>
         <small>{t('Your gym')}</small>
         <strong>{gym ? name : gym === null ? t('Gyms') : '·'}</strong>
       </span>
-      {gym && <span className="mb-gyms-count">
-        <strong>{gym.gymCount}</strong>
-        <small>{gym.gymCount > 1 ? <><ArrowsLeftRight size={12} weight="bold" aria-hidden="true" />{t('Switch')}</> : gym.gymCount === 1 ? t('gym') : t('gyms')}</small>
-      </span>}
+      <span className="mb-gyms-count mb-gyms-switch"><ArrowsLeftRight size={20} weight="bold" aria-hidden="true" /><small>{t('Switch gym')}</small></span>
     </button>
   );
 }

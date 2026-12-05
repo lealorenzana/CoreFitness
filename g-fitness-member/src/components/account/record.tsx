@@ -53,13 +53,16 @@ export function RecordSection({
   title,
   action,
   children,
+  hidden = false,
 }: {
   id: string;
   number: string;
   title: string;
   action?: RecordAction;
   children: ReactNode;
+  hidden?: boolean;
 }) {
+  if (hidden) return null;
   return (
     <section className="pr-section" aria-labelledby={`pr-${id}-title`} id={`pr-${id}`}>
       <div className="pr-section-head">

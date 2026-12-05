@@ -13,6 +13,12 @@
 .pr-intro { margin-top: 10px; font-size: 12px; line-height: 1.65; color: var(--color-text-secondary); }
 .pr-index { display: flex; flex-wrap: wrap; column-gap: 17px; padding: 9px 0; margin-top: 15px; border-block: 1px solid var(--pr-line); }
 .pr-index a { display: inline-flex; align-items: center; min-height: 36px; font-size: 11px; font-weight: 600; color: var(--color-text-secondary); text-decoration: underline; text-underline-offset: 4px; }
+.pr-section-picker { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 17px; padding-block: 12px; border-block: 1px solid var(--pr-line); }
+.pr-section-picker button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 9px 12px; border: 1px solid var(--pr-line); border-radius: 7px; background: transparent; color: var(--color-text-secondary); font-size: 12px; font-weight: 600; line-height: 1.2; transition: background-color 150ms, color 150ms; }
+.pr-section-picker button[aria-pressed="true"] { background: var(--fill-primary, var(--color-primary-700)); border-color: transparent; color: #fff; }
+.pr-section-picker button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.pr-section-picker + .pr-section { margin-top: 20px; padding-top: 0; border-top: 0; }
+@media (prefers-reduced-motion: reduce) { .pr-section-picker button { transition: none; } }
 .pr-section { min-width: 0; margin-top: 25px; padding-top: 20px; border-top: 1px solid var(--pr-line); background: transparent; border-radius: 0; box-shadow: none; }
 .pr-section:first-of-type { margin-top: 22px; padding-top: 0; border-top: 0; }
 .pr-section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 9px 18px; margin-bottom: 6px; }

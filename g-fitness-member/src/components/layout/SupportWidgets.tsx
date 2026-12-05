@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { GearSix, LockSimple, PencilSimple, Question, Sparkle } from '@phosphor-icons/react';
 import { disablePush, enablePush, isPushEnabled, pushSupport } from '../../lib/api/push';
 import { onColorMode, resolvedMode, setColorMode } from '../../lib/colorMode';
@@ -35,8 +36,8 @@ export function ProfileWidget({ onOpen, current }: Props) {
     return () => { alive = false; };
   }, []);
   return (
-    <button type="button" data-more-row className="mb-profile" onClick={onOpen} aria-current={current ? 'page' : undefined}
-      aria-label={`${t('Profile')}${me?.name ? `: ${me.name}` : ''}`}>
+    <div data-more-row className="mb-profile">
+      <button type="button" className="mb-profile-open" onClick={onOpen} aria-current={current ? 'page' : undefined} aria-label={`${t('Profile')}${me?.name ? `: ${me.name}` : ''}`} />
       <span className="mb-profile-photo" aria-hidden="true">
         {me?.photo ? <img src={me.photo} alt="" loading="lazy" /> : <span>{me?.name?.[0] ?? ''}</span>}
       </span>
@@ -45,8 +46,8 @@ export function ProfileWidget({ onOpen, current }: Props) {
         <strong>{me ? me.name || t('Your profile') : me === null ? t('Your profile') : '·'}</strong>
         {me?.username && <em>@{me.username}</em>}
       </span>
-      <span className="mb-profile-edit" aria-hidden="true"><PencilSimple size={18} weight="bold" /></span>
-    </button>
+      <Link className="mb-profile-edit" to="/member/profile/edit" state={{memberBackTo:'/member/more'}} aria-label={t('Edit profile')}><PencilSimple size={18} weight="bold" aria-hidden /></Link>
+    </div>
   );
 }
 

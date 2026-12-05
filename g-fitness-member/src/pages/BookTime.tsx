@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Clock } from '@phosphor-icons/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Page, PageTitle } from '../components/ui/page';
-import './membership-page-theme.css';
-import { Chip, LineRow, NocButton, StatusPill } from '../components/ui/noc';
+import './sessions.css';
+import './gym-visits.css';
+import { RecordHead, RecordSection } from '../components/account/record';
+import { NocButton } from '../components/ui/noc';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
 import { bookSlot, cancelSlot, listSlots, slotRules, type Slot, type SlotRules } from '../lib/api/slots';
@@ -12,7 +13,10 @@ import { useT } from '../lib/i18n';
 import PauseNotice from '../components/booking/PauseNotice';
 import { getBookingRules, type LateMode } from '../lib/api/bookingRules';
 
-const clock = (t: string) => { const [h, m] = t.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+const clock = (t: string) => {
+  const [h, m] = t.split(':').map(Number);
+  return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+};
 const dayChip = (ymd: string, today: string) => {
   if (ymd === today) return 'Today';
   if (ymd === addDays(today, 1)) return 'Tomorrow';
@@ -33,68 +37,206 @@ export default function BookTime() {
   const [slots, setSlots] = useState<Slot[] | null | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [now] = useState(() => Date.now()); // the moment the page opened
+  const request = useRef(0);
 
   const load = useCallback(async (d: string) => {
+    const current = ++request.current;
     setSlots(undefined);
-    setSlots(await listSlots(d, 0));
+    const next = await listSlots(d, 0);
+    if (current === request.current) setSlots(next);
   }, []);
-  useEffect(() => { void slotRules().then(setRules); }, []);
+  useEffect(() => {
+    void slotRules().then(setRules);
+  }, []);
   // 0260: inside the cancel window a cancel may be blocked or only marked late — the gym's choice, said as it is.
   const [lateMode, setLateMode] = useState<LateMode>('block');
-  useEffect(() => { void getBookingRules().then((r) => { if (r) setLateMode(r.lateMode); }); }, []);
-  useEffect(() => { void (async () => { await load(day); })(); }, [day, load]);
+  useEffect(() => {
+    void getBookingRules().then((r) => {
+      if (r) setLateMode(r.lateMode);
+    });
+  }, []);
+  useEffect(() => {
+    void (async () => {
+      await load(day);
+    })();
+  }, [day, load]);
 
   const days = rules ? Array.from({ length: rules.aheadDays + 1 }, (_, i) => addDays(today, i)) : [today];
   const over = (s: Slot) => new Date(`${s.date}T${s.ends}`).getTime() <= now;
   const act = async (key: string, fn: () => Promise<unknown>, ok: string) => {
     setBusy(key);
-    try { await fn(); toast.success(ok); await load(day); } catch (e) { toast.error(errorMessage(e)); } finally { setBusy(null); }
+    try {
+      await fn();
+      toast.success(ok);
+      await load(day);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
   };
 
   const rulesLine = rules
-    ? [rules.door === 'required' ? t('Only members who booked get in during a slot.') : t('Your booking keeps your place; others come in while there is room.'),
-       rules.perDay === 1 ? t('One slot a day.') : `${rules.perDay} ${t('slots a day.')}`,
-       rules.cancelMinutes === 0 ? t('Cancel any time before it starts.')
-         : lateMode === 'block' ? `${t('Cancel up to')} ${rules.cancelMinutes} ${t('minutes before.')}`
-         : `${t('Cancelling within')} ${rules.cancelMinutes} ${t('minutes of the start is recorded as late.')}`].join(' ')
+    ? [
+        rules.door === 'required'
+          ? t('Only members who booked get in during a slot.')
+          : t('Your booking keeps your place; others come in while there is room.'),
+        rules.perDay === 1 ? t('One slot a day.') : `${rules.perDay} ${t('slots a day.')}`,
+        rules.cancelMinutes === 0
+          ? t('Cancel any time before it starts.')
+          : lateMode === 'block'
+            ? `${t('Cancel up to')} ${rules.cancelMinutes} ${t('minutes before.')}`
+            : `${t('Cancelling within')} ${rules.cancelMinutes} ${t('minutes of the start is recorded as late.')}`,
+      ].join(' ')
     : '';
 
+  const dateLabel = new Date(day + 'T12:00:00').toLocaleDateString('en-PH', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
   return (
-    <Page className="member-compact-page membership-themed-page">
-      <PageTitle back fallback="/member/home" title={t('Reserve a gym visit')} subtitle={t('Pick when you come in')} />
+    <Page className="sessions-page profile-record-page gym-visits-page">
+      <PageTitle
+        back
+        fallback="/member/more"
+        title={t('Reserve a gym visit')}
+        subtitle={t('Pick when you come in')}
+      />
       <PauseNotice />
-      {rules === undefined ? <SkeletonList count={3} />
-        : rules === null || !rules.on ? <p className="membership-page-section" style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }} data-slots-off>{t('Your gym does not use time slots — just come in during opening hours.')}</p>
-        : (<>
-          <section className="membership-page-dashboard">
-            <p style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-text-secondary)' }} data-slot-rules>{rulesLine}</p>
-            <div className="membership-page-days flex flex-wrap" style={{ gap: 6 }} role="tablist" aria-label={t('Day')}>
-              {days.map((d) => <Chip key={d} label={t(dayChip(d, today))} on={d === day} onClick={() => setDay(d)} />)}
-            </div>
-          </section>
-          {slots === undefined ? <SkeletonList count={4} />
-            : slots === null ? <p className="membership-page-section" style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{t('The slots could not be loaded. Pull to try again.')}</p>
-            : slots.length === 0 ? <p className="membership-page-section" style={{ fontSize: 13, color: 'var(--color-text-muted)' }} data-no-slots>{t('No slots that day — the gym is closed or runs none.')}</p>
-            : (
-              <section className="membership-page-section" aria-label={t('Slots')} data-slots>
-                {slots.map((s, i) => {
-                  const taken = s.booked + s.walkIns;
-                  const full = taken >= s.capacity;
-                  const key = `${s.date}:${s.starts}`;
-                  return (
-                    <div key={key} data-slot={key} data-full={full} data-mine={!!s.myBooking}><LineRow last={i === slots.length - 1} icon={Clock} tone={s.myBooking ? 'mine' : 'info'}
-                      title={`${clock(s.starts)} – ${clock(s.ends)}`}
-                      meta={s.myBooking ? t('Your place is kept') : `${Math.min(taken, s.capacity)} ${t('of')} ${s.capacity}`}
-                      action={over(s) ? <StatusPill label={t('over')} tone="muted" />
-                        : s.myBooking ? (
-                          <NocButton variant="ghost" disabled={busy === key} onClick={() => void act(key, () => cancelSlot(s.myBooking!), t('Cancelled'))}>{t('Cancel')}</NocButton>
-                        ) : full ? <StatusPill label={t('Full')} tone="muted" />
-                        : <NocButton disabled={busy === key} onClick={() => void act(key, () => bookSlot(s.date, s.starts), t('Booked — your place is kept'))}>{t('Book')}</NocButton>} /></div>
-                  );
-                })}
-              </section>
-            )}
-        </>)}
+      <article className="pr-document" aria-labelledby="pr-doc-title">
+        <RecordHead kind={t('Gym visits')} title={t('Make room for your next visit')}>
+          {t('Choose a day, check availability and reserve your place at the gym.')}
+        </RecordHead>
+        {rules === undefined ? (
+          <SkeletonList count={3} />
+        ) : rules === null ? (
+          <div className="pr-read-error" role="alert">
+            <p>{t('Reservation settings could not be loaded.')}</p>
+            <button type="button" onClick={() => void slotRules().then(setRules)}>
+              {t('Try again')}
+            </button>
+          </div>
+        ) : !rules.on ? (
+          <div className="pr-end" data-slots-off>
+            <p>{t('Your gym does not use time slots — just come in during opening hours.')}</p>
+          </div>
+        ) : (
+          <>
+            <RecordSection id="visit-day" number="01" title={t('Choose a day')}>
+              <div className="visit-days" role="group" aria-label={t('Day')}>
+                {days.map((d) => (
+                  <button type="button" key={d} aria-pressed={d === day} onClick={() => setDay(d)}>
+                    <strong>{t(dayChip(d, today))}</strong>
+                    <small>
+                      {new Date(d + 'T12:00:00').toLocaleDateString('en-PH', {
+                        month: 'short',
+                        day: 'numeric',
+                      })}
+                    </small>
+                  </button>
+                ))}
+              </div>
+            </RecordSection>
+            <RecordSection id="visit-times" number="02" title={dateLabel}>
+              <p className="pr-intro">
+                {t('Availability includes reservations and members already at the gym.')}
+              </p>
+              {slots === undefined ? (
+                <SkeletonList count={4} />
+              ) : slots === null ? (
+                <div className="pr-read-error" role="alert">
+                  <p>{t('The visit times could not be loaded.')}</p>
+                  <button type="button" onClick={() => void load(day)}>
+                    {t('Try again')}
+                  </button>
+                </div>
+              ) : slots.length === 0 ? (
+                <div className="pr-end" data-no-slots>
+                  <p>{t('No slots that day — the gym is closed or runs none.')}</p>
+                </div>
+              ) : (
+                <div data-slots>
+                  {slots.map((s) => {
+                    const taken = s.booked + s.walkIns,
+                      full = taken >= s.capacity,
+                      key = s.date + ':' + s.starts,
+                      ended = over(s);
+                    const left = Math.max(0, s.capacity - taken);
+                    return (
+                      <article
+                        className="visit-slot"
+                        key={key}
+                        data-slot={key}
+                        data-full={full}
+                        data-mine={!!s.myBooking}
+                      >
+                        <div className="visit-slot-head">
+                          <h3>
+                            {clock(s.starts)} – {clock(s.ends)}
+                          </h3>
+                          <span className="visit-state" data-mine={!!s.myBooking}>
+                            {t(ended ? 'Ended' : s.myBooking ? 'Reserved' : full ? 'Full' : 'Available')}
+                          </span>
+                        </div>
+                        <div className="visit-slot-bottom">
+                          <div className="visit-availability">
+                            <strong>
+                              {s.myBooking
+                                ? t('Your place is kept')
+                                : ended
+                                  ? t('This visit time has ended')
+                                  : left + ' ' + t(left === 1 ? 'place left' : 'places left')}
+                            </strong>
+                            <small>
+                              {Math.min(taken, s.capacity)} {t('of')} {s.capacity} {t('places in use')}
+                            </small>
+                            <progress
+                              max={Math.max(1, s.capacity)}
+                              value={Math.min(taken, s.capacity)}
+                              aria-label={t('Places in use')}
+                            />
+                          </div>
+                          {!ended &&
+                            (s.myBooking ? (
+                              <NocButton
+                                variant="ghost"
+                                disabled={busy !== null}
+                                onClick={() => void act(key, () => cancelSlot(s.myBooking!), t('Cancelled'))}
+                              >
+                                {t(busy === key ? 'Cancelling…' : 'Cancel')}
+                              </NocButton>
+                            ) : (
+                              !full && (
+                                <NocButton
+                                  disabled={busy !== null}
+                                  onClick={() =>
+                                    void act(
+                                      key,
+                                      () => bookSlot(s.date, s.starts),
+                                      t('Booked — your place is kept'),
+                                    )
+                                  }
+                                >
+                                  {t(busy === key ? 'Booking…' : 'Book')}
+                                </NocButton>
+                              )
+                            ))}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </RecordSection>
+            <RecordSection id="visit-rules" number="03" title={t('Before you book')}>
+              <p className="pr-intro" data-slot-rules>
+                {rulesLine}
+              </p>
+            </RecordSection>
+          </>
+        )}
+      </article>
     </Page>
   );
 }

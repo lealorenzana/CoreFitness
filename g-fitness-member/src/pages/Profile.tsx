@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowClockwise, ArrowUpRight } from '@phosphor-icons/react';
 import { RecordRow as Row, RecordSection as Section } from '../components/account/record';
 import Avatar from '../components/ui/Avatar';
@@ -86,6 +86,10 @@ function Reading({ reading, unit }: { reading: DatedValue | null; unit: string }
 
 /** One formal, live member record. A failed section never masquerades as an empty one. */
 export default function Profile() {
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const requestedSection = params.get('section');
+  const activeSection = index.some(([id]) => id === requestedSection) ? requestedSection : 'personal';
   const [record, setRecord] = useState<MemberProfileRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -167,24 +171,31 @@ export default function Profile() {
               Your personal details, measurements, membership and gym information in one place.
             </p>
           </header>
-          <nav className="pr-index" aria-label="Profile sections">
+          <nav className="pr-section-picker" aria-label="Profile sections">
             {index.map(([id, label]) => (
-              <a
+              <button
+                type="button"
                 key={id}
-                href={`#pr-${id}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  const el = document.getElementById(`pr-${id}-title`);
-                  el?.scrollIntoView({ block: 'start', behavior: 'instant' });
-                  el?.focus({ preventScroll: true });
+                aria-pressed={activeSection === id}
+                aria-controls={activeSection === id ? `pr-${id}` : undefined}
+                onClick={() => {
+                  setParams(
+                    (previous) => {
+                      const next = new URLSearchParams(previous);
+                      next.set('section', id);
+                      return next;
+                    },
+                    { replace: true, state: location.state },
+                  );
                 }}
               >
                 {label}
-              </a>
+              </button>
             ))}
           </nav>
           <Section
             id="personal"
+            hidden={activeSection !== 'personal'}
             number="01"
             title="Personal & contact details"
             action={{ label: 'Edit details', to: '/member/profile/edit' }}
@@ -284,6 +295,7 @@ export default function Profile() {
           </Section>
           <Section
             id="body"
+            hidden={activeSection !== 'body'}
             number="02"
             title="Body & measurements"
             action={{ label: 'Log a reading', to: '/member/body?log=1' }}
@@ -340,6 +352,7 @@ export default function Profile() {
           </Section>
           <Section
             id="training"
+            hidden={activeSection !== 'training'}
             number="03"
             title="Training preferences"
             action={{ label: 'Update preferences', to: '/onboarding' }}
@@ -385,6 +398,7 @@ export default function Profile() {
           </Section>
           <Section
             id="membership"
+            hidden={activeSection !== 'membership'}
             number="04"
             title="Membership & payments"
             action={{ label: 'Manage membership', to: '/member/membership' }}
@@ -469,7 +483,12 @@ export default function Profile() {
               </dl>
             )}
           </Section>
-          <Section id="activity" number="05" title="Gym & workout activity">
+          <Section
+            id="activity"
+            hidden={activeSection !== 'activity'}
+            number="05"
+            title="Gym & workout activity"
+          >
             {record.activity.failed ? (
               <ReadError label="Your attendance and workouts" retry={retry} />
             ) : (
@@ -517,6 +536,7 @@ export default function Profile() {
           </Section>
           <Section
             id="gym"
+            hidden={activeSection !== 'gym'}
             number="06"
             title="Your gym information"
             action={{ label: 'Schedule & hours', to: '/member/week' }}
@@ -586,7 +606,12 @@ export default function Profile() {
               )
             )}
           </Section>
-          <Section id="account" number="07" title="Account, privacy & documents">
+          <Section
+            id="account"
+            hidden={activeSection !== 'account'}
+            number="07"
+            title="Account, privacy & documents"
+          >
             <dl className="pr-fields">
               <Row
                 label="Password"

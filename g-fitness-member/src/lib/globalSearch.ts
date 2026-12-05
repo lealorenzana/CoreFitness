@@ -133,7 +133,7 @@ export function safeSearchPath(value: unknown, fallback = '/member/notifications
   const route = base.replace(/^\/member\//, '');
   if (!base.startsWith('/member/')) return fallback;
   const staticRoutes =
-    /^(home|chatbot|events|equipment|sessions|renew-membership|trainers|coaching-history|coaching-packages|book-class|week|meal-plan|slots|book-session|workouts(?:\/today)?|programs|progress-photos|coach-notes|shop|rooms|messages|plan|track(?:\/log)?|rewards(?:\/requests)?|challenges(?:\/completed)?|records(?:\/all)?|refer(?:\/invited)?|reels|from-your-gym|gym-chat|activity|workout-history|progress(?:\/readings)?|body|achievements|notifications|gym-plan|profile(?:\/edit)?|settings|help|change-password|change-email|username|payments|renew|membership|pause-or-cancel|transfer|waiver|visits|attendance-history)$/;
+    /^(home|more|chatbot|events|equipment|sessions|renew-membership|trainers|coaching-history|coaching-packages|book-class|week|meal-plan|slots|book-session|workouts(?:\/today)?|programs|progress-photos|coach-notes|shop|rooms|messages|plan|track(?:\/log)?|rewards(?:\/requests)?|challenges(?:\/completed)?|records(?:\/all)?|refer(?:\/invited)?|reels|from-your-gym|gym-chat|activity|workout-history|progress(?:\/readings)?|body|achievements|notifications|gym-plan|profile(?:\/edit)?|settings|help|change-password|change-email|username|payments|renew|membership|pause-or-cancel|transfer|waiver|visits|attendance-history)$/;
   const dynamicRoutes =
     /^(?:trainer|chat|program|rooms|messages)\/[a-zA-Z0-9_-]+(?:\/evaluations)?$|^track\/(?:routine\/[a-zA-Z0-9_-]+(?:\/view)?|session\/[a-zA-Z0-9_-]+)$/;
   return staticRoutes.test(route) || dynamicRoutes.test(route) ? value : fallback;

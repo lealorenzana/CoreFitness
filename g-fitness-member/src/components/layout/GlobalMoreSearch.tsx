@@ -73,10 +73,14 @@ export default function GlobalMoreSearch({
   gymApp,
   onGo,
   children,
+  heading,
+  onBack,
 }: {
   gymApp: GymApp | null;
   onGo: (path: string) => void;
   children: ReactNode;
+  heading?: string;
+  onBack?: () => void;
 }) {
   const t = useT();
   const [query, setQuery] = useState('');
@@ -216,6 +220,7 @@ export default function GlobalMoreSearch({
     }
     setPreview(entry);
     list.current?.scrollTo({ top: 0 });
+    if (heading) document.querySelector('main')?.scrollTo({ top: 0 });
   };
   const keyboardResults = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape' && preview) {
@@ -248,54 +253,62 @@ export default function GlobalMoreSearch({
 
   return (
     <div className="gs-shell">
-      <form
-        className="gs-form"
-        role="search"
-        aria-label="Search the member app"
-        onSubmit={(e) => {
-          e.preventDefault();
-          list.current?.querySelector<HTMLButtonElement>('[data-search-result]')?.focus();
-        }}
-      >
-        <MagnifyingGlass size={18} aria-hidden />
-        <input
-          ref={input}
-          type="search"
-          value={query}
-          maxLength={160}
-          onChange={(e) => change(e.target.value)}
-          placeholder={t('Search pages, people, records…')}
-          aria-label="Search the whole app"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape' && query) {
-              e.preventDefault();
-              e.stopPropagation();
-              change('');
-              return;
-            }
-            if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              list.current?.querySelector<HTMLButtonElement>('[data-search-result]')?.focus();
-            }
+      <div className="gs-header">
+        {heading && <h1 className="screen-title">{heading}</h1>}
+        <form
+          className="gs-form"
+          role="search"
+          aria-label="Search the member app"
+          onSubmit={(e) => {
+            e.preventDefault();
+            list.current?.querySelector<HTMLButtonElement>('[data-search-result]')?.focus();
           }}
-        />
-        {query && (
-          <button
-            type="button"
-            className="gs-clear"
-            aria-label="Clear search"
-            onClick={() => {
-              change('');
-              input.current?.focus();
+        >
+          <MagnifyingGlass size={18} aria-hidden />
+          <input
+            ref={input}
+            type="search"
+            value={query}
+            maxLength={160}
+            onChange={(e) => change(e.target.value)}
+            placeholder={t(heading ? 'Search app…' : 'Search pages, people, records…')}
+            aria-label="Search the whole app"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && query) {
+                e.preventDefault();
+                e.stopPropagation();
+                change('');
+                return;
+              }
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                list.current?.querySelector<HTMLButtonElement>('[data-search-result]')?.focus();
+              }
             }}
-          >
-            <X size={16} aria-hidden />
+          />
+          {query && (
+            <button
+              type="button"
+              className="gs-clear"
+              aria-label="Clear search"
+              onClick={() => {
+                change('');
+                input.current?.focus();
+              }}
+            >
+              <X size={16} aria-hidden />
+            </button>
+          )}
+        </form>
+        {onBack && (
+          <button type="button" className="gs-page-back" aria-label={t('Back')} onClick={onBack}>
+            <X size={17} aria-hidden />
           </button>
         )}
-      </form>
+      </div>
       {!query.trim() ? (
         children
       ) : (

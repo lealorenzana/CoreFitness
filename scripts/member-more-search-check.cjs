@@ -83,6 +83,53 @@ const extra=String.raw`
     has('gradient '+mode,gradient.includes('gradient'));
     await page.screenshot({path:'.tmp-shots/global-more-'+mode+'.png'});
   }
+  has('regular More route',new URL(page.url()).pathname==='/member/more');
+  has('separate profile edit action',await page.getByRole('link',{name:'Edit profile',exact:true}).getAttribute('href')==='/member/profile/edit');
+  has('switch gym action matches destination',await page.getByRole('button',{name:/^Switch gym/}).count()===1);
+  has('More background covers gutters',await page.evaluate(()=>getComputedStyle(document.querySelector('main')).backgroundColor===getComputedStyle(document.querySelector('.more-page')).backgroundColor));
+  has('More inside main',await page.locator('main .more-page').count()===1);
+  has('no More dialog',await page.getByRole('dialog',{name:'More',exact:true}).count()===0);
+  has('active More tab',await page.getByRole('navigation',{name:'Main'}).getByRole('button',{name:'More',exact:true}).getAttribute('aria-current')==='page');
+  for(const width of [320,393]){
+    await page.setViewportSize({width,height:852});
+    const boxes=await page.locator('.gs-header').evaluate(el=>[el.querySelector('h1'),el.querySelector('form'),el.querySelector('.gs-page-back')].map(e=>{const b=e.getBoundingClientRect();return {y:b.y,h:b.height,right:b.right}}));
+    has('one header row '+width,Math.abs((boxes[0].y+boxes[0].h/2)-(boxes[1].y+boxes[1].h/2))<2&&boxes[2].right<=width);
+  }
+  await input.fill('settings');await page.waitForTimeout(350);
+  await page.locator('[data-search-result]').filter({hasText:'Settings'}).first().click();
+  await page.waitForURL('**/member/settings');
+  await page.getByRole('button',{name:'Back',exact:true}).click();await page.waitForURL('**/member/more');
+  has('destination Back returns More',true);
+  await page.reload();await page.getByRole('searchbox',{name:'Search the whole app'}).waitFor();
+  has('More survives reload',await page.locator('main .more-page').count()===1);
+  await go('/member/help',ME);
+  has('Help uses Profile document',await page.locator('.profile-record-page .pr-document').count()===1);
+  has('Help four plain sections',await page.locator('.pr-document .pr-section').count()===4);
+  has('Help contact link',await page.getByRole('link',{name:'Contact your gym',exact:true}).getAttribute('href')==='/member/settings?section=gym');
+  has('Help tours preserved',await page.getByRole('button',{name:'Replay tour',exact:true}).count()>0);
+  for(const width of [320,393]){
+    await page.setViewportSize({width,height:852});
+    has('Help fits '+width,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.screenshot({path:'.tmp-shots/help-record-'+width+'.png'});
+  }
+  await go('/member/profile',ME);
+  const picker=page.getByRole('navigation',{name:'Profile sections'});
+  await picker.waitFor();
+  for(const [id,label] of [['personal','Personal'],['body','Body'],['training','Training'],['membership','Membership'],['activity','Activity'],['gym','Gym'],['account','Account']]){
+    await picker.getByRole('button',{name:label,exact:true}).click();
+    has('Profile selects '+id,await page.locator('.pr-document > .pr-section').count()===1&&await page.locator('#pr-'+id).count()===1&&new URL(page.url()).searchParams.get('section')===id);
+    has('Profile active '+id,await picker.getByRole('button',{name:label,exact:true}).getAttribute('aria-pressed')==='true');
+  }
+  await page.reload();await page.locator('#pr-account').waitFor();
+  has('Profile selection survives reload',await picker.getByRole('button',{name:'Account',exact:true}).getAttribute('aria-pressed')==='true');
+  await picker.getByRole('button',{name:'Personal',exact:true}).click();
+  has('Profile contact actions preserved',await page.getByRole('link',{name:'Change email',exact:true}).count()===1&&await page.getByRole('link',{name:'Link email',exact:true}).count()===1);
+  for(const width of [320,393]){
+    await page.setViewportSize({width,height:852});
+    has('Profile picker fits '+width,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.screenshot({path:'.tmp-shots/profile-sections-'+width+'.png'});
+  }
+  has('no final runtime errors',errs.length===0,errs.join(','));
   console.log(out.join('\n'));
   if(out.some(s=>s.includes('MISSING')))throw Error('Mock checks failed');
 `;

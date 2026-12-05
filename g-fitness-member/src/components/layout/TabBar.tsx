@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { DotsNine, QrCode } from '@phosphor-icons/react';
 import CheckInSheet from '../ui/CheckInSheet';
-import EverythingSheet from './EverythingSheet';
 import { useHistorySheet } from '../../hooks/useHistorySheet';
 import { TABS, tabForPath, tabPath } from './memberNav';
 import { resetTabTrail } from '../../lib/navTrail';
@@ -31,12 +30,10 @@ export default function TabBar() {
   const t = useT();
   const location = useLocation();
   const navigate = useNavigate();
-  // Both sheets live in history, so Android's back gesture closes them
-  // (useHistorySheet) instead of moving the page underneath.
+  // Check-in remains a history-backed sheet; More is a normal routed page.
   const checkInSheet = useHistorySheet('checkin');
-  const more = useHistorySheet('more');
   const sheetOpen = checkInSheet.open;
-  const menuOpen = more.open;
+  const menuOpen = location.pathname === '/member/more';
   const [known, refreshCheckIn] = useCheckedInToday();
   const checkedIn = known === true;
   // However the code sheet closes — its button or Back — re-ask whether today counts.
@@ -123,14 +120,16 @@ export default function TabBar() {
         })}
 
         <button
-          onClick={more.show}
-          aria-haspopup="dialog"
-          aria-expanded={menuOpen}
+          onClick={() => {
+            if (menuOpen) document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
+            else navigate('/member/more', { state: null });
+          }}
+          aria-current={menuOpen ? 'page' : undefined}
           className="flex-1 flex flex-col items-center justify-start noc-press"
-          style={{ gap: 5, paddingTop: 9, color: 'var(--color-text-muted)' }}
+          style={{ gap: 5, paddingTop: 9, color: menuOpen ? 'var(--color-primary-400)' : 'var(--color-text-muted)' }}
         >
-          <span aria-hidden style={{ width: 16, height: 2 }} />
-          <DotsNine size={20} />
+          <span aria-hidden className="noc-mark" style={{ width: 16, height: 2, borderRadius: 1, background: 'var(--color-primary)', transform: menuOpen ? 'scaleX(1)' : 'scaleX(0)' }} />
+          <DotsNine size={20} weight={menuOpen ? 'fill' : 'regular'} />
           <span style={{ fontSize: 12, letterSpacing: '0.02em' }}>{t('More')}</span>
         </button>
 
@@ -160,7 +159,6 @@ export default function TabBar() {
       </nav>
 
       <CheckInSheet open={sheetOpen} onClose={checkInSheet.close} />
-      <EverythingSheet open={menuOpen} onClose={more.close} onGo={more.go} />
     </>
   );
 }

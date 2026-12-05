@@ -56,6 +56,7 @@ const ProgressHub = lazyPage(() => import('./pages/progress/ProgressHub'));
 const BodyPage = lazyPage(() => import('./pages/progress/BodyPage'));
 const Profile = lazyPage(() => import('./pages/Profile'));
 const Settings = lazyPage(() => import('./pages/Settings'));
+const MorePage = lazyPage(() => import('./components/layout/MorePage'));
 const ChangePassword = lazyPage(() => import('./pages/ChangePassword'));
 const ChangeEmail = lazyPage(() => import('./pages/ChangeEmail'));
 const ChatbotPage = lazyPage(() => import('./pages/ChatbotPage'));
@@ -382,6 +383,7 @@ function App() {
           }
         >
           <Route path="home" element={<Home />} />
+          <Route path="more" element={<MorePage />} />
           <Route path="chatbot" element={<ChatbotPage />} />
           <Route path="events" element={<Events />} />
           <Route path="trainers" element={<Trainers />} />

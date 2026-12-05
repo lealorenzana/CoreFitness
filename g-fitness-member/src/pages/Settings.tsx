@@ -20,10 +20,10 @@ import '../components/layout/more-bento.css';
 import './settings-widgets.css';
 import './account-settings.css';
 import './sessions.css';
-import { LineRow, NocButton, SectionHead } from '../components/ui/noc';
+import { NocButton, SectionHead } from '../components/ui/noc';
 import Avatar from '../components/ui/Avatar';
 import { RecordHead, RecordRow, RecordSection } from '../components/account/record';
-import { Bell, BellRinging, Buildings, CaretRight, Check, DownloadSimple, Eye, Phone, EnvelopeSimple, SignOut, Sparkle } from '@phosphor-icons/react';
+import { Bell, BellRinging, Buildings, CaretRight, Check, DownloadSimple, Eye, SignOut, Sparkle } from '@phosphor-icons/react';
 import { saveAssistantPlacement, useAssistantPlacement, type AssistantPlacement } from '../lib/assistantPlacement';
 import { loadMomentPrefs, momentPrefs, setMemberSounds, subscribeMoments } from '../lib/moments';
 import { exportMemberData, downloadExport, type MemberDataExport } from '../lib/memberDataExport';
@@ -32,6 +32,7 @@ import { loadCoachDirectory, type CoachCard } from '../services/coachDirectorySe
 import { logout } from '../utils/auth';
 import { getCoachStatus, setCoachConsent } from '../lib/api/aiCoach';
 import Appearance from '../components/settings/Appearance';
+import GymInformation from '../components/settings/GymInformation';
 import { saveLanguagePreference, useLanguage, useT, type Lang } from '../lib/i18n';
 import DeleteAccount from '../components/account/DeleteAccount';
 import SignInMethods from '../components/account/SignInMethods';
@@ -45,11 +46,6 @@ const SHARE_ROWS: { key: keyof SharePrefs; label: string; description: string }[
 
 const APP_VERSION = '1.0.0';
 
-/** A link drawn as the ghost button — a real <a>, never a <button> inside one. */
-const linkBtn: React.CSSProperties = {
-  height: 46, gap: 7, borderRadius: 'var(--radius-btn)', fontSize: 14, fontWeight: 600,
-  color: 'var(--color-text-secondary)', border: '1px solid var(--color-hairline)',
-};
 
 /**
  * Settings (Nocturne redesign).
@@ -157,16 +153,6 @@ function Footnote({ children }: { children: React.ReactNode }) {
   );
 }
 
-/**
- * A number a phone can dial: digits and a leading +, nothing else. Gyms type
- * "0917 123 4567", "(043) 123-4567" or "+63 917…"; brackets and dashes inside a
- * tel: link make some dialers refuse it.
- */
-const dialable = (phone: string) => {
-  const t = phone.trim();
-  return (t.startsWith('+') ? '+' : '') + t.replace(/[^0-9]/g, '');
-};
-
 type Section = 'notifications' | 'coaches' | 'ai' | 'signin' | 'data' | 'language' | 'account' | 'gym';
 const SECTIONS: Section[] = ['notifications', 'coaches', 'ai', 'signin', 'data', 'language', 'account', 'gym'];
 
@@ -200,6 +186,16 @@ export default function Settings() {
   // the same state the app was in before these switches existed.
   const [share, setShare] = useState<SharePrefs>(SHARE_ALL);
   const [gym, setGym] = useState<GymSettingsRow | null>(null);
+  const [gymLoading, setGymLoading] = useState(true);
+  const [gymError, setGymError] = useState<string | null>(null);
+  const [gymReload, setGymReload] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    void getGymSettings().then(value => { if (alive) { setGym(value); setGymError(null); } })
+      .catch(() => { if (alive) setGymError('Gym details could not be loaded. Try again.'); })
+      .finally(() => { if (alive) setGymLoading(false); });
+    return () => { alive = false; };
+  }, [gymReload]);
   /** Coaches you train with — the ones "What your trainer sees" applies to (0082). Null while unknown. */
   const [coaches, setCoaches] = useState<CoachCard[] | null>(null);
   /** The AI coach's read-my-training consent; null until known, and the row is hidden unless the coach is allowed or consent is on, so it can always be withdrawn. */
@@ -249,7 +245,6 @@ export default function Settings() {
 
       // Separate from the batch above: a failure here must not blank the
       // notification switches.
-      getGymSettings().then((g) => { if (!cancelled) setGym(g); }).catch(() => {});
       getCoachStatus().then((c) => { if (!cancelled) setCoachOn(c && (c.allowed || c.consent === true) ? c.consent === true : null); }).catch(() => {});
       const id = await getCurrentMemberId().catch(() => null);
       if (!id || cancelled) return;
@@ -392,12 +387,6 @@ export default function Settings() {
     return `${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h >= 12 ? 'PM' : 'AM'}`;
   };
   const hours = gym?.opening_time && gym?.closing_time ? `${clock(gym.opening_time)} – ${clock(gym.closing_time)}` : null;
-  const about = [
-    ['Gym', gym?.gym_name ?? null],
-    ['Open', hours],
-    ['Address', gym?.address ?? null],
-    ['Version', APP_VERSION],
-  ].filter((r): r is [string, string] => Boolean(r[1]));
 
   const sharedCount = SHARE_ROWS.filter((r) => share[r.key]).length;
   const kindsOn = categoryRows.filter((r) => prefs[r.key]).length;
@@ -414,7 +403,7 @@ export default function Settings() {
 
   if (section) {
     return (
-      <Page className={section === 'signin' || section === 'account' ? 'sessions-page profile-record-page account-settings-page' : `member-compact-page membership-themed-page${['language', 'data'].includes(section) ? ' account-settings-page' : ''}`}>
+      <Page className={section === 'signin' || section === 'account' || section === 'gym' ? 'sessions-page profile-record-page account-settings-page' : `member-compact-page membership-themed-page${['language', 'data'].includes(section) ? ' account-settings-page' : ''}`}>
         <PageTitle back fallback="/member/settings" title={t(titles[section])} />
         {section === 'notifications' && (
           <>
@@ -638,45 +627,9 @@ export default function Settings() {
             </RecordSection>
           </article>
         )}
-        {section === 'gym' && (
-          <>
-            <section className="membership-page-section">
-              <SectionHead title={t('About')} meta="Core Fitness member app" />
-              <div style={{ marginTop: 2 }}>
-                {about.map(([k, v]) => (
-                  <LineRow key={k} gutter={k} gutterWidth={72} title={v} />
-                ))}
-              </div>
-              {/* The gym's own contact details, from gym_settings — tap to call or write. */}
-              {(gym?.phone || gym?.email) && (
-                <div className="flex" style={{ gap: 9, marginTop: 12 }}>
-                  {gym?.phone && (
-                    <a href={`tel:${dialable(gym.phone)}`} className="flex-1 flex items-center justify-center noc-press" style={linkBtn}
-                      onClick={() => {
-                        // A computer or a browser with nothing to dial with ignores a
-                        // tel: link silently, which reads as a broken button. The
-                        // number goes on the clipboard and on screen either way.
-                        void navigator.clipboard?.writeText(gym.phone ?? '').catch(() => undefined);
-                        toast.info(`Calling ${gym.phone} — the number is copied too.`);
-                      }}>
-                      <Phone size={15} aria-hidden /> Call the gym
-                    </a>
-                  )}
-                  {gym?.email && (
-                    <a href={`mailto:${gym.email}`} className="flex-1 flex items-center justify-center noc-press" style={linkBtn}>
-                      <EnvelopeSimple size={15} aria-hidden /> Email
-                    </a>
-                  )}
-                </div>
-              )}
-              {gym?.phone && (
-                <p style={{ marginTop: 8, fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-                  {gym.phone}{gym.email ? ` · ${gym.email}` : ''}
-                </p>
-              )}
-            </section>
-          </>
-        )}
+        {section === 'gym' && <GymInformation gym={gym} hours={hours} loading={gymLoading} error={gymError}
+          retry={() => { setGymLoading(true); setGymReload(value => value + 1); }} version={APP_VERSION} />}
+
       </Page>
     );
   }

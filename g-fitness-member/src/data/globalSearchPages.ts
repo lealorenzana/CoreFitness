@@ -4,6 +4,7 @@ import { indexSearchEntry, type IndexedSearchEntry } from '../lib/globalSearch';
 
 /** Existing routes only. More's widgets are not the boundary of app search. */
 const PAGES: (Destination & { keywords: string })[] = [
+  { label: 'More', path: '/member/more', keywords: 'all pages widgets global search find navigation menu' },
   {
     label: 'Profile',
     path: '/member/profile',
