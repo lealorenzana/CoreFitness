@@ -424,8 +424,7 @@ export default function Settings() {
         {section === 'notifications' && (
           <>
             {/* Notifications — every switch here does something observable. */}
-            <section className="membership-page-section">
-              <SectionHead title={t('Notifications')} />
+            <section className="settings-notifications-content" aria-label={t('Notifications')}>
               <div style={{ margin: '6px 0 4px' }}><GuideButton id="notifications" lang={lang} label={t('How to turn them on')} /></div>
               <div style={{ marginTop: 2 }}>
                 <SwitchRow
