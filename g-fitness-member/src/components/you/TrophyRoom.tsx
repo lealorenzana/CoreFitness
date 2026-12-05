@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, LockKeyhole, Shield, Sparkles, Target, TrendingUp, Trophy, type LucideIcon } from 'lucide-react';
 import CenteredDialog from '../ui/CenteredDialog';
 import { SkeletonList } from '../ui/Skeleton';
-import { tierStyle, type AchievementDef } from '../../data/achievements';
+import { ACHIEVEMENT_ICONS, tierStyle, type AchievementDef } from '../../data/achievements';
 import {
   catalogFor, getAchievementProgress, getProgression, LEVEL_ACCENT, levelLabel, listUnlocks, loadCatalogue,
   progressFraction, type AchievementProgress, type Progression,
@@ -17,6 +17,15 @@ import './trophy-room.css';
 
 const EDGE_LAYERS = Array.from({ length: 15 }, (_, index) => index);
 const PREVIEW_COUNT = 6;
+const COMPLETION_SEGMENTS = 10;
+
+// Column order of the 16px tiles in achievement-pixels.png.
+const PIXEL_SOURCE: Record<string, LucideIcon> = { ...ACHIEVEMENT_ICONS, LockKeyhole, TrendingUp };
+const PIXEL_ICONS = (
+  'Award CalendarCheck CalendarHeart ClipboardList Crown Dumbbell Flame Footprints Gem Gift ' +
+  'GraduationCap Handshake Heart HeartHandshake Medal Moon Mountain PartyPopper Repeat Rocket Ruler ' +
+  'Shapes Shield Smile Sparkles Star Sunrise Swords Target ThumbsUp Timer Trophy UserCheck Users Zap LockKeyhole TrendingUp'
+).split(' ').map(name => PIXEL_SOURCE[name]);
 
 type Badge = { def: AchievementDef; unlockedOn?: string };
 type Filter = 'earned' | 'locked';
@@ -28,15 +37,23 @@ const badgeMetal = (badge: Badge) => {
   return `color-mix(in srgb, ${tierStyle(badge.def.tier).ring} 48%, #677287)`;
 };
 
-function Coin({ icon: Icon, metal, spin = false }: { icon: LucideIcon; metal: string; spin?: boolean }) {
+function PixelIcon({ icon }: { icon: LucideIcon }) {
+  const position = Math.max(0, PIXEL_ICONS.indexOf(icon));
+  return <span className="trophy-pixel-icon" aria-hidden="true" style={{
+    backgroundSize: `${PIXEL_ICONS.length * 100}% 100%`,
+    backgroundPositionX: `${position * 100 / (PIXEL_ICONS.length - 1)}%`,
+  }} />;
+}
+
+function Coin({ icon, metal, spin = false }: { icon: LucideIcon; metal: string; spin?: boolean }) {
   return (
     <span className="trophy-coin" data-spin={spin || undefined} aria-hidden="true" style={{ '--coin-metal': metal } as CSSProperties}>
       <span className="trophy-coin-spin">
         {EDGE_LAYERS.map(index => (
           <i key={index} className="trophy-coin-edge" style={{ '--edge-position': index / (EDGE_LAYERS.length - 1) - .5 } as CSSProperties} />
         ))}
-        <span className="trophy-coin-face"><Icon strokeWidth={2.1} /></span>
-        <span className="trophy-coin-face trophy-coin-back"><Icon strokeWidth={2.1} /></span>
+        <span className="trophy-coin-face"><PixelIcon icon={icon} /></span>
+        <span className="trophy-coin-face trophy-coin-back"><PixelIcon icon={icon} /></span>
       </span>
     </span>
   );
@@ -107,8 +124,13 @@ function BadgeShelf() {
         <div className="trophy-stage-copy">
           {badges?.length ? (
             <>
-              <div className="trophy-dial" aria-hidden="true" style={{ '--completion': `${completion}%` } as CSSProperties}>
+              <div className="trophy-dial">
                 <strong>{completion}<small>%</small></strong>
+                <span className="trophy-completion-blocks" aria-hidden="true">
+                  {Array.from({ length: COMPLETION_SEGMENTS }, (_, index) => (
+                    <i key={index} data-filled={completion >= (index + 1) * 100 / COMPLETION_SEGMENTS || undefined} />
+                  ))}
+                </span>
               </div>
               <p className="trophy-earned"><strong>{earned.length} / {badges.length}</strong><span>Badges earned</span></p>
             </>
@@ -118,11 +140,11 @@ function BadgeShelf() {
 
       {objectives.length > 0 && (
         <section className="trophy-objectives" aria-label="Next to unlock">
-          <div className="trophy-section-head"><h2><Target size={19} aria-hidden /> Next to unlock</h2></div>
+          <div className="trophy-section-head"><h2><PixelIcon icon={Target} /> Next to unlock</h2></div>
           {objectives.map(({ badge, fraction }) => (
             <div key={badge.def.key} className="trophy-objective" style={{ '--objective-metal': tierStyle(badge.def.tier).ring } as CSSProperties}>
               <button type="button" onClick={() => setDetail(badge)}>
-                <span className="trophy-objective-icon"><badge.def.icon size={21} aria-hidden /></span>
+                <span className="trophy-objective-icon"><PixelIcon icon={badge.def.icon} /></span>
                 <span className="trophy-objective-copy"><strong>{badge.def.title}</strong><span>{badge.def.requirement}</span></span>
                 <ArrowRight size={16} aria-hidden />
               </button>
@@ -182,7 +204,7 @@ function BadgeShelf() {
         </section>
       )}
 
-      <CenteredDialog open={!!detail} onClose={() => setDetail(null)} title={detail ? badgeTitle(detail) : ''}>
+      <CenteredDialog open={!!detail} onClose={() => setDetail(null)} className="trophy-pixel-dialog" title={detail ? badgeTitle(detail) : ''}>
         {detail && (
           <div className="trophy-detail">
             <BadgeCoin badge={detail} spin />
