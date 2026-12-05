@@ -21,7 +21,7 @@ import './settings-widgets.css';
 import { Chip, LineRow, NocButton, SectionHead } from '../components/ui/noc';
 import Avatar from '../components/ui/Avatar';
 import Modal from '../components/ui/Modal';
-import { Bell, BellRinging, Buildings, DownloadSimple, Eye, HandTap, Key, Phone, EnvelopeSimple, SignOut, Sparkle, Translate, UserGear, type Icon } from '@phosphor-icons/react';
+import { Bell, BellRinging, Buildings, CaretRight, DownloadSimple, Eye, HandTap, Key, Phone, EnvelopeSimple, SignOut, Sparkle, Translate, UserGear, type Icon } from '@phosphor-icons/react';
 import { saveAssistantPlacement, useAssistantPlacement, type AssistantPlacement } from '../lib/assistantPlacement';
 import { loadMomentPrefs, momentPrefs, setMemberSounds, subscribeMoments } from '../lib/moments';
 import { exportMemberData, downloadExport, type MemberDataExport } from '../lib/memberDataExport';
@@ -677,10 +677,14 @@ export default function Settings() {
             <span className="mb-inbox-head"><Bell size={16} aria-hidden />{t(titles.notifications)}</span>
             <strong>{kindsOn}<span> / {categoryRows.length}</span></strong>
             <small>{t('Alert types enabled')}</small>
+            <span className="settings-meter" aria-hidden="true">
+              {categoryRows.map((row) => <i key={row.key} data-on={prefs[row.key]} />)}
+            </span>
           </span>
           <span className="settings-push-status">
-            <BellRinging size={20} aria-hidden />
+            <span className="settings-push-icon"><BellRinging size={24} aria-hidden /></span>
             <span>{t(unavailableReason ? 'Push not available here' : pushOn ? 'Push on' : 'Push off')}</span>
+            <CaretRight className="settings-push-arrow" size={14} aria-hidden />
           </span>
         </button>
 
@@ -688,13 +692,16 @@ export default function Settings() {
           onClick={() => openSection('coaches')}>
           <span className="mb-widget-head"><span className="mb-count-icon"><Eye size={15} aria-hidden /></span>{t(titles.coaches)}</span>
           <strong>{sharedCount}<span> / {SHARE_ROWS.length}</span></strong>
+          <span className="settings-meter" aria-hidden="true">
+            {SHARE_ROWS.map((row) => <i key={row.key} data-on={share[row.key]} />)}
+          </span>
           <small>{t('Data types shared')}{coaches && ` · ${coaches.length} ${t(coaches.length === 1 ? 'coach' : 'coaches')}`}</small>
         </button>
 
         {coachOn !== null && (
           <button type="button" className="mb-count settings-assistant" data-tone="dark" onClick={() => openSection('ai')}>
             <span className="mb-widget-head"><span className="mb-count-icon"><Sparkle size={15} aria-hidden /></span>{t(titles.ai)}</span>
-            <span className="settings-assistant-state">{t(coachOn ? 'Access on' : 'Access off')}</span>
+            <span className="settings-assistant-state" data-on={coachOn}><i aria-hidden="true" />{t(coachOn ? 'Access on' : 'Access off')}</span>
             <small>{t(coachOn ? 'Can read your training' : 'Cannot read your training')}</small>
           </button>
         )}
@@ -707,6 +714,7 @@ export default function Settings() {
             {!hours && <small>{t(gym?.phone || gym?.email ? 'Hours and contact' : 'Gym details')}</small>}
           </span>
           {hours && <span className="settings-gym-hours">{hours}</span>}
+          <CaretRight className="settings-gym-arrow" size={14} aria-hidden />
         </button>
       </div>
 
