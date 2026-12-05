@@ -1,9 +1,9 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Shield, Sparkles, Target, TrendingUp, Trophy } from 'lucide-react';
+import { ArrowRight, Dumbbell, Shield, Sparkles, Target, Timer, TrendingUp, Trophy } from 'lucide-react';
 import CenteredDialog from '../ui/CenteredDialog';
 import { SkeletonList } from '../ui/Skeleton';
-import { ACHIEVEMENT_ICONS, tierStyle, type AchievementDef } from '../../data/achievements';
+import { tierStyle, type AchievementDef } from '../../data/achievements';
 import {
   catalogFor, getAchievementProgress, getProgression, LEVEL_ACCENT, levelLabel, listUnlocks, loadCatalogue,
   progressFraction, type AchievementProgress, type Progression,
@@ -13,11 +13,11 @@ import { storedSession } from '../../lib/offlineReads';
 import { useGymApp } from '../../hooks/useGymApp';
 import { usePointsOn } from '../../hooks/usePointsOn';
 import { moduleOn } from '../../lib/gymApp';
-import { AchievementCoin, achievementMetal, Coin, PixelIcon } from './AchievementCoin';
+import { AchievementCoin, achievementMetal, Coin } from './AchievementCoin';
+import './reward-theme.css';
 import './trophy-room.css';
 
 const PREVIEW_COUNT = 6;
-const COMPLETION_SEGMENTS = 10;
 
 type Badge = { def: AchievementDef; unlockedOn?: string };
 type Filter = 'earned' | 'locked';
@@ -89,13 +89,8 @@ function BadgeShelf() {
         <div className="trophy-stage-copy">
           {badges?.length ? (
             <>
-              <div className="trophy-dial">
+              <div className="trophy-dial" style={{ '--completion': `${completion}%` } as CSSProperties}>
                 <strong>{completion}<small>%</small></strong>
-                <span className="trophy-completion-blocks" aria-hidden="true">
-                  {Array.from({ length: COMPLETION_SEGMENTS }, (_, index) => (
-                    <i key={index} data-filled={completion >= (index + 1) * 100 / COMPLETION_SEGMENTS || undefined} />
-                  ))}
-                </span>
               </div>
               <p className="trophy-earned"><strong>{earned.length} / {badges.length}</strong><span>Badges earned</span></p>
             </>
@@ -105,11 +100,11 @@ function BadgeShelf() {
 
       {objectives.length > 0 && (
         <section className="trophy-objectives" aria-label="Next to unlock">
-          <div className="trophy-section-head"><h2><PixelIcon icon={Target} /> Next to unlock</h2></div>
+          <div className="trophy-section-head"><h2><Target size={19} aria-hidden /> Next to unlock</h2></div>
           {objectives.map(({ badge, fraction }) => (
-            <div key={badge.def.key} className="trophy-objective" style={{ '--objective-metal': tierStyle(badge.def.tier).ring } as CSSProperties}>
+            <div key={badge.def.key} className="trophy-objective" style={{ '--objective-metal': achievementMetal(badge.def, true) } as CSSProperties}>
               <button type="button" onClick={() => setDetail(badge)}>
-                <span className="trophy-objective-icon"><PixelIcon icon={badge.def.icon} /></span>
+                <span className="trophy-objective-icon"><badge.def.icon size={19} aria-hidden /></span>
                 <span className="trophy-objective-copy"><strong>{badge.def.title}</strong><span>{badge.def.requirement}</span></span>
                 <ArrowRight size={16} aria-hidden />
               </button>
@@ -168,7 +163,7 @@ function BadgeShelf() {
               <div key={row.id} data-kind={row.kind}>
                 <dt>
                   <span className="trophy-record-icon">
-                    <PixelIcon icon={row.kind === 'weight' ? ACHIEVEMENT_ICONS.Dumbbell : ACHIEVEMENT_ICONS.Timer} />
+                    {row.kind === 'weight' ? <Dumbbell size={17} aria-hidden /> : <Timer size={17} aria-hidden />}
                   </span>
                   <span>{row.exerciseName}</span>
                 </dt>
@@ -179,7 +174,7 @@ function BadgeShelf() {
         </section>
       )}
 
-      <CenteredDialog open={!!detail} onClose={() => setDetail(null)} className="trophy-pixel-dialog" title={detail ? badgeTitle(detail) : ''}>
+      <CenteredDialog open={!!detail} onClose={() => setDetail(null)} className="trophy-dialog" title={detail ? badgeTitle(detail) : ''}>
         {detail && (
           <div className="trophy-detail">
             <BadgeCoin badge={detail} spin />

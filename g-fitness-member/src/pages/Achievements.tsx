@@ -24,7 +24,8 @@ import { getCurrentMemberId } from '../services/bookingService';
 import { Page, PageTitle } from '../components/ui/page';
 import { LineRow, Panel, ProgressBar, SectionHead, TextTabs } from '../components/ui/noc';
 import { CountRing } from '../components/workout/WorkoutParts';
-import './achievements-pixel.css';
+import '../components/you/reward-theme.css';
+import './achievements-gallery.css';
 
 type Filter = 'all' | 'earned' | 'locked';
 type Units = Map<string, { label: string; unit: string | null; isBoolean: boolean }>;
@@ -173,7 +174,7 @@ export default function Achievements() {
   );
 
   return (
-    <Page className={isTrainer ? undefined : 'member-compact-page achievements-pixel-page'}>
+    <Page className={isTrainer ? undefined : 'member-compact-page achievements-gallery-page'}>
       {/* Back undoes the last step. It navigated to Progress (or the trainer
           profile) whatever the member had come from. */}
       <PageTitle back hub={isTrainer ? undefined : false} fallback={isTrainer ? '/trainer/profile' : '/member/membership?tab=badges'}
@@ -185,7 +186,7 @@ export default function Achievements() {
       ) : (
         <>
           {/* ── The collection at a glance ── */}
-          <Panel glow="structure" className={isTrainer ? undefined : 'achievements-pixel-scoreboard'}>
+          <Panel glow="structure" className={isTrainer ? undefined : 'achievements-gallery-scoreboard'}>
             <div className="flex items-center achievements-score-layout" style={{ gap: 18 }}>
               {isTrainer ? <CountRing size={112} stroke={9} fraction={fraction}>
                 <div>
@@ -195,7 +196,7 @@ export default function Achievements() {
                   <p style={{ fontSize: 11.5, marginTop: 4, color: 'var(--color-text-muted)' }}>collected</p>
                 </div>
               </CountRing> : (
-                <div className="achievements-pixel-score">
+                <div className="achievements-gallery-score">
                   <strong>{Math.round(fraction * 100)}<small>%</small></strong>
                   <span>Collected</span>
                   <ProgressBar fraction={fraction} label="Badge collection progress" />
@@ -216,7 +217,9 @@ export default function Achievements() {
                     return (
                       <span key={t} className="inline-flex items-center" style={{ gap: 6, fontSize: 12, color: 'var(--color-text-secondary)' }}>
                         <span aria-hidden className="rounded-full" style={{
-                          width: 9, height: 9, background: tierStyle(t).ring, boxShadow: got ? `0 0 8px ${tierStyle(t).ring}` : undefined,
+                          width: 9, height: 9,
+                          background: isTrainer ? tierStyle(t).ring : `var(--reward-${t})`,
+                          boxShadow: got ? `0 0 8px ${isTrainer ? tierStyle(t).ring : `var(--reward-${t})`}` : undefined,
                           opacity: got ? 1 : 0.45,
                         }} />
                         <span className="tabular-nums">{got}/{total}</span> {tierStyle(t).label}
@@ -248,7 +251,7 @@ export default function Achievements() {
           {closest.length > 0 && (
             <section>
               <SectionHead title="Closest to unlocking" />
-              <div className="achievements-pixel-list" style={{ marginTop: 4 }}>
+              <div className="achievements-gallery-list" style={{ marginTop: 4 }}>
                 {closest.map((def, i) => {
                   const p = progress?.get(def.key);
                   return (
@@ -275,9 +278,9 @@ export default function Achievements() {
 
           {/* Members get the level rules restated here; a trainer has no level.
               `linkToAchievements` is off because we are already on that page. */}
-          {!isTrainer && <div className="achievements-pixel-level"><LevelProgressCard linkToAchievements={false} /></div>}
+          {!isTrainer && <div className="achievements-gallery-level"><LevelProgressCard linkToAchievements={false} /></div>}
 
-          <div className="achievements-pixel-filters"><TextTabs<Filter> label="Show" active={filter} onChange={setFilter} tabs={[
+          <div className="achievements-gallery-filters"><TextTabs<Filter> label="Show" active={filter} onChange={setFilter} tabs={[
             { id: 'all', label: `All ${catalog.length}` },
             { id: 'earned', label: `Earned ${earnedCount}` },
             { id: 'locked', label: `Locked ${lockedCount}` },
@@ -295,7 +298,7 @@ export default function Achievements() {
             return (
               <section key={cat}>
                 <SectionHead title={cat} meta={`${got} of ${all.length}`} />
-                <div className="noc-rows achievements-pixel-list" style={{ marginTop: 4 }}>
+                <div className="noc-rows achievements-gallery-list" style={{ marginTop: 4 }}>
                   {sorted.map((def, i) => {
                     const have = has(def.key);
                     const p = progress?.get(def.key);
@@ -345,7 +348,7 @@ export default function Achievements() {
         <GlassSheet open={!!detail} onClose={() => setDetail(null)} title={detailTitle} subtitle={detailSubtitle}>{detailContent}</GlassSheet>
       ) : (
         <CenteredDialog open={!!detail} onClose={() => setDetail(null)} title={detailTitle} subtitle={detailSubtitle}
-          className="achievements-pixel-detail">{detailContent}</CenteredDialog>
+          className="achievements-gallery-detail">{detailContent}</CenteredDialog>
       )}
     </Page>
   );

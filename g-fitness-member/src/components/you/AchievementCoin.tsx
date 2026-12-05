@@ -1,25 +1,9 @@
 import type { CSSProperties } from 'react';
-import { LockKeyhole, TrendingUp, type LucideIcon } from 'lucide-react';
-import { ACHIEVEMENT_ICONS, tierStyle, type AchievementDef } from '../../data/achievements';
+import { LockKeyhole, type LucideIcon } from 'lucide-react';
+import { tierStyle, type AchievementDef } from '../../data/achievements';
 import './achievement-coin.css';
 
 const EDGE_LAYERS = Array.from({ length: 15 }, (_, index) => index);
-
-// Column order of the 16px tiles in achievement-pixels.png.
-const PIXEL_SOURCE: Record<string, LucideIcon> = { ...ACHIEVEMENT_ICONS, LockKeyhole, TrendingUp };
-const PIXEL_ICONS = (
-  'Award CalendarCheck CalendarHeart ClipboardList Crown Dumbbell Flame Footprints Gem Gift ' +
-  'GraduationCap Handshake Heart HeartHandshake Medal Moon Mountain PartyPopper Repeat Rocket Ruler ' +
-  'Shapes Shield Smile Sparkles Star Sunrise Swords Target ThumbsUp Timer Trophy UserCheck Users Zap LockKeyhole TrendingUp'
-).split(' ').map(name => PIXEL_SOURCE[name]);
-
-export function PixelIcon({ icon }: { icon: LucideIcon }) {
-  const position = Math.max(0, PIXEL_ICONS.indexOf(icon));
-  return <span className="trophy-pixel-icon" aria-hidden="true" style={{
-    backgroundSize: `${PIXEL_ICONS.length * 100}% 100%`,
-    backgroundPositionX: `${position * 100 / (PIXEL_ICONS.length - 1)}%`,
-  }} />;
-}
 
 export function Coin({ icon: Icon, metal, spin = false, size }: { icon: LucideIcon; metal: string; spin?: boolean; size?: number }) {
   return (
@@ -36,7 +20,7 @@ export function Coin({ icon: Icon, metal, spin = false, size }: { icon: LucideIc
 }
 
 export function achievementMetal(def: AchievementDef, earned: boolean) {
-  const tier = tierStyle(def.tier).ring;
+  const tier = `var(--reward-${def.tier}, ${tierStyle(def.tier).ring})`;
   return earned ? tier : def.secret ? '#677287' : `color-mix(in srgb, ${tier} 48%, #677287)`;
 }
 

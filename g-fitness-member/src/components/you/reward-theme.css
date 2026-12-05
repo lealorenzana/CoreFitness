@@ -1,0 +1,78 @@
+/* Shared styling for the member's trophy room, badge gallery and records. */
+:is(
+  .member-clean-shell main:has([data-trophy-room], .achievements-gallery-page, .records-history-page),
+  .trophy-dialog, .achievements-gallery-detail
+) {
+  --reward-ground: #100c17;
+  --reward-panel: #1b1629;
+  --reward-raised: #241c36;
+  --reward-edge: #493456;
+  --reward-muted: #b5a6c5;
+  --reward-accent: #f09af5;
+  --reward-secondary: #beadff;
+  --reward-glow: rgb(214 102 240 / .24);
+  --reward-meter: linear-gradient(90deg, #a66ade, #eb86ec);
+  --reward-surface: linear-gradient(150deg, var(--reward-raised), var(--reward-panel) 64%);
+  --reward-shadow: 0 12px 32px rgb(10 5 18 / .24), inset 0 1px rgb(243 189 255 / .07);
+  --color-bg: var(--reward-ground);
+  --surface-solid: var(--reward-panel);
+  --color-surface: var(--reward-panel);
+  --color-surface-raised: var(--reward-raised);
+  --color-surface-high: #352747;
+  --color-hairline: var(--reward-edge);
+  --color-text-primary: #faf3ff;
+  --color-text-secondary: #d9cce5;
+  --color-text-muted: var(--reward-muted);
+  --color-primary: #b86cda;
+  --color-primary-300: var(--reward-accent);
+  --color-primary-light: color-mix(in srgb, var(--reward-accent) 17%, transparent);
+  --color-secondary: #ab92ef;
+  --color-secondary-300: var(--reward-secondary);
+  --grad-primary: var(--reward-meter);
+  --grad-action: var(--reward-meter);
+  --member-page-header-bg: color-mix(in srgb, var(--reward-panel) 92%, transparent);
+  --member-header-line: var(--reward-edge);
+  --reward-bronze: #986eaa;
+  --reward-silver: #a49ac5;
+  --reward-gold: #bd74cd;
+  --reward-platinum: #db89ed;
+}
+
+:root[data-mode='light'] :is(
+  .member-clean-shell main:has([data-trophy-room], .achievements-gallery-page, .records-history-page),
+  .trophy-dialog, .achievements-gallery-detail
+) {
+  --reward-ground: #f6effa;
+  --reward-panel: #fcf8ff;
+  --reward-raised: #efe3f8;
+  --reward-edge: #d9c0e7;
+  --reward-muted: #685477;
+  --reward-accent: #802695;
+  --reward-secondary: #6046a0;
+  --reward-glow: rgb(130 64 170 / .17);
+  --reward-meter: linear-gradient(90deg, #8954bd, #b048af);
+  --reward-shadow: 0 8px 24px rgb(79 33 99 / .09), inset 0 1px white;
+  --color-surface-high: #e8d7f1;
+  --color-text-primary: #241632;
+  --color-text-secondary: #554064;
+  --color-primary: #9a4bbc;
+  --color-secondary: #715ab8;
+}
+
+.member-clean-shell main:has([data-trophy-room], .achievements-gallery-page, .records-history-page) {
+  background-color: var(--reward-ground) !important;
+  background-image: radial-gradient(ellipse at 50% 0, var(--reward-glow), transparent 74%);
+  background-size: 100% 440px;
+  background-repeat: no-repeat;
+}
+
+.member-clean-shell #phone-screen:has(main [data-trophy-room]) .member-tab-header {
+  background-color: color-mix(in srgb, #7c4e99 14%, var(--color-bg));
+}
+
+.cf-centered-dialog:is(.trophy-dialog, .achievements-gallery-detail) {
+  border-radius: 17px;
+  border-color: var(--reward-edge) !important;
+  background: var(--reward-surface) !important;
+  box-shadow: var(--reward-shadow), 0 0 36px var(--reward-glow) !important;
+}
