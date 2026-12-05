@@ -1,27 +1,31 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FlagCheckered, WarningCircle } from '@phosphor-icons/react';
+import { FlagCheckered, Trophy, WarningCircle } from '@phosphor-icons/react';
 import { Medal } from '../components/ui/lively';
 import { Page, PageTitle } from '../components/ui/page';
-import { Eyebrow, Panel, ProgressBar, SeeAll, StatusPill } from '../components/ui/noc';
+import { SeeAll, StatusPill } from '../components/ui/noc';
 import { SkeletonList } from '../components/ui/Skeleton';
 import FeatureLock from '../components/ui/FeatureLock';
+import { RecordHead, RecordSection } from '../components/account/record';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn, pointsWord } from '../lib/gymApp';
 import { getCurrentMemberId } from '../services/bookingService';
 import { listChallenges, joinChallenge, leaveChallenge, type Challenge } from '../lib/api/challenges';
 import { errorMessage } from '../utils/errorMessage';
+import './sessions.css';
+import './account-settings.css';
+import './rewards-record.css';
 
 /**
- * Gym challenges (migration 0052, Nocturne redesign).
+ * Gym challenges (migration 0052), drawn as a record like Profile (owner, 2026-12-05: no cards).
  *
- * ## The progress bar is the whole feature
+ * ## The progress ring is the whole feature
  *
- * Nobody ticks anything off. The number under each bar is counted from real
+ * Nobody ticks anything off. The number in each ring is counted from real
  * check-ins and workout logs inside the challenge's own window, so a member can
- * trust it and cannot inflate it. A bar that cannot be computed shows "—"
- * rather than 0: "you have done nothing" is a claim, and a wrong one here would
- * be discouraging for no reason.
+ * trust it and cannot inflate it. A count that cannot be computed shows no ring
+ * and says so rather than 0: "you have done nothing" is a claim, and a wrong one
+ * here would be discouraging for no reason.
  *
  * ## There is no leaderboard, deliberately
  *
@@ -36,11 +40,9 @@ function daysLeft(endsOn: string): number {
 }
 
 /**
- * `completedOnly` is the Completed challenges page (/member/challenges/completed):
- * the finished ones used to open in place under a "Show N completed" button,
- * stretching the screen; they are a record now, on their own page.
+ * `completedOnly` is the Completed challenges page (/member/challenges/completed): finished ones are a record on
+ * their own page. `embedded`: drawn as Rewards' Challenges tab (simplify, 2026-10-28), no title of its own.
  */
-/** `embedded`: drawn as Rewards' Challenges tab (simplify, 2026-10-28) — no title of its own. */
 export default function Challenges({ completedOnly = false, embedded = false }: { completedOnly?: boolean; embedded?: boolean }) {
   const gymApp = useGymApp();
   const navigate = useNavigate();
@@ -73,8 +75,7 @@ export default function Challenges({ completedOnly = false, embedded = false }: 
   }, [load]);
 
   const toggle = async (c: Challenge) => {
-    // `busy` guards a double tap: the join card is a whole-panel target with
-    // no `disabled` of its own, and two taps would send two joins.
+    // `busy` guards a double tap, which would send two joins.
     if (!memberId || busy) return;
     setBusy(c.id);
     setError(null);
@@ -89,182 +90,147 @@ export default function Challenges({ completedOnly = false, embedded = false }: 
     }
   };
 
-  /**
-   * In progress, then available, then finished.
-   *
-   * `completedOn` is the only hard boundary; "joined" separates the two live
-   * groups. Order within each is left exactly as the query returned it — the
-   * gym decides what is featured, and re-sorting here would quietly override
-   * that.
-   */
   // Weekly quests have their own switch (0141).
   const quests = moduleOn(gymApp, 'quests');
+  const pointsOn = moduleOn(gymApp, 'points');
+  const unit = pointsWord(gymApp, true);
   const done = items.filter((c) => c.completedOn != null && (quests || !c.isQuest));
-  const renderGroups = completedOnly
-    ? [{ key: 'done', label: 'Completed', rows: done, collapsed: false }]
+  /**
+   * In progress, then available, then finished. Order within each is left exactly as the query returned it: the gym
+   * decides what is featured, and re-sorting here would quietly override that.
+   */
+  const groups = completedOnly
+    ? [{ key: 'done', label: 'Completed', rows: done }]
     : [
       // This week's quests (0123) lead: everyone is in them already.
-      { key: 'quests',    label: "This week's quests", rows: quests ? items.filter((c) => c.isQuest && c.completedOn == null) : [], collapsed: false },
-      { key: 'active',    label: 'In progress',  rows: items.filter((c) => !c.isQuest && c.joined && c.completedOn == null),  collapsed: false },
-      { key: 'available', label: 'Open to join', rows: items.filter((c) => !c.isQuest && !c.joined && c.completedOn == null), collapsed: false },
-      // Finished ones are a record, on their own page — a row here opens it.
-      { key: 'done',      label: 'Completed',    rows: done,                                                     collapsed: true },
-    ];
+      { key: 'quests', label: 'This week’s quests', rows: quests ? items.filter((c) => c.isQuest && c.completedOn == null) : [] },
+      { key: 'active', label: 'In progress', rows: items.filter((c) => !c.isQuest && c.joined && c.completedOn == null) },
+      { key: 'available', label: 'Open to join', rows: items.filter((c) => !c.isQuest && !c.joined && c.completedOn == null) },
+    ].filter((g) => g.rows.length > 0);
 
-  const title = (
-    completedOnly
-      ? <PageTitle back fallback="/member/rewards?tab=challenges" title="Completed challenges" subtitle="Look back at the challenges you finished." />
-      : <PageTitle back title="Challenges" subtitle="Check in to make progress on a challenge." />
+  const row = (c: Challenge) => {
+    const isDone = c.completedOn != null;
+    const left = daysLeft(c.endsOn);
+    const mine = (c.joined || c.isQuest) && !isDone;
+    const toGo = c.progress == null ? null : Math.max(0, c.target - c.progress);
+    // Close: two or fewer to go, or 80% there, said in amber, the action colour.
+    const close = mine && toGo != null && toGo > 0 && (toGo <= 2 || (c.progress as number) / c.target >= 0.8);
+    const shown = c.progress == null ? null : Math.min(c.progress, c.target);
+    const bonus = c.rewardPoints > 0 && pointsOn
+      ? (isDone ? `${c.rewardPoints} ${unit} earned` : `${c.rewardPoints} ${unit} when you finish`) : null;
+    return (
+      <li key={c.id} className="ch-row" data-joined={mine || undefined}>
+        <span className="ch-lead" aria-hidden>
+          {mine && shown != null ? (
+            <span className={`ch-ring${close ? ' is-close' : ''}`} style={{ ['--p' as string]: `${Math.round((shown / Math.max(1, c.target)) * 100)}%` }}>
+              <b className="tabular-nums">{shown}</b><small>of {c.target}</small>
+            </span>
+          ) : c.imageUrl ? (
+            <img src={c.imageUrl} alt="" loading="lazy" className="ch-thumb" />
+          ) : (
+            <span className="ch-icon">{isDone ? <FlagCheckered size={22} weight="fill" /> : <Trophy size={22} />}</span>
+          )}
+        </span>
+        <span className="ch-body">
+          <span className="ch-title">{c.title}</span>
+          {c.description && <span className="ch-desc">{c.description}</span>}
+          {mine && (
+            <span className="ch-count">
+              {c.metricLabel}: {c.progress == null ? 'not counted yet' : `${shown} of ${c.target}`}
+            </span>
+          )}
+          {close && <span className="ch-close" data-close>{toGo} more and it is yours</span>}
+          {mine && c.progress == null && (
+            <span className="ch-unknown">Your progress could not be counted just now. This is unknown, not zero.</span>
+          )}
+          <span className="ch-meta">
+            {isDone ? <StatusPill label="Done" tone="structure" />
+              : <span className={`ch-left${close ? ' is-close' : ''}`} data-days-left>{left === 0 ? 'Ends today' : `${left} day${left === 1 ? '' : 's'} left`}</span>}
+            {bonus && <span className="ch-bonus">{bonus}</span>}
+          </span>
+        </span>
+        {!isDone && !c.isQuest && (
+          c.joined ? (
+            <button type="button" className="ch-act ch-leave" disabled={busy === c.id} onClick={() => void toggle(c)}>
+              {busy === c.id ? 'Leaving' : 'Leave'}
+            </button>
+          ) : (
+            <button type="button" className="ch-act ch-join" disabled={busy === c.id} aria-label={`Join ${c.title}`} onClick={() => void toggle(c)}>
+              {busy === c.id ? 'Joining' : 'Join'}
+            </button>
+          )
+        )}
+      </li>
+    );
+  };
+
+  let n = 0;
+  const num = () => String(++n).padStart(2, '0');
+
+  const body = loading ? <SkeletonList count={3} /> : (
+    <FeatureLock feature="challenges" context={null}>
+      <article className="pr-document rewards-record" aria-labelledby="pr-doc-title">
+        {completedOnly ? (
+          <RecordHead kind="Challenges" title="What you finished">
+            Every challenge you complete stays here as a record.
+          </RecordHead>
+        ) : (
+          <RecordHead kind="Challenges" title="Train for a goal">
+            Join a challenge and your check ins and workouts count toward it on their own.
+          </RecordHead>
+        )}
+
+        {error && (
+          <p className="pr-read-error" role="alert"><WarningCircle size={15} aria-hidden /> {error}</p>
+        )}
+
+        {completedOnly && done.length === 0 ? (
+          <p className="pr-section-note">None finished yet. A challenge you complete moves here and stays as a record.</p>
+        ) : !completedOnly && items.length === 0 ? (
+          <p className="pr-section-note">No challenges running right now. The gym adds these from time to time.</p>
+        ) : groups.map((g) => (
+          <RecordSection key={g.key} id={`ch-${g.key}`} number={num()} title={g.label}>
+            {g.key === 'quests' && <p className="pr-section-note">Everyone at the gym is in these. They start over every week.</p>}
+            <ul className="ch-list">{g.rows.map(row)}</ul>
+          </RecordSection>
+        ))}
+
+        {!completedOnly && done.length > 0 && (
+          <RecordSection id="ch-done" number={num()} title="Completed">
+            {/* What you finished, as a row of medals; the full record is its own page. */}
+            <div className="lv-shelf" data-finished-medals>
+              {done.slice(0, 6).map((c) => (
+                <figure key={c.id}>
+                  <Medal tier="var(--color-primary-300)" icon={FlagCheckered} size={60} />
+                  <figcaption>{c.title}</figcaption>
+                </figure>
+              ))}
+            </div>
+            <SeeAll label="Completed challenges" count={done.length} onClick={() => navigate('/member/challenges/completed')} />
+          </RecordSection>
+        )}
+
+        {!completedOnly && (
+          <RecordSection id="ch-know" number={num()} title="Good to know">
+            <ul className="pr-list">
+              <li>Your progress is counted from your real check ins and workouts between the challenge&rsquo;s dates. Nobody ticks anything off.</li>
+              {pointsOn && <li>Finish one and its {unit} are added to your balance on their own.</li>}
+              <li>You can leave a challenge any time before you finish it.</li>
+              <li>There is no leaderboard. Nobody else sees your progress.</li>
+            </ul>
+          </RecordSection>
+        )}
+      </article>
+    </FeatureLock>
   );
 
-  if (loading) return <Page dockClear={!embedded}>{!embedded && title}<SkeletonList count={3} /></Page>;
-
+  if (embedded) return body;
   return (
-    <Page dockClear={!embedded}>
-      {!embedded && title}
-      {/* One scroller, the page's own. This used to scroll inside an inner
-          `overflow-y-auto` that owed the floating dock its own clearance — one
-          of the two screens CLAUDE.md names for exactly that. */}
-      <FeatureLock feature="challenges" context={null}>
-        <div className="flex flex-col" style={{ gap: 'var(--stack)' }}>
-
-          {error && (
-            <p className="flex items-start" style={{ gap: 8, fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-secondary)' }}>
-              <WarningCircle size={15} className="flex-none" style={{ marginTop: 1 }} /> {error}
-            </p>
-          )}
-
-          {completedOnly && done.length === 0 ? (
-            <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--color-text-muted)' }}>
-              None finished yet. A challenge you complete moves here and stays as a record.
-            </p>
-          ) : items.length === 0 ? (
-            <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--color-text-muted)' }}>
-              No challenges running right now. The gym adds these from time to time.
-            </p>
-          ) : (
-            /* Three groups, not one list: what you are doing, what you could
-               join, and — behind a control — what is finished, which is a record
-               with nothing left to do on it. */
-            renderGroups.map(({ key, label, rows, collapsed }) => rows.length === 0 ? null : (
-              <section key={key} className="flex flex-col" style={{ gap: 12 }}>
-                {collapsed ? (
-                  <>
-                    {/* Wave 2: what you finished, as a row of medals. */}
-                    <div className="lv-shelf" data-finished-medals>
-                      {rows.slice(0, 6).map((c) => (
-                        <figure key={c.id}>
-                          <Medal tier="var(--color-primary-300)" icon={FlagCheckered} size={60} />
-                          <figcaption>{c.title}</figcaption>
-                        </figure>
-                      ))}
-                    </div>
-                    <SeeAll label="Completed challenges" count={rows.length} onClick={() => navigate('/member/challenges/completed')} />
-                  </>
-                ) : (
-                  <Eyebrow mark={key === 'active'}>{label}</Eyebrow>
-                )}
-                {!collapsed && rows.map((c) => {
-                  const done = c.completedOn != null;
-                  const left = daysLeft(c.endsOn);
-
-                  /*
-                    The whole card joins; only leaving needs aiming at.
-
-                    Every card looked like a control and only a 60px pill was one,
-                    so tapping the title did nothing — a broken screen, to a
-                    member. An unjoined challenge *is* the button. The asymmetry is
-                    deliberate: joining is undone by one tap, leaving gives up a
-                    place you may be seven sessions into, so the safe direction
-                    gets the big target. Never a <button> inside a <button>: when
-                    the card is the control, the "Join" word is a <span>.
-                  */
-                  const cardJoins = !c.joined && !done;
-                  // Close: two or fewer to go, or 80% there — said in amber, the action colour.
-                  const toGo = c.progress == null ? null : Math.max(0, c.target - c.progress);
-                  const close = c.joined && !done && toGo != null && toGo > 0 && (toGo <= 2 || (c.progress as number) / c.target >= 0.8);
-
-                  const body = (
-                    <>
-                      {c.imageUrl && (
-                        <img src={c.imageUrl} alt="" loading="lazy" className="w-full object-cover"
-                          style={{ aspectRatio: '16 / 9', marginBottom: 12, borderRadius: 10, background: 'var(--color-surface-high)' }} />
-                      )}
-                      <div className="flex items-start justify-between" style={{ gap: 12 }}>
-                        <div className="min-w-0">
-                          <p style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text-primary)' }}>{c.title}</p>
-                          {c.description && (
-                            <p style={{ fontSize: 12.5, marginTop: 4, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>{c.description}</p>
-                          )}
-                        </div>
-                        {done ? <StatusPill label="Done" tone="structure" />
-                          : <span className={`pill-left${close ? ' pill-left--close' : ''}`} data-days-left>{left === 0 ? 'Ends today' : `${left} day${left === 1 ? '' : 's'} left`}</span>}
-                      </div>
-
-                      {c.joined && (
-                        <div style={{ marginTop: 14 }}>
-                          <div className="flex items-baseline justify-between" style={{ fontSize: 12 }}>
-                            <span style={{ color: 'var(--color-text-muted)' }}>{c.metricLabel}</span>
-                            <span style={{ fontSize: 15, color: 'var(--color-text-primary)' }}>
-                              {c.progress == null ? '—' : c.progress} / {c.target}
-                            </span>
-                          </div>
-                          {/* No bar for an unknown count — "you have done nothing"
-                              is a claim, and a wrong one would discourage for no
-                              reason. The sentence says it is unknown, not zero. */}
-                          <ProgressBar style={{ marginTop: 9, height: 10, borderRadius: 5 }} tone={close ? 'action' : 'structure'}
-                            fraction={c.progress == null || c.target <= 0 ? null : c.progress / c.target} />
-                          {close && (
-                            <p style={{ fontSize: 12.5, marginTop: 6, color: 'var(--color-secondary-300)' }} data-close>
-                              {toGo} more and it is yours
-                            </p>
-                          )}
-                          {c.progress == null && (
-                            <p style={{ fontSize: 12, marginTop: 6, color: 'var(--color-secondary)' }}>
-                              Your progress could not be counted just now — this is unknown, not zero.
-                            </p>
-                          )}
-                        </div>
-                      )}
-
-                      <div className="flex items-center justify-between" style={{ gap: 12, marginTop: 14 }}>
-                        <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                          {done ? (left === 0 ? 'Ended today' : `${left} day${left === 1 ? '' : 's'} left`) : ''}
-                          {/* With points off (0186) a challenge is still a challenge — just not a points one. */}
-                          {c.rewardPoints > 0 && moduleOn(gymApp, 'points') && (
-                            <span style={{ color: 'var(--color-primary-300)' }}>{done ? ` · ${c.rewardPoints} ${pointsWord(gymApp, true)}` : `${c.rewardPoints} ${pointsWord(gymApp, true)} when you finish`}</span>
-                          )}
-                        </p>
-                        {cardJoins ? (
-                          <span className="flex-none grid place-items-center" style={{
-                            height: 36, padding: '0 15px', borderRadius: 'var(--radius-btn)', fontSize: 13, fontWeight: 600,
-                            color: 'var(--color-secondary)', border: '1px solid var(--color-secondary)',
-                            opacity: busy === c.id ? 0.5 : 1,
-                          }}>
-                            {busy === c.id ? '…' : 'Join'}
-                          </span>
-                        ) : !done && !c.isQuest ? (
-                          <button onClick={() => toggle(c)} disabled={busy === c.id} className="flex-none disabled:opacity-50"
-                            style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-                            {busy === c.id ? '…' : 'Leave'}
-                          </button>
-                        ) : null}
-                      </div>
-                    </>
-                  );
-
-                  return cardJoins ? (
-                    <Panel key={c.id} onClick={() => toggle(c)} ariaLabel={`Join ${c.title}`}>{body}</Panel>
-                  ) : (
-                    // Joined is filled: the one you are in reads first.
-                    <Panel key={c.id} filled={c.joined && !done}>{body}</Panel>
-                  );
-                })}
-              </section>
-            ))
-          )}
-        </div>
-      </FeatureLock>
+    <Page className="sessions-page profile-record-page account-settings-page">
+      {completedOnly
+        ? <PageTitle back hub={false} fallback="/member/rewards?tab=challenges" title="Completed challenges" />
+        : <PageTitle back hub={false} title="Challenges" />}
+      {body}
     </Page>
   );
 }

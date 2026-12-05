@@ -26,8 +26,19 @@ export const TOURS: TourDef[] = [
     { target: '[data-coach-sessions]', title: 'Your sessions', text: 'Coming and past. Tap one to chat with that coach.' },
   ] },
   { id: 'you', app: 'member', name: 'You', path: '/member/membership', steps: [
-    { target: '[data-trophy-level]', title: 'Your level', text: 'Earned by training days and steady weeks — what it takes to reach the next one.' },
+    { target: '[data-trophy-level]', title: 'Your level', text: 'Earned by training days and steady weeks, and what it takes to reach the next one.' },
     { target: '[role="tablist"]', title: 'Progress, badges, membership', text: 'Your body, what you have earned, and your plan and payments.' },
+  ] },
+  // The Progress lab (2026-12-05): its own tour, so people who saw You before still meet the lab once.
+  { id: 'progress', app: 'member', name: 'Progress', path: '/member/membership?tab=progress', steps: [
+    { target: '[data-plab="hero"]', title: 'Your lab report', text: 'Every reading here comes from your own check-ins, workouts and weigh-ins.' },
+    { target: '[data-plab="ticker"]', title: 'Live readings', text: 'Your numbers run past here. Touch the strip to stop it.' },
+    { target: '[data-plab="streak"] .plab-streak-copy', title: 'Gym streak', text: 'Weeks in a row you reached your training days. The flask fills toward your best.' },
+    { target: '[data-plab="counts"]', title: 'Your counts', text: 'Training days, steady weeks and days here. The bars show your next level.' },
+    { target: '[data-plab="samples"]', title: 'Samples', text: 'Your latest body reading and private photos. Tap one to open it.' },
+    { target: '[data-plab="pads"]', title: 'Little things you can do now', text: 'Log a reading, add a photo or start a workout in one tap.' },
+    { target: '[data-plab="log"]', title: 'Logbook', text: 'Every workout you logged, quick or tracked set by set.' },
+    { target: '[data-plab="readings"]', title: 'Readings', text: 'Your last six weeks as bars, with a line on what changed.' },
   ] },
   // ── The coach app ──
   { id: 'today', app: 'coach', name: 'Today', path: '/trainer/home', steps: [

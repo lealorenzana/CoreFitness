@@ -138,7 +138,7 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
   const [picked, setPicked] = useState<ChatPerson[]>([]);
   const [people, setPeople] = useState<ChatPerson[] | null>(null);
   const [menu, setMenu] = useState<ChatMessage | null>(null);
-  const [sheet, setSheet] = useState<'people' | 'reports' | 'mute' | 'settings' | null>(null);
+  const [sheet, setSheet] = useState<'people' | 'reports' | 'mute' | 'settings' | 'pins' | null>(null);
   const [person, setPerson] = useState<PersonCard | null>(null);
   const [nick, setNick] = useState<{ userId: string; name: string; value: string; had: boolean } | null>(null);
   const [look, setLook] = useState<{ name: string; photo: string; emoji: string }>({ name: '', photo: '', emoji: '' });
@@ -157,7 +157,6 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
   const [working, setWorking] = useState(false);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [viewer, setViewer] = useState<string | null>(null);
-  const [pinAt, setPinAt] = useState(0);
   /** Like Messenger: a tap picks a bubble (its react button and time show), a hold opens the full menu. */
   const [tapped, setTapped] = useState<string | null>(null);
   /** The message whose quick row of reactions is open, from its react button. */
@@ -380,7 +379,7 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
   }
 
   const pins = meta.pinned;
-  const pin = pins.length ? pins[pinAt % pins.length] : null;
+  const pin = pins[0] ?? null;
   const typingLine = meta.typing.length === 0 ? ''
     : meta.typing.length === 1 ? `${meta.typing[0]} ${t('is typing…')}`
     : meta.typing.length === 2 ? `${meta.typing[0]} ${t('and')} ${meta.typing[1]} ${t('are typing…')}`
@@ -424,10 +423,11 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
       </div>
 
       {pin && (
-        <button type="button" className="gc-pin" data-chat-pin onClick={() => { jumpTo(pin.id); setPinAt((n) => n + 1); }}>
+        // A tap opens every pinned message whole (owner, 2026-12-04); each one can still be shown in the chat.
+        <button type="button" className="gc-pin" data-chat-pin aria-haspopup="dialog" onClick={() => setSheet('pins')}>
           <Pin size={14} />
           <span><b>{first(pin.name)}: </b>{pin.body ?? t('Photo')}</span>
-          {pins.length > 1 && <b>{(pinAt % pins.length) + 1}/{pins.length}</b>}
+          {pins.length > 1 && <b>{pins.length} {t('pinned')}</b>}
         </button>
       )}
 
@@ -661,6 +661,29 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
         </div>
       )}
 
+      {sheet === 'pins' && (
+        <div className="gc-layer" onClick={() => setSheet(null)} data-chat-pins-sheet>
+          <div className="gc-sheet" role="dialog" aria-label={t('Pinned messages')} onClick={(e) => e.stopPropagation()}>
+            <div className="gc-pins-head">
+              <h3><Pin size={16} />{pins.length === 1 ? t('Pinned message') : `${pins.length} ${t('pinned messages')}`}</h3>
+              <button type="button" className="gc-icon" aria-label={t('Close')} onClick={() => setSheet(null)}><X size={18} /></button>
+            </div>
+            {pins.map((m) => (
+              <article key={m.id} className="gc-pinned" data-chat-pinned={m.id}>
+                <div className="gc-pinned-who">
+                  <Avatar name={m.name} photo={m.photo} />
+                  <div><b>{m.name || t('Someone')}</b><small>{dayWord(m.created_at, t)} · {clock(m.created_at)}</small></div>
+                </div>
+                {m.kind === 'announcement' && m.title && <b className="gc-ann-title">{m.title}</b>}
+                {m.photo_path && <Photo path={m.photo_path} urls={urls} onOpen={setViewer} />}
+                {m.body && <div className="gc-pinned-body"><Body text={m.body} marked={m.mentions.length > 0} onMention={(token) => { setSheet(null); void openMention(m, token); }} /></div>}
+                <button type="button" className="gc-btn" onClick={() => { setSheet(null); jumpTo(m.id); }} data-chat-pinned-jump>{t('Show in the chat')}</button>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+
       {sheet === 'settings' && (
         <div className="gc-layer" onClick={() => !working && setSheet(null)} data-chat-settings-sheet>
           <div className="gc-sheet" role="dialog" aria-label={t('Chat settings')} onClick={(e) => e.stopPropagation()}>
@@ -807,7 +830,7 @@ function MessageRow({ m, newDay, firstOfRun, lastOfRun, urls, t, onMenu, onJump,
   return (
     <>
       {newDay && <div className="gc-day">{dayWord(m.created_at, t)}</div>}
-      <div className="gc-row" data-mine={m.mine} data-first={firstOfRun || ann} data-mid={m.id} data-picked={picked} data-kind={ann ? 'announcement' : undefined} data-chat-message>
+      <div className="gc-row" data-mine={m.mine} data-first={firstOfRun || ann} data-last={lastOfRun || ann} data-mid={m.id} data-picked={picked} data-kind={ann ? 'announcement' : undefined} data-chat-message>
         {!m.mine && (lastOfRun || ann
           ? <button type="button" className="gc-avatar-btn" aria-label={m.name || t('Someone')} data-chat-avatar onClick={onPerson}><Avatar name={m.name} photo={m.photo} /></button>
           : <Avatar name={m.name} photo={m.photo} ghost />)}

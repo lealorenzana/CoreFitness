@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import MaintenanceGate from './components/MaintenanceGate';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { supabase } from './lib/supabaseClient';
 import { syncUserCache } from './utils/auth';
 import { getGymContext, homeFor, myGyms, usableGyms } from './lib/gymContext';
@@ -43,6 +43,7 @@ const PlanBuilder = lazyPage(() => import('./pages/PlanBuilder'));
 const WorkoutTracker = lazyPage(() => import('./pages/WorkoutTracker'));
 const Routines = lazyPage(() => import('./pages/Routines'));
 const RoutineEditor = lazyPage(() => import('./pages/RoutineEditor'));
+const RoutineView = lazyPage(() => import('./pages/RoutineView'));
 const GuidedWorkout = lazyPage(() => import('./pages/GuidedWorkout'));
 const Rewards = lazyPage(() => import('./pages/Rewards'));
 const Challenges = lazyPage(() => import('./pages/Challenges'));
@@ -77,7 +78,6 @@ const Help = lazyPage(() => import('./pages/Help'));
 const GymMap = lazyPage(() => import('./pages/GymMap'));
 const Equipment = lazyPage(() => import('./pages/Equipment'));
 const BookingHistory = lazyPage(() => import('./pages/BookingHistory'));
-const TrainerProfilePage = lazyPage(() => import('./pages/TrainerProfile'));
 const CoachingHistory = lazyPage(() => import('./pages/CoachingHistory'));
 const CoachingPackage = lazyPage(() => import('./pages/CoachingPackage'));
 const CoachInbox = lazyPage(() => import('./pages/CoachInbox'));
@@ -96,6 +96,7 @@ const TrainerPackages = lazyPage(() => import('./pages/trainer/TrainerPackages')
 const TrainerProfile = lazyPage(() => import('./pages/trainer/TrainerProfile'));
 const TrainerEditProfile = lazyPage(() => import('./pages/trainer/TrainerEditProfile'));
 const Reels = lazyPage(() => import('./pages/Reels'));
+const FromYourGym = lazyPage(() => import('./pages/FromYourGym'));
 const GymChat = lazyPage(() => import('./pages/GymChat'));
 const TrainerReels = lazyPage(() => import('./pages/trainer/TrainerReels'));
 const Achievements = lazyPage(() => import('./pages/Achievements'));
@@ -253,6 +254,12 @@ function LoginRoute() {
   return <Login />;
 }
 
+/** A coach's old profile link (notifications, bookmarks) opens the Coaches page on that coach (2026-12-04). */
+function CoachLink() {
+  const { trainerId } = useParams();
+  return <Navigate to={`/member/trainers?coach=${encodeURIComponent(trainerId ?? '')}`} replace />;
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -392,7 +399,7 @@ function App() {
           <Route path="slots" element={<BookTime />} />
           <Route path="book-session" element={<BookSession />} />
           <Route path="chat/:trainerId" element={<CoachChat />} />
-          <Route path="trainer/:trainerId" element={<TrainerProfilePage />} />
+          <Route path="trainer/:trainerId" element={<CoachLink />} />
           <Route path="trainer/:trainerId/evaluations" element={<MyEvaluations />} />
           {/* There is one membership screen, not two. `/member/membership` was a
               fully hardcoded page — "Premium · Dec 31 2024 · 15 days" and plans
@@ -418,6 +425,7 @@ function App() {
           <Route path="track" element={<Routines />} />
           <Route path="track/log" element={<WorkoutTracker />} />
           <Route path="track/routine/:routineId" element={<RoutineEditor />} />
+          <Route path="track/routine/:routineId/view" element={<RoutineView />} />
           <Route path="track/session/:logId" element={<GuidedWorkout />} />
           <Route path="rewards" element={<Rewards />} />
           <Route path="rewards/requests" element={<RewardRequests />} />
@@ -433,6 +441,7 @@ function App() {
           <Route path="refer" element={<Refer />} />
           {/* Reels (0245): the gym's short videos, full screen. */}
           <Route path="reels" element={<Reels />} />
+          <Route path="from-your-gym" element={<FromYourGym />} />
           {/* The gym chat (0246): one group chat for the whole gym, full screen. */}
           <Route path="gym-chat" element={<GymChat fallback="/member/home" />} />
           <Route path="refer/invited" element={<ReferInvited />} />

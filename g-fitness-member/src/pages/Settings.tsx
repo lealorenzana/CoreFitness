@@ -19,10 +19,11 @@ import './membership-page-theme.css';
 import '../components/layout/more-bento.css';
 import './settings-widgets.css';
 import './account-settings.css';
+import './sessions.css';
 import { LineRow, NocButton, SectionHead } from '../components/ui/noc';
 import Avatar from '../components/ui/Avatar';
-import Modal from '../components/ui/Modal';
-import { Bell, BellRinging, Buildings, CaretRight, Check, DownloadSimple, Eye, HandTap, Key, Phone, EnvelopeSimple, SignOut, Sparkle, Translate, UserGear, type Icon } from '@phosphor-icons/react';
+import { RecordHead, RecordRow, RecordSection } from '../components/account/record';
+import { Bell, BellRinging, Buildings, CaretRight, Check, DownloadSimple, Eye, Phone, EnvelopeSimple, SignOut, Sparkle } from '@phosphor-icons/react';
 import { saveAssistantPlacement, useAssistantPlacement, type AssistantPlacement } from '../lib/assistantPlacement';
 import { loadMomentPrefs, momentPrefs, setMemberSounds, subscribeMoments } from '../lib/moments';
 import { exportMemberData, downloadExport, type MemberDataExport } from '../lib/memberDataExport';
@@ -385,21 +386,6 @@ export default function Settings() {
   ];
 
   /** Where to go from here. Each row is the button; the right word says so. */
-  const links: { label: string; description: string; to: string }[] = [
-    // Onboarding had no way back into it. Now that experience level and
-    // interests drive what Train recommends, "I picked the wrong thing" needed an
-    // answer other than "make a new account" — and 0036 marked every earlier
-    // member onboarded, so their interests are empty until they get back here.
-    { label: 'Interests & how much you train', description: 'Change what we recommend you', to: '/onboarding' },
-    // Was the one account detail nobody could change.
-    { label: 'Change email', description: 'The address you sign in with', to: '/member/change-email' },
-    { label: 'Username', description: 'Sign in with a name instead of your email', to: '/member/username' },
-    { label: 'Change password', description: 'Update your password', to: '/member/change-password' },
-    { label: 'Help', description: 'Ask the in-app assistant', to: '/member/chatbot' },
-    { label: 'Privacy policy', description: 'How your data is handled', to: '/privacy' },
-    { label: 'Terms of service', description: 'Refunds, freezes and the rest of the rules', to: '/terms' },
-  ];
-
   const clock = (t: string | null | undefined) => {
     if (!t) return null;
     const [h, m] = t.split(':').map(Number);
@@ -419,16 +405,16 @@ export default function Settings() {
     notifications: 'Notifications', coaches: 'What your trainer sees', ai: 'Assistant', signin: 'Sign-in',
     data: 'Your data', language: 'Language and look', account: 'Account & app', gym: gym?.gym_name ?? 'Your gym',
   };
-  const listRows: { id: Section; icon: Icon; meta: string }[] = [
-    { id: 'signin', icon: Key, meta: 'How you sign in, and linking Google' },
-    { id: 'language', icon: Translate, meta: lang === 'fil' ? 'Filipino' : 'English' },
-    { id: 'data', icon: DownloadSimple, meta: 'Download everything the gym holds' },
-    { id: 'account', icon: UserGear, meta: 'Interests, email, password, help and legal' },
+  const listRows: { id: Section; meta: string; action: string }[] = [
+    { id: 'signin', meta: 'How you sign in, and linking Google', action: 'Manage sign in' },
+    { id: 'language', meta: lang === 'fil' ? 'Filipino' : 'English', action: 'Change language and look' },
+    { id: 'data', meta: 'Download everything the gym holds', action: 'Review your data' },
+    { id: 'account', meta: 'Interests, email, password, help and legal', action: 'Open account & app' },
   ];
 
   if (section) {
     return (
-      <Page className={`member-compact-page membership-themed-page${['signin', 'language', 'data'].includes(section) ? ' account-settings-page' : ''}`}>
+      <Page className={section === 'signin' || section === 'account' ? 'sessions-page profile-record-page account-settings-page' : `member-compact-page membership-themed-page${['language', 'data'].includes(section) ? ' account-settings-page' : ''}`}>
         <PageTitle back fallback="/member/settings" title={t(titles[section])} />
         {section === 'notifications' && (
           <>
@@ -624,25 +610,33 @@ export default function Settings() {
           </>
         )}
         {section === 'account' && (
-          <>
-            <section className="membership-page-section">
-              <SectionHead title={t('Account & app')} />
-              <div style={{ marginTop: 2 }}>
-                {links.map((l) => (
-                  <LineRow key={l.label} title={l.label} meta={l.description} action="Open" actionTone="structure"
-                    onClick={() => navigate(l.to)} />
-                ))}
-                <button onClick={() => setConfirmLogout('here')} className="w-full flex items-center text-left noc-press-soft"
-                  style={{ gap: 10, padding: '13px 0', fontSize: 14.5, color: 'var(--color-text-secondary)' }}>
-                  <SignOut size={17} aria-hidden /> {t('Log out')}
-                </button>
-                <button onClick={() => setConfirmLogout('all')} className="w-full flex items-center text-left noc-press-soft" data-logout-everywhere
-                  style={{ gap: 10, padding: '4px 0 13px', fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-                  {t('Log out on all devices')}
-                </button>
-              </div>
-            </section>
-          </>
+          <article className="pr-document" aria-labelledby="pr-doc-title">
+            <RecordHead kind={t('Account & app')} title="Your account">
+              Change what we recommend, how you sign in, and where to find help and the gym's documents.
+            </RecordHead>
+            {/* Onboarding had no way back into it. Now that experience level and interests drive what
+                Train recommends, "I picked the wrong thing" needed an answer other than a new account. */}
+            <RecordSection id="training" number="01" title="Training">
+              <dl className="pr-fields">
+                <RecordRow label="Interests" value="Interests & how much you train" note="Change what we recommend you."
+                  actions={[{ label: 'Update interests', to: '/onboarding' }]} />
+              </dl>
+            </RecordSection>
+            <RecordSection id="signin" number="02" title="Sign in">
+              <dl className="pr-fields">
+                <RecordRow label="Email" value="The address you sign in with" actions={[{ label: 'Change email', to: '/member/change-email' }]} />
+                <RecordRow label="Username" value="Sign in with a name instead of your email" actions={[{ label: 'Change username', to: '/member/username' }]} />
+                <RecordRow label="Password" value="Update your password" actions={[{ label: 'Change password', to: '/member/change-password' }]} />
+              </dl>
+            </RecordSection>
+            <RecordSection id="help" number="03" title="Help & documents">
+              <dl className="pr-fields">
+                <RecordRow label="Help" value="Ask the in-app assistant" actions={[{ label: 'Open help', to: '/member/chatbot' }]} />
+                <RecordRow label="Privacy" value="How your data is handled" actions={[{ label: 'Privacy policy', to: '/privacy' }]} />
+                <RecordRow label="Terms" value="Refunds, freezes and the rest of the rules" actions={[{ label: 'Terms of service', to: '/terms' }]} />
+              </dl>
+            </RecordSection>
+          </article>
         )}
         {section === 'gym' && (
           <>
@@ -683,19 +677,6 @@ export default function Settings() {
             </section>
           </>
         )}
-        <Modal
-          isOpen={!!confirmLogout}
-          onClose={() => setConfirmLogout(false)}
-          title={confirmLogout === 'all' ? 'Log out on all devices' : 'Log out'}
-          subtitle={confirmLogout === 'all'
-            ? 'Every phone and computer signed in to this account is signed out. Use this if a phone was lost.'
-            : 'Only this phone is signed out. You will need your email and password to get back in.'}
-          confirmLabel={confirmLogout === 'all' ? 'Log out everywhere' : 'Log out'}
-          cancelLabel="Stay signed in"
-          onConfirm={async () => { await logout(confirmLogout === 'all'); navigate('/'); }}
-        >
-          <span />
-        </Modal>
       </Page>
     );
   }
@@ -756,59 +737,62 @@ export default function Settings() {
         </button>
       </div>
 
-      <section className="membership-page-section" aria-label={t('Settings')} data-settings-list>
-        {listRows.map((r) => (
-          <LineRow key={r.id} icon={r.icon} tone="info" title={t(titles[r.id])} meta={r.meta}
-            onClick={() => openSection(r.id)} />
-        ))}
-        {/* Where the assistant sits (0213) — the member's own choice, saved to their account. */}
-        <div className="flex items-center" style={{ gap: 12, padding: '13px 0', borderBottom: '1px solid var(--color-separator)' }} data-assistant-setting>
-          <span aria-hidden className="flex-none grid place-items-center" style={{
-            width: 38, height: 38, borderRadius: 12, background: 'var(--color-surface-raised)',
-            border: '1px solid var(--color-hairline)', color: 'var(--color-text-secondary)',
-          }}><HandTap size={18} /></span>
-          <span className="flex-1 min-w-0">
-            <span className="block" style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--color-text-primary)' }}>{t('Assistant button')}</span>
-            <span className="block" style={{ fontSize: 12, marginTop: 2, color: placementError ? 'var(--color-secondary)' : 'var(--color-text-secondary)' }}>
-              {placementError ?? t('Beside the bell, or a floating bubble')}
-            </span>
-          </span>
-          <span role="radiogroup" aria-label={t('Assistant button')} className="flex flex-none" style={{
-            border: '1px solid var(--color-hairline)', borderRadius: 10, overflow: 'hidden',
-          }}>
-            {(['header', 'floating'] as AssistantPlacement[]).map((p) => (
-              <button key={p} role="radio" aria-checked={placement === p} onClick={() => void choosePlacement(p)}
-                style={{ padding: '7px 11px', fontSize: 12.5, fontWeight: placement === p ? 600 : 400,
-                  background: placement === p ? 'var(--color-primary-light)' : 'transparent',
-                  color: placement === p ? 'var(--color-primary-300)' : 'var(--color-text-muted)' }}>
-                {p === 'header' ? t('Header') : t('Floating')}
-              </button>
+      <article className="pr-document settings-record" aria-label={t('Settings')} data-settings-list>
+        <RecordSection id="preferences" number="01" title="Preferences & account">
+          <dl className="pr-fields">
+            {listRows.map((r) => (
+              <RecordRow key={r.id} label={t(titles[r.id])} value={t(r.meta)} actions={[{ label: t(r.action), onClick: () => openSection(r.id) }]} />
             ))}
-          </span>
-        </div>
-        <button onClick={() => setConfirmLogout('here')} className="w-full flex items-center text-left noc-press-soft"
-          style={{ gap: 10, padding: '16px 0 6px', fontSize: 14.5, fontWeight: 600, color: 'var(--color-secondary)' }}>
-          <SignOut size={17} aria-hidden /> {t('Log out')}
-        </button>
-        <button onClick={() => setConfirmLogout('all')} className="w-full flex items-center text-left noc-press-soft" data-logout-everywhere
-          style={{ gap: 10, padding: '4px 0 16px', fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-          {t('Log out on all devices')}
-        </button>
-      </section>
-
-      <Modal
-        isOpen={!!confirmLogout}
-        onClose={() => setConfirmLogout(false)}
-        title={confirmLogout === 'all' ? 'Log out on all devices' : 'Log out'}
-        subtitle={confirmLogout === 'all'
-          ? 'Every phone and computer signed in to this account is signed out. Use this if a phone was lost.'
-          : 'Only this phone is signed out. You will need your email and password to get back in.'}
-        confirmLabel={confirmLogout === 'all' ? 'Log out everywhere' : 'Log out'}
-        cancelLabel="Stay signed in"
-        onConfirm={async () => { await logout(confirmLogout === 'all'); navigate('/'); }}
-      >
-        <span />
-      </Modal>
+            {/* Where the assistant sits (0213): the member's own choice, saved to their account. */}
+            <div className="pr-row" data-assistant-setting>
+              <dt>{t('Assistant button')}</dt>
+              <dd>
+                <span className="pr-value">
+                  {placement === 'header' ? t('Beside the bell') : t('A floating bubble')}
+                  <small style={placementError ? { color: 'var(--color-secondary)' } : undefined}>{placementError ?? t('Beside the bell, or a floating bubble')}</small>
+                </span>
+                <span role="radiogroup" aria-label={t('Assistant button')} className="pr-segment">
+                  {(['header', 'floating'] as AssistantPlacement[]).map((p) => (
+                    <button key={p} type="button" role="radio" aria-checked={placement === p} onClick={() => void choosePlacement(p)}>
+                      {p === 'header' ? t('Header') : t('Floating')}
+                    </button>
+                  ))}
+                </span>
+              </dd>
+            </div>
+          </dl>
+        </RecordSection>
+        <RecordSection id="logout" number="02" title={t('Log out')}>
+          <LogoutBlock which={confirmLogout} choose={setConfirmLogout} t={t} onConfirm={async (all) => { await logout(all); navigate('/'); }} />
+        </RecordSection>
+      </article>
     </Page>
+  );
+}
+
+/** Log out, asked in place (never a popup): this phone, or every device. */
+function LogoutBlock({ which, choose, t, onConfirm }: {
+  which: false | 'here' | 'all';
+  choose: (v: false | 'here' | 'all') => void;
+  t: (s: string) => string;
+  onConfirm: (all: boolean) => Promise<void>;
+}) {
+  if (which) return (
+    <div className="pr-confirm" role="group" aria-label={which === 'all' ? 'Log out on all devices' : 'Log out'}>
+      <p>{which === 'all'
+        ? 'Every phone and computer signed in to this account is signed out. Use this if a phone was lost.'
+        : 'Only this phone is signed out. You will need your email and password to get back in.'}</p>
+      <div className="pr-confirm-actions">
+        <NocButton variant="ghost" onClick={() => choose(false)}>Stay signed in</NocButton>
+        <NocButton variant="fill" onClick={() => void onConfirm(which === 'all')}>{which === 'all' ? 'Log out everywhere' : 'Log out'}</NocButton>
+      </div>
+    </div>
+  );
+  return (
+    <div className="pr-end">
+      <p>Logging out here keeps you signed in on your other devices.</p>
+      <NocButton variant="ghost" onClick={() => choose('here')}><SignOut size={16} aria-hidden /> {t('Log out')}</NocButton>
+      <button type="button" className="account-text-link" data-logout-everywhere onClick={() => choose('all')}>{t('Log out on all devices')}</button>
+    </div>
   );
 }

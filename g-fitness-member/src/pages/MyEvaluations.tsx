@@ -43,7 +43,7 @@ export default function MyEvaluations() {
 
   return (
     <Page>
-      <PageTitle back fallback={`/member/trainer/${trainerId ?? ''}`} title="Your evaluations"
+      <PageTitle back fallback={`/member/trainers${trainerId ? `?coach=${trainerId}` : ''}`} title="Your evaluations"
         subtitle={coach ? `Of ${coach} — only you, the coach and the gym can read these` : 'Only you, the coach and the gym can read these'} />
       {error ? (
         <p style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{error}</p>

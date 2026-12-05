@@ -46,7 +46,7 @@ export default function TrainWith({ trainerId, firstName, presence, inline = fal
   if (open) {
     return (
       <NocButton variant="ghost" onClick={() => navigate('/member/book-class?tab=coach')}>
-        {open.status !== 'active' ? 'Your package request is in progress — see details' : open.trainerId === trainerId ? `${firstName} is your coach — see details` : 'You already have a package — see Train → Coach'}
+        {open.status !== 'active' ? 'Your package request is in progress. See details' : open.trainerId === trainerId ? `${firstName} is your coach. See details` : 'You already have a package. See it in Train, Coach'}
       </NocButton>
     );
   }

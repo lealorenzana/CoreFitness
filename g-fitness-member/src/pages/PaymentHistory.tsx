@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePaged } from '../hooks/usePaging';
 import Pager from '../components/ui/Pager';
-import { useNavigate } from 'react-router-dom';
-import { ArrowsClockwise, CaretRight, DownloadSimple, HourglassMedium, PaperPlaneTilt, Receipt, ShareNetwork } from '@phosphor-icons/react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowsClockwise, CaretRight, CheckCircle, DownloadSimple, HourglassMedium, PaperPlaneTilt, PenNib, Receipt, ShareNetwork } from '@phosphor-icons/react';
 import { downloadReceiptPng, shareReceiptPng, type ReceiptDoc } from '../lib/receipt';
 import { supabase } from '../lib/supabaseClient';
 import { SkeletonList } from '../components/ui/Skeleton';
@@ -14,36 +14,61 @@ import { listMemberPayments } from '../lib/api/payments';
 import { getCurrentMembership, type MembershipWithPlan } from '../lib/api/memberships';
 import { listMyRenewalRequests, type RenewalRequest } from '../lib/api/renewalRequests';
 import { getGymSettings, type GymSettingsRow } from '../lib/api/settings';
+import { listMySignatures, signPayment, type MySignature } from '../lib/api/paymentSignatures';
 import type { PaymentRow, PaymentStatus } from '../types/db';
 import { Page, PageTitle } from '../components/ui/page';
-import { PageHero } from '../components/ui/PageHero';
-import { Eyebrow, InlineStat, NocButton, Panel, StatusPill } from '../components/ui/noc';
+import { NocButton } from '../components/ui/noc';
+import SignedReceipt, { receiptPeso } from '../components/payments/SignedReceipt';
+import { CountNumber } from '../components/ui/lively';
+import './sessions.css';
+import './member-history-timeline.css';
+import './payment-history.css';
 
 /**
- * The member's real payment history (Nocturne redesign; reworked 2026-09-19).
+ * The member's real payment history, on the timeline the past sessions page uses (owner, 2026-12-04).
  *
  *   Summary     paid this year, in all, the last payment, and when the term ends
- *   Waiting     a pending payment, or a renewal request on its way to the desk
- *   By year     every payment, each opening its receipt
- *   Receipt     the fields the desk's own receipt prints — invoice number, date
- *               paid, plan, method, amount — with the plan as it was *bought*
- *               (0091 snapshot), and "current plan" said out loud for older rows
+ *   Waiting     a renewal on its way to the desk, or a pending payment
+ *   By month    every payment, each opening its signed receipt (0310)
  *
- * Amounts are dated by `paid_on` (when the cash changed hands), never
- * `created_at` (when the desk keyed it in). The refund line points at the Terms
- * rather than restating a rule — a half-rule on a money screen is the most
- * expensive kind.
+ * Amounts are dated by `paid_on` (when the cash changed hands), never `created_at`. The refund line
+ * points at the Terms rather than restating a rule.
  */
 
-const STATUS: Record<PaymentStatus, { label: string; tone: 'structure' | 'action' | 'muted' }> = {
-  completed: { label: 'Paid', tone: 'structure' },
-  pending: { label: 'Pending', tone: 'action' },
-  failed: { label: 'Not completed', tone: 'muted' },
-};
+const STATUS: Record<PaymentStatus, string> = { completed: 'Paid', pending: 'Pending', failed: 'Not completed' };
 
 const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
-const longDate = (key: string) =>
-  new Date(`${key}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const day = (key: string) => new Date(`${key}T00:00:00`);
+const longDate = (key: string) => day(key).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const METHOD: Record<string, string> = { cash: 'Cash', gcash: 'GCash', maya: 'Maya', card: 'Card', bank: 'Bank transfer', bank_transfer: 'Bank transfer', paymongo: 'PayMongo', qrph: 'QR Ph' };
+const cap = (s: string) => METHOD[s.toLowerCase()] ?? s.replace(/^\w/, (c) => c.toUpperCase());
+
+function PayRow({ p, plan, signed, signing, onOpen }: { p: PaymentRow; plan: string; signed: boolean; signing: boolean; onOpen: () => void }) {
+  const at = day(p.paid_on);
+  return (
+    <button type="button" className="member-history-row pay-row" onClick={onOpen} aria-label={`${peso(Number(p.amount))}, ${plan}, ${STATUS[p.status]}. Opens the receipt`}>
+      <div className="member-history-date">
+        <time dateTime={p.paid_on}>
+          <span className="member-history-day">{at.getDate()}</span>
+          <span>{at.toLocaleDateString('en-US', { month: 'short' })} · {at.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+        </time>
+      </div>
+      <div className="member-history-entry">
+        <div className="member-history-avatar" aria-hidden="true"><Receipt size={16} /></div>
+        <div className="member-history-copy">
+          <span className="member-history-title">{plan}</span>
+          <span className="pay-row-sub">{cap(p.method)} · {STATUS[p.status]}{p.invoice_number ? ` · ${p.invoice_number}` : ''}</span>
+          <span className="pay-row-foot">
+            <strong data-status={p.status}>{peso(Number(p.amount))}</strong>
+            {signing && p.status !== 'failed' && (signed
+              ? <span className="pay-sign is-signed"><CheckCircle size={13} weight="fill" aria-hidden /> Signed</span>
+              : <span className="pay-sign"><PenNib size={13} aria-hidden /> Sign receipt</span>)}
+          </span>
+        </div>
+      </div>
+    </button>
+  );
+}
 
 export default function PaymentHistory() {
   const navigate = useNavigate();
@@ -51,9 +76,11 @@ export default function PaymentHistory() {
   const [membership, setMembership] = useState<MembershipWithPlan | null>(null);
   const [request, setRequest] = useState<RenewalRequest | null>(null);
   const [gym, setGym] = useState<GymSettingsRow | null>(null);
+  /** Null before 0310 is live: nobody is asked to sign. */
+  const [sigs, setSigs] = useState<MySignature[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<PaymentRow | null>(null);
-  /** Their name, for the receipt image's "Billed to". */
+  /** Their name, for the receipt's "Billed to". */
   const [myName, setMyName] = useState('');
   const [saving, setSaving] = useState<'save' | 'share' | null>(null);
 
@@ -66,15 +93,17 @@ export default function PaymentHistory() {
           toast.error('Your session could not be verified. Please sign in again.');
           return;
         }
-        const [rows, current, reqs, settings, me] = await Promise.all([
+        const [rows, current, reqs, settings, me, signatures] = await Promise.all([
           listMemberPayments(id),
           getCurrentMembership(id).catch(() => null),
           listMyRenewalRequests(id),
           getGymSettings().catch(() => null),
           supabase.from('profiles').select('first_name, last_name').eq('id', id).maybeSingle(),
+          listMySignatures(),
         ]);
         if (cancelled) return;
         setPayments(rows);
+        setSigs(signatures);
         const who = me.data as { first_name: string | null; last_name: string | null } | null;
         setMyName([who?.first_name, who?.last_name].filter(Boolean).join(' '));
         // ?receipt=<payment id> or ?receipt=latest (after paying online): open that receipt at once.
@@ -105,46 +134,69 @@ export default function PaymentHistory() {
   const expiry = membership?.expiry_date ?? null;
   const currentPlanName = membership?.membership_plans?.name ?? null;
 
-  // Twenty to a page (2026-10-10), grouped by year; a year's total is the
-  // whole year's, not just the rows on this page.
+  // This year's completed payments by month (paid_on), for the card's chart. Real rows only.
+  const thisMonth = new Date().getMonth();
+  const byMonth = Array.from({ length: 12 }, (_, m) => ({
+    name: new Date(year, m, 1).toLocaleDateString('en-US', { month: 'short' }),
+    total: completed.filter((p) => p.paid_on.slice(0, 7) === `${year}-${String(m + 1).padStart(2, '0')}`).reduce((t, p) => t + Number(p.amount), 0),
+  }));
+  const chartMax = Math.max(1, ...byMonth.map((m) => m.total));
+  /** How much of the current term is used, and the days left: start and expiry dates, nothing else. */
+  const term = (() => {
+    const start = membership?.start_date, end = membership?.expiry_date;
+    if (!start || !end || membership?.never_expires) return null;
+    const t0 = day(start).getTime(), t1 = day(end).getTime(), now = new Date(new Date().toDateString()).getTime();
+    if (t1 <= t0) return null;
+    return { used: Math.min(1, Math.max(0, (now - t0) / (t1 - t0))), left: Math.max(0, Math.round((t1 - now) / 86_400_000)) };
+  })();
+
+  // Twenty to a page, grouped by month; a month's total is the whole month's, not just this page's rows.
   const sortedPayments = useMemo(
     () => [...payments].sort((a, b) => (b.paid_on ?? '').localeCompare(a.paid_on ?? '')), [payments]);
   const paged = usePaged(sortedPayments);
-  const yearTotal = (y: string) => sortedPayments
-    .filter((p) => (p.paid_on ?? '').slice(0, 4) === y && p.status === 'completed')
-    .reduce((s, p) => s + Number(p.amount), 0);
-  const byYear = useMemo(() => {
+  const monthTotal = (ym: string) => completed.filter((p) => p.paid_on.slice(0, 7) === ym).reduce((s, p) => s + Number(p.amount), 0);
+  const months = useMemo(() => {
     const out: [string, PaymentRow[]][] = [];
     for (const p of paged.rows) {
-      const y = (p.paid_on ?? '').slice(0, 4) || '—';
+      const ym = (p.paid_on ?? '').slice(0, 7);
       const lastGroup = out[out.length - 1];
-      if (lastGroup && lastGroup[0] === y) lastGroup[1].push(p);
-      else out.push([y, [p]]);
+      if (lastGroup && lastGroup[0] === ym) lastGroup[1].push(p);
+      else out.push([ym, [p]]);
     }
     return out;
   }, [paged.rows]);
 
-  /** The plan a payment bought: the 0091 snapshot, or — for older rows — the plan today, labelled as such. */
+  /** The plan a payment bought: the 0091 snapshot, or, for older rows, the plan today, labelled as such. */
   const planOf = (p: PaymentRow): string =>
     p.plan_name ?? (currentPlanName ? `${currentPlanName} (current plan)` : 'Membership');
+  const sigOf = (p: PaymentRow) => sigs?.find((s) => s.paymentId === p.id) ?? null;
 
-  /** The receipt as the desk prints it — every line from this payment's own record. */
+  const infoOf = (p: PaymentRow) => [
+    ...(myName ? [{ label: 'Billed to', value: myName }] : []),
+    { label: 'Method', value: cap(p.method) },
+    { label: 'Status', value: STATUS[p.status] },
+    { label: 'Recorded', value: new Date(p.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) },
+    ...(p.notes ? [{ label: 'Note', value: p.notes }] : []),
+  ];
+
+  /** The receipt image: the same lines, and the signature when there is one. */
   const receiptOf = (p: PaymentRow): ReceiptDoc => ({
     gymName: gym?.gym_name ?? 'Your gym',
     gymLines: [gym?.address, gym?.phone, gym?.email].filter((x): x is string => !!x && !!x.trim()),
     logoUrl: null,
     title: 'Official receipt',
-    number: p.invoice_number ?? '—',
+    number: p.invoice_number ?? 'Pending',
     date: longDate(p.paid_on),
-    status: { text: STATUS[p.status].label, tone: p.status === 'completed' ? 'done' : p.status === 'pending' ? 'waiting' : 'void' },
+    status: { text: STATUS[p.status], tone: p.status === 'completed' ? 'done' : p.status === 'pending' ? 'waiting' : 'void' },
     lines: [
       ...(myName ? [{ label: 'Billed to', value: myName }] : []),
       { label: 'For', value: planOf(p) },
-      { label: 'Method', value: p.method.replace(/^\w/, (c) => c.toUpperCase()) },
+      { label: 'Method', value: cap(p.method) },
       ...(p.notes ? [{ label: 'Note', value: p.notes }] : []),
     ],
     total: Number(p.amount),
-    footer: ['Thank you for training with us.', 'Keep this for your records.'],
+    footer: ['Thank you for your purchase!', 'Keep this receipt for your records.'],
+    signature: sigOf(p),
   });
   const fileOf = (p: PaymentRow) => `receipt-${p.invoice_number ?? p.paid_on}`;
   const saveReceipt = async (p: PaymentRow, how: 'save' | 'share') => {
@@ -153,7 +205,7 @@ export default function PaymentHistory() {
       if (how === 'save') { await downloadReceiptPng(receiptOf(p), fileOf(p)); toast.success('Receipt saved'); }
       else {
         const out = await shareReceiptPng(receiptOf(p), fileOf(p));
-        if (out === 'saved') toast.success('Receipt saved — this phone could not share it directly');
+        if (out === 'saved') toast.success('Receipt saved. This phone could not share it directly');
       }
     } catch (e) {
       toast.error(errorMessage(e, 'The receipt could not be made'));
@@ -163,150 +215,139 @@ export default function PaymentHistory() {
   };
 
   return (
-    <Page className="has-page-hero cf-panels">
-      <PageTitle back fallback="/member/membership" title="Payments" />
-      <PageHero label="Payments" kicker="Your receipts" lead="Paid and" accent="on record."
-        text="Paid at the desk, or in the app. Each one keeps its receipt." art="/images/payments-hero.png" />
+    <Page className="sessions-page payments-page" dockClear={false}>
+      <PageTitle back hub={false} fallback="/member/membership" title="Payments" />
 
       {loading ? <SkeletonList /> : (
         <>
-          {/* ── Summary ── */}
-          <Panel glow="structure">
-            <Eyebrow>Paid in {year}</Eyebrow>
-            <p style={{ fontSize: 32, fontWeight: 700, marginTop: 6, letterSpacing: '-0.02em', color: 'var(--color-text-primary)' }}>
-              {peso(thisYear)}
-            </p>
-            <div className="grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12, marginTop: 14 }}>
-              {/* The all-time total only when it says something the headline does not. */}
-              {totalPaid !== thisYear
-                ? <InlineStat value={peso(totalPaid)} label={`in all · ${completed.length} ${completed.length === 1 ? 'payment' : 'payments'}`} />
-                : <InlineStat value={completed.length} label={completed.length === 1 ? 'payment, all this year' : 'payments, all this year'} />}
-              <InlineStat
-                value={last ? new Date(`${last.paid_on}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}
-                label={last ? `last paid · ${peso(Number(last.amount))}` : 'no payment yet'} />
+          {/* ── Summary (owner, 2026-12-04): this year's money month by month, then the term it bought ── */}
+          <section className="pay-summary" aria-label="Your payments">
+            <div className="pay-summary-top">
+              <span className="pay-summary-label">Paid in {year}</span>
+              <span className="pay-summary-mark" aria-hidden><Receipt size={18} weight="duotone" /></span>
             </div>
-            {expiry && (
-              <div className="flex items-center justify-between" style={{ gap: 12, marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--color-separator)' }}>
-                <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-                  {currentPlanName ?? 'Your plan'} runs until{' '}
-                  <span style={{ color: 'var(--color-text-primary)', fontWeight: 600 }}>{longDate(expiry)}</span>
+            <strong className="pay-summary-total">₱<CountNumber value={thisYear} /></strong>
+
+            <div className="pay-chart" role="img" aria-label={`Paid each month of ${year}: ${byMonth.filter((m) => m.total > 0).map((m) => `${m.name} ${peso(m.total)}`).join(', ') || 'nothing yet'}`}>
+              {byMonth.map((m, i) => (
+                <span key={m.name} className="pay-chart-col" data-now={i === thisMonth || undefined} data-future={i > thisMonth || undefined}>
+                  <span className="pay-chart-track">
+                    {m.total > 0 && <i style={{ height: `${Math.max(14, (m.total / chartMax) * 100)}%`, animationDelay: `${i * 35}ms` }} />}
+                  </span>
+                  <small>{m.name[0]}</small>
                 </span>
-                <button onClick={() => navigate('/member/renew-membership')} className="flex-none inline-flex items-center"
-                  style={{ gap: 5, fontSize: 13, fontWeight: 600, color: 'var(--color-secondary)' }}>
-                  <ArrowsClockwise size={14} /> Renew
-                </button>
+              ))}
+            </div>
+
+            <div className="pay-summary-grid">
+              <div>
+                <strong>{peso(totalPaid)}</strong>
+                <span>in all · {completed.length} {completed.length === 1 ? 'payment' : 'payments'}</span>
+              </div>
+              <div>
+                <strong>{last ? day(last.paid_on).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'None yet'}</strong>
+                <span>{last ? `last paid · ${peso(Number(last.amount))}` : 'no payment yet'}</span>
+              </div>
+            </div>
+
+            {expiry && (
+              <div className="pay-summary-plan">
+                <div className="pay-summary-plan-copy">
+                  <span><b>{currentPlanName ?? 'Your plan'}</b> runs until {longDate(expiry)}</span>
+                  {term && <small>{term.left === 0 ? 'Ends today' : `${term.left} ${term.left === 1 ? 'day' : 'days'} left`}</small>}
+                </div>
+                <Link to="/member/renew-membership" className="pay-summary-renew"><ArrowsClockwise size={14} weight="bold" aria-hidden /> Renew</Link>
+                {term && (
+                  <span className="pay-term" role="progressbar" aria-label="Term used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(term.used * 100)}>
+                    <i style={{ width: `${Math.max(3, term.used * 100)}%` }} />
+                  </span>
+                )}
               </div>
             )}
-          </Panel>
+          </section>
 
           {/* ── Waiting on something ── */}
           {request && (
-            <button onClick={() => navigate('/member/renew-membership')} className="w-full flex items-center text-left noc-press-soft"
-              style={{ gap: 12, padding: 14, borderRadius: 14, border: '1px solid color-mix(in srgb, var(--color-secondary) 40%, transparent)' }}>
-              <PaperPlaneTilt size={18} weight="fill" style={{ color: 'var(--color-secondary)', flex: 'none' }} aria-hidden />
-              <span className="flex-1 min-w-0">
-                <span className="block" style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                  Renewal requested · {request.planName}
-                </span>
-                <span className="block" style={{ fontSize: 12, marginTop: 2, color: 'var(--color-text-secondary)' }}>
-                  {request.planPrice ? `Bring ${peso(request.planPrice)} — ` : ''}it appears here once the desk records it
-                </span>
+            <button type="button" onClick={() => navigate('/member/renew-membership')} className="sessions-package-history pay-waiting">
+              <PaperPlaneTilt size={18} weight="fill" aria-hidden />
+              <span>
+                <strong>{request.paid ? 'Payment sent' : 'Renewal requested'} · {request.planName}</strong>
+                <small>{request.paid ? 'Waiting for the desk to confirm it' : `${request.planPrice ? `Bring ${peso(request.planPrice)}. ` : ''}It appears here once the desk records it`}</small>
               </span>
-              <CaretRight size={15} style={{ color: 'var(--color-text-muted)' }} aria-hidden />
+              <CaretRight size={15} aria-hidden />
             </button>
           )}
           {pending.length > 0 && (
-            <p className="flex items-start" style={{ gap: 8, fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-secondary)' }}>
-              <HourglassMedium size={15} className="flex-none" style={{ marginTop: 1 }} aria-hidden />
-              {pending.length === 1 ? 'One payment is' : `${pending.length} payments are`} waiting to be confirmed by the desk —
-              not counted in your totals until then.
+            <p className="pay-pending-note">
+              <HourglassMedium size={15} aria-hidden />
+              {pending.length === 1 ? 'One payment is' : `${pending.length} payments are`} waiting to be confirmed by the desk, not counted in your totals until then.
             </p>
           )}
 
-          {/* ── By year ── */}
-          {byYear.length === 0 ? (
-            <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--color-text-muted)' }}>
-              No payments yet. Payments recorded at the front desk appear here, each with its receipt.
-            </p>
-          ) : byYear.map(([y, rows]) => (
-            <section key={y}>
-              <div className="flex items-baseline justify-between" style={{ gap: 12 }}>
-                <h2 style={{ fontSize: 'var(--text-title)', fontWeight: 700, color: 'var(--color-text-primary)' }}>{y}</h2>
-                <span style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-                  {peso(yearTotal(y))}
-                </span>
-              </div>
-              <div className="noc-rows" style={{ marginTop: 4 }}>
-                {rows.map((p, i) => (
-                  <button key={p.id} onClick={() => setOpen(p)} className="w-full flex items-center text-left noc-row"
-                    style={{ gap: 12, padding: '13px 0', borderBottom: i === rows.length - 1 ? 'none' : '1px solid var(--color-separator)' }}>
-                    <span className="flex-none grid place-items-center orb-cell" aria-hidden
-                      style={{ width: 42, height: 42, borderRadius: 12, color: 'var(--color-primary-300)' }}>
-                      <Receipt size={18} />
-                    </span>
-                    <span className="flex-1 min-w-0">
-                      <span className="flex items-center" style={{ gap: 8 }}>
-                        <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)' }}>{peso(Number(p.amount))}</span>
-                        <StatusPill label={STATUS[p.status].label} tone={STATUS[p.status].tone} />
-                      </span>
-                      <span className="block truncate" style={{ fontSize: 12, marginTop: 3, color: 'var(--color-text-secondary)' }}>
-                        {new Date(`${p.paid_on}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                        {' · '}{p.plan_name ?? 'Membership'} · {p.method}
-                      </span>
-                    </span>
-                    <CaretRight size={15} className="flex-none" style={{ color: 'var(--color-text-muted)' }} aria-hidden />
-                  </button>
-                ))}
-              </div>
-            </section>
-          ))}
-          <Pager page={paged.page} pages={paged.pages} total={paged.total} noun={paged.total === 1 ? 'payment' : 'payments'} onPage={paged.setPage} />
+          {/* ── By month ── */}
+          <section className="sessions-activity-panel" aria-label="Payment history">
+            <div className="sessions-activity-heading">
+              <h2>Payment history</h2>
+              <span>{payments.length} {payments.length === 1 ? 'payment' : 'payments'}</span>
+            </div>
+            <p className="sessions-activity-meta">Paid at the desk or in the app. Tap one to see its receipt{sigs ? ' and sign it' : ''}.</p>
 
-          <button onClick={() => navigate('/terms')} className="self-start" style={{ fontSize: 12.5, color: 'var(--color-primary-300)' }}>
-            How refunds work
-          </button>
+            {months.length === 0 ? (
+              <div className="sessions-empty-state">
+                <span className="sessions-empty-icon" aria-hidden="true"><Receipt size={30} weight="duotone" /></span>
+                <h3>No payments yet</h3>
+                <p>Payments recorded at the front desk appear here, each with its receipt.</p>
+              </div>
+            ) : (
+              <section className="noc-rows">
+                {months.map(([ym, rows]) => (
+                  <div key={ym}>
+                    <h3 className="sessions-month-heading">
+                      {ym ? day(`${ym}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Undated'}{monthTotal(ym) > 0 ? ` · ${peso(monthTotal(ym))}` : ''}
+                    </h3>
+                    {rows.map((p) => (
+                      <PayRow key={p.id} p={p} plan={planOf(p)} signed={!!sigOf(p)} signing={sigs !== null} onOpen={() => setOpen(p)} />
+                    ))}
+                  </div>
+                ))}
+                <Pager page={paged.page} pages={paged.pages} total={paged.total} noun={paged.total === 1 ? 'payment' : 'payments'} onPage={paged.setPage} />
+              </section>
+            )}
+
+            <button type="button" onClick={() => navigate('/terms')} className="pay-refunds">How refunds work</button>
+          </section>
         </>
       )}
 
       {/* ── A receipt ── */}
-      <GlassSheet
-        open={open != null}
-        onClose={() => setOpen(null)}
-        title={open ? peso(Number(open.amount)) : ''}
-        subtitle={open ? `${STATUS[open.status].label} · ${gym?.gym_name ?? 'Front desk'}` : undefined}
-      >
+      <GlassSheet open={open != null} onClose={() => setOpen(null)} title="Receipt"
+        subtitle={open ? `${STATUS[open.status]} · ${gym?.gym_name ?? 'Front desk'}` : undefined}>
         {open && (
-          <div className="flex flex-col">
-            {[
-              ['Invoice', open.invoice_number ?? '—'],
-              ['Date paid', longDate(open.paid_on)],
-              ['Plan', planOf(open)],
-              ['Method', open.method.replace(/^\w/, (c) => c.toUpperCase())],
-              ['Recorded', new Date(open.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })],
-              ...(open.notes ? [['Note', open.notes]] : []),
-            ].map(([k, v], i, arr) => (
-              <div key={k} className="flex items-start justify-between" style={{
-                gap: 16, padding: '12px 0', borderBottom: i === arr.length - 1 ? 'none' : '1px solid var(--color-separator)',
-              }}>
-                <span style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>{k}</span>
-                <span className="text-right" style={{
-                  fontSize: 13.5, fontWeight: 600, color: 'var(--color-text-primary)',
-                  fontFamily: k === 'Invoice' ? 'ui-monospace, Menlo, Consolas, monospace' : undefined,
-                }}>{v}</span>
-              </div>
-            ))}
+          <div className="flex flex-col" style={{ gap: 12 }}>
+            <SignedReceipt
+              gymName={gym?.gym_name ?? 'Your gym'}
+              number={open.invoice_number ?? 'Pending'}
+              date={longDate(open.paid_on)}
+              items={[{ label: planOf(open), value: receiptPeso(Number(open.amount)) }]}
+              total={Number(open.amount)}
+              info={infoOf(open)}
+              signature={sigOf(open)}
+              onSign={sigs && open.status !== 'failed' ? async (s) => {
+                await signPayment(open.id, s);
+                setSigs(await listMySignatures());
+                toast.success('Receipt signed');
+              } : undefined}
+            />
             {!open.plan_name && (
-              <p style={{ fontSize: 12, marginTop: 10, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
+              <p style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
                 Older payments did not record their plan, so this shows the plan you are on now.
               </p>
             )}
             {open.status === 'pending' && (
-              <p style={{ fontSize: 12.5, marginTop: 10, color: 'var(--color-secondary)' }}>
-                Waiting for the desk to confirm it — it counts once confirmed.
-              </p>
+              <p style={{ fontSize: 12.5, color: 'var(--color-secondary)' }}>Waiting for the desk to confirm it. It counts once confirmed.</p>
             )}
-            {/* Keep it: as an image in the phone's photos or files, or straight to Messenger/email. */}
-            <div className="grid grid-cols-2" style={{ gap: 8, marginTop: 16 }} data-receipt-actions>
+            {/* Keep it: as an image in the phone's photos or files, or straight to Messenger or email. */}
+            <div className="grid grid-cols-2" style={{ gap: 8 }} data-receipt-actions>
               <NocButton variant="action" disabled={saving !== null} onClick={() => void saveReceipt(open, 'save')} data-receipt-save>
                 <DownloadSimple size={16} weight="bold" /> {saving === 'save' ? 'Saving…' : 'Save receipt'}
               </NocButton>
@@ -314,7 +355,7 @@ export default function PaymentHistory() {
                 <ShareNetwork size={16} weight="bold" /> {saving === 'share' ? 'Opening…' : 'Share'}
               </NocButton>
             </div>
-            <NocButton variant="ghost" className="w-full" style={{ marginTop: 8 }} onClick={() => setOpen(null)}>Done</NocButton>
+            <NocButton variant="ghost" className="w-full" onClick={() => setOpen(null)}>Done</NocButton>
           </div>
         )}
       </GlassSheet>

@@ -88,7 +88,10 @@
 
 .sessions-countdown { display: block; margin-top: 4px; font-size: 11px; color: var(--color-primary-300); }
 .sessions-page .member-history-copy svg { flex-shrink: 0; }
-.sessions-entry-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; width: 100%; }
+/* Even buttons (owner, 2026-12-05): two equal columns, a lone last one spans the row. */
+.sessions-entry-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; margin-top: 4px; }
+.sessions-entry-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.sessions-entry-actions > span { justify-content: center; min-height: 44px; font-size: 11px; font-weight: 620; }
 .sessions-entry-actions:empty { display: none; }
 .sessions-entry-actions button {
   display: inline-flex;
@@ -101,10 +104,18 @@
   color: var(--color-text-primary) !important;
   font-size: 11px;
   font-weight: 620;
+  justify-content: center;
+  white-space: nowrap;
 }
-.sessions-entry-actions .sessions-danger-action { color: var(--color-danger, var(--color-text-primary)) !important; border-color: transparent; }
+.sessions-entry-actions .sessions-danger-action { color: var(--color-danger, var(--color-text-primary)) !important; }
 .sessions-page :is(button, a):focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 1px; }
 .sessions-empty-state { display: grid; justify-items: start; align-content: start; gap: 6px; padding-block: 25px; }
 .sessions-empty-icon { display: grid; place-items: center; width: 40px; height: 40px; color: var(--session-muted); }
 .sessions-empty-state h3 { font-size: 16px; font-weight: 700; }
 .sessions-empty-state p { color: var(--session-muted); font-size: 13px; line-height: 1.55; }
+
+/* Past packages, on the Past list (2026-12-04): a quiet row above the history it belongs with. */
+.sessions-package-history { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 10px 16px; border-radius: 18px; text-align: left; color: var(--color-text-muted); border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .1); background: rgb(var(--hair-rgb, 255 255 255) / .03); }
+.sessions-package-history > span { display: grid; gap: 2px; }
+.sessions-package-history strong { font-size: 14px; font-weight: 650; color: var(--color-text-primary); }
+.sessions-package-history small { font-size: 12px; color: var(--color-text-secondary); }

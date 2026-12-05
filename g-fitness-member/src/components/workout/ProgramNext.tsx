@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarCheck } from '@phosphor-icons/react';
-import { Eyebrow, NocButton, ProgressBar } from '../ui/noc';
+import { ProgressBar } from '../ui/noc';
 import { toast } from '../ui/Toast';
 import { programProgress, startProgramDay, type ProgressDay } from '../../lib/api/programs';
 import { getOpenRoutineSession } from '../../lib/api/routines';
@@ -13,10 +13,11 @@ import { getCurrentMemberId } from '../../services/bookingService';
  * done yet, how far through they are, and one button to start it — the same
  * start the program screen has. Renders nothing when they follow none.
  */
-export default function ProgramNext({ primary, onAvailable }: { primary: boolean; onAvailable?: (available: boolean) => void }) {
+export default function ProgramNext({ onAvailable, list = false }: { primary?: boolean; list?: boolean; onAvailable?: (available: boolean) => void }) {
   const navigate = useNavigate();
   const [days, setDays] = useState<ProgressDay[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   const [memberId, setMemberId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -48,30 +49,24 @@ export default function ProgramNext({ primary, onAvailable }: { primary: boolean
     }
   };
 
+  // A row on Today's line (owner, 2026-12-05): the icon on the line, the program, the next day, and its two ways in.
   return (
-    <section aria-label="Your program" style={{ padding: 14, borderRadius: 18, border: '1px solid var(--color-border)', background: 'var(--color-surface)' }}>
-      <div className="flex items-center justify-between" style={{ gap: 10 }}>
-        <Eyebrow mark>Your program</Eyebrow>
-        <button onClick={() => navigate(`/member/program/${days[0].programId}`)} style={{ fontSize: 12.5, color: 'var(--color-primary-300)' }}>See all days</button>
-      </div>
-      <p style={{ marginTop: 6, fontSize: 16, fontWeight: 700, color: 'var(--color-text-primary)' }}>{days[0].programName}</p>
-      <div style={{ marginTop: 10 }}>
-        <ProgressBar fraction={done / days.length} />
-        <p style={{ marginTop: 6, fontSize: 12.5, color: 'var(--color-text-muted)' }}>{done} of {days.length} days done</p>
-      </div>
-      {next ? (
-        <div className="flex items-center justify-between" style={{ gap: 12, marginTop: 12 }}>
-          <span className="flex items-center min-w-0" style={{ gap: 8, fontSize: 14, color: 'var(--color-text-primary)' }}>
-            <CalendarCheck size={17} style={{ color: 'var(--color-primary-300)' }} />
-            <span className="truncate">Week {next.week} · Day {next.day} — {next.workoutName}</span>
-          </span>
-          <NocButton variant={primary ? 'fill' : 'ghost'}
-            className={primary ? 'flex-none' : 'flex-none today-quiet-action'}
-            style={{ height: 44, padding: '0 20px' }} onClick={() => void start()} disabled={busy}>{busy ? 'Starting…' : 'Start'}</NocButton>
-        </div>
-      ) : (
-        <p style={{ marginTop: 12, fontSize: 13.5, color: 'var(--color-primary-300)' }}>Every day done — well finished. Pick your next one under Programs.</p>
-      )}
-    </section>
+    <div className="today-tile today-day-row today-program" role="group" aria-label="Your program" data-open={list && open ? '' : undefined}>
+      {list
+        ? <button type="button" className="today-row-hit" aria-expanded={open} aria-label={days[0].programName} onClick={() => setOpen((o) => !o)} />
+        : <button type="button" className="today-row-hit" onClick={() => navigate(`/member/program/${days[0].programId}`)} tabIndex={-1} aria-hidden="true" />}
+      <span className="today-day-icon" aria-hidden="true"><CalendarCheck size={20} weight="bold" /></span>
+      <span className="today-tile-copy">
+        <strong>{days[0].programName}</strong>
+        <span>{next ? `Week ${next.week} · Day ${next.day}, ${next.workoutName}` : 'Every day done, well finished. Pick your next one under Programs.'}</span>
+        {done > 0 && <span className="block" style={{ marginTop: 6 }}><ProgressBar fraction={done / days.length} /></span>}
+        <span>{done} of {days.length} days done</span>
+        <span className="today-row-actions">
+          {next && <button type="button" className="today-row-btn" data-tone="action" onClick={() => void start()} disabled={busy}>{busy ? 'Starting…' : `Start day ${next.day}`}</button>}
+          <button type="button" className="today-row-btn" onClick={() => navigate(`/member/program/${days[0].programId}`)}>See all days</button>
+        </span>
+      </span>
+      <span className="today-tile-end"><small>Program</small></span>
+    </div>
   );
 }

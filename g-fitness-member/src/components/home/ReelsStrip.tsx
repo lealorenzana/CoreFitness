@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SectionHead, SeeAll } from '../ui/noc';
+import { CaretRight, Play } from '@phosphor-icons/react';
 import { ReelCover } from '../reels/ReelPlayer';
 import { listReels, type Reel } from '../../lib/api/reels';
 import { useGymApp } from '../../hooks/useGymApp';
@@ -35,28 +35,33 @@ export default function ReelsStrip() {
   }, [on]);
 
   if (!on || !reels || reels.length === 0) return null;
-  const shown = reels.slice(0, MAX_TILES);
+  const [first, ...rest] = reels.slice(0, MAX_TILES);
+  const open = (r: Reel) => navigate(`/member/reels?reel=${encodeURIComponent(r.id)}`);
 
+  // From your gym (owner, 2026-12-05): the newest reel as one poster, the rest in a row that snaps under it.
   return (
-    <section aria-label={t('Reels')} data-today-reels className="flex flex-col" style={{ gap: 10 }}>
-      <SectionHead title={t('Reels')} meta={t('From your gym')} />
-      <div className="flex overflow-x-auto scrollbar-hide" style={{ gap: 8, margin: '0 calc(-1 * var(--gutter))', padding: '0 var(--gutter)' }}>
-        {shown.map((r) => (
-          <button key={r.id} type="button" data-reel-tile-id={r.id} onClick={() => navigate(`/member/reels?reel=${encodeURIComponent(r.id)}`)}
-            aria-label={r.title} className="flex-none flex flex-col text-left noc-press" style={{ width: 92, gap: 5 }}>
-            <span className="relative block overflow-hidden" style={{
-              width: 92, aspectRatio: '9 / 16', borderRadius: 12, border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.12)',
-            }}>
-              <ReelCover reel={r} />
-            </span>
-            <span className="block" style={{ fontSize: 12, lineHeight: 1.3, fontWeight: 600, color: 'var(--color-text-primary)',
-              display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-              {r.title}
-            </span>
-          </button>
-        ))}
-      </div>
-      <SeeAll label={t('See all reels')} count={reels.length} onClick={() => navigate('/member/reels')} />
-    </section>
+    <div aria-label={t('Reels')} data-today-reels className="fyg-reels">
+      <button type="button" data-reel-tile-id={first.id} className="fyg-poster noc-press-soft" onClick={() => open(first)} aria-label={first.title}>
+        <span className="fyg-poster-art"><ReelCover reel={first} /></span>
+        <span className="fyg-poster-play" aria-hidden="true"><Play size={22} weight="fill" /></span>
+        <span className="fyg-poster-copy on-fill">
+          <small>{t('Newest')}{first.author ? ` · ${first.author}` : ''}</small>
+          <strong>{first.title}</strong>
+        </span>
+      </button>
+      {rest.length > 0 && <>
+        <div className="fyg-row-head"><h3>{t('More reels')}</h3>
+          <button type="button" className="fyg-link" onClick={() => navigate('/member/reels')}>
+            {t('See all')} {reels.length}<CaretRight size={13} weight="bold" aria-hidden="true" /></button></div>
+        <div className="fyg-rail">
+          {rest.map((r) => (
+            <button key={r.id} type="button" data-reel-tile-id={r.id} className="fyg-reel noc-press-soft" onClick={() => open(r)} aria-label={r.title}>
+              <span className="fyg-reel-art"><ReelCover reel={r} /></span>
+              <span className="fyg-reel-title">{r.title}</span>
+            </button>
+          ))}
+        </div>
+      </>}
+    </div>
   );
 }

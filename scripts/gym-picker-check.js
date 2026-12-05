@@ -195,8 +195,8 @@ async (page) => {
     + ' · already-joined marked: ' + (/already here/.test(joinText) ? 'yes' : 'NO'));
   // A member of another gym switches rather than joining a second (0227).
   await page.getByText('Seaside Fit').click();
-  await page.waitForURL(/\/switch-gym/, { timeout: 20000 }).catch(() => {});
-  out.push('a member is sent to Switch gym, never a second join: ' + (page.url().endsWith('/switch-gym') && !CALLS.request_to_join ? 'yes' : 'MISSING ' + page.url()));
+  await page.waitForURL(/\/choose-gym/, { timeout: 20000 }).catch(() => {});
+  out.push('a member is sent to Switch gym, never a second join: ' + (page.url().endsWith('/choose-gym') && !CALLS.request_to_join ? 'yes' : 'MISSING ' + page.url()));
   await page.screenshot({ path: 'shots/gym-04-join.png' });
 
   // Relaunch: the gym they chose is remembered, so no picker on the way in.

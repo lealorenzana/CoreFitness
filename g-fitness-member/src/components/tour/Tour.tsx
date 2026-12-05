@@ -116,7 +116,9 @@ function Spotlight({ def, t }: { def: TourDef; t: (s: string) => string }) {
     place();
     const timer = window.setTimeout(place, still ? 0 : 350);
     window.addEventListener('resize', place);
-    return () => { window.clearTimeout(timer); window.removeEventListener('resize', place); };
+    // The page scrolls inside <main>, not the window: follow any scroll (capture), or the hole lags a smooth scroll.
+    window.addEventListener('scroll', place, true);
+    return () => { window.clearTimeout(timer); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
   }, [step, still]);
 
   useEffect(() => {

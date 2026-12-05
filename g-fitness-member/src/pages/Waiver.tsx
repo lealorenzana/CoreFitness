@@ -1,28 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Check, FileText, SealCheck, Signature } from '@phosphor-icons/react';
 import { Page, PageTitle } from '../components/ui/page';
-import { PageHero } from '../components/ui/PageHero';
-import { LineRow, NocButton, SectionHead, StatusPill } from '../components/ui/noc';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
 import { errorMessage } from '../utils/errorMessage';
+import { getMyProfile } from '../lib/api/profiles';
 import {
   acceptWaiver, myWaiverStatus, parqQuestions,
   type ParqQuestion, type WaiverStatus,
 } from '../lib/api/waiver';
+import './sessions.css';
+import './waiver.css';
 
-const stamp = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const stamp = (d: string | Date) =>
+  new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
 /**
- * The gym's waiver, and the seven PAR-Q questions (0119).
+ * The gym's waiver, and the seven PAR-Q questions (0119). Formal style (owner, 2026-12-04): one sheet
+ * like a printed consent form, in numbered parts (the waiver word for word, the health questionnaire,
+ * the declaration), Yes/No boxes as on paper, and a signature block with name, date and version.
  *
- * Every question must be answered yes or no — a missing answer is somebody who
- * did not read it, not a "no" — and the database refuses the signature
- * otherwise, so this screen only mirrors a rule it could not skip.
- *
- * A signed waiver stays readable: the member is entitled to see exactly what
- * they agreed to, and it is the published version they signed, which the
- * database will not let anybody edit afterwards.
+ * Every question must be answered yes or no (a missing answer is somebody who did not read it, not a
+ * "no"), and the database refuses the signature otherwise, so this screen only mirrors a rule it could
+ * not skip. A yes refers, never blocks. A signed waiver stays readable, word for word the version signed.
  */
 export default function Waiver() {
   const [loading, setLoading] = useState(true);
@@ -32,13 +32,16 @@ export default function Waiver() {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [referred, setReferred] = useState(false);
+  const [name, setName] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [st, qs] = await Promise.all([myWaiverStatus(), parqQuestions()]);
+      // The name on the form comes from the live profile; if it cannot be read, the line is left out.
+      const [st, qs, me] = await Promise.all([myWaiverStatus(), parqQuestions(), getMyProfile().catch(() => null)]);
       setStatus(st);
       setQuestions(qs);
+      setName(me ? `${me.first_name ?? ''} ${me.last_name ?? ''}`.trim() || null : null);
     } catch (e) {
       toast.error(errorMessage(e, 'Could not load the waiver'));
     } finally {
@@ -48,20 +51,28 @@ export default function Waiver() {
 
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
 
-  if (loading) return <Page><SkeletonList /></Page>;
+  if (loading) return <Page className="sessions-page" dockClear={false}><SkeletonList /></Page>;
 
   if (!status) {
     return (
-      <Page>
-        <PageTitle back fallback="/member/membership" title="Waiver" />
-        <p style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-          Your gym has not published a waiver in the app. If they ask you to sign one, it will be here.
-        </p>
+      <Page className="sessions-page waiver-page" dockClear={false}>
+        <PageTitle back hub={false} fallback="/member/membership" title="Waiver" />
+        <div className="sessions-empty-state">
+          <span className="sessions-empty-icon" aria-hidden="true"><FileText size={30} weight="duotone" /></span>
+          <h3>No waiver to sign</h3>
+          <p>Your gym has not published a waiver in the app. If they ask you to sign one, it will be here.</p>
+        </div>
       </Page>
     );
   }
 
-  const allAnswered = questions.length > 0 && questions.every((q) => q.key in answers);
+  const signed = !!status.acceptedAt;
+  const answered = questions.filter((q) => q.key in answers).length;
+  const allAnswered = questions.length > 0 && answered === questions.length;
+  const anyYes = Object.values(answers).some(Boolean);
+  const left = questions.length - answered;
+  const missing = !allAnswered ? `Answer ${left} more ${left === 1 ? 'question' : 'questions'}`
+    : !agreed ? 'Tick the declaration to agree' : 'Ready to sign';
 
   const sign = async () => {
     setBusy(true);
@@ -77,102 +88,118 @@ export default function Waiver() {
     }
   };
 
+  const part = (n: number, title: string, id?: string) => (
+    <h3 className="wv-part-title" id={id}><span>Part {n}</span>{title}</h3>
+  );
+
   return (
-    <Page className="has-page-hero cf-panels">
-      <PageTitle
-        back
-        fallback="/member/membership"
-        title={status.title}
-        subtitle={`Version ${status.version}`}
-      />
-      <PageHero label="Waiver" kicker="Before you train" lead="Safe from" accent="day one."
-        text="Read the gym's waiver and answer a few health questions." art="/images/waiver-hero.png" />
+    <Page className="sessions-page waiver-page" dockClear={false}>
+      <PageTitle back hub={false} fallback="/member/membership" title="Waiver" />
 
-      <section>
-        <p style={{
-          fontSize: 13, lineHeight: 1.55, whiteSpace: 'pre-wrap',
-          color: 'var(--color-text-secondary)',
-        }}>
-          {status.body}
-        </p>
-      </section>
-
-      {status.acceptedAt ? (
-        <section>
-          <SectionHead title="Signed" />
-          <LineRow
-            title={`You signed version ${status.version}`}
-            meta={stamp(status.acceptedAt)}
-            action={<StatusPill label="Done" tone="structure" />}
-            last
-          />
-          {(status.flagged || referred) && (
-            <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 8 }}>
-              You answered yes to a health question. Please talk to the front desk before training
-              hard, and check with your doctor. This does not stop you training — it is so somebody
-              who can help knows.
-            </p>
+      <article className="wv-sheet" aria-labelledby="wv-title">
+        {/* ── Document head ── */}
+        <header className="wv-head">
+          <p className="wv-head-kind">Waiver and health declaration</p>
+          <h2 id="wv-title">{status.title}</h2>
+          <dl className="wv-meta">
+            <div><dt>Version</dt><dd>{status.version}</dd></div>
+            <div><dt>Status</dt><dd data-tone={signed ? 'done' : status.required ? 'needed' : undefined}>
+              {signed ? `Signed ${stamp(status.acceptedAt as string)}` : status.required ? 'Required before booking' : 'Not signed'}
+            </dd></div>
+          </dl>
+          {!signed && status.required && (
+            <p className="wv-notice">Your gym asks you to sign this before you book a class or session. Check in and the free workouts never need it.</p>
           )}
-        </section>
-      ) : (
-        <>
-          <section>
-            <SectionHead title="Health questions" meta="Answer every one" />
-            {questions.map((q, i) => (
-              <div key={q.key} style={{
-                padding: '12px 0',
-                borderBottom: i === questions.length - 1 ? 'none' : '1px solid var(--color-border)',
-              }}>
-                <p style={{ fontSize: 13, color: 'var(--color-text-primary)', lineHeight: 1.45 }}>
-                  {q.question}
-                </p>
-                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                  {([['No', false], ['Yes', true]] as const).map(([label, value]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      aria-pressed={answers[q.key] === value}
-                      onClick={() => setAnswers((a) => ({ ...a, [q.key]: value }))}
-                      className="noc-press"
-                      style={{
-                        flex: 1, padding: '8px 0', borderRadius: 10, fontSize: 13,
-                        border: '1px solid',
-                        borderColor: answers[q.key] === value ? 'var(--color-primary)' : 'var(--color-border)',
-                        color: answers[q.key] === value ? 'var(--color-primary-300)' : 'var(--color-text-secondary)',
-                        background: 'transparent',
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </section>
+        </header>
 
-          <section>
-            <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13,
-              color: 'var(--color-text-secondary)' }}>
-              <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)}
-                style={{ marginTop: 3 }} />
-              I have read this waiver, and my answers above are true.
-            </label>
-            <NocButton
-              variant="action"
-              className="w-full"
-              style={{ marginTop: 12 }}
-              disabled={busy || !agreed || !allAnswered}
-              onClick={() => void sign()}
-            >
-              {busy ? 'Signing…' : 'Sign'}
-            </NocButton>
-            {!allAnswered && (
-              <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 8 }}>
-                Answer all {questions.length} health questions to sign.
+        {/* ── Part 1: the waiver, word for word ── */}
+        <section className="wv-part">
+          {part(1, 'Terms of the waiver')}
+          <div className="wv-text"><p>{status.body}</p></div>
+        </section>
+
+        {/* ── Part 2: the PAR-Q ── */}
+        {!signed && (
+          <section className="wv-part" aria-labelledby="wv-parq">
+            <div className="wv-part-row">
+              {part(2, 'Health questionnaire', 'wv-parq')}
+              <span className="wv-count">{answered} of {questions.length}</span>
+            </div>
+            <p className="wv-instr">Answer every question with Yes or No. A yes never stops you training: the desk is told, so someone can help.</p>
+
+            <ol className="wv-form">
+              {questions.map((q, i) => {
+                const a = answers[q.key];
+                return (
+                  <li key={q.key} className="wv-row" data-answer={a === undefined ? undefined : a ? 'yes' : 'no'}>
+                    <span className="wv-row-no" aria-hidden>{i + 1}.</span>
+                    <p id={`wv-q-${q.key}`}>{q.question}</p>
+                    <div className="wv-opts" role="radiogroup" aria-labelledby={`wv-q-${q.key}`}>
+                      {([['Yes', true], ['No', false]] as const).map(([label, value]) => (
+                        <button key={label} type="button" role="radio" aria-checked={a === value}
+                          onClick={() => setAnswers((x) => ({ ...x, [q.key]: value }))}>
+                          <span className="wv-box" aria-hidden>{a === value && <Check size={12} weight="bold" />}</span>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+
+            {anyYes && (
+              <p className="wv-notice" role="note">
+                You answered yes to at least one question. You can still sign and train; the desk will know to check in
+                with you, and it is worth asking your doctor.
               </p>
             )}
           </section>
-        </>
+        )}
+
+        {/* ── Declaration and signature ── */}
+        <section className="wv-part">
+          {part(signed ? 2 : 3, 'Declaration')}
+          {signed ? (
+            <>
+              {(status.flagged || referred) && (
+                <p className="wv-notice" role="note">
+                  <b>You answered yes to a health question.</b> Please talk to the front desk before training hard, and
+                  check with your doctor. It does not stop you training: it is so somebody who can help knows.
+                </p>
+              )}
+              <div className="wv-signed">
+                <span className="wv-seal" aria-hidden><SealCheck size={30} weight="duotone" /></span>
+                <dl className="wv-sig">
+                  {name && <div><dt>Signed electronically by</dt><dd>{name}</dd></div>}
+                  <div><dt>Date</dt><dd>{stamp(status.acceptedAt as string)}</dd></div>
+                  <div><dt>Version signed</dt><dd>{status.version}</dd></div>
+                </dl>
+              </div>
+            </>
+          ) : (
+            <>
+              <label className="wv-agree" data-on={agreed || undefined}>
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+                <span className="wv-box" aria-hidden>{agreed && <Check size={12} weight="bold" />}</span>
+                <span>I have read this waiver, and my answers above are true.</span>
+              </label>
+              <dl className="wv-sig wv-sig-lines">
+                {name && <div><dt>Name</dt><dd>{name}</dd></div>}
+                <div><dt>Date</dt><dd>{stamp(new Date())}</dd></div>
+              </dl>
+            </>
+          )}
+        </section>
+      </article>
+
+      {!signed && (
+        <div className="wv-sign-bar">
+          <span>{missing}</span>
+          <button type="button" className="wv-sign-btn" disabled={busy || !agreed || !allAnswered} onClick={() => void sign()}>
+            <Signature size={17} weight="bold" aria-hidden /> {busy ? 'Signing…' : 'Sign waiver'}
+          </button>
+        </div>
       )}
     </Page>
   );

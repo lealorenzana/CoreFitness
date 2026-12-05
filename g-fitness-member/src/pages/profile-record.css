@@ -49,3 +49,29 @@
   .pr-row dt { font-size: 11px; }
   .pr-identity h2 { font-size: 21px; }
 }
+/* The account pages the record links to (username, email, password, sign in, edit) wear the same document. */
+.pr-title { margin-top: 12px; color: var(--color-text-primary); font-size: 23px; font-weight: 750; letter-spacing: -.035em; line-height: 1.2; overflow-wrap: anywhere; }
+/* Every section keeps its rule here, even inside a form, where first-of-type would drop it. */
+.pr-document:has(> .pr-head-ruled) .pr-section { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--pr-line); }
+.pr-section > .account-form, .pr-section > .pr-body { margin-top: 12px; }
+.pr-body { display: grid; gap: 14px; min-width: 0; }
+.pr-actions button, .pr-link:is(button) { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; font-size: 11px; font-weight: 600; color: var(--color-primary-300); }
+.pr-confirm { display: grid; gap: 12px; margin-top: 10px; padding: 14px 0 4px; border-top: 1px solid var(--pr-hair); }
+.pr-confirm > p { color: var(--color-text-secondary); font-size: 12px; line-height: 1.65; }
+.pr-confirm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pr-list { display: grid; gap: 9px; margin: 10px 0 0; padding-left: 18px; list-style: disc; font-size: 12px; line-height: 1.65; color: var(--color-text-secondary); }
+.pr-list li::marker { color: var(--color-primary-300); }
+.pr-unsaved { margin-top: 10px; color: var(--color-primary-300); font-size: 12px; font-weight: 600; }
+.pr-photo-actions { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; font-size: 12px; font-weight: 650; }
+.pr-photo-actions > :is(label, button) { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-primary-300); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.pr-photo-actions > .pr-photo-remove { color: var(--color-text-secondary); }
+/* The record outside Profile (Settings' list): it brings its own hairline colours. */
+.pr-document { --pr-line: rgb(var(--hair-rgb, 255 255 255) / .18); --pr-hair: rgb(var(--hair-rgb, 255 255 255) / .09); }
+.pr-segment { display: inline-flex; justify-self: start; border: 1px solid var(--pr-line); border-radius: 10px; overflow: hidden; }
+.pr-segment > button { min-height: 36px; padding: 0 13px; font-size: 12px; font-weight: 500; color: var(--color-text-secondary); }
+.pr-segment > button[aria-checked='true'] { background: var(--fill-primary, var(--color-primary)); color: #fff; font-weight: 650; }
+/* Settings' list wore a card from the shell's [data-settings-list] rule; the record is an open document. */
+.member-clean-shell .member-page .pr-document.settings-record { padding: 0; border: 0; border-top: 3px solid var(--fill-primary, var(--color-primary)); border-radius: 0; background: transparent; }
+.settings-record .pr-section + .pr-section { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--pr-line); }
+.settings-record .pr-fields > .pr-row:last-child { border-bottom: 0; }
+.pr-end .account-text-link { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-primary-300); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }

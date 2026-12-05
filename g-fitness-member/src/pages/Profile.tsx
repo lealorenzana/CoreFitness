@@ -1,11 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowClockwise, ArrowUpRight } from '@phosphor-icons/react';
+import { RecordRow as Row, RecordSection as Section } from '../components/account/record';
 import Avatar from '../components/ui/Avatar';
 import { SkeletonList } from '../components/ui/Skeleton';
-import LogoutChoice from '../components/account/LogoutChoice';
 import { Page, PageTitle } from '../components/ui/page';
-import { NocButton } from '../components/ui/noc';
 import {
   loadMemberProfileRecord,
   PROFILE_MEASUREMENTS,
@@ -70,71 +69,6 @@ const index = [
   ['gym', 'Gym'],
   ['account', 'Account'],
 ];
-type Action = { label: string; to: string };
-function Row({
-  label,
-  value,
-  note,
-  actions = [],
-}: {
-  label: string;
-  value: ReactNode;
-  note?: ReactNode;
-  actions?: Action[];
-}) {
-  return (
-    <div className="pr-row">
-      <dt>{label}</dt>
-      <dd>
-        <span className="pr-value">
-          {value ?? 'Not recorded'}
-          {note && <small>{note}</small>}
-        </span>
-        {actions.length > 0 && (
-          <span className="pr-actions">
-            {actions.map((a) => (
-              <Link key={a.label} to={a.to}>
-                {a.label}
-                <ArrowUpRight size={12} aria-hidden />
-              </Link>
-            ))}
-          </span>
-        )}
-      </dd>
-    </div>
-  );
-}
-function Section({
-  id,
-  number,
-  title,
-  action,
-  children,
-}: {
-  id: string;
-  number: string;
-  title: string;
-  action?: Action;
-  children: ReactNode;
-}) {
-  return (
-    <section className="pr-section" aria-labelledby={`pr-${id}-title`} id={`pr-${id}`}>
-      <div className="pr-section-head">
-        <h2 id={`pr-${id}-title`} tabIndex={-1}>
-          <span>Section {number}</span>
-          {title}
-        </h2>
-        {action && (
-          <Link className="pr-link" to={action.to}>
-            {action.label}
-            <ArrowUpRight size={13} aria-hidden />
-          </Link>
-        )}
-      </div>
-      {children}
-    </section>
-  );
-}
 function ReadError({ label, retry }: { label: string; retry: () => void }) {
   return (
     <div className="pr-read-error" role="status">
@@ -152,12 +86,10 @@ function Reading({ reading, unit }: { reading: DatedValue | null; unit: string }
 
 /** One formal, live member record. A failed section never masquerades as an empty one. */
 export default function Profile() {
-  const navigate = useNavigate();
   const [record, setRecord] = useState<MemberProfileRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   useEffect(() => {
     let alive = true;
     void loadMemberProfileRecord()
@@ -710,18 +642,10 @@ export default function Profile() {
                 Keep your contact and emergency details current. Ask the front desk to correct a membership,
                 payment or visit record.
               </p>
-              <NocButton variant="ghost" onClick={() => setShowLogoutConfirm(true)}>
-                Log out
-              </NocButton>
             </div>
           </Section>
         </article>
       )}
-      <LogoutChoice
-        open={showLogoutConfirm}
-        onClose={() => setShowLogoutConfirm(false)}
-        onDone={() => navigate('/')}
-      />
     </Page>
   );
 }

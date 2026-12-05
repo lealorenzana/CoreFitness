@@ -25,6 +25,8 @@ export interface ReceiptDoc {
   /** Cash handed over and change, when the desk entered them. */
   tendered?: number | null;
   footer: string[];
+  /** The member's signature (0310): pad strokes as SVG path data, drawn in ink above the footer. */
+  signature?: { width: number; height: number; paths: string[]; signedAt: string } | null;
 }
 
 export const peso = (n: number) => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -110,6 +112,17 @@ export async function receiptPng(doc: ReceiptDoc): Promise<Blob> {
     if (doc.tendered != null && doc.tendered >= doc.total) {
       y += 30; text('Cash received', PAD, 15, 400, '#6B7280'); text(peso(doc.tendered), W - PAD, 15, 600, '#111827', 'right');
       y += 26; text('Change', PAD, 15, 400, '#6B7280'); text(peso(doc.tendered - doc.total), W - PAD, 15, 600, '#111827', 'right');
+    }
+    if (doc.signature) {
+      const sg = doc.signature, boxH = 110, k = Math.min((W - PAD * 2) / sg.width, boxH / sg.height);
+      y += 34; text('Customer signature', PAD, 13, 700, '#6B7280');
+      if (draw) {
+        ctx.save(); ctx.translate(W / 2 - (sg.width * k) / 2, y + 10); ctx.scale(k, k); ctx.fillStyle = '#111827';
+        for (const d of sg.paths) ctx.fill(new Path2D(d));
+        ctx.restore();
+      }
+      y += boxH + 18; rule();
+      y += 22; text(`Signed ${new Date(sg.signedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`, PAD, 13, 500, '#374151');
     }
     y += 26; rule(true);
     ctx.font = font(400, 14);

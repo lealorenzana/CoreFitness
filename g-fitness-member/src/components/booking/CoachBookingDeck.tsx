@@ -3,11 +3,9 @@ import { Barbell, CaretLeft, CaretRight, Target } from '@phosphor-icons/react';
 import { GOALS, goalScore } from '../../lib/coachGoals';
 import { trainerName, type PublicTrainer } from '../../lib/api/directory';
 import { getRatingSummaries, type TrainerRatingSummary } from '../../lib/api/trainerRatings';
-import { useGymApp } from '../../hooks/useGymApp';
 import { listOpenPtSlots } from '../../services/bookingService';
 import { Chip } from '../ui/noc';
-import { WarpCarousel } from '../ui/warp-carousel';
-import { bookingWarpCards } from './bookingWarp';
+import CoachCardDeck from './CoachCardDeck';
 
 export default function CoachBookingDeck({ trainers, memberId, initialTrainerId, onPick }: {
   trainers: PublicTrainer[];
@@ -29,14 +27,8 @@ export default function CoachBookingDeck({ trainers, memberId, initialTrainerId,
   const [preview, setPreview] = useState<{ id: string; startsAt: string | null } | null>(null);
   const [stageHeight, setStageHeight] = useState(0);
   const picker = useRef<HTMLElement>(null);
-  const logo = useGymApp()?.logoUrl ?? null;
   const hasCoaches = trainers.length > 0;
-  const { cards, stage } = useMemo(() => bookingWarpCards(ranked.map(trainer => ({
-    name: trainerName(trainer),
-    trainer,
-    ordinal: trainers.indexOf(trainer),
-    rating: ratings?.get(trainer.id) ?? null,
-  })), logo, ratings === undefined ? 'Loading ratings…' : ratings === null ? 'Ratings unavailable' : undefined), [ranked, trainers, ratings, logo]);
+  const deck = useMemo(() => ranked.map(trainer => ({ trainer, name: trainerName(trainer), rating: ratings?.get(trainer.id) ?? null })), [ranked, ratings]);
 
   useEffect(() => {
     let alive = true;
@@ -82,11 +74,12 @@ export default function CoachBookingDeck({ trainers, memberId, initialTrainerId,
       {GOALS.map(item => <Chip key={item.id} label={item.label} on={goalId === item.id} onClick={() => selectGoal(item.id)} />)}
     </div>
     {activeCoach ? <>
-      <WarpCarousel key={goalId ?? 'all'} cards={cards} index={current}
-        onIndexChange={index => setFrontId(ranked[index].id)} onSelect={index => onPick(ranked[index])}
-        background={stage} autoplay={!touched && ranked.length > 1} step={1} interval={4.5} zoom={1.7} glowAtEdges
+      <CoachCardDeck key={goalId ?? 'all'} coaches={deck} index={current}
+        onIndexChange={index => setFrontId(ranked[index].id)} onAction={index => onPick(ranked[index])} actionLabel="Choose this coach"
+        autoplay={!touched && ranked.length > 1} interval={4.5}
+        ratingStatus={ratings === undefined ? 'Loading ratings…' : ratings === null ? 'Ratings unavailable' : undefined}
         ariaLabel="Gym coaches. Use the arrow keys to browse and Enter to choose a coach."
-        className="pt-booking-stage" style={{ height: stageHeight, minHeight: 0, aspectRatio: 'auto' }} />
+        className="pt-booking-stage" style={{ height: stageHeight, minHeight: 0 }} />
       <div className="pt-tarot-controls">
         <button type="button" aria-label="Previous coach" disabled={ranked.length < 2} onClick={() => go(-1)}><CaretLeft size={19} /></button>
         <p><strong>{current + 1}</strong> / {ranked.length}
@@ -95,7 +88,7 @@ export default function CoachBookingDeck({ trainers, memberId, initialTrainerId,
         </p>
         <button type="button" aria-label="Next coach" disabled={ranked.length < 2} onClick={() => go(1)}><CaretRight size={19} /></button>
       </div>
-    </> : <div className="pt-booking-stage pt-booking-stage-empty" style={{ background: stage, height: stageHeight }}>
+    </> : <div className="pt-booking-stage pt-booking-stage-empty" style={{ height: stageHeight }}>
       <p>No coaches match this focus.</p>
       <button type="button" onClick={() => setGoalId(null)}>Show all coaches</button>
     </div>}

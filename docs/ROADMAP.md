@@ -1,5 +1,22 @@
 # Roadmap and migration history
 
+**Signed receipts and the Payments timeline, 0310 (2026-12-04, owner).** Migration
+`0310_signed_payment_receipts.sql` is prepared, **not applied**: paste it after 0309. The apps read null without it
+and simply ask nobody to sign, so either order works, but nothing can be signed until it is live.
+- **Every membership payment is signed by the member.** Paid by transfer: the renew page shows the receipt to sign at
+  once (`RenewalReceipt`), then waits (checks every 5 s, no realtime) until the desk records the payment, then says
+  "You are now subscribed" with the recorded receipt. The signature sits on the renewal request and a trigger on
+  `payments` moves it onto the payment that settles it (same member, gym and plan as 0100). Cash, PayMongo and older
+  payments are signed from Payments ("Sign receipt" on the row). A signature never changes.
+- **Stored as strokes, not an image**: the pad's SVG path data and size (`payment_signatures`, RPC only, no policy),
+  so it draws in ink colour in light and dark and inside the saved PNG. Pad: `@ark-ui/react` SignaturePad, styled by
+  `components/payments/signed-receipt.css` (no Tailwind, no shadcn).
+- **The desk sees it**: admin `ViewReceiptModal` reads `payment_signature()` and `ReceiptPaper` prints it; both
+  `lib/receipt.ts` copies draw it into the image. The platform's gym receipt has the same layout and nothing to sign.
+- **Payments page** now follows the past sessions timeline: summary card (paid this year, in all, last paid, plan end
+  and Renew), month groups, a row per payment with Signed or Sign receipt. Harness: `scripts/sql/signed-receipts.mjs`
+  (22 checks, in CI).
+
 **Events, time slots, small groups and the AI coach, 0309 (2026-12-04).** Part 2 of the owner's booking audit.
 Migration `0309_events_slots_groups_fixes.sql` is prepared, **not applied**: paste it after 0308 and before the next
 member deploy (the Events page reads `event_headcounts()`, and falls back to its old count without it).

@@ -4,7 +4,7 @@ import { usePaged } from '../hooks/usePaging';
 import Pager from '../components/ui/Pager';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowClockwise, Barbell, CalendarBlank, CalendarPlus, Check, Clock, Plus, Repeat as RepeatIcon, Star, UsersThree, WarningCircle,
+  ArrowClockwise, Barbell, CalendarBlank, CalendarPlus, CaretRight, Check, Clock, Plus, Repeat as RepeatIcon, Star, UsersThree, WarningCircle,
 } from '@phosphor-icons/react';
 import RepeatDialog from '../components/booking/RepeatDialog';
 import {
@@ -34,6 +34,7 @@ import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
 import { useBookingModes } from '../hooks/useBookingModes';
 import MySmallGroups from '../components/booking/MySmallGroups';
+import { myCoachings, OPEN_STATUSES } from '../lib/api/coaching';
 
 /**
  * Your sessions — See all from Train → Coach (it was My bookings; simplify,
@@ -128,6 +129,9 @@ export default function BookingHistory() {
   const [pendingCancel, setPendingCancel] = useState<MyBooking | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const classesOn = moduleOn(useGymApp(), 'classes');
+  /** Ended packages, reached from Past (owner, 2026-12-04): history lives with history, not under the running package. */
+  const [pastPackages, setPastPackages] = useState(0);
+  useEffect(() => { void myCoachings().then((l) => setPastPackages((l ?? []).filter((c) => c.iAm === 'member' && !OPEN_STATUSES.includes(c.status)).length), () => undefined); }, []);
   // 0260: the gym's repeat / no-show rules (null before 0260 or when unread: nothing extra is drawn),
   // the member's running repeats, and the one being set up.
   const [rules, setRules] = useState<BookingRules | null>(null);
@@ -299,7 +303,7 @@ export default function BookingHistory() {
               <span className="sessions-entry-actions">
                 {view === 'upcoming' && row.startsAt && <button type="button" className="inline-flex items-center" onClick={() => downloadIcs(row)}><CalendarPlus size={14} />Add to calendar</button>}
                 {view === 'past' && row.trainerId && evaluate.has(row.trainerId) && (
-                  <button onClick={() => navigate(`/member/trainer/${row.trainerId}`)} className="inline-flex items-center" style={{ gap: 4, color: 'var(--color-secondary)' }}>
+                  <button onClick={() => navigate(`/member/trainers?coach=${row.trainerId}`)} className="inline-flex items-center" style={{ gap: 4, color: 'var(--color-secondary)' }}>
                     <Star size={13} weight="fill" /> Evaluate
                   </button>
                 )}
@@ -387,6 +391,12 @@ export default function BookingHistory() {
             <button type="button" aria-pressed={kind === 'pt'} onClick={() => setKind('pt')}><Barbell size={13} aria-hidden="true" />1-on-1</button>
           </div>}
 
+          {tab === 'past' && kind !== 'class' && pastPackages > 0 && (
+            <button type="button" className="sessions-package-history" data-package-history onClick={() => navigate('/member/coaching-history')}>
+              <span><strong>Past packages</strong><small>{pastPackages} ended {pastPackages === 1 ? 'package' : 'packages'} with a coach</small></span>
+              <CaretRight size={16} aria-hidden="true" />
+            </button>
+          )}
           <section className="sessions-activity-panel" aria-label="Session activity">
           <div className="sessions-activity-heading">
             <h2>{tab === 'upcoming' ? 'Coming up' : tab === 'past' ? 'Session history' : 'Cancelled sessions'}</h2>

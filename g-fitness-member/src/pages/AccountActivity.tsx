@@ -4,15 +4,45 @@ import { usePaged } from '../hooks/usePaging';
 import Pager from '../components/ui/Pager';
 import { useSearchParams } from 'react-router-dom';
 import { Page, PageTitle } from '../components/ui/page';
-import { PageHero } from '../components/ui/PageHero';
-import { Chip } from '../components/ui/noc';
+import { TextTabs } from '../components/ui/noc';
 import { SkeletonList } from '../components/ui/Skeleton';
-import ActivityLineRow from '../components/ui/ActivityLineRow';
+import { Coins, Gift, IdentificationCard, Receipt, Scroll } from '@phosphor-icons/react';
 import { getCurrentMemberId } from '../services/bookingService';
 import { getAccountActivity } from '../services/membershipHubService';
 import type { ActivityRow } from '../services/membershipHubService';
-import { matchesFilter, toLines, type Filter } from '../utils/activityLines';
+import { matchesFilter, toLines, type Filter, type Line } from '../utils/activityLines';
 import { errorMessage } from '../utils/errorMessage';
+import './sessions.css';
+import './member-history-timeline.css';
+import './account-activity.css';
+
+const KIND_ICON = { earned: Coins, spent: Gift, paid: Receipt, membership: IdentificationCard } as const;
+
+/** One statement line on the timeline the past sessions page uses (owner, 2026-12-04): date circle, kind tile, amount. */
+function StatementRow({ l }: { l: Line }) {
+  const when = new Date(l.at);
+  const Icon = KIND_ICON[l.kind];
+  return (
+    <article className="member-history-row">
+      <div className="member-history-date">
+        <time dateTime={l.at}>
+          <span className="member-history-day">{when.getDate()}</span>
+          <span>{when.toLocaleDateString('en-US', { month: 'short' })} · {when.toLocaleDateString('en-US', { weekday: 'short' })}</span>
+          {/* a payment carries its day (paid_on), never a time */}
+          {l.kind !== 'paid' && <span>{when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>}
+        </time>
+      </div>
+      <div className="member-history-entry">
+        <div className="member-history-avatar" aria-hidden="true"><Icon size={16} /></div>
+        <div className="member-history-copy">
+          <span className="member-history-title">{l.title}</span>
+          {l.sub && <span className="block" style={{ fontSize: 12, marginTop: 2, lineHeight: 1.45, color: 'var(--color-text-secondary)' }}>{l.sub}</span>}
+          {l.amount && <span className="activity-amount" style={{ color: l.tone }}>{l.amount}</span>}
+        </div>
+      </div>
+    </article>
+  );
+}
 
 /**
  * Account activity — the whole statement (2026-09-19). The You tab shows six
@@ -62,46 +92,68 @@ export default function AccountActivity() {
     return out;
   }, [paged.rows]);
 
-  return (
-    <Page className="has-page-hero cf-panels">
-      <PageTitle back fallback="/member/membership" title="Account activity" />
-      <PageHero label="Account activity" kicker="Your statement" lead={pointsOn ? 'Every point,' : 'Every peso,'} accent="on record."
-        text={pointsOn ? 'Points earned and spent, payments, and changes to your membership.' : 'Payments and changes to your membership.'}
-        art="/images/activity-hero.png" />
+  const counts = useMemo(() => {
+    const all = rows ?? [];
+    return { all: all.length, points: all.filter((a) => matchesFilter(a, 'points')).length, payments: all.filter((a) => matchesFilter(a, 'payments')).length };
+  }, [rows]);
 
-      <div className="flex" style={{ gap: 8 }}>
-        <Chip label="All" on={filter === 'all'} onClick={() => setFilter('all')} />
-        {pointsOn && <Chip label="Points" on={filter === 'points'} onClick={() => setFilter('points')} />}
-        <Chip label="Payments" on={filter === 'payments'} onClick={() => setFilter('payments')} />
+  return (
+    <Page className="sessions-page activity-page" dockClear={false}>
+      <PageTitle back hub={false} fallback="/member/membership" title="Account activity" />
+
+      <div className="sessions-filter-panel">
+        <TextTabs<Filter>
+          label="Account activity"
+          tabs={[
+            { id: 'all' as const, label: 'All', count: rows ? counts.all : undefined },
+            ...(pointsOn ? [{ id: 'points' as const, label: 'Points', count: rows ? counts.points : undefined }] : []),
+            { id: 'payments' as const, label: 'Payments', count: rows ? counts.payments : undefined },
+          ]}
+          active={filter}
+          onChange={setFilter}
+        />
       </div>
 
-      {error ? (
-        <p style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{error}</p>
-      ) : rows == null ? (
-        <SkeletonList />
-      ) : months.length === 0 ? (
-        <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--color-text-muted)' }}>
-          {filter === 'payments' ? 'No payments recorded yet — they appear here once the desk records one.'
-            : pointsOn ? 'Nothing yet. Check-ins and workouts earn points, and payments at the desk appear here.' : 'Nothing yet. Payments at the desk appear here.'}
+      <section className="sessions-activity-panel" aria-label="Your statement">
+        <div className="sessions-activity-heading">
+          <h2>{filter === 'points' ? 'Points' : filter === 'payments' ? 'Payments' : 'Your statement'}</h2>
+          {rows && <span>{allLines.length} {allLines.length === 1 ? 'entry' : 'entries'}</span>}
+        </div>
+        <p className="sessions-activity-meta">
+          {pointsOn ? 'Points earned and spent, payments, and changes to your membership.' : 'Payments and changes to your membership.'}
         </p>
-      ) : (
-        months.map(([label, lines]) => (
-          <section key={label}>
-            <h2 style={{ fontSize: 'var(--text-title)', fontWeight: 700, color: 'var(--color-text-primary)' }}>{label}</h2>
-            <div className="noc-rows" style={{ marginTop: 4 }}>
-              {lines.map((l, i) => <ActivityLineRow key={`${l.key}:${i}`} l={l} last={i === lines.length - 1} />)}
-            </div>
-          </section>
-        ))
-      )}
-      <Pager page={paged.page} pages={paged.pages} total={paged.total} noun={paged.total === 1 ? 'entry' : 'entries'} onPage={paged.setPage} />
-      {months.length > 0 && <p className="page-ending">Every line, in one place.</p>}
 
-      {gaps.length > 0 && (
-        <p style={{ fontSize: 12, color: 'var(--color-secondary)' }}>
-          Could not load {gaps.join(' or ')} — this list may be missing entries.
-        </p>
-      )}
+        {error ? (
+          <p style={{ fontSize: 13, marginTop: 12, color: 'var(--color-secondary)' }}>{error}</p>
+        ) : rows == null ? (
+          <SkeletonList />
+        ) : months.length === 0 ? (
+          <div className="sessions-empty-state">
+            <span className="sessions-empty-icon" aria-hidden="true"><Scroll size={30} weight="duotone" /></span>
+            <h3>{filter === 'payments' ? 'No payments yet' : 'Nothing here yet'}</h3>
+            <p>
+              {filter === 'payments' ? 'Payments appear here once the desk records one.'
+                : pointsOn ? 'Check-ins and workouts earn points, and payments at the desk appear here.' : 'Payments at the desk appear here.'}
+            </p>
+          </div>
+        ) : (
+          <section className="noc-rows">
+            {months.map(([label, lines]) => (
+              <div key={label}>
+                <h3 className="sessions-month-heading">{label}</h3>
+                {lines.map((l, i) => <StatementRow key={`${l.key}:${i}`} l={l} />)}
+              </div>
+            ))}
+            <Pager page={paged.page} pages={paged.pages} total={paged.total} noun={paged.total === 1 ? 'entry' : 'entries'} onPage={paged.setPage} />
+          </section>
+        )}
+
+        {gaps.length > 0 && (
+          <p style={{ fontSize: 12, marginTop: 12, color: 'var(--color-secondary)' }}>
+            Could not load {gaps.join(' or ')}. This list may be missing entries.
+          </p>
+        )}
+      </section>
     </Page>
   );
 }

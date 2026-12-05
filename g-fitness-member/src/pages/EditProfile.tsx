@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowCounterClockwise, Camera, CaretRight, EnvelopeSimple, Key, Lifebuoy } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Camera, Lifebuoy } from '@phosphor-icons/react';
 import { toast } from '../components/ui/Toast';
 import { errorMessage } from '../utils/errorMessage';
 import { getMyProfile, updateMyProfile } from '../lib/api/profiles';
@@ -11,7 +11,11 @@ import BirthDateField from '../components/ui/BirthDateField';
 import { uploadMyAvatar, removeMyAvatar } from '../lib/api/avatars';
 import { ageFrom, birthDateProblem, GENDER_OPTIONS, PHONE_RE, RELATIONSHIPS } from '../utils/profileRules';
 import { Page, PageTitle } from '../components/ui/page';
-import { Chip, NocButton, Panel, ProgressBar, SectionHead } from '../components/ui/noc';
+import { Chip, NocButton, ProgressBar } from '../components/ui/noc';
+import { RecordRow, RecordSection } from '../components/account/record';
+import { realEmail } from '../lib/api/logins';
+import './sessions.css';
+import './account-settings.css';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { cropPhoto } from '../components/ui/PhotoCropper';
 import { CameraButton } from '../components/ui/CameraCapture';
@@ -191,8 +195,8 @@ export default function EditProfile() {
       })) === 'queued') how = 'queued';
       setSaved(form);
       // With no signal it waits on the phone (lib/outbox.ts) — the desk does not see it yet.
-      if (how === 'queued') toast.info('Saved on this phone — it goes when you are back online.');
-      else toast.success('Saved — the front desk sees the new details');
+      if (how === 'queued') toast.info('Saved on this phone. It goes when you are back online.');
+      else toast.success('Saved. The front desk sees the new details.');
     } catch (err) {
       toast.error(errorMessage(err, 'Could not save your profile'));
     } finally {
@@ -204,181 +208,172 @@ export default function EditProfile() {
   const edge = (key: string) => (errors[key] ? { borderColor: 'var(--color-secondary)' } : undefined);
   const age = form.dateOfBirth ? ageFrom(form.dateOfBirth) : null;
 
+  const pageClass = 'sessions-page profile-record-page account-settings-page';
+  const changedCount = saved ? (Object.keys(form) as (keyof Form)[]).filter((k) => form[k].trim() !== saved[k].trim()).length : 0;
+
   if (loadError) {
     return (
-      <Page>
-        <PageTitle back fallback="/member/profile" title="Edit profile" />
-        <p role="alert" style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{loadError}</p>
-        <NocButton variant="ghost" onClick={() => navigate(0)}>Try again</NocButton>
+      <Page className={pageClass}>
+        <PageTitle back hub={false} fallback="/member/profile" title="Edit profile" />
+        <div className="pr-read-error" role="alert">
+          <p>{loadError}</p>
+          <button type="button" onClick={() => navigate(0)}>Try again</button>
+        </div>
       </Page>
     );
   }
-  if (!saved) return <Page><PageTitle back fallback="/member/profile" title="Edit profile" /><SkeletonList count={4} /></Page>;
+  if (!saved) return <Page className={pageClass}><PageTitle back hub={false} fallback="/member/profile" title="Edit profile" /><SkeletonList count={4} /></Page>;
 
   return (
-    <Page>
-      <PageTitle back fallback="/member/profile" title="Edit profile" subtitle="Keep your name and contact details up to date." />
-
-      {/* ── Photo and completeness ── */}
-      <Panel glow={completeness.missing.length ? 'action' : 'structure'}>
-        <div className="flex items-center" style={{ gap: 16 }}>
-          <label htmlFor="photo-upload" className="relative flex-none cursor-pointer noc-press" aria-label="Choose a profile photo"
-            style={{ opacity: photoBusy ? 0.5 : 1 }}>
-            <Avatar name={`${form.firstName} ${form.lastName}`.trim()} photoUrl={photo} size={76} zoom={false} />
-            <span className="absolute grid place-items-center" aria-hidden style={{
-              right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14,
-              background: 'var(--color-secondary)', color: 'var(--color-bg)', border: '2px solid var(--color-bg)',
-            }}>
-              <Camera size={14} weight="fill" />
-            </span>
-          </label>
-          <input id="photo-upload" type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange}
-            disabled={photoBusy} className="hidden" />
-          <div className="flex-1 min-w-0">
-            <p className="truncate" style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-              {`${form.firstName} ${form.lastName}`.trim() || 'Your name'}
-            </p>
-            <p className="truncate" style={{ fontSize: 12.5, marginTop: 2, color: 'var(--color-text-muted)' }}>{email}</p>
-            <div className="flex items-center" style={{ gap: 14, marginTop: 8, fontSize: 13 }}>
-              <label htmlFor="photo-upload" className="cursor-pointer" style={{ color: 'var(--color-secondary)', fontWeight: 600 }}>
-                {photoBusy ? 'Uploading…' : photo ? 'Change photo' : 'Add a photo'}
-              </label>
+    <Page className={pageClass}>
+      <PageTitle back hub={false} fallback="/member/profile" title="Edit profile" />
+      <article className="pr-document" aria-labelledby="pr-doc-title">
+        {/* ── Photo and completeness ── */}
+        <header className="pr-head pr-head-ruled">
+          <p className="pr-kind">Member profile</p>
+          <div className="pr-identity">
+            <label htmlFor="photo-upload" className="relative flex-none cursor-pointer noc-press" aria-label="Choose a profile photo"
+              style={{ opacity: photoBusy ? 0.5 : 1 }}>
+              <Avatar name={`${form.firstName} ${form.lastName}`.trim()} photoUrl={photo} size={60} zoom={false} />
+              <span className="absolute grid place-items-center" aria-hidden style={{
+                right: -3, bottom: -3, width: 24, height: 24, borderRadius: 12,
+                background: 'var(--color-secondary)', color: 'var(--color-bg)', border: '2px solid var(--color-bg)',
+              }}>
+                <Camera size={12} weight="fill" />
+              </span>
+            </label>
+            <input id="photo-upload" type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange}
+              disabled={photoBusy} className="hidden" />
+            <div className="min-w-0">
+              <h2 id="pr-doc-title">{`${form.firstName} ${form.lastName}`.trim() || 'Your name'}</h2>
+              <p className="truncate">{realEmail(email) ?? 'You sign in with your username'}</p>
+            </div>
+            <div className="pr-photo-actions">
+              <label htmlFor="photo-upload">{photoBusy ? 'Uploading…' : photo ? 'Change photo' : 'Add a photo'}</label>
               {!photoBusy && <CameraButton facing="user" title="Your profile photo" onFile={(f) => void applyPhotoFile(f)}
-                className="inline-flex items-center gap-1" style={{ color: 'var(--color-secondary)', fontWeight: 600 }} />}
+                className="inline-flex items-center gap-1" />}
               {photo && !photoBusy && (
-                <button type="button" onClick={() => void handleRemovePhoto()} style={{ color: 'var(--color-text-secondary)' }}>Remove</button>
+                <button type="button" className="pr-photo-remove" onClick={() => void handleRemovePhoto()}>Remove</button>
               )}
             </div>
           </div>
-        </div>
-        <ProgressBar style={{ marginTop: 16 }} fraction={completeness.fraction} tone={completeness.missing.length ? 'action' : 'structure'} />
-        <p style={{ fontSize: 12, marginTop: 7, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
-          {completeness.missing.length === 0
-            ? 'Complete — the front desk has everything it needs.'
-            : `Still missing: ${completeness.missing.join(', ')}.`}
-        </p>
-      </Panel>
+          <ProgressBar style={{ marginTop: 16 }} fraction={completeness.fraction} tone={completeness.missing.length ? 'action' : 'structure'} />
+          <p className="pr-intro">
+            {completeness.missing.length === 0
+              ? 'Complete. The front desk has everything it needs.'
+              : `Still missing: ${completeness.missing.join(', ')}.`}
+          </p>
+          {dirty && <p className="pr-unsaved" role="status">You have unsaved changes. Save them at the end of this page.</p>}
+        </header>
 
-      {/* ── Name ── */}
-      <section className="flex flex-col" style={{ gap: 12 }}>
-        <SectionHead title="Name" />
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
-          <div>
-            <Field label="First name">
-              <TextInput autoComplete="given-name" value={form.firstName} onChange={(e) => set('firstName', e.target.value)} style={edge('firstName')} />
+        <RecordSection id="name" number="01" title="Name">
+          <div className="pr-body">
+            <div className="grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+              <div>
+                <Field label="First name">
+                  <TextInput autoComplete="given-name" value={form.firstName} onChange={(e) => set('firstName', e.target.value)} style={edge('firstName')} />
+                </Field>
+                {errors.firstName && <FieldError>{errors.firstName}</FieldError>}
+              </div>
+              <div>
+                <Field label="Last name">
+                  <TextInput autoComplete="family-name" value={form.lastName} onChange={(e) => set('lastName', e.target.value)} style={edge('lastName')} />
+                </Field>
+                {errors.lastName && <FieldError>{errors.lastName}</FieldError>}
+              </div>
+            </div>
+          </div>
+        </RecordSection>
+
+        <RecordSection id="about" number="02" title="About you">
+          <div className="pr-body">
+            <div>
+              <BirthDateField value={form.dateOfBirth} onChange={(v) => set('dateOfBirth', v)} />
+              {errors.dateOfBirth && <FieldError>{errors.dateOfBirth}</FieldError>}
+              {age != null && age >= 0 && <p className="pr-section-note">{age} years old</p>}
+            </div>
+            <div>
+              <p style={{ fontSize: 12.5, marginBottom: 8, color: 'var(--color-text-secondary)' }}>Gender</p>
+              <div className="flex flex-wrap" style={{ gap: 8 }}>
+                {GENDER_OPTIONS.map((g) => (
+                  <Chip key={g.value} label={g.label} on={form.gender === g.value} onClick={() => set('gender', form.gender === g.value ? '' : g.value)} />
+                ))}
+              </div>
+            </div>
+          </div>
+        </RecordSection>
+
+        <RecordSection id="contact" number="03" title="Contact">
+          <div className="pr-body">
+            <div>
+              <Field label="Phone number" hint="The desk uses it for your membership: renewals, freezes, a class moved.">
+                <TextInput id="profile-contact-phone" type="tel" autoComplete="tel" inputMode="tel" value={form.phone} placeholder="0917 123 4567"
+                  onChange={(e) => set('phone', e.target.value)} style={edge('phone')} />
+              </Field>
+              {errors.phone && <FieldError>{errors.phone}</FieldError>}
+            </div>
+            <Field label="Address" hint="Optional." as="div">
+              <PlacePicker value={form.address} onChange={(v) => set('address', v)} />
             </Field>
-            {errors.firstName && <FieldError>{errors.firstName}</FieldError>}
           </div>
-          <div>
-            <Field label="Last name">
-              <TextInput autoComplete="family-name" value={form.lastName} onChange={(e) => set('lastName', e.target.value)} style={edge('lastName')} />
-            </Field>
-            {errors.lastName && <FieldError>{errors.lastName}</FieldError>}
+        </RecordSection>
+
+        <RecordSection id="emergency" number="04" title="Emergency contact">
+          <p className="pr-section-note">Who the gym calls if something happens.</p>
+          <div className="pr-body">
+            <div className="grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+              <div>
+                <Field label="Name">
+                  <TextInput value={form.emergencyName} onChange={(e) => set('emergencyName', e.target.value)} style={edge('emergencyName')} />
+                </Field>
+                {errors.emergencyName && <FieldError>{errors.emergencyName}</FieldError>}
+              </div>
+              <div>
+                <Field label="Phone">
+                  <TextInput type="tel" inputMode="tel" value={form.emergencyPhone} onChange={(e) => set('emergencyPhone', e.target.value)} style={edge('emergencyPhone')} />
+                </Field>
+                {errors.emergencyPhone && <FieldError>{errors.emergencyPhone}</FieldError>}
+              </div>
+            </div>
+            <div className="flex flex-wrap" style={{ gap: 8 }}>
+              {RELATIONSHIPS.map((r) => (
+                <Chip key={r} label={r} on={form.emergencyRelationship === r} onClick={() => set('emergencyRelationship', form.emergencyRelationship === r ? '' : r)} />
+              ))}
+            </div>
+            {form.emergencyRelationship && !RELATIONSHIPS.includes(form.emergencyRelationship) && (
+              <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>On file: {form.emergencyRelationship}</p>
+            )}
           </div>
-        </div>
-      </section>
+        </RecordSection>
 
-      {/* ── About you ── */}
-      <section className="flex flex-col" style={{ gap: 12 }}>
-        <SectionHead title="About you" meta={age != null && age >= 0 ? `${age} years old` : undefined} />
-        <div>
-          <BirthDateField value={form.dateOfBirth} onChange={(v) => set('dateOfBirth', v)} />
-          {errors.dateOfBirth && <FieldError>{errors.dateOfBirth}</FieldError>}
-        </div>
-        <div>
-          <p style={{ fontSize: 12.5, marginBottom: 8, color: 'var(--color-text-secondary)' }}>Gender</p>
-          <div className="flex flex-wrap" style={{ gap: 8 }}>
-            {GENDER_OPTIONS.map((g) => (
-              <Chip key={g.value} label={g.label} on={form.gender === g.value} onClick={() => set('gender', form.gender === g.value ? '' : g.value)} />
-            ))}
+        <RecordSection id="signin" number="05" title="Sign in">
+          <dl className="pr-fields">
+            <RecordRow label="Email" value={realEmail(email) ?? 'No email linked'}
+              actions={[{ label: realEmail(email) ? 'Change email' : 'Link an email', to: '/member/change-email' }]} />
+            <RecordRow label="Password" value="Needs your current password" actions={[{ label: 'Change password', to: '/member/change-password' }]} />
+          </dl>
+        </RecordSection>
+
+        <RecordSection id="save" number="06" title="Save your changes">
+          <p className="pr-section-note" role="status">
+            {dirty ? `You changed ${changedCount} ${changedCount === 1 ? 'detail' : 'details'}.` : 'Nothing changed yet.'}
+          </p>
+          <div className="pr-confirm-actions">
+            <NocButton variant="ghost" disabled={!dirty || saving} onClick={() => { setForm(saved); setErrors({}); }}>
+              <ArrowCounterClockwise size={15} aria-hidden /> Undo
+            </NocButton>
+            <NocButton variant="fill" disabled={!dirty || saving} onClick={() => void save()}>
+              {saving ? 'Saving…' : 'Save changes'}
+            </NocButton>
           </div>
-        </div>
-      </section>
-
-      {/* ── Contact ── */}
-      <section className="flex flex-col" style={{ gap: 12 }}>
-        <SectionHead title="Contact" />
-        <div>
-          <Field label="Phone number" hint="The desk uses it for your membership — renewals, freezes, a class moved.">
-            <TextInput id="profile-contact-phone" type="tel" autoComplete="tel" inputMode="tel" value={form.phone} placeholder="0917 123 4567"
-              onChange={(e) => set('phone', e.target.value)} style={edge('phone')} />
-          </Field>
-          {errors.phone && <FieldError>{errors.phone}</FieldError>}
-        </div>
-        <Field label="Address" hint="Optional." as="div">
-          <PlacePicker value={form.address} onChange={(v) => set('address', v)} />
-        </Field>
-      </section>
-
-      {/* ── Emergency contact ── */}
-      <section className="flex flex-col" style={{ gap: 12 }}>
-        <SectionHead title="Emergency contact" meta="Who the gym calls if something happens" />
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
-          <div>
-            <Field label="Name">
-              <TextInput value={form.emergencyName} onChange={(e) => set('emergencyName', e.target.value)} style={edge('emergencyName')} />
-            </Field>
-            {errors.emergencyName && <FieldError>{errors.emergencyName}</FieldError>}
+          <div className="pr-end">
+            <p className="flex items-start" style={{ gap: 8 }}>
+              <Lifebuoy size={14} className="flex-none" style={{ marginTop: 2 }} aria-hidden />
+              Your check-in code and membership are set by the front desk and cannot be changed here.
+            </p>
           </div>
-          <div>
-            <Field label="Phone">
-              <TextInput type="tel" inputMode="tel" value={form.emergencyPhone} onChange={(e) => set('emergencyPhone', e.target.value)} style={edge('emergencyPhone')} />
-            </Field>
-            {errors.emergencyPhone && <FieldError>{errors.emergencyPhone}</FieldError>}
-          </div>
-        </div>
-        <div className="flex flex-wrap" style={{ gap: 8 }}>
-          {RELATIONSHIPS.map((r) => (
-            <Chip key={r} label={r} on={form.emergencyRelationship === r} onClick={() => set('emergencyRelationship', form.emergencyRelationship === r ? '' : r)} />
-          ))}
-        </div>
-        {form.emergencyRelationship && !RELATIONSHIPS.includes(form.emergencyRelationship) && (
-          <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>On file: {form.emergencyRelationship}</p>
-        )}
-      </section>
-
-      {/* ── Sign-in ── */}
-      <section>
-        <SectionHead title="Sign-in" />
-        {[
-          { icon: EnvelopeSimple, label: 'Change email', meta: email, to: '/member/change-email' },
-          { icon: Key, label: 'Change password', meta: 'Needs your current password', to: '/member/change-password' },
-        ].map(({ icon: Icon, label, meta, to }, i) => (
-          <button key={to} onClick={() => navigate(to)} className="w-full flex items-center text-left noc-press-soft"
-            style={{ gap: 12, padding: '13px 0', borderBottom: i === 0 ? '1px solid var(--color-separator)' : 'none' }}>
-            <Icon size={18} style={{ color: 'var(--color-primary-300)' }} aria-hidden />
-            <span className="flex-1 min-w-0">
-              <span className="block" style={{ fontSize: 14.5, color: 'var(--color-text-primary)' }}>{label}</span>
-              <span className="block truncate" style={{ fontSize: 12, marginTop: 2, color: 'var(--color-text-muted)' }}>{meta}</span>
-            </span>
-            <CaretRight size={14} style={{ color: 'var(--color-text-muted)' }} aria-hidden />
-          </button>
-        ))}
-      </section>
-
-      <p className="flex items-start" style={{ gap: 8, fontSize: 12, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
-        <Lifebuoy size={14} className="flex-none" style={{ marginTop: 2 }} aria-hidden />
-        Your check-in code and membership are set by the front desk and cannot be changed here.
-      </p>
-
-      {/* ── Unsaved changes ── clear of the assistant bubble on the right. */}
-      {dirty && (
-        <div role="region" aria-label="Unsaved changes" style={{
-          position: 'sticky', bottom: 12, zIndex: 5, marginRight: 66,
-          display: 'flex', alignItems: 'center', gap: 8, padding: 8,
-          borderRadius: 20, background: 'var(--color-surface-raised)', border: '1px solid var(--color-hairline)',
-          boxShadow: '0 12px 32px -12px rgba(0,0,0,0.75)',
-        }}>
-          <button onClick={() => { setForm(saved); setErrors({}); }} disabled={saving}
-            className="flex-none inline-flex items-center noc-press-soft"
-            style={{ gap: 6, height: 44, padding: '0 14px', fontSize: 13.5, fontWeight: 600, color: 'var(--color-text-secondary)' }}>
-            <ArrowCounterClockwise size={15} aria-hidden /> Undo
-          </button>
-          <NocButton variant="fill" className="flex-1" disabled={saving} onClick={() => void save()}>
-            {saving ? 'Saving…' : 'Save changes'}
-          </NocButton>
-        </div>
-      )}
+        </RecordSection>
+      </article>
     </Page>
   );
 }

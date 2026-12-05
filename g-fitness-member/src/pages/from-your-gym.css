@@ -1,0 +1,152 @@
+/* From your gym (owner, 2026-12-05): the gym told as a story you scroll. Gym colours only, solid in light mode.
+   Motion is CSS scroll timelines; without support, or with reduced motion, everything simply shows. */
+.fyg {
+  --fyg-card: var(--surface-solid, var(--color-surface));
+  --fyg-tint: color-mix(in srgb, var(--color-primary) 14%, var(--surface-solid, var(--color-surface)));
+  --fyg-hair: rgb(var(--hair-rgb, 255 255 255) / .08);
+  --fyg-ink: var(--color-primary-300);
+  display: flex; flex-direction: column; gap: 30px; padding-bottom: 28px;
+}
+:root[data-mode="light"] .fyg { --fyg-card: #fff; --fyg-tint: color-mix(in srgb, var(--color-primary) 7%, #fff); --fyg-ink: var(--color-primary-700, var(--color-primary)); }
+
+/* a hairline that fills as you read */
+.fyg-progress { position: sticky; top: 0; z-index: 4; height: 2px; margin: -30px calc(-1 * var(--gutter, 16px)) 0; background: var(--fill-primary, var(--color-primary)); transform: scaleX(0); transform-origin: left; display: none; }
+
+/* the hero: the gym itself */
+.fyg-hero { display: grid; justify-items: start; gap: 10px; padding: 10px 0 2px; }
+.fyg-hero h2 { color: var(--color-text-primary); font-size: clamp(34px, 11vw, 46px); font-weight: 800; line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
+.fyg-tagline { color: var(--fyg-ink); font-size: 16px; font-weight: 700; line-height: 1.35; text-wrap: balance; }
+.fyg-welcome { max-width: 34ch; color: var(--color-text-secondary); font-size: 14px; line-height: 1.55; }
+.fyg-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+.fyg-chips li { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  color: var(--fyg-on); background: color-mix(in srgb, var(--fyg-on) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fyg-on) 18%, transparent); transition: color .6s; }
+.fyg-chips i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--fyg-on) 45%, transparent); }
+.fyg-chips li[data-on] i { background: var(--color-secondary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-secondary) 35%, transparent); }
+
+/* a chapter: its kicker, then its content; empty chapters hide */
+.fyg-ch { display: grid; gap: 14px; min-width: 0; }
+.fyg-ch:not(:has(> :not(.fyg-kicker))) { display: none; }
+.fyg-kicker { display: flex; align-items: center; gap: 10px; color: var(--fyg-ink); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.fyg-kicker::after { content: ''; flex: 1; height: 1px; background: var(--fyg-hair); }
+:root[data-mode="light"] .fyg-kicker::after { background: rgb(var(--hair-rgb, 20 20 30) / .12); }
+
+.fyg-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; white-space: nowrap; color: var(--fyg-ink); font-size: 13px; font-weight: 700; }
+.fyg-note { color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; }
+.fyg-rail { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin: 0 calc(-1 * var(--gutter, 16px)); padding: 0 var(--gutter, 16px); scroll-padding-inline: var(--gutter, 16px); }
+.fyg-rail::-webkit-scrollbar { display: none; }
+.fyg-rail > * { flex: none; scroll-snap-align: start; }
+
+/* visit: the facts, one line each */
+.fyg-facts { display: grid; margin: 0; border-radius: 20px; background: var(--fyg-card); box-shadow: inset 0 0 0 1px var(--fyg-hair); overflow: hidden; }
+.fyg-facts > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: start; gap: 12px; padding: 14px 16px; }
+.fyg-facts > div + div { border-top: 1px solid var(--fyg-hair); }
+.fyg-facts dt { display: flex; align-items: center; gap: 10px; color: var(--color-text-secondary); font-size: 13px; font-weight: 650; }
+.fyg-facts dt svg { flex: none; color: var(--fyg-ink); }
+.fyg-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--color-text-primary); font-size: 14px; font-weight: 650; line-height: 1.4; }
+.fyg-facts a { color: var(--fyg-ink); }
+
+/* the latest word */
+.fyg-latest { display: grid; overflow: hidden; border-radius: 20px; background: var(--fyg-tint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 22%, transparent); }
+.fyg-latest img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.fyg-latest > div { display: grid; gap: 6px; padding: 16px; }
+.fyg-latest h3 { display: flex; align-items: flex-start; gap: 8px; color: var(--color-text-primary); font-size: 17px; font-weight: 750; line-height: 1.3; }
+.fyg-latest h3 svg { flex: none; margin-top: 2px; color: var(--fyg-ink); }
+.fyg-latest p { color: var(--color-text-secondary); font-size: 14px; line-height: 1.55; white-space: pre-line; }
+.fyg-latest .fyg-link { justify-self: start; }
+
+/* coaches */
+.fyg-coaches { display: grid; gap: 4px; }
+.fyg-coach { display: grid; justify-items: center; gap: 4px; width: 92px; text-align: center; }
+.fyg-coach-photo { display: grid; place-items: center; width: 76px; height: 76px; overflow: hidden; border-radius: 50%; background: var(--fill-primary, var(--color-primary)); color: #fff; font-size: 26px; font-weight: 800; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); margin-bottom: 4px; }
+.fyg-coach-photo img { width: 100%; height: 100%; object-fit: cover; }
+.fyg-coach strong { color: var(--color-text-primary); font-size: 13px; font-weight: 700; }
+.fyg-coach small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--color-text-muted); font-size: 12px; line-height: 1.3; }
+.fyg-coaches > .fyg-link { justify-self: start; }
+
+/* reels: the newest as one poster, then a row */
+.fyg-reels { display: grid; gap: 12px; min-width: 0; }
+.fyg-poster { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 24px; text-align: left; background: #000; }
+.fyg-poster-art { position: absolute; inset: 0; overflow: hidden; }
+/* with no cover picture the poster's own words say what it is; the tile's source label would sit under them */
+.fyg-poster [data-reel-tile] > span { display: none; }
+.fyg-poster-art img { filter: brightness(.86); }
+.fyg-poster::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgb(0 0 0 / .78)); pointer-events: none; }
+.fyg-poster-play { position: absolute; top: 50%; left: 50%; z-index: 1; display: grid; place-items: center; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; color: #fff; background: var(--fill-primary, var(--color-primary)); box-shadow: 0 10px 30px rgb(0 0 0 / .35); }
+.fyg-poster-play svg { margin-left: 3px; }
+.fyg-poster-copy { position: absolute; inset: auto 0 0; z-index: 1; display: grid; gap: 4px; padding: 18px; color: #fff; }
+.fyg-poster-copy small { font-size: 12px; font-weight: 700; opacity: .9; }
+.fyg-poster-copy strong { font-size: 22px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+.fyg-row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.fyg-row-head h3 { color: var(--color-text-primary); font-size: 15px; font-weight: 750; }
+.fyg-reel { display: grid; gap: 6px; width: 112px; text-align: left; }
+.fyg-reel-art { position: relative; display: block; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--fyg-hair); }
+.fyg-reel-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--color-text-primary); font-size: 12px; font-weight: 650; line-height: 1.3; }
+
+/* the front desk */
+.fyg-shop ul { display: grid; margin: 0; padding: 0; list-style: none; border-radius: 20px; background: var(--fyg-card); box-shadow: inset 0 0 0 1px var(--fyg-hair); overflow: hidden; }
+.fyg-shop li + li { border-top: 1px solid var(--fyg-hair); }
+.fyg-shop li > button { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 12px 16px 12px 12px; text-align: left; }
+.fyg-shop-photo { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border-radius: 14px; color: var(--fyg-ink); background: var(--fyg-tint); }
+.fyg-shop-photo img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.fyg-shop-name { display: grid; gap: 2px; min-width: 0; }
+.fyg-shop-name strong { overflow: hidden; color: var(--color-text-primary); font-size: 14px; font-weight: 650; white-space: nowrap; text-overflow: ellipsis; }
+.fyg-shop-name small { color: var(--amber-text, var(--color-secondary)); font-size: 12px; font-weight: 700; }
+.fyg-shop-price { color: var(--color-text-primary); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fyg-shop-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+
+/* the story moves as you scroll */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .fyg-progress { display: block; animation: fyg-fill linear both; animation-timeline: scroll(nearest block); }
+    .fyg-hero > * { animation: fyg-leave linear both; animation-timeline: view(); animation-range: exit 0% exit 90%; }
+    .fyg-ch > * { animation: fyg-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+    .fyg-poster-art { animation: fyg-drift linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+    .fyg-rail > * { animation: fyg-slide linear both; animation-timeline: view(inline); animation-range: entry 0% entry 70%; }
+  }
+  .fyg-hero > * { animation-name: fyg-in; animation-duration: .6s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  .fyg-hero > :nth-child(2) { animation-delay: 60ms; } .fyg-hero > :nth-child(3) { animation-delay: 120ms; } .fyg-hero > :nth-child(4) { animation-delay: 180ms; }
+  @supports (animation-timeline: view()) { .fyg-hero > * { animation-name: fyg-leave; animation-duration: auto; animation-delay: 0s; } }
+}
+@keyframes fyg-fill { to { transform: scaleX(1); } }
+@keyframes fyg-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes fyg-leave { to { opacity: 0; transform: translateY(-40px) scale(.96); } }
+@keyframes fyg-rise { from { opacity: 0; transform: translateY(36px); } }
+@keyframes fyg-drift { from { transform: scale(1.14) translateY(-4%); } to { transform: scale(1.02) translateY(3%); } }
+@keyframes fyg-slide { from { opacity: .3; transform: translateX(24px) scale(.96); } }
+:root[data-mode="light"] .fyg .member-page-header > button { color: var(--color-primary-700, var(--color-primary)) !important; }
+
+/* The screen takes the colour of the chapter in front of you (owner, 2026-12-05: "copy the gym plan's background").
+   The same recipe as gym-plan.css: the gym's primary, its second colour, the dark, and the app's ground, eased with a
+   transition, plus a soft blurred light that drifts to a new place each chapter. FromYourGym.tsx sets fyg--<scene>. */
+.member-clean-shell #phone-screen:has(.fyg) {
+  --fyg-bg: var(--color-bg); --fyg-on: var(--color-text-primary); --fyg-soft: var(--color-text-secondary); --fyg-link: var(--fyg-ink);
+  background-color: var(--fyg-bg) !important; transition: background-color .9s cubic-bezier(.4, 0, .2, 1);
+}
+.member-clean-shell #phone-screen:has(.fyg:is(.fyg--gym, .fyg--together)) { --fyg-bg: var(--color-primary-700, #6d28d9); --fyg-on: #fff; --fyg-soft: rgb(255 255 255 / .78); --fyg-link: #fff; --fyg-glow: var(--color-secondary); --fyg-glow-o: .5; }
+.member-clean-shell #phone-screen:has(.fyg--latest) { --fyg-bg: var(--color-secondary); --fyg-on: var(--on-secondary, #1a1206); --fyg-soft: color-mix(in srgb, var(--on-secondary, #1a1206) 75%, transparent); --fyg-link: var(--on-secondary, #1a1206); --fyg-glow: var(--color-primary); }
+.member-clean-shell #phone-screen:has(.fyg--watch) { --fyg-bg: color-mix(in oklab, var(--color-primary-900, #2e1065) 45%, #060609); --fyg-on: #fff; --fyg-soft: rgb(255 255 255 / .7); --fyg-link: #fff; --fyg-glow: var(--color-secondary); --fyg-glow-o: .22; }
+:root[data-mode="light"] .member-clean-shell #phone-screen:has(.fyg--watch) { --fyg-bg: var(--color-primary-800, #5b21b6); }
+.member-clean-shell #phone-screen > main:has(.fyg) { position: relative; z-index: 1; background-color: transparent !important; }
+.member-clean-shell #phone-screen:has(.fyg)::before {
+  content: ''; position: absolute; z-index: 0; pointer-events: none; width: 130%; aspect-ratio: 1; left: -15%; top: -20%;
+  border-radius: 50%; background-color: var(--fyg-glow, color-mix(in oklab, var(--fyg-bg) 62%, #fff)); opacity: var(--fyg-glow-o, .28); filter: blur(80px);
+  transition: background-color .9s cubic-bezier(.4, 0, .2, 1), transform 1.1s cubic-bezier(.4, 0, .2, 1);
+}
+.member-clean-shell #phone-screen:has(.fyg--latest)::before { transform: translate(-18%, 30%); }
+.member-clean-shell #phone-screen:has(.fyg--coaches)::before { transform: translate(22%, 48%); }
+.member-clean-shell #phone-screen:has(.fyg--watch)::before { transform: translate(0, 12%) scale(.8); opacity: .22; }
+.member-clean-shell #phone-screen:has(.fyg--desk)::before { transform: translate(10%, 70%); }
+.member-clean-shell #phone-screen:has(.fyg--together)::before { transform: translate(-10%, 40%) scale(.9); }
+:root[data-mode="light"] .member-clean-shell #phone-screen:has(.fyg:is(.fyg--visit, .fyg--coaches, .fyg--desk))::before { opacity: 0; }
+
+/* the header and every word on the ground ride on the colour */
+.member-clean-shell .fyg > .member-page-header { --member-page-header-bg: color-mix(in srgb, var(--fyg-bg) 72%, transparent); --member-header-line: rgb(255 255 255 / .08); transition: background-color .9s; }
+.member-clean-shell .fyg > .member-page-header > button, .member-clean-shell .fyg > .member-page-header h1 { color: var(--fyg-on) !important; transition: color .6s; }
+.fyg-hero h2, .fyg-row-head h3, .fyg-coach strong { color: var(--fyg-on); transition: color .6s; }
+.fyg-welcome, .fyg-coach small, .fyg-shop-foot .fyg-note { color: var(--fyg-soft); transition: color .6s; }
+.fyg-tagline, .fyg-kicker, .fyg-coaches > .fyg-link, .fyg-row-head .fyg-link, .fyg-shop-foot .fyg-link { color: var(--fyg-link); transition: color .6s; }
+.fyg-kicker::after, :root[data-mode="light"] .fyg-kicker::after { background: color-mix(in srgb, var(--fyg-on) 18%, transparent); }
+.fyg-hero .fyg-mark, .fyg-hero > :first-child { box-shadow: 0 0 0 1px rgb(255 255 255 / .16); }
+@media (prefers-reduced-motion: reduce) {
+  .member-clean-shell #phone-screen:has(.fyg), .member-clean-shell #phone-screen:has(.fyg)::before { transition-duration: .01s; }
+}

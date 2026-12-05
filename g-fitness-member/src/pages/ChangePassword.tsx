@@ -5,9 +5,10 @@ import { supabase } from '../lib/supabaseClient';
 import { errorMessage } from '../utils/errorMessage';
 import { Page, PageTitle } from '../components/ui/page';
 import { Field } from '../components/ui/Field';
-import { Eyebrow, NocButton } from '../components/ui/noc';
+import { NocButton } from '../components/ui/noc';
+import { RecordHead, RecordSection } from '../components/account/record';
 import { PasswordInput, PasswordStrength } from '../components/auth/PasswordFields';
-import './membership-page-theme.css';
+import './sessions.css';
 import './account-settings.css';
 
 /**
@@ -101,62 +102,61 @@ export default function ChangePassword() {
   };
 
   return (
-    <Page className="member-compact-page membership-themed-page account-settings-page">
-      <PageTitle back fallback={backTo} title="Change password" subtitle="You will stay signed in on this phone" />
-      <section className="account-intro">
-        <span className="account-kicker">Account security</span>
-        <h2>A fresh password</h2>
-        <p className="account-copy">Confirm your current password, then choose a new one with at least 8 characters.</p>
-      </section>
-
-      <form onSubmit={handleSubmit} className="account-form" aria-busy={isLoading}>
-        <fieldset disabled={isLoading}><legend className="sr-only">Change password details</legend>
-        <Field label="Current password" as="div">
-          <PasswordInput label="Current password" value={currentPassword} onChange={setCurrentPassword} shown={showCurrent}
-            onToggle={() => setShowCurrent((v) => !v)} placeholder="Your password now" autoComplete="current-password" />
-        </Field>
-        <button type="button" className="account-text-link" onClick={() => navigate('/forgot-password')}>Forgot your current password?</button>
-
-        <div className="rule" />
-
-        <Field label="New password" hint="At least 8 characters." as="div">
-          <PasswordInput label="New password" value={newPassword} onChange={setNewPassword} shown={showNew}
-            onToggle={() => setShowNew((v) => !v)} placeholder="Choose a new one" autoComplete="new-password" />
-        </Field>
-
-        <PasswordStrength password={newPassword} />
-
-        <Field label="Confirm new password" as="div">
-          <PasswordInput label="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} shown={showConfirm}
-            onToggle={() => setShowConfirm((v) => !v)} placeholder="Type it again" autoComplete="new-password" />
-          {mismatch && (
-            <span className="block" role="alert" style={{ fontSize: 12.5, marginTop: 6, color: 'var(--color-secondary)' }}>
-              Passwords do not match
-            </span>
-          )}
-          {confirmPassword && !mismatch && <span className="account-inline-status" role="status" style={{ marginTop: 6 }}>Passwords match</span>}
-        </Field>
-        </fieldset>
-        {error && <p className="account-error" role="alert">{error}</p>}
-
-        <NocButton
-          type="submit"
-          variant="fill"
-          className="w-full"
-          disabled={isLoading || !currentPassword || newPassword.length < 8 || !confirmPassword || newPassword !== confirmPassword || newPassword === currentPassword}
-        >
-          {isLoading ? 'Updating…' : 'Change password'}
-        </NocButton>
-      </form>
-
-      <section>
-        <Eyebrow mark>Keeping it safe</Eyebrow>
-        <ul className="flex flex-col" style={{ gap: 6, marginTop: 10, fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
-          <li>Use a password you do not use anywhere else.</li>
-          <li>A longer phrase is easier to remember and harder to guess.</li>
-          <li>Leave out birthdays and names.</li>
-        </ul>
-      </section>
+    <Page className="sessions-page profile-record-page account-settings-page">
+      <PageTitle back hub={false} fallback={backTo} title="Change password" />
+      <article className="pr-document" aria-labelledby="pr-doc-title">
+        <RecordHead kind="Account security" title="Password">
+          Confirm your current password, then choose a new one with at least 8 characters. You will stay signed in on this phone.
+        </RecordHead>
+        <form onSubmit={handleSubmit} aria-busy={isLoading}>
+          <fieldset disabled={isLoading} style={{ display: 'contents' }}><legend className="sr-only">Change password details</legend>
+            <RecordSection id="current" number="01" title="Confirm it's you">
+              <div className="account-form">
+                <Field label="Current password" as="div">
+                  <PasswordInput label="Current password" value={currentPassword} onChange={setCurrentPassword} shown={showCurrent}
+                    onToggle={() => setShowCurrent((v) => !v)} placeholder="Your password now" autoComplete="current-password" />
+                </Field>
+              </div>
+              <button type="button" className="account-text-link" onClick={() => navigate('/forgot-password')}>Forgot your current password?</button>
+            </RecordSection>
+            <RecordSection id="new" number="02" title="New password">
+              <div className="account-form">
+                <Field label="New password" hint="At least 8 characters." as="div">
+                  <PasswordInput label="New password" value={newPassword} onChange={setNewPassword} shown={showNew}
+                    onToggle={() => setShowNew((v) => !v)} placeholder="Choose a new one" autoComplete="new-password" />
+                </Field>
+                <PasswordStrength password={newPassword} />
+                <Field label="Confirm new password" as="div">
+                  <PasswordInput label="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} shown={showConfirm}
+                    onToggle={() => setShowConfirm((v) => !v)} placeholder="Type it again" autoComplete="new-password" />
+                  {mismatch && (
+                    <span className="block" role="alert" style={{ fontSize: 12.5, marginTop: 6, color: 'var(--color-secondary)' }}>
+                      Passwords do not match
+                    </span>
+                  )}
+                  {confirmPassword && !mismatch && <span className="account-inline-status" role="status" style={{ marginTop: 6 }}>Passwords match</span>}
+                </Field>
+                {error && <p className="account-error" role="alert">{error}</p>}
+                <NocButton
+                  type="submit"
+                  variant="fill"
+                  className="w-full"
+                  disabled={isLoading || !currentPassword || newPassword.length < 8 || !confirmPassword || newPassword !== confirmPassword || newPassword === currentPassword}
+                >
+                  {isLoading ? 'Updating…' : 'Change password'}
+                </NocButton>
+              </div>
+            </RecordSection>
+          </fieldset>
+        </form>
+        <RecordSection id="safe" number="03" title="Keeping it safe">
+          <ul className="pr-list">
+            <li>Use a password you do not use anywhere else.</li>
+            <li>A longer phrase is easier to remember and harder to guess.</li>
+            <li>Leave out birthdays and names.</li>
+          </ul>
+        </RecordSection>
+      </article>
     </Page>
   );
 }

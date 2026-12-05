@@ -1,10 +1,11 @@
-import { TodayDateLine, TodayShopPreview } from '../components/home/TodayExtrasCards';
+import { TodayDateLine } from '../components/home/TodayExtrasCards';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DailyArrival from '../components/moments/DailyArrival';
 import WhatsNew from '../components/WhatsNew';
 import PushPrompt from '../components/PushPrompt';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, CaretRight, IdentificationCard, Lock } from '@phosphor-icons/react';
+import { Barbell, CalendarBlank, CaretRight, ChatCircleText, CheckCircle, ClipboardText, Confetti, IdentificationCard, List, Lock, QrCode, Snowflake, Rows, WarningCircle, type Icon } from '@phosphor-icons/react';
+import { getRelativeTime, notificationService, type Notification } from '../services/notificationService';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { Page } from '../components/ui/page';
 import { NocButton, ProgressBar, StatusPill } from '../components/ui/noc';
@@ -17,7 +18,6 @@ import { errorMessage } from '../utils/errorMessage';
 import { useLiveData } from '../hooks/useLiveData';
 import { useFeatures } from '../hooks/useFeatures';
 import { isEnabled } from '../lib/api/planFeatures';
-import { membershipTerm } from '../utils/membershipTerm';
 import { getCurrentMemberId } from '../services/bookingService';
 import {
   getMemberHome, getTodayExtras, type MemberHome, type TodayExtras,
@@ -26,24 +26,37 @@ import { startPlannedRoutine } from '../lib/startPlannedRoutine';
 import { readCache, writeCache } from '../lib/pageCache';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
-import GymMark from '../components/ui/GymMark';
 import GymUpdatesPanel from '../components/home/GymUpdatesPanel';
-import WorkoutSwitcher from '../components/home/WorkoutSwitcher';
-import GymGoalStrip from '../components/workout/GymGoalStrip';
-import DueStrip from '../components/rooms/DueStrip';
+import TodayTargetCard from '../components/home/TodayTargetCard';
+import { useCoachToday } from '../components/home/coachToday';
+import { dueLabel } from '../lib/api/rooms';
+import { todayKey } from '../utils/dates';
 import TermsUpdateStrip from '../components/legal/TermsUpdateStrip';
 import FinishPlanCard from '../components/home/FinishPlanCard';
-import ReelsStrip from '../components/home/ReelsStrip';
 import { useTour } from '../components/tour/Tour';
 import { tourFor } from '../lib/tours';
 import { useT } from '../lib/i18n';
 import { useBookingModes } from '../hooks/useBookingModes';
 
 import BookTimeRow from '../components/home/BookTimeRow';
+import SwipeRow from '../components/home/SwipeRow';
 import TodayQuickActions from '../components/home/TodayQuickActions';
 import TodayStory, { TodayHero } from '../components/home/TodayStory';
 import PinnedAnnouncementCard from '../components/home/PinnedAnnouncementCard';
 import MemberHoursCard from '../components/home/MemberHoursCard';
+import { FlippingPass } from '../components/membership/MembershipPass';
+
+/** The rest of Today's panel, by kind: never a routine, a program and a coach's assignment mixed in one list. */
+const GROUPS = [['now', ''], ['needs', 'Needs you'], ['train', 'Train'], ['coach', 'From your coach'], ['later', 'Coming up']] as const;
+const groupOf = (key: string): (typeof GROUPS)[number][0] =>
+  key === 'now' ? 'now' : key.startsWith('note-') ? 'needs' : key === 'plan' || key === 'workout' ? 'train'
+    : key.startsWith('work-') || key.startsWith('coach') ? 'coach' : 'later';
+
+/**
+ * The notifications Today puts in Needs you (owner, 2026-12-05): the kinds a member has to act on or would hate to miss.
+ * Payments, gym info and the rest stay in the bell. Unread only, so reading one takes it off Today.
+ */
+const NEEDS_YOU: Partial<Record<string, Icon>> = { booking: CalendarBlank, trainer_feedback: ChatCircleText, membership: IdentificationCard };
 
 /** Cache slots for this screen — see lib/pageCache.ts. */
 const CACHE_KEY = 'member:home';
@@ -95,6 +108,12 @@ interface Entry {
   card?: { label: string; locked: boolean };
   /** A real fraction only — `ProgressBar` draws nothing without one. */
   progress?: number;
+  /** The round icon on its row, or on Next up. */
+  icon?: Icon;
+  /** What kind of thing it is, on the right of its row (Routine, Program); the day when it has none. */
+  tag?: string;
+  /** Takes it off Today without opening it (a notification already read in passing). */
+  onDismiss?: () => void;
 }
 
 /**
@@ -128,6 +147,7 @@ export default function Home() {
   // This gym's own words and its welcome line (0110/0114). Cached for the whole
   // launch, so a hook on ten screens is one request.
   const gymApp = useGymApp();
+  const coachToday = useCoachToday(!!gymApp && moduleOn(gymApp, 'rooms'));
 
   const cached = readCache<MemberHome>(CACHE_KEY);
   const [home, setHome] = useState<MemberHome | null>(cached ?? null);
@@ -135,6 +155,12 @@ export default function Home() {
   const [loading, setLoading] = useState(cached === undefined);
   const [checkInOpen, setCheckInOpen] = useState(false);
   const dayHeadingRef = useRef<HTMLDivElement>(null);
+  const [urgent, setUrgent] = useState<Notification[]>([]);
+  // List (titles only) or Full (every detail and button) for the rest of the day (owner, 2026-12-05). Kept for this
+  // visit only: remembering it would need a column, never localStorage.
+  const [listView, setListView] = useState(true);
+  // In List a tap opens the row in place first (its words and buttons); the page is one more tap.
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const t = useT();
   // The same answer the bar's check-in block shows — one source, so the two can
   // never disagree (they did, 2026-10-26).
@@ -152,6 +178,9 @@ export default function Home() {
       // The card data first, so the page paints; the agenda's extras follow.
       setHome(writeCache(CACHE_KEY, await getMemberHome(id)));
       setExtras(writeCache(EXTRAS_KEY, await getTodayExtras(id)));
+      // Needs you: a failed read leaves the bell to say it, Today just shows none.
+      void notificationService.getBellNotifications(id)
+        .then((list) => setUrgent(list.filter((n) => !n.read && NEEDS_YOU[n.type]).slice(0, 3)), () => setUrgent([]));
     } catch (err) {
       if (!quiet) toast.error(errorMessage(err, 'Could not load your day'));
     } finally {
@@ -182,26 +211,9 @@ export default function Home() {
   }
 
 
-  const term = membershipTerm(home.daysLeft, home.neverExpires);
   const checkedIn = liveCheckedIn ?? home.checkedInToday;
   const primaryAction = home.frozen ? 'none' : home.expired ? 'renew'
     : !checkedIn && moduleOn(gymApp, 'checkin') ? 'checkin' : 'workout';
-  const plan = home.planName;
-  const shortDate = (key: string) =>
-    new Date(`${key}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-
-  // The membership row's line: the plan is in its title, so the line is the time left and the end date.
-  const membershipMeta = home.frozen
-    ? 'Frozen · your days are kept'
-    : home.expired
-      ? (home.expiryDate ? `Expired ${shortDate(home.expiryDate)} — renew to come back` : 'No active membership — choose a plan')
-      : term.kind === 'unlimited'
-        ? 'No expiry'
-        : home.cancelled && home.expiryDate
-          ? `Cancelled · access to ${shortDate(home.expiryDate)}`
-          : term.value === 'Today'
-            ? 'Last day today'
-            : home.expiryDate ? `Active · until ${shortDate(home.expiryDate)}` : `${term.value} ${term.unit} left`.replace(/\s+/g, ' ');
 
   // ── Week marks ──
   const planned = extras?.plannedDays ?? null;
@@ -211,13 +223,13 @@ export default function Home() {
 
   if (home.frozen) {
     entries.push({
-      key: 'now', gutter: 'Now', live: true,
+      key: 'now', gutter: 'Now', live: true, icon: Snowflake,
       title: 'Membership frozen',
       meta: 'You cannot check in or book while it is frozen, and the days you have left are kept. Ask the front desk to start it again.',
     });
   } else if (home.expired) {
     entries.push({
-      key: 'now', gutter: 'Now', live: true,
+      key: 'now', gutter: 'Now', live: true, icon: WarningCircle,
       title: home.expiryDate ? 'Membership expired' : 'No active membership',
       meta: 'Renew at the front desk to check in and book again.',
     });
@@ -225,7 +237,7 @@ export default function Home() {
     const at = home.checkedInToday && home.checkInAtToday ? ` at ${clock(home.checkInAtToday)}` : '';
     const points = extras?.checkinPoints != null && moduleOn(gymApp, 'points') ? `${extras.checkinPoints} points added. ` : '';
     entries.push({
-      key: 'now', gutter: 'Now', live: true,
+      key: 'now', gutter: 'Now', live: true, icon: CheckCircle,
       title: `Checked in${at}`,
       meta: `${points}Have a good session.`,
       // Not "show my code again": the sheet refuses a live code to someone
@@ -237,7 +249,7 @@ export default function Home() {
     const open = extras?.closingTime ? `The floor is open until ${hourLabel(extras.closingTime)}.` : '';
     const booked = bookedToday ? '' : ' Nothing booked today.';
     entries.push({
-      key: 'now', gutter: 'Now', live: true,
+      key: 'now', gutter: 'Now', live: true, icon: QrCode,
       title: 'Check in to your gym',
       meta: `${open}${booked}`.trim() || undefined,
       action: 'Show check-in code', onClick: () => setCheckInOpen(true),
@@ -249,7 +261,7 @@ export default function Home() {
     // A routine planned for today stays offered after the check-in — standing
     // in the gym is exactly when you would start it (0089).
     entries.push({
-      key: 'plan', gutter: 'Today',
+      key: 'plan', gutter: 'Today', icon: Barbell, tag: todayRoutine ? 'Routine' : 'Planned',
       title: todayRoutine ? todayRoutine.name : 'Training day',
       meta: todayRoutine
         ? (home.checkedInToday ? 'Planned for today' : extras?.remindAt ? `Planned for ${hourLabel(extras.remindAt)}` : 'Planned for today')
@@ -263,7 +275,7 @@ export default function Home() {
     // No routine planned for today: the way to train is still here — it was the
     // "Start a workout" button under the agenda, which repeated a planned day's Start.
     entries.push({
-      key: 'workout', gutter: 'Today',
+      key: 'workout', gutter: 'Today', icon: Barbell, tag: 'Workout',
       title: 'Start a workout',
       meta: 'Pick one of your routines, or start an empty workout.',
       card: { label: lockedOut('workout_tracker') ? 'See routines' : 'Start a workout', locked: lockedOut('workout_tracker') },
@@ -271,10 +283,61 @@ export default function Home() {
     });
   }
 
+  // The coach's classwork, the most urgent two (owner, 2026-12-04): it was a separate "Due this week" list.
+  if (!home.frozen && !home.expired) {
+    const now = todayKey();
+    for (const w of coachToday.work.slice(0, 2)) {
+      entries.push({
+        key: `work-${w.id}`, icon: w.kind === 'workout' ? Barbell : ClipboardText,
+        gutter: w.overdue || w.dueOn === now ? 'Today' : new Date(`${w.dueOn}T12:00:00+08:00`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'Asia/Manila' }),
+        title: w.title,
+        meta: `${w.kind === 'workout' ? 'Workout' : 'Check in'} from your coach · ${w.overdue ? 'was due' : 'due'} ${dueLabel(w.dueOn)}`,
+        pill: w.overdue ? { label: 'Overdue', tone: 'action' } : undefined,
+        action: 'Open', onClick: () => navigate(`/member/rooms/${w.roomId}?tab=classwork`),
+      });
+    }
+  }
+
+  // What the coach wrote (were the switcher's From coach tab): the newest, and the way to all of them.
+  const coach = coachToday.coach;
+  const plan = coach?.plans[0];
+  if (coach && plan && !home.frozen && !home.expired) {
+    const isRoutine = plan.kind === 'routine';
+    entries.push({
+      key: 'coach-plan', gutter: 'Coach', icon: isRoutine ? Barbell : CalendarBlank, tag: isRoutine ? 'Routine' : 'Program',
+      title: plan.body.split('\n')[0] || (isRoutine ? 'Your routine' : 'Your program'),
+      meta: `${isRoutine ? 'A routine' : 'A program'} from ${coach.first} · ${new Date(plan.at).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' })}`,
+      action: isRoutine ? 'Open routine' : 'Open program',
+      onClick: () => navigate(isRoutine ? `/member/track/routine/${plan.refId}` : `/member/program/${plan.refId}`),
+    });
+    if (coach.plans.length > 1) entries.push({
+      key: 'coach-plans', gutter: 'Coach', icon: ClipboardText, tag: '',
+      title: `Everything from ${coach.first}`, meta: `${coach.plans.length} routines and programs`,
+      action: 'See all', onClick: () => navigate(`/member/rooms/${coach.roomId}?tab=classwork`),
+    });
+  }
+
+  for (const n of urgent) {
+    entries.push({
+      key: `note-${n.id}`, gutter: 'Needs you', icon: NEEDS_YOU[n.type], tag: getRelativeTime(n.timestamp),
+      title: n.title, meta: n.message, action: n.actionUrl ? 'Open' : 'See it',
+      onClick: () => {
+        void notificationService.setRead([n.id], true).catch(() => undefined);
+        setUrgent((list) => list.filter((x) => x.id !== n.id));
+        navigate(n.actionUrl ?? '/member/notifications');
+      },
+      // Read without opening, so "Session confirmed" and the like never stack up (owner, 2026-12-05). The bell keeps it.
+      onDismiss: () => {
+        void notificationService.setRead([n.id], true).catch(() => undefined);
+        setUrgent((list) => list.filter((x) => x.id !== n.id));
+      },
+    });
+  }
+
   if (home.unreadCoachNote) {
     const n = home.unreadCoachNote;
     entries.push({
-      key: 'coach', gutter: 'New',
+      key: 'coach', gutter: 'New', icon: ChatCircleText,
       title: n.count === 1 ? `A note from ${n.from ?? 'your coach'}` : `${n.count} new coach notes`,
       meta: n.title,
       action: 'Read', onClick: () => navigate('/member/coach-notes'),
@@ -285,7 +348,7 @@ export default function Home() {
   if (b?.startsAt) {
     const more = home.upcomingCount > 1 ? ` · ${home.upcomingCount - 1} more booked` : '';
     entries.push({
-      key: 'booking',
+      key: 'booking', icon: CalendarBlank,
       gutter: isToday(b.startsAt) ? 'Today' : new Date(b.startsAt).toLocaleDateString('en-US', { weekday: 'short' }),
       title: `${b.title} · ${clock(b.startsAt)}`,
       meta: `${b.subtitle ?? ''}${more}`.replace(/^ · /, '') || undefined,
@@ -298,7 +361,7 @@ export default function Home() {
   if (home.nextEvent && moduleOn(gymApp, 'events')) {
     const e = home.nextEvent;
     entries.push({
-      key: 'event',
+      key: 'event', icon: Confetti,
       gutter: new Date(e.startsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
       title: e.title,
       meta: [clock(e.startsAt), e.location].filter(Boolean).join(' · '),
@@ -328,12 +391,21 @@ export default function Home() {
       <TodayStory primaryAction={primaryAction}>
       <TodayDateLine showPoints={!!gymApp && moduleOn(gymApp, 'points')} />
 
-      <PinnedAnnouncementCard appearance="notice" />
       <MemberHoursCard today />
       <TodayHero checkedIn={checkedIn} unavailable={home.frozen || home.expired}
         onContinue={() => {
-          dayHeadingRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-          dayHeadingRef.current?.focus({ preventScroll: true });
+          // Scrolls <main> only: scrollIntoView also moved the page itself, lifting the app off the screen and
+          // showing the hero's floor under the tab bar. It stops below the greeting bar, which floats over <main>.
+          const el = dayHeadingRef.current;
+          const main = el?.closest('main');
+          if (!el || !main) return;
+          const top = Math.max(main.getBoundingClientRect().top, document.querySelector('.member-tab-header')?.getBoundingClientRect().bottom ?? 0);
+          // Less the chapter's reveal offset: it sits 22px low until it rises into place.
+          const chapter = el.closest<HTMLElement>('.today-chapter');
+          const rising = chapter ? new DOMMatrix(getComputedStyle(chapter).transform).m42 : 0;
+          main.scrollTo({ top: main.scrollTop + el.getBoundingClientRect().top - rising - top - 12,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+          el.focus({ preventScroll: true });
         }} />
       {/* ── The strip: membership, this month, this week, the streak ── */}
       <div className="flex flex-col" style={{ gap: 10 }}>
@@ -341,46 +413,7 @@ export default function Home() {
             line inside the strip — readable, never tappable, never called "membership". */}
         {/* Your membership, as a card (owner, 2026-11-11: "enhance the UI"): the plan, the days left large, how much of the
             term is left as a bar, and the whole card opens the Membership tab. The gym's colours, amber when it needs you. */}
-        {(() => {
-          const urgent = home.frozen || home.expired || home.expiringSoon;
-          const total = home.startDate && home.expiryDate
-            ? Math.max(1, Math.round((new Date(`${home.expiryDate}T00:00:00`).getTime() - new Date(`${home.startDate}T00:00:00`).getTime()) / 86_400_000))
-            : null;
-          const left = !home.expired && !home.frozen && home.daysLeft != null && total ? Math.max(0, Math.min(1, home.daysLeft / total)) : null;
-          return (
-            <button type="button" onClick={() => navigate('/member/membership?tab=membership')} data-today-membership data-urgent={urgent}
-              aria-label={`${plan ? `${plan} membership` : 'Your membership'}: ${membershipMeta}. Open Membership`}
-              className="w-full text-left noc-press-soft today-membership-pass">
-              <span className="today-membership-pass-header">
-                <span>{gymApp ? <><GymMark name={gymApp.gymName} logoUrl={gymApp.logoUrl} size={25} /><span>{gymApp.shortName?.trim() || gymApp.gymName}</span></> : <IdentificationCard size={22} />}</span>
-                <span className="today-membership-state">{home.frozen ? 'Frozen' : home.expired ? 'Expired' : home.cancelled ? 'Cancelled' : home.expiringSoon ? 'Ending soon' : 'Active'}</span>
-              </span>
-              <span className="today-membership-pass-label">Your membership</span>
-              <span className="flex items-center today-membership-pass-main" style={{ gap: 12 }}>
-                <span className="flex-1 min-w-0">
-                  <span className="block truncate" style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                    {plan || 'Membership'}
-                  </span>
-                  <span className="block truncate today-membership-meta">
-                    {membershipMeta}
-                  </span>
-                </span>
-                {!home.expired && !home.frozen && home.daysLeft != null && term.kind !== 'unlimited' && (
-                  <span className="flex-none text-right tabular-nums" aria-hidden>
-                    <span className="block today-membership-days">{home.daysLeft}</span>
-                    <span className="block today-membership-days-label">{home.daysLeft === 1 ? 'day left' : 'days left'}</span>
-                  </span>
-                )}
-              </span>
-              {left != null && (
-                <span className="block" style={{ marginTop: 11 }} data-membership-left={left.toFixed(2)}>
-                  <ProgressBar fraction={left} tone={urgent ? 'action' : 'structure'} />
-                </span>
-              )}
-              <span className="today-membership-pass-footer"><span>View membership</span><CaretRight size={15} /></span>
-            </button>
-          );
-        })()}
+        <FlippingPass home={home} data-today-membership="" />
         {/* What the plan holds back — one line, and the screen that lists it. */}
         {home.access && !home.access.isFullAccess && !home.frozen && (
           <button onClick={() => navigate('/member/membership?tab=membership')}
@@ -394,13 +427,6 @@ export default function Home() {
           </button>
         )}
 
-        {(home.expired || home.expiringSoon) && !home.frozen && (
-          <NocButton variant={primaryAction === 'renew' ? 'fill' : 'ghost'}
-            className={primaryAction === 'renew' ? undefined : 'today-quiet-action today-renew-soon'}
-            onClick={() => navigate('/member/renew-membership')}>
-            {home.expired ? 'Renew membership' : `Renew — ${term.value} ${term.unit} left`.replace(/\s+/g, ' ')}
-          </NocButton>
-        )}
         {!home.expired && !home.expiringSoon && !home.frozen && home.access && !home.access.isFullAccess && (
           <NocButton variant="ghost" onClick={() => navigate('/member/renew-membership')}>
             Compare membership plans
@@ -414,95 +440,108 @@ export default function Home() {
       {/* The first open of the day (wave 1): streak and earned level, then it folds away. */}
 
       <div ref={dayHeadingRef} tabIndex={-1} className="today-chapter" data-today-reveal>
-        <span aria-hidden="true">01</span><div><h2>{t('Your next steps')}</h2><p>{t('A little movement starts here.')}</p></div>
+        <div><h2>{t('Your next steps')}</h2><p>{t('A little movement starts here.')}</p></div>
+        <div className="today-view-toggle" role="group" aria-label={t('How to show your day')}>
+          <button type="button" aria-pressed={listView} onClick={() => setListView(true)}><List size={15} weight="bold" aria-hidden="true" />{t('List')}</button>
+          <button type="button" aria-pressed={!listView} onClick={() => setListView(false)}><Rows size={15} weight="bold" aria-hidden="true" />{t('Full')}</button>
+        </div>
       </div>
-      {/* ── The day: Now, Today, a date, Later — each label once, at the top of its group ── */}
-      <section aria-label="Your day" className="noc-rows" data-today-timeline>
-        {entries.filter((entry) => entry.key !== 'end').map((e, i) => {
-          const card = e.card;
-          const head = i === 0 || entries[i - 1].gutter !== e.gutter;
-          const content = (
-            <>
-              <span className="block" style={{
-                fontSize: 15, fontWeight: 600,
-                color: e.titleMuted ? 'var(--color-text-muted)' : 'var(--color-text-primary)',
-              }}>
-                {e.title}
-              </span>
-              {e.meta && (
-                <span className="block" style={{ fontSize: 12.5, marginTop: 3, lineHeight: 1.45, color: 'var(--color-text-muted)' }}>
-                  {e.meta}
-                </span>
-              )}
-              {e.progress != null && <span className="block" style={{ marginTop: 8 }}><ProgressBar fraction={e.progress} /></span>}
-              {e.pill && <span className="block" style={{ marginTop: 8 }}><StatusPill {...e.pill} /></span>}
-              {e.action && (
-                <span data-timeline-action className="inline-block" style={{ marginTop: 8, fontSize: 12.5, fontWeight: 600, color: 'var(--color-secondary)' }}>
-                  {e.action}
-                </span>
-              )}
-            </>
-          );
-          return (
-            <div key={e.key} className="flex" style={{ gap: 14 }} data-today-reveal data-timeline-group={head ? e.gutter : undefined}>
-              <span className="flex-none" style={{ width: 44, paddingTop: 2, fontSize: 12,
-                color: e.live ? 'var(--color-primary-300)' : 'var(--color-text-muted)', fontWeight: e.live ? 600 : 400 }}>
-                {head ? e.gutter : ''}
-              </span>
-              <div className="relative flex-1 min-w-0" style={{
-                borderLeft: '1px solid rgb(var(--hair-rgb, 233 233 237) / 0.12)',
-                paddingLeft: 16,
-                paddingBottom: i === entries.length - 1 ? 0 : 20,
-              }}>
-                <span aria-hidden className="absolute rounded-full" style={{
-                  left: -4, top: 6, width: 7, height: 7,
-                  background: e.live ? 'var(--color-primary)' : 'var(--color-surface-high)',
-                  boxShadow: e.live ? '0 0 9px var(--color-primary)' : '0 0 0 1px rgb(var(--hair-rgb, 233 233 237) / 0.18)',
-                }} />
-                {card ? (
-                  <WorkoutSwitcher programs={moduleOn(gymApp, 'programs')} primary={primaryAction === 'workout'}>
-                    {primary => (
-                      <div data-today-workout style={{ border: '1px solid var(--color-hairline)', borderRadius: 14,
-                        background: 'var(--color-surface)', padding: 12 }}>
-                        {content}
-                        <span className="block" style={{ marginTop: 10 }}>
-                          <NocButton variant={primary ? 'fill' : 'ghost'}
-                            className={primary ? 'w-full' : 'w-full today-quiet-action'} onClick={e.onClick}
-                            icon={card.locked ? <Lock size={15} aria-label="Not on your plan" /> : <Barbell size={15} />}>
-                            {card.label}
-                          </NocButton>
-                        </span>
-                      </div>
-                    )}
-                  </WorkoutSwitcher>
-                ) : e.onClick
-                  ? <button onClick={e.onClick} className="w-full text-left block">{content}</button>
-                  : <div>{content}</div>}
+      {/* ── The day (owner, 2026-12-05): one Next up card with the one amber button, then what else is coming as
+          tiles. It was a timeline in a box, with the workout in a box of tabs inside it. ── */}
+      {(() => {
+        const heroKey = primaryAction === 'workout' ? entries.find((e) => e.card)?.key ?? 'now' : 'now';
+        const hero = entries.find((e) => e.key === heroKey) ?? entries[0];
+        const rest = entries.filter((e) => e.key !== hero.key && e.key !== 'end');
+        const HeroIcon = hero.icon;
+        // The button never repeats the title above it (Start a workout over Start a workout).
+        const heroLabel = hero.card?.label ?? hero.action;
+        const heroAction = heroLabel === hero.title ? t("Let's train") : heroLabel;
+        const programs = moduleOn(gymApp, 'programs');
+        return (
+          <div className="today-day" data-today-reveal data-view={listView ? 'list' : 'full'}>
+            <section className="today-next today-day-row" aria-labelledby="today-next-title" data-timeline-group={hero.gutter}
+              data-today-workout={hero.card ? '' : undefined}>
+              <span className="today-day-icon" data-live aria-hidden="true">{HeroIcon && <HeroIcon size={20} weight="bold" />}</span>
+              <div className="today-next-copy">
+                <span className="today-next-eyebrow">{t('Next up')}</span>
+                <h3 id="today-next-title">{hero.title}</h3>
+                {hero.meta && <p>{hero.meta}</p>}
+                {hero.pill && <span className="block" style={{ marginTop: 4 }}><StatusPill {...hero.pill} /></span>}
+                {heroAction && hero.onClick && (
+                  <button type="button" className="today-next-cta" onClick={hero.onClick}>
+                    {hero.card?.locked ? <Lock size={16} aria-label="Not on your plan" /> : hero.card ? <Barbell size={16} weight="bold" /> : null}
+                    {heroAction}
+                  </button>
+                )}
               </div>
-            </div>
-          );
-        })}
-      {!entries.some(e => e.card) && moduleOn(gymApp, 'programs') && <ProgramNext primary={primaryAction === 'workout'} />}
-      </section>
+            </section>
+            {/* The rest in three kinds, never mixed (owner, 2026-12-05): how you train (your workout or routine, your
+                program), what your coach set you (assignments, and the routines and programs they wrote), then what is
+                booked. A group with nothing in it is hidden (CSS), so a program row that draws nothing leaves no label. */}
+            <section className="today-tiles" aria-label="The rest of your day" data-today-timeline>
+              {GROUPS.map(([group, label]) => {
+                const rows = rest.filter((e) => groupOf(e.key) === group);
+                return (
+                  <div key={group} className="today-day-group" data-group={group}>
+                    {label && <h4>{t(label)}</h4>}
+                    {group === 'needs' && <PinnedAnnouncementCard appearance="row" list={listView} />}
+                    {rows.map((e, i) => {
+                      const Glyph = e.card?.locked ? Lock : e.icon;
+                      const action = e.card?.label ?? e.action;
+                      const tag = e.tag ?? (e.gutter === 'Now' ? '' : e.gutter);
+                      const head = i === 0 || rows[i - 1].gutter !== e.gutter;
+                      const label = action && action !== e.title ? action : t('Open');
+                      // One shape for every row: a hit area under the buttons. In Full it opens the page; in List it opens
+                      // the row in place (words and buttons), so the member reads it before going anywhere.
+                      return (
+                        <SwipeRow key={e.key} onDismiss={e.onDismiss} className="today-tile today-day-row" data-timeline-group={head ? e.gutter : undefined}
+                          data-today-workout={e.card ? '' : undefined} data-open={listView && openRow === e.key ? '' : undefined}>
+                          {listView
+                            ? <button type="button" className="today-row-hit" aria-expanded={openRow === e.key} aria-label={e.title}
+                                onClick={() => setOpenRow((o) => (o === e.key ? null : e.key))} />
+                            : e.onClick && <button type="button" className="today-row-hit" onClick={e.onClick} tabIndex={-1} aria-hidden="true" />}
+                          <span className="today-day-icon" aria-hidden="true">{Glyph && <Glyph size={20} weight="bold" />}</span>
+                          <span className="today-tile-copy">
+                            <strong>{e.title}</strong>
+                            {e.meta && <span>{e.meta}</span>}
+                            {e.progress != null && <span className="block" style={{ marginTop: 6 }}><ProgressBar fraction={e.progress} /></span>}
+                            {e.pill && <span className="block" style={{ marginTop: 6 }}><StatusPill {...e.pill} /></span>}
+                            {/* The way in looks like a button (owner, 2026-12-05: never a word that might be one). */}
+                            {(e.onClick || e.onDismiss) && <span className="today-row-actions">
+                              {e.onClick && <button type="button" className="today-row-btn" data-tone={group === 'later' ? undefined : 'action'} data-timeline-action
+                                onClick={e.onClick}>{label}<CaretRight size={13} weight="bold" aria-hidden="true" /></button>}
+                              {e.onDismiss && <button type="button" className="today-row-btn" onClick={e.onDismiss}>{t('Dismiss')}</button>}
+                            </span>}
+                          </span>
+                          <span className="today-tile-end">
+                            {tag && <small>{tag}</small>}
+                          </span>
+                        </SwipeRow>
+                      );
+                    })}
+                    {group === 'train' && programs && <ProgramNext list={listView} />}
+                  </div>
+                );
+              })}
+            </section>
+          </div>
+        );
+      })()}
 
       <BookTimeRow />
       <TodayQuickActions gymApp={gymApp} />
       <section className="today-story-section" aria-labelledby="today-week-title">
-      <div className="today-chapter" data-today-reveal><span aria-hidden="true">02</span><div><h2 id="today-week-title">{t('Your calendar')}</h2><p>{t('Every visit is a step forward.')}</p></div></div>
+      <div className="today-chapter" data-today-reveal><div><h2 id="today-week-title">{t('Your calendar')}</h2><p>{t('Every visit is a step forward.')}</p></div></div>
       <div className="member-home-fold-body" data-today-reveal>
       <DailyArrival />
       <TodayCalendar planned={planned} remindAt={extras?.remindAt} showStreak={moduleOn(gymApp, 'streaks')} slots={moduleOn(gymApp, 'slots')} />
       </div></section>
-      <GymUpdatesPanel>
-        <ReelsStrip />
-        {gymApp && moduleOn(gymApp, 'shop') && <TodayShopPreview />}
-        {moduleOn(gymApp, 'engagement') && <GymGoalStrip />}
-      </GymUpdatesPanel>
+      <TodayTargetCard />
+      <GymUpdatesPanel />
 
       {/* Things to read or finish, below the day: each renders nothing when it has nothing to say. */}
       <div className="today-story-notices" data-today-reveal>
-      {moduleOn(gymApp, 'rooms') && <DueStrip />}
-      <TermsUpdateStrip />
+            <TermsUpdateStrip />
       <FinishPlanCard />
       <PushPrompt quiet />
       </div>

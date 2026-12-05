@@ -14,6 +14,7 @@ import ClassworkTab from '../../components/rooms/ClassworkTab';
 import PeopleTab from '../../components/rooms/PeopleTab';
 import ProgressTab from '../../components/rooms/ProgressTab';
 import TimelineTab from '../../components/rooms/TimelineTab';
+import RoomPackage from '../../components/coaching/RoomPackage';
 import { leaveRoom, myRooms, setArchived, updateRoom, type Room as RoomT } from '../../lib/api/rooms';
 
 type Tab = 'together' | 'stream' | 'classwork' | 'people' | 'progress';
@@ -60,7 +61,9 @@ export default function Room() {
   // chat, notes and the coach's routines in one timeline — then classwork.
   const pt = room.kind === 'pt';
   const tabs: { id: Tab; label: string }[] = pt
-    ? [{ id: 'together', label: 'Chat' }, { id: 'classwork', label: 'Classwork' },
+    // A member's package room (2026-12-04): the second tab holds the whole package, not only classwork. The id stays
+    // 'classwork' so every notification link (?tab=classwork) still lands on it.
+    ? [{ id: 'together', label: 'Chat' }, { id: 'classwork', label: mode === 'member' ? 'Package' : 'Classwork' },
        ...(mode === 'trainer' ? [{ id: 'progress' as Tab, label: 'Progress' }] : [])]
     : [{ id: 'stream', label: 'Stream' }, { id: 'classwork', label: 'Classwork' }, { id: 'people', label: 'People' },
        ...(mode === 'trainer' ? [{ id: 'progress' as Tab, label: 'Progress' }] : [])];
@@ -83,8 +86,6 @@ export default function Room() {
   const sheetRow = { gap: 0 };
   return (
     <div className="noc-chat chat-room" data-room={room.id}>
-      {/* The Assistant's backdrop: a soft glow and two faint rings in the gym's colour (2026-11-24). */}
-      <div className="chat-backdrop" aria-hidden><span /><i /></div>
       <div className="noc-chat-head cf-row-head">
         <PageTitle back fallback={fallback} title={room.name}
           subtitle={`${KIND[room.kind]}${mode === 'member' ? ` · ${room.trainerName}` : ` · ${room.memberCount} member${room.memberCount === 1 ? '' : 's'}`}${room.archived ? ' · closed' : ''}`}
@@ -106,7 +107,7 @@ export default function Room() {
             {tab === 'stream' && (
               <StreamTab room={room} canPost={isTrainer} canComment={isTrainer || (mode === 'member' && room.fullAccess)} />
             )}
-            {tab === 'classwork' && <ClassworkTab room={room} mode={mode} />}
+            {tab === 'classwork' && (pt && mode === 'member' ? <RoomPackage room={room} /> : <ClassworkTab room={room} mode={mode} />)}
             {tab === 'people' && <PeopleTab room={room} mode={isTrainer ? 'trainer' : 'member'} onChanged={() => void load()} />}
             {tab === 'progress' && isTrainer && <ProgressTab room={room} />}
           </div>

@@ -289,7 +289,7 @@ async (page) => {
   // 5. Rewards: the coin and the balance.
   await go('/member/rewards');
   await page.waitForTimeout(1600);
-  out.push('Rewards shows the turning coin and the balance: ' + ((await page.locator('[data-rewards-balance] .lv-coin').count()) === 1 && /360/.test(await text()) ? 'yes' : 'NO'));
+  out.push('Rewards shows the turning coin and the balance: ' + ((await page.locator('[data-rewards-balance] .rw-coin').count()) === 1 && /360/.test(await text()) ? 'yes' : 'NO'));
   await page.screenshot({ path: 'shots/lively-rewards.png' });
 
   // 6. Challenges: one you are close to says so, in amber.

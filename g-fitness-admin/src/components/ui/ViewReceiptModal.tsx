@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import ReceiptSheet from '../ReceiptSheet';
 import { getGymSettings, type GymSettingsRow } from '../../lib/api/settings';
 import type { ReceiptDoc } from '../../lib/receipt';
+import { supabase } from '../../lib/supabaseClient';
 
 interface Payment {
   id: string;
@@ -33,11 +34,22 @@ const METHOD: Record<string, string> = { cash: 'Cash', gcash: 'GCash', maya: 'Ma
  * An unreadable setting leaves the line off rather than printing another name. */
 export default function ViewReceiptModal({ isOpen, onClose, payment }: ViewReceiptModalProps) {
   const [gym, setGym] = useState<GymSettingsRow | null>(null);
+  /** The member's signature on this payment (0310); null when unsigned or before 0310 is live. */
+  const [signature, setSignature] = useState<ReceiptDoc['signature']>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     getGymSettings().then(setGym).catch(() => setGym(null));
   }, [isOpen]);
+  const paymentId = payment?.id ?? null;
+  useEffect(() => {
+    if (!isOpen || !paymentId) return;
+    let live = true;
+    void supabase.rpc('payment_signature', { p_payment: paymentId }).then(({ data, error }) => {
+      if (live) setSignature(error || !data ? null : data as ReceiptDoc['signature']);
+    });
+    return () => { live = false; };
+  }, [isOpen, paymentId]);
 
   if (!isOpen || !payment) return null;
 
@@ -64,6 +76,7 @@ export default function ViewReceiptModal({ isOpen, onClose, payment }: ViewRecei
       { label: 'Paid by', value: METHOD[payment.method.toLowerCase()] ?? payment.method },
     ],
     total: payment.amount,
+    signature,
     footer: [
       'Thank you for training with us.',
       gym?.phone ? `Questions about this receipt? Call ${gym.phone}.` : 'Questions about this receipt? Ask at the front desk.',

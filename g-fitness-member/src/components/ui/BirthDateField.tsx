@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Cake } from 'lucide-react';
 import { dateBounds, withinBounds } from '../../lib/dateRules';
+import { ChoiceGrid } from './InlineChoices';
+import { inlineTrigger } from './inlineTrigger';
 
 /**
  * Day / month / year selects for a birth date.
@@ -63,6 +65,9 @@ export default function BirthDateField({
   const newest = Number(bounds.max.slice(0, 4));
   const oldest = Number(bounds.min.slice(0, 4));
   const [tooYoung, setTooYoung] = useState(false);
+  // Which part's choices are open under the row (owner, 2026-12-05: on the page, never a floating sheet).
+  const [open, setOpen] = useState<null | 'm' | 'd' | 'y'>(null);
+  const toggle = (k: 'm' | 'd' | 'y') => () => setOpen((o) => (o === k ? null : k));
 
   /**
    * The three parts are held locally, not derived from `value`.
@@ -122,27 +127,43 @@ export default function BirthDateField({
       <div className="flex items-center gap-2">
         <Cake size={15} className="flex-shrink-0" style={{ color: 'var(--color-text-muted)' }} />
 
-        <select id={`${id}-m`} aria-label="Month" value={month || ''}
+        <select id={`${id}-m`} aria-label="Month" value={month || ''} {...inlineTrigger(open === 'm', toggle('m'))}
           onChange={(e) => commit(year, Number(e.target.value), day)}
           className="flex-1 min-w-0 px-3 py-3 text-xs font-semibold" style={selectStyle}>
           <option value="">Month</option>
           {MONTHS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
         </select>
 
-        <select aria-label="Day" value={day || ''}
+        <select aria-label="Day" value={day || ''} {...inlineTrigger(open === 'd', toggle('d'))}
           onChange={(e) => commit(year, month, Number(e.target.value))}
           className="px-3 py-3 text-xs font-semibold" style={{ ...selectStyle, width: 78 }}>
           <option value="">Day</option>
           {days.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
 
-        <select aria-label="Year" value={year || ''}
+        <select aria-label="Year" value={year || ''} {...inlineTrigger(open === 'y', toggle('y'))}
           onChange={(e) => commit(Number(e.target.value), month, day)}
           className="px-3 py-3 text-xs font-semibold" style={{ ...selectStyle, width: 92 }}>
           <option value="">Year</option>
           {years.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
       </div>
+      {/* Each pick moves on to the next part still empty, so a birthday is three taps. */}
+      {open === 'm' && (
+        <ChoiceGrid title="Month" cols={4} value={month ? String(month) : ''} onClose={() => setOpen(null)}
+          items={MONTHS.map((name, i) => ({ value: String(i + 1), label: name.slice(0, 3) }))}
+          onPick={(v) => { commit(year, Number(v), day); setOpen(!day ? 'd' : !year ? 'y' : null); }} />
+      )}
+      {open === 'd' && (
+        <ChoiceGrid title={month ? `Day in ${MONTHS[month - 1]}` : 'Day'} cols={7} value={day ? String(day) : ''} onClose={() => setOpen(null)}
+          items={days.map((n) => ({ value: String(n), label: String(n) }))}
+          onPick={(v) => { commit(year, month, Number(v)); setOpen(!year ? 'y' : !month ? 'm' : null); }} />
+      )}
+      {open === 'y' && (
+        <ChoiceGrid title="Year" cols={4} scroll value={year ? String(year) : ''} startAt={String(newest - 10)} onClose={() => setOpen(null)}
+          items={years.map((n) => ({ value: String(n), label: String(n) }))}
+          onPick={(v) => { commit(Number(v), month, day); setOpen(!month ? 'm' : !day ? 'd' : null); }} />
+      )}
       {tooYoung && (
         <p role="alert" style={{ fontSize: 12.5, marginTop: 6, color: 'var(--color-secondary)' }}>
           You need to be at least {minAge} to join.

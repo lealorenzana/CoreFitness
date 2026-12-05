@@ -212,3 +212,56 @@
 .gc-poll-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .gc-poll small { font-size: 12px; color: var(--gc-muted); padding: 0 4px; }
 @media (prefers-reduced-motion: reduce) { .gc-poll-opt::before { transition: none; } }
+
+/* ---- The calmer look (owner, 2026-12-04: "enhance this gym group chat, remove the scroll") ----
+   No scrollbar (the list still scrolls by finger, wheel and keys), bubbles from one person join into one
+   block like Messenger, day lines are a quiet pill between hairlines, reactions sit on the bubble's edge,
+   and the react and reply buttons stay fully visible beside every bubble (owner, 2026-11-12). */
+.gc-list { scrollbar-width: none; -ms-overflow-style: none; padding: 12px 14px 8px; }
+.gc-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+.gc-bar { gap: 10px; padding: 10px 12px; background: var(--gc-surface); }
+.gc-bar-photo { width: 38px; height: 38px; box-shadow: 0 0 0 2px var(--gc-bg), 0 0 0 3.5px var(--gc-accent); }
+.gc-bar-title b { font-size: 16px; font-weight: 750; letter-spacing: -.01em; }
+
+.gc-pin { margin: 8px 12px 0; width: auto; border: 1px solid var(--gc-line); border-left: 3px solid var(--gc-accent); border-radius: 12px; padding: 9px 12px; }
+.gc-pin > svg { color: var(--gc-accent); flex: none; }
+
+.gc-day { display: flex; align-items: center; gap: 10px; align-self: stretch; padding: 16px 0 8px; font-weight: 600; letter-spacing: .02em; }
+.gc-day::before, .gc-day::after { content: ''; flex: 1; height: 1px; background: rgb(var(--hair-rgb, 255 255 255) / .1); }
+.gc-note { padding: 10px 0; }
+
+.gc-row[data-first='true'] { margin-top: 10px; }
+.gc-who { padding: 0 12px 3px; font-weight: 600; color: var(--gc-text2); }
+.gc-bubble { padding: 9px 14px; font-size: 14.5px; }
+/* One person's run reads as one block: the corners on their side tighten between bubbles. */
+.gc-row:not([data-mine='true']):not([data-first='true']) .gc-bubble { border-top-left-radius: 6px; }
+.gc-row:not([data-mine='true']):not([data-last='true']) .gc-bubble { border-bottom-left-radius: 6px; }
+.gc-row[data-mine='true']:not([data-first='true']) .gc-bubble { border-top-right-radius: 6px; }
+.gc-row[data-mine='true']:not([data-last='true']) .gc-bubble { border-bottom-right-radius: 6px; }
+.gc-row[data-kind='announcement'] .gc-bubble { border-radius: 16px; }
+.gc-row:not([data-mine='true']) .gc-bubble:not([data-removed='true']) { border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .06); }
+
+.gc-react-btn { width: 32px; height: 32px; }
+
+/* Reactions overlap the bubble's foot, like a sticker on it. */
+.gc-reacts { margin-top: -6px; padding: 0 8px; position: relative; z-index: 1; }
+.gc-react { background: var(--surface-solid, var(--a-surface-solid, var(--gc-surface))); box-shadow: 0 0 0 2px var(--gc-bg); }
+.gc-meta { padding: 3px 12px 0; font-size: 12px; }
+.gc-seen { padding: 4px 6px 2px; }
+
+.gc-compose { padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--gc-surface); }
+.gc-input { padding: 10px 16px; border-radius: 22px; }
+.gc-compose-row { align-items: center; }
+
+/* The pinned messages, whole, in a sheet (owner, 2026-12-04). */
+.gc-pins-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.gc-pins-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.gc-pins-head h3 svg { color: var(--gc-accent); }
+.gc-pinned { display: grid; gap: 10px; justify-items: start; padding: 14px 0; border-bottom: 1px solid var(--gc-line); }
+.gc-pinned:last-child { border-bottom: 0; padding-bottom: 4px; }
+.gc-pinned-who { display: flex; align-items: center; gap: 10px; }
+.gc-pinned-who b { display: block; font-size: 14px; }
+.gc-pinned-who small { display: block; font-size: 12px; color: var(--gc-muted); }
+.gc-pinned-body { font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--gc-text); }
+.gc-pinned .gc-photo { max-width: 100%; }

@@ -71,7 +71,7 @@ export const TABS: Tab[] = [
 const TAB_PATHS: string[][] = [
   // Today is only "right now": the day, what arrived, what the gym announced,
   // and the assistant you ask about it.
-  ['/member/home', '/member/notifications', '/member/chatbot', '/member/reels', '/member/gym-chat', '/member/week', '/member/slots'],
+  ['/member/home', '/member/notifications', '/member/chatbot', '/member/reels', '/member/from-your-gym', '/member/gym-chat', '/member/week', '/member/slots'],
   // Train: Workout, Coach (and Classes when on), and every screen they open —
   // including the aliases old notification rows still point at.
   ['/member/book-class', '/member/training', '/member/book', '/member/bookings',
@@ -245,7 +245,9 @@ const MORE_ITEMS: Destination[] = [
 export const EVERYTHING: { group: string; items: Destination[] }[] = [
   { group: 'Your gym', items: MORE_ITEMS.filter((item) => ['/member/notifications', '/member/slots', '/member/equipment', '/member/shop', '/choose-gym'].includes(item.path)) },
   { group: 'Community', items: MORE_ITEMS.filter((item) => ['/member/rewards', '/member/reels', '/member/gym-chat', '/member/refer'].includes(item.path)) },
-  { group: 'You and support', items: MORE_ITEMS.filter((item) => ['/member/profile', '/member/settings', '/member/help', '/member/chatbot'].includes(item.path)) },
+  // Profile leads, then the Assistant and Settings pair, then Help: the order the widgets read in (owner, 2026-12-05).
+  { group: 'You and support', items: ['/member/profile', '/member/chatbot', '/member/settings', '/member/help']
+    .map((p) => MORE_ITEMS.find((item) => item.path === p)).filter((item): item is Destination => !!item) },
 ];
 
 /** More has no tiles since the simplify: its ten rows are the whole list. */

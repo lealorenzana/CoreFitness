@@ -40,7 +40,7 @@ export default function CoachChat() {
   return (
     <div className="noc-chat member-coach-chat" data-coach-chat={trainerId}>
       <div className="noc-chat-head member-compact-page">
-        <PageTitle back hub={false} fallback={fromInbox ? '/member/messages' : '/member/book-class?tab=coach'} title={state.name ?? 'Your coach'} subtitle={state.room ? 'Your coaching package' : 'Shared 1-on-1 conversation'} action={<button type="button" className="coach-chat-profile" aria-label="View coach profile" onClick={() => navigate(`/member/trainer/${trainerId}`)}><Avatar name={state.name ?? 'Your coach'} photoUrl={state.photo} size={36} /></button>} />
+        <PageTitle back hub={false} fallback={fromInbox ? '/member/messages' : '/member/book-class?tab=coach'} title={state.name ?? 'Your coach'} subtitle={state.room ? 'Your coaching package' : 'Shared 1-on-1 conversation'} action={<button type="button" className="coach-chat-profile" aria-label="View coach profile" onClick={() => navigate(`/member/trainers?coach=${trainerId}`)}><Avatar name={state.name ?? 'Your coach'} photoUrl={state.photo} size={36} /></button>} />
       </div>
       <TimelineTab room={state.room} mode="member" with={{ id: trainerId, name: state.name ?? 'Your coach' }} docked />
     </div>

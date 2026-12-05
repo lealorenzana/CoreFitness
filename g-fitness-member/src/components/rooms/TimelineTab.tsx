@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import './chat.css';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, CalendarBlank, ChatCircleText, ClipboardText, NotePencil, PaperPlaneRight } from '@phosphor-icons/react';
+import { Barbell, CalendarBlank, CaretRight, Check, Checks, ClipboardText, PaperPlaneRight } from '@phosphor-icons/react';
 import { TextArea } from '../ui/Field';
 import { toast } from '../ui/Toast';
 import { supabase } from '../../lib/supabaseClient';
@@ -13,9 +13,10 @@ const NONE: Job[] = [];
 import { roomPeople, type Room } from '../../lib/api/rooms';
 import { markFeedback } from '../../lib/api/trainerFeedback';
 import { useGymApp } from '../../hooks/useGymApp';
-import { moduleOn, word } from '../../lib/gymApp';
+import { moduleOn } from '../../lib/gymApp';
 import { errorMessage } from '../../utils/errorMessage';
 import SkelRows from '../ui/SkelRows';
+import Avatar from '../ui/Avatar';
 
 const POLL_MS = 6000;
 
@@ -44,12 +45,16 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
   const withId = withPerson?.id ?? null, withName = withPerson?.name ?? '';
   const app = useGymApp();
   const chatOn = moduleOn(app, 'chat');
-  const coachWord = word(app, 'trainer', true);
   const [items, setItems] = useState<TimelineItem[] | null | undefined>(undefined);
   const [older, setOlder] = useState<TimelineItem[]>([]);
   const [more, setMore] = useState(true);
   const [me, setMe] = useState<string | null>(null);
   const [other, setOther] = useState<{ id: string; name: string } | null>(null);
+  /** The other person's photo, beside their messages (2026-12-04); initials until it is known. */
+  const [otherPhoto, setOtherPhoto] = useState<string | null>(null);
+  const [mePhoto, setMePhoto] = useState<string | null>(null);
+  const [meName, setMeName] = useState('');
+  const [openedAt] = useState(() => Date.now());
   const [draft, setDraft] = useState('');
   // The chat's own state (0131): read receipts, "Seen", mute — kept from the old Messages screen.
   const [conv, setConv] = useState<Conversation | null>(null);
@@ -108,6 +113,15 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
         if (m) o = { id: m.memberId, name: m.name };
       }
       if (!alive) return;
+      if (room && o) {
+        const oid = o.id;
+        void roomPeople(room.id).then((people) => {
+          if (!alive) return;
+          const mine = people.find((p) => p.isMe);
+          setOtherPhoto(people.find((p) => p.memberId === oid)?.photoUrl ?? null);
+          setMePhoto(mine?.photoUrl ?? null); setMeName(mine?.name ?? '');
+        }, () => undefined);
+      }
       otherForLoad.current = o?.id ?? null;
       setMe(uid); setOther(o);
       await load();
@@ -146,7 +160,7 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
     setDoneNow((d) => ({ ...d, [id]: next }));
     try {
       await markFeedback(id, next);
-      if (next) toast.success(`Done — ${(room?.trainerName ?? other?.name ?? 'your coach').split(' ')[0]} will see it.`);
+      if (next) toast.success(`Done. ${(room?.trainerName ?? other?.name ?? 'your coach').split(' ')[0]} will see it.`);
     } catch (err) {
       setDoneNow((d) => ({ ...d, [id]: !next }));
       toast.error(errorMessage(err, 'Could not save that'));
@@ -206,34 +220,61 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
     try { await setMuted(conv.id, !conv.muted); setConv({ ...conv, muted: !conv.muted }); }
     catch (err) { toast.error(errorMessage(err, 'Could not change that')); }
   };
-  const card = (icon: React.ReactNode, eyebrow: string, title: string, onOpen?: () => void, accent = false) => (
-    <button type="button" onClick={onOpen} disabled={!onOpen} className="w-full text-left flex items-start noc-press chat-card" data-accent={accent || undefined}>
-      <span className="flex-none chat-card-icon">{icon}</span>
-      <span className="min-w-0">
-        <span className="block" style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{eyebrow}</span>
-        <span className="block" style={{ fontSize: 14, marginTop: 2, whiteSpace: 'pre-wrap', color: 'var(--color-text-primary)' }}>{title}</span>
-      </span>
+  const otherName = mode === 'member' ? (room?.trainerName ?? other?.name ?? coachName) : other?.name ?? 'Member';
+  const person = (authorId: string | null) => authorId === me
+    ? { name: 'You', photo: mePhoto, avatarName: meName || 'You' }
+    : { name: otherName.split(' ')[0], photo: otherPhoto, avatarName: otherName };
+  const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
+  const dayKey = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+  const today = dayKey(new Date(openedAt).toISOString());
+  const yesterday = dayKey(new Date(openedAt - 86400000).toISOString());
+  const dayLabel = (iso: string) => {
+    const k = dayKey(iso);
+    if (k === today) return 'Today';
+    if (k === yesterday) return 'Yesterday';
+    return new Date(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'Asia/Manila' });
+  };
+  // Something the coach gave, inside a row: an icon, the title and where it opens.
+  const attach = (icon: React.ReactNode, title: string, sub: string, onOpen?: () => void) => (
+    <button type="button" onClick={onOpen} disabled={!onOpen} className="chat-attach noc-press">
+      <span className="chat-attach-icon">{icon}</span>
+      <span className="chat-attach-text"><strong>{title}</strong><small>{sub}</small></span>
+      {onOpen && <CaretRight size={16} weight="bold" className="chat-attach-go" aria-label="Open" />}
     </button>
   );
-  const when = (iso: string) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const them = other?.name.split(' ')[0] ?? 'them';
+  // One row, the reference's shape (2026-12-04): photo, name, a tag for what it is, the time, then the words under them.
+  const row = (it: TimelineItem, kind: string, opts: { tag?: string; cont?: boolean; body: React.ReactNode; extra?: React.ReactNode; mine?: boolean }) => {
+    const p = person(it.authorId);
+    return (
+      <div className="chat-row" data-timeline-kind={kind} data-cont={opts.cont || undefined} data-mine={opts.mine || undefined}>
+        <span className="chat-row-side" aria-hidden>{!opts.cont && <Avatar name={p.avatarName} photoUrl={p.photo} size={36} />}</span>
+        <div className="chat-row-main">
+          {opts.cont
+            ? <span className="sr-only">{p.name}, {clock(it.at)}: </span>
+            : <div className="chat-row-head"><strong>{p.name}</strong>{opts.tag && <span className="chat-tag">{opts.tag}</span>}<time dateTime={it.at}>{clock(it.at)}</time></div>}
+          {opts.body}
+          {opts.extra}
+        </div>
+      </div>
+    );
+  };
 
-  // Messenger style (2026-11-14): a solid bar docked to the bottom edge, full width — not a glass pill over the messages.
+  // Messenger style (2026-11-14), one pill (2026-12-04): the words, and the send button inside it on the right.
   const composer = chatOn ? (
         <div className={docked ? 'noc-composer' : 'noc-composer sticky'} data-composer>
           <div className="chat-input-row">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <TextArea rows={2} value={draft} aria-label="Message" placeholder={other ? `Message ${other.name.split(' ')[0]}` : 'Write a message'}
+            <TextArea rows={1} value={draft} aria-label="Message" placeholder={other ? `Message ${other.name.split(' ')[0]}` : 'Write a message'}
               onChange={(e) => setDraft(e.target.value.slice(0, 2000))}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} />
-          </div>
-          <button type="button" onClick={() => void send()} disabled={busy || !draft.trim() || !other} aria-label="Send"
-            className="flex-none flex items-center justify-center chat-send">
-            <PaperPlaneRight size={19} weight="fill" />
-          </button>
+            <button type="button" onClick={() => void send()} disabled={busy || !draft.trim() || !other} aria-label="Send"
+              className="flex-none flex items-center justify-center chat-send">
+              <PaperPlaneRight size={17} weight="fill" aria-hidden />
+            </button>
           </div>
         </div>
       ) : (
-        <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>Messaging is off at this gym — notes and routines still arrive here.</p>
+        <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>Messaging is off at this gym. Notes and routines still arrive here.</p>
       );
 
   return (
@@ -247,64 +288,71 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
       {shown.length === 0 && (
         <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
           {mode === 'member'
-            ? `Everything between you and ${coachName} lands here — messages, their notes, and routines they write for you.`
-            : `Everything between you and ${other?.name.split(' ')[0] ?? 'this member'} lands here — messages, your notes, and routines you write for them.`}
+            ? `Everything between you and ${coachName} lands here: messages, their notes, and routines they write for you.`
+            : `Everything between you and ${other?.name.split(' ')[0] ?? 'this member'} lands here: messages, your notes, and routines you write for them.`}
         </p>
       )}
-      {shown.map((it) => {
-        const mineMsg = it.authorId === me;
+      {shown.map((it, idx) => {
+        const before = shown[idx - 1];
+        const newDay = !before || dayKey(before.at) !== dayKey(it.at);
+        const day = newDay ? <div className="chat-day" role="separator"><span>{dayLabel(it.at)}</span></div> : null;
+        let content: React.ReactNode;
         if (it.kind === 'message') {
-          return (
-            <div key={`m${it.id}`} className="flex relative" data-timeline-kind="message"
-              style={{ justifyContent: mineMsg ? 'flex-end' : 'flex-start', marginBottom: lastMine?.id === it.id && seen ? 18 : 0 }}>
-              <div className={mineMsg ? 'chat-msg is-mine' : 'chat-msg'}>
-                {!mineMsg && <span className="chat-msg-label">{mode === 'member' ? coachName : other?.name.split(' ')[0] ?? 'Member'}</span>}
-                {it.body}
-                <span className="chat-msg-time">{when(it.at)}</span>
-              </div>
-              {lastMine?.id === it.id && seen && (
-                <p data-seen style={{ position: 'absolute', right: 0, top: '100%', marginTop: 3, fontSize: 12, color: 'var(--color-text-muted)' }}>Seen</p>
-              )}
-            </div>
-          );
-        }
-        if (it.kind === 'note') {
+          // A run from one person within five minutes reads as one block: the photo and name sit on its first line.
+          const cont = !newDay && before?.kind === 'message' && before.authorId === it.authorId
+            && new Date(it.at).getTime() - new Date(before.at).getTime() < 5 * 60000;
+          content = row(it, 'message', {
+            cont, mine: it.authorId === me,
+            body: <p className="chat-row-text">{it.body}</p>,
+            extra: lastMine?.id === it.id && seen ? <p data-seen className="chat-seen"><Checks size={14} weight="bold" aria-hidden />Seen</p> : undefined,
+          });
+        } else if (it.kind === 'note') {
           const done = doneNow[it.id] ?? it.extra.done === true;
-          return (
-            <div key={`n${it.id}`} data-timeline-kind="note">
-              {card(<NotePencil size={18} />, `Note from ${mode === 'member' ? `${coachWord} ${coachName}` : 'you'} · ${when(it.at)}`, it.body, undefined, true)}
-              {/* The coach's next step: the member ticks it, the coach sees it (0088). */}
-              {mode === 'member' ? (
-                <button type="button" onClick={() => void toggleDone(it.id, !done)} data-note-done={done}
-                  className="chat-note-done">
-                  {done ? '✓ Done' : 'Mark as done'}
-                </button>
-              ) : done ? <p style={{ marginTop: 6, fontSize: 12.5, color: 'var(--color-primary-300)' }}>✓ They marked it done</p> : null}
-            </div>
-          );
+          content = row(it, 'note', {
+            tag: 'Note',
+            body: (
+              <div className="chat-note" data-done={done || undefined}>
+                <p className="chat-row-text">{it.body}</p>
+                {/* The coach's next step: the member ticks it, the coach sees it (0088). */}
+                {mode === 'member' ? (
+                  <button type="button" onClick={() => void toggleDone(it.id, !done)} data-note-done={done} aria-pressed={done} className="chat-check">
+                    <span className="chat-check-box">{done && <Check size={12} weight="bold" aria-hidden />}</span>
+                    {done ? 'Done' : 'Mark as done'}
+                  </button>
+                ) : done ? (
+                  <p className="chat-check" data-note-done>
+                    <span className="chat-check-box"><Check size={12} weight="bold" aria-hidden /></span>{them} marked it done
+                  </p>
+                ) : <p className="chat-note-wait">Waiting for {them} to mark it done</p>}
+              </div>
+            ),
+          });
+        } else if (it.kind === 'routine') {
+          content = row(it, 'routine', {
+            tag: it.extra.edited === true ? 'Routine edited' : 'Routine',
+            body: attach(<Barbell size={18} />, it.body, mode === 'member' ? 'A routine for you · open to train' : `A routine for ${them}`, mode === 'member' ? () => navigate(`/member/track/routine/${it.refId}`) : undefined),
+          });
+        } else if (it.kind === 'program') {
+          content = row(it, 'program', {
+            tag: 'Program',
+            body: attach(<CalendarBlank size={18} />, it.body, mode === 'member' ? 'A program for you · open to follow' : `A program for ${them}`, mode === 'member' ? () => navigate(`/member/program/${it.refId}`) : undefined),
+          });
+        } else if (it.kind === 'assignment') {
+          content = row(it, 'assignment', {
+            tag: 'Classwork',
+            body: attach(<ClipboardText size={18} />, it.body, mode === 'member' ? 'Classwork · open to hand in' : 'Classwork · open to see hand ins', () => navigate('?tab=classwork')),
+          });
+        } else {
+          content = row(it, 'post', { tag: 'Post', body: <p className="chat-row-text">{it.body}</p> });
         }
-        if (it.kind === 'routine') {
-          const edited = it.extra.edited === true;
-          const verb = edited ? 'edited' : 'wrote';
-          const who = mode === 'member' ? `${coachWord} ${coachName}` : 'You';
-          return <div key={`r${it.id}`} data-timeline-kind="routine">{card(<Barbell size={18} />, `${who} ${verb} a routine · ${when(it.at)}`, it.body,
-            mode === 'member' ? () => navigate(`/member/track/routine/${it.refId}`) : undefined)}</div>;
-        }
-        if (it.kind === 'program') {
-          return <div key={`p${it.id}`} data-timeline-kind="program">{card(<CalendarBlank size={18} />, `A program for ${mode === 'member' ? 'you' : other?.name.split(' ')[0] ?? 'them'} · ${when(it.at)}`, it.body,
-            mode === 'member' ? () => navigate(`/member/program/${it.refId}`) : undefined)}</div>;
-        }
-        if (it.kind === 'assignment') {
-          return <div key={`a${it.id}`} data-timeline-kind="assignment">{card(<ClipboardText size={18} />, `Classwork · ${when(it.at)}`, it.body,
-            () => navigate(`?tab=classwork`))}</div>;
-        }
-        return <div key={`s${it.id}`} data-timeline-kind="post">{card(<ChatCircleText size={18} />, `Posted · ${when(it.at)}`, it.body)}</div>;
+        return <div key={`${it.kind}${it.id}`} className="contents">{day}{content}</div>;
       })}
       {waitingMsgs.map((j) => (
-        <div key={`q${j.id}`} className="flex" data-timeline-kind="message" data-waiting-message style={{ justifyContent: 'flex-end' }}>
-          <div className="chat-msg is-mine" data-waiting>
-            {String(j.payload.body)}
-            <span className="chat-msg-time">Waiting to send</span>
+        <div key={`q${j.id}`} className="chat-row" data-mine data-timeline-kind="message" data-waiting-message data-waiting>
+          <span className="chat-row-side" aria-hidden><Avatar name={meName || 'You'} photoUrl={mePhoto} size={36} /></span>
+          <div className="chat-row-main">
+            <div className="chat-row-head"><strong>You</strong><time>Waiting to send</time></div>
+            <p className="chat-row-text">{String(j.payload.body)}</p>
           </div>
         </div>
       ))}
@@ -313,7 +361,7 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
       {chatOn && conv && !onMute && (
         <button type="button" onClick={() => void toggleMute()} data-mute={conv.muted}
           style={{ alignSelf: 'flex-end', fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)', padding: '2px 0' }}>
-          {conv.muted ? 'Muted — turn alerts back on' : 'Mute alerts from this chat'}
+          {conv.muted ? 'Muted. Turn alerts back on' : 'Mute alerts from this chat'}
         </button>
       )}
       {!docked && composer}

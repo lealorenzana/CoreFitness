@@ -1,0 +1,69 @@
+/* The gym's coin on Today (2026-12-05). Pure CSS 3D: two faces 14px apart and twenty four thin discs between them for
+   the edge. Every colour is mixed from the gym's own --color-primary, never a fixed hue. */
+.today-coin {
+  --coin: min(150px, 40vw);
+  --depth: 14px;
+  --metal: var(--color-primary);
+  /* Centred at the head of the hero, the words below it (owner, 2026-12-05: "the coin emblem perfectly centered"). */
+  position: relative; z-index: 1; margin: 8px auto 0; width: var(--coin); aspect-ratio: 1;
+  perspective: 900px; pointer-events: none;
+}
+/* With the coin above, the words are centred under it and the footer follows them closely. */
+.today-hero:has(.today-coin) .today-hero-copy { max-width: none; margin-top: 44px; text-align: center; }
+.today-hero:has(.today-coin) .today-hero-copy p { margin-inline: auto; }
+.today-hero:has(.today-coin) .today-hero-footer { margin-top: 26px; }
+.today-hero:has(.today-coin) .today-hero-weight { right: auto; left: 30px; top: 150px; }
+.today-hero:has(.today-coin) .today-hero-spark.is-two { right: 40px; top: 170px; }
+.today-coin-spin {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transform: rotateX(8deg) rotateY(-24deg);
+}
+.today-coin-face, .today-coin-edge { position: absolute; inset: 0; border-radius: 50%; }
+
+/* The edge: discs from the back face to the front, darker toward the middle like a milled rim. */
+.today-coin-edge {
+  transform: translateZ(calc(var(--depth) / -2 + var(--i) * var(--depth) / 23));
+  background: color-mix(in srgb, var(--metal) 62%, #000);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--metal) 45%, #fff);
+}
+
+.today-coin-face {
+  display: grid; place-items: center; backface-visibility: hidden;
+  background:
+    radial-gradient(circle at 32% 26%, rgb(255 255 255 / .55), transparent 42%),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--metal) 78%, #fff) 0 58%, color-mix(in srgb, var(--metal) 82%, #000) 59% 63%, color-mix(in srgb, var(--metal) 70%, #fff) 64% 100%);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--metal) 40%, #fff),
+    inset 0 -10px 18px color-mix(in srgb, var(--metal) 55%, #000);
+}
+.today-coin-face.is-front { transform: translateZ(calc(var(--depth) / 2)); }
+.today-coin-face.is-back { transform: rotateY(180deg) translateZ(calc(var(--depth) / 2)); }
+/* A light sweep across the face, so the metal catches the light as it turns. */
+.today-coin-face::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .38) 46%, transparent 60%);
+  mix-blend-mode: soft-light; z-index: 2;
+}
+.today-coin-mark {
+  /* The logo fills the whole face (owner, 2026-12-05: "fitted full on the coin"); only a thin rim of metal shows. */
+  position: relative; z-index: 1; display: grid; place-items: center; width: 92%; aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--metal) 82%, #000), inset 0 0 0 1px rgb(255 255 255 / .25);
+  background: color-mix(in srgb, var(--metal) 88%, #000);
+}
+.today-coin-mark > * { width: 100% !important; height: 100% !important; }
+
+.today-coin-shadow {
+  position: absolute; left: 18%; right: 18%; bottom: -26px; height: 14px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / .45), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .today-coin-spin { animation: today-coin-turn 6s linear infinite; }
+  .today-coin { animation: today-coin-float 3s ease-in-out infinite alternate; }
+  .today-coin-shadow { animation: today-coin-shade 3s ease-in-out infinite alternate; }
+}
+@keyframes today-coin-turn { from { transform: rotateX(8deg) rotateY(0deg); } to { transform: rotateX(8deg) rotateY(360deg); } }
+@keyframes today-coin-float { from { translate: 0 0; } to { translate: 0 -10px; } }
+@keyframes today-coin-shade { from { scale: 1; opacity: 1; } to { scale: .82; opacity: .7; } }
+
+@media (min-width: 620px) { .today-coin { --coin: 180px; } }

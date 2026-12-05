@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, Barbell, CalendarBlank, CaretLeft, CaretRight, Clock } from '@phosphor-icons/react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { ArrowLeft, ArrowRight, Barbell, CalendarBlank, Clock } from '@phosphor-icons/react';
 import Avatar from '../ui/Avatar';
 import CoachBookingDeck from './CoachBookingDeck';
-import { bookingCoachPalette } from './bookingWarp';
+import CoachCardDeck from './CoachCardDeck';
+import './coach-card-deck.css';
 import { SkeletonList } from '../ui/Skeleton';
-import { RatingLine } from '../ui/StarRating';
 import { getRatingSummaries, type TrainerRatingSummary } from '../../lib/api/trainerRatings';
 import type { BookableSlot } from '../../services/bookingService';
 import { trainerName, type PublicTrainer } from '../../lib/api/directory';
@@ -37,70 +37,28 @@ function PackageCoachDeck({ trainers, initialTrainerId, ratings, onPick }: Coach
   const [loadedRatings, setLoadedRatings] = useState<Map<string, TrainerRatingSummary> | null | undefined>(undefined);
   useEffect(() => { if (ratings) return; let alive = true; void getRatingSummaries().then(value => { if (alive) setLoadedRatings(value); }, () => { if (alive) setLoadedRatings(null); }); return () => { alive = false; }; }, [ratings]);
   const ratingMap = ratings ?? loadedRatings;
-  const [drag, setDrag] = useState(0);
-  const [cycle, setCycle] = useState<{ id: string; direction: number; phase: 'out' | 'back' } | null>(null);
-  const moving = useRef(false);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const deck = useRef<HTMLDivElement>(null);
-  useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
-  const gesture = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
-  const suppress = useRef(false);
-  const count = trainers.length, current = count ? index % count : 0, trainer = trainers[current];
-  const move = (delta: number, focus = false) => {
-    if (count < 2 || moving.current) return;
-    setDrag(0);
-    const next = (current + delta + count) % count;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setIndex(next); if (focus) requestAnimationFrame(() => deck.current?.querySelector<HTMLButtonElement>('[data-position="front"]')?.focus({ preventScroll: true })); return; }
-    moving.current = true;
-    const direction = delta > 0 ? -1 : 1;
-    setCycle({ id: trainer.id, direction, phase: 'out' });
-    timers.current.push(setTimeout(() => { setIndex(next); setCycle({ id: trainer.id, direction, phase: 'back' }); }, 250));
-    timers.current.push(setTimeout(() => { setCycle(null); moving.current = false; if (focus) deck.current?.querySelector<HTMLButtonElement>('[data-position="front"]')?.focus({ preventScroll: true }); }, 740));
-  };
-  const down = (event: PointerEvent<HTMLButtonElement>) => {
-    if (!event.isPrimary || event.button !== 0 || moving.current) return;
-    suppress.current = false;
-    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
-  };
-  const pointerMove = (event: PointerEvent<HTMLButtonElement>) => {
-    const g = gesture.current; if (!g || g.id !== event.pointerId) return;
-    const dx = event.clientX - g.x, dy = event.clientY - g.y;
-    if (!g.dragging) {
-      if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { suppress.current = true; gesture.current = null; return; }
-      if (Math.abs(dx) < 9) return;
-      g.dragging = true; suppress.current = true; event.currentTarget.setPointerCapture(event.pointerId);
-    }
-    setDrag(Math.max(-150, Math.min(150, dx)));
-  };
-  const finish = (event: PointerEvent<HTMLButtonElement>, cancelled = false) => {
-    const g = gesture.current; if (!g || g.id !== event.pointerId) return;
-    gesture.current = null;
-    const dx = event.clientX - g.x;
-    if (!cancelled && g.dragging && Math.abs(dx) > 45 && count > 1) move(dx < 0 ? 1 : -1); else setDrag(0);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-  };
-  if (!count) return <div className="pt-tarot-empty"><Barbell size={32} /><h2>No coaches available</h2><p>Your gym has not published coaches for booking yet.</p></div>;
-  return <section className="coach-tarot-picker is-legendary" aria-label="Pick a coach">
-    <div ref={deck} data-cycling={cycle?.phase} className={`pt-tarot-deck${drag ? ' is-dragging' : ''}`} aria-roledescription="carousel" aria-label="Gym coaches">
-      {trainers.map((coach, i) => {
-        const position = cycle?.id === coach.id ? (cycle.phase === 'out' ? 'leaving' : 'returning') : i === current ? 'front' : i === (current + 1) % count ? 'next' : i === (current + count - 1) % count ? 'previous' : 'hidden';
-        const rating = ratingMap?.get(coach.id);
-        return <button type="button" key={coach.id} className="pt-tarot-card pt-coach-card" data-position={position} data-tone={i % 2 ? 'secondary' : 'primary'} inert={position !== 'front'} aria-hidden={position !== 'front'}
-          style={{ '--tarot-drag': `${drag}px`, '--tarot-tilt': `${drag / 22}deg`, '--tarot-send': cycle?.direction ?? -1 } as CSSProperties}
-          onPointerDown={down} onPointerMove={pointerMove} onPointerUp={event => finish(event)} onPointerCancel={event => finish(event, true)} onLostPointerCapture={event => finish(event, true)}
-          onKeyDown={event => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); suppress.current = true; move(event.key === 'ArrowLeft' ? -1 : 1, true); } else if (event.key === 'Enter' || event.key === ' ') suppress.current = false; }}
-          onClick={() => { if (moving.current) return; if (suppress.current) { suppress.current = false; return; } onPick(coach); }} aria-label={`${trainerName(coach)}. View package options`}>
-          <TarotFrame /><span className="pt-legendary-foil" aria-hidden="true" />
-          <div className="pt-tarot-eyebrow"><span>Coaching package</span><span>{String(i + 1).padStart(2, '0')}</span></div>
-          <div className="pt-coach-portrait"><span /><Avatar name={trainerName(coach)} photoUrl={coach.photo_url} size={112} zoom={false} /><Barbell size={24} weight="duotone" /></div>
-          <span className="pt-tarot-kicker">The coach</span><h2>{trainerName(coach)}</h2><p className="pt-coach-specialty">{coach.specialization ?? 'Personal training'}</p><div className="pt-coach-rating">{ratingMap === undefined ? <span>Loading ratings…</span> : ratingMap === null ? <span>Ratings unavailable</span> : <RatingLine average={rating?.average_stars ?? null} count={rating?.rating_count ?? 0} size={12} />}</div>
-          {coach.bio && <p className="pt-coach-bio">{coach.bio}</p>}
-          <div className="pt-coach-schedule pt-package-profile"><div><span>Coaching profile</span></div><strong>{coach.years_experience ? `${coach.years_experience} years coaching` : 'Explore their approach'}</strong><p>{coach.focus_areas?.slice(0, 3).join(' · ') || coach.certifications?.[0] || 'View their background and coaching package options.'}</p></div>
-          <span className="pt-tarot-cta">View package options<ArrowRight size={17} /></span><span className="pt-tarot-signature" aria-hidden="true"><i /><Barbell size={15} /><i /></span>
-        </button>;
-      })}
-    </div>
-    <div className="pt-tarot-controls"><button type="button" aria-label="Previous coach" disabled={count < 2 || !!cycle} onClick={() => move(-1)}><CaretLeft size={19} /></button><p aria-live="polite"><strong>{current + 1}</strong> / {count}<span>Swipe to meet your coach</span></p><button type="button" aria-label="Next coach" disabled={count < 2 || !!cycle} onClick={() => move(1)}><CaretRight size={19} /></button></div>
+  const [touched, setTouched] = useState(false);
+  const [height, setHeight] = useState(0);
+  const picker = useRef<HTMLElement>(null);
+  const deck = useMemo(() => trainers.map(trainer => ({ trainer, name: trainerName(trainer), rating: ratingMap?.get(trainer.id) ?? null })), [trainers, ratingMap]);
+  // The deck fills what is left of <main> under the focus row, as the session picker does.
+  useEffect(() => {
+    const element = picker.current;
+    const main = element?.closest('main');
+    if (!element || !main) return;
+    const fit = () => setHeight(Math.max(420, Math.floor(main.clientHeight - (element.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop) - 12)));
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(main);
+    return () => observer.disconnect();
+  }, []);
+  if (!trainers.length) return <div className="pt-tarot-empty"><Barbell size={32} /><h2>No coaches available</h2><p>Your gym has not published coaches for booking yet.</p></div>;
+  return <section ref={picker} className="coach-package-picker" aria-label="Pick a coach" onPointerDownCapture={() => setTouched(true)} onFocusCapture={() => setTouched(true)}>
+    <CoachCardDeck coaches={deck} index={index} onIndexChange={setIndex} onAction={i => onPick(trainers[i])}
+      label="Coaching package" actionLabel="View package options" autoplay={!touched && trainers.length > 1}
+      ratingStatus={ratingMap === undefined ? 'Loading ratings…' : ratingMap === null ? 'Ratings unavailable' : undefined}
+      ariaLabel="Package coaches. Use the arrow keys to browse and Enter to see a coach's package options."
+      style={{ height, margin: '0 calc(-1 * var(--gutter, 20px))' }} />
   </section>;
 }
 
@@ -108,15 +66,8 @@ export function CoachTimesTarot({ trainer, slots, loading, block, instant, coach
   trainer: PublicTrainer; slots: BookableSlot[]; loading: boolean; block: string | null; instant: boolean; coachIndex: number;
   onPick: (slot: BookableSlot) => void; onBack: () => void; onPlans: () => void; onProfile: () => void;
 }) {
-  const palette = bookingCoachPalette(coachIndex);
-  const themeStyle = {
-    '--tarot-color': palette.glow,
-    '--tarot-ink': palette.ink,
-    '--tarot-tint': `color-mix(in srgb, ${palette.glow} 15%, ${palette.ground})`,
-    '--tarot-foil': palette.frame,
-    '--tarot-ground': palette.ground,
-    '--tarot-gem': palette.gem,
-  } as CSSProperties;
+  // The deck's look (owner, 2026-12-05): the gym's own colours, the coach's tone alternating as on their card.
+  const themeStyle = { '--tone': coachIndex % 2 ? 'var(--color-secondary)' : 'var(--color-primary)' } as CSSProperties;
   const [selected, setSelected] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
   const stage = useRef<HTMLElement>(null);
@@ -154,11 +105,10 @@ export function CoachTimesTarot({ trainer, slots, loading, block, instant, coach
   );
 
   return (
-    <section ref={stage} style={themeStyle} className={`pt-time-stage${flipped ? ' is-flipped' : ''}`}
+    <section ref={stage} style={themeStyle} className={`pt-time-stage ccd-times${flipped ? ' is-flipped' : ''}`}
       onPointerDown={flipDown} onPointerUp={flipUp} onPointerCancel={() => { swipe.current = null; }}>
       <div className="pt-time-flipper">
-        <div className="pt-time-face pt-time-front pt-tarot-card pt-time-card" inert={flipped} aria-hidden={flipped} aria-label={`Open times with ${name}`}>
-          <TarotFrame />
+        <div className="pt-time-face pt-time-front ccd-time-face" inert={flipped} aria-hidden={flipped} aria-label={`Open times with ${name}`}>
           <div className="pt-time-actions">
             <button type="button" onClick={onBack}><ArrowLeft size={15} />Coaches</button>
             <button type="button" onClick={() => flip(true)}>About your coach</button>
@@ -209,8 +159,7 @@ export function CoachTimesTarot({ trainer, slots, loading, block, instant, coach
             <p>{instant ? 'Your session is confirmed when you book.' : 'Your coach confirms the time you request.'}</p>
           </footer>
         </div>
-        <div className="pt-time-face pt-time-back pt-tarot-card pt-time-card" inert={!flipped} aria-hidden={!flipped}>
-          <TarotFrame />
+        <div className="pt-time-face pt-time-back ccd-time-face" inert={!flipped} aria-hidden={!flipped}>
           <div className="pt-time-actions">
             <button type="button" onClick={() => flip(false)}><ArrowLeft size={15} />Back to times</button>
           </div>
@@ -231,7 +180,7 @@ export function CoachTimesTarot({ trainer, slots, loading, block, instant, coach
               </section>
             )}
           </div>
-          <button type="button" className="pt-tarot-cta" onClick={onProfile}>View full coach profile<ArrowRight size={16} /></button>
+          <button type="button" className="ccd-cta" onClick={onProfile}>View full coach profile<ArrowRight size={16} /></button>
         </div>
       </div>
     </section>

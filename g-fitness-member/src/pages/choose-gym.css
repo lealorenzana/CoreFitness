@@ -1,0 +1,13 @@
+/* Your gyms (owner, 2026-12-05): the Profile record style, with switching on the same page. Theme variables only. */
+.choose-gym-page .cg-list { margin-top: 4px; }
+.choose-gym-page .cg-lead { margin-top: 4px; }
+.choose-gym-page .cg-happens { display: grid; gap: 14px; margin: 12px 0 18px; }
+.choose-gym-page .cg-happens h3 { font-size: 13px; font-weight: 700; color: var(--color-text-primary); }
+.choose-gym-page .cg-happens .pr-list { margin-top: 6px; }
+.choose-gym-page .cg-consent { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; margin: 8px 0 16px;
+  padding: 14px; border-radius: 14px; border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .14);
+  font-size: 13px; line-height: 1.55; color: var(--color-text-primary); cursor: pointer; }
+.choose-gym-page .cg-consent input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--fill-primary, var(--color-primary)); }
+.choose-gym-page .cg-consent:has(input:checked) { border-color: var(--color-primary); }
+.choose-gym-page .cg-other { display: block; margin: 12px auto 0; }
+.choose-gym-page .pr-section .noc-button + .noc-button, .choose-gym-page [data-switch-pending] + button { margin-top: 12px; }

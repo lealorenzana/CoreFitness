@@ -68,6 +68,18 @@ export function ReceiptPaper({ doc }: { doc: ReceiptDoc }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}><span style={{ color: muted }}>Change</span><b>{peso(change)}</b></div>
         </div>
       )}
+      {doc.signature && (
+        <div style={{ marginTop: 16 }} data-receipt-signature>
+          <p style={{ margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', color: muted }}>CUSTOMER SIGNATURE</p>
+          <svg viewBox={`0 0 ${doc.signature.width} ${doc.signature.height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Customer signature"
+            style={{ display: 'block', width: '100%', height: 96, marginTop: 6, borderBottom: '1px solid #D1D5DB' }}>
+            {doc.signature.paths.map((d, i) => <path key={i} d={d} fill="#111827" />)}
+          </svg>
+          <p style={{ margin: '6px 0 0', fontSize: 12, color: '#374151' }}>
+            Signed {new Date(doc.signature.signedAt).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })}
+          </p>
+        </div>
+      )}
       <div style={{ borderTop: '1px dashed #D1D5DB', marginTop: 16, paddingTop: 12, textAlign: 'center', color: '#4B5563', fontSize: 13 }}>
         {doc.footer.map((f) => <p key={f} style={{ margin: '4px 0 0' }}>{f}</p>)}
       </div>

@@ -1,0 +1,110 @@
+/* ── StepFlow's HUD look (owner, 2026-12-05): Log an activity and Log a reading ──
+   StepFlow is shared; only look="hud" (data-flow) wears this, so the plan builder keeps its own. The question and
+   its hint are one DESCRIPTION panel, the steps are slanted bars, the choices
+   are numbered cut-corner frames (edge = background, fill = ::before). */
+[data-flow="hud"] {
+  --fh-line: var(--color-primary-300);
+  --fh-trim: var(--color-secondary-300, var(--color-secondary));
+  --fh-fill: color-mix(in srgb, var(--color-primary-700) 14%, var(--color-bg, #0b0b10));
+  --fh-cut: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+:root:not([data-mode="light"]) [data-flow="hud"] {
+  background:
+    repeating-linear-gradient(rgb(255 255 255 / .03) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 55% at 50% 0, color-mix(in srgb, var(--color-primary) 18%, transparent), transparent 70%),
+    var(--color-bg) !important;
+}
+:root[data-mode="light"] [data-flow="hud"] {
+  --fh-line: var(--color-primary-700, var(--color-primary));
+  --fh-trim: var(--color-primary-700, var(--color-primary));
+  --fh-fill: var(--raised-solid, #fff);
+}
+[data-flow="hud"] [data-flow-steps] { gap: 7px !important; padding: 0 4px; }
+[data-flow="hud"] [data-flow-steps] > div {
+  height: 6px !important; border-radius: 0 !important; transform: skewX(-32deg);
+  background: color-mix(in srgb, var(--fh-line) 16%, transparent) !important; box-shadow: none !important;
+}
+[data-flow="hud"] [data-flow-steps] > div[data-on] { background: var(--fh-line) !important; }
+:root:not([data-mode="light"]) [data-flow="hud"] [data-flow-steps] > div[data-on] { box-shadow: 0 0 10px color-mix(in srgb, var(--fh-line) 70%, transparent) !important; }
+[data-flow="hud"] [data-flow-label] {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--fh-trim) !important;
+}
+[data-flow="hud"] [data-flow-label]::before { content: ''; width: 7px; height: 7px; background: var(--fh-trim); transform: rotate(45deg); }
+[data-flow="hud"] [data-flow-label]::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--fh-trim) 40%, transparent); }
+
+/* The question and its hint: one framed DESCRIPTION panel. */
+[data-flow="hud"] [data-flow-q] {
+  position: relative; isolation: isolate; margin-top: 12px; padding: 18px 18px 20px;
+  background: color-mix(in srgb, var(--fh-line) 75%, transparent);
+  clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+}
+[data-flow="hud"] [data-flow-q]::before {
+  content: ''; position: absolute; inset: 1.5px; z-index: -1; background: var(--fh-fill);
+  clip-path: polygon(17px 0, 100% 0, 100% calc(100% - 17px), calc(100% - 17px) 100%, 0 100%, 0 17px);
+}
+[data-flow="hud"] [data-flow-q]::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(var(--fh-trim), var(--fh-trim)) 30px 0 / 70px 3px,
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--fh-trim) 70%, transparent) 0 2px, transparent 2px 6px) 16px calc(100% - 7px) / 48px 5px,
+    radial-gradient(circle, var(--fh-trim) 1.6px, transparent 2.2px) right 30px bottom 4px / 8px 8px,
+    radial-gradient(circle, var(--fh-trim) 1.6px, transparent 2.2px) right 40px bottom 4px / 8px 8px,
+    radial-gradient(circle, var(--fh-trim) 1.6px, transparent 2.2px) right 50px bottom 4px / 8px 8px;
+  background-repeat: no-repeat;
+}
+[data-flow="hud"] [data-flow-q] h2 { margin-top: 0 !important; font-size: 24px !important; }
+[data-flow="hud"] [data-flow-q] p { margin-top: 12px !important; color: var(--color-text-secondary) !important; }
+[data-flow="hud"] [data-flow-q] p::before {
+  content: 'DESCRIPTION:'; display: block; margin-bottom: 4px;
+  font-size: 12px; font-weight: 750; letter-spacing: .12em; color: var(--fh-line);
+}
+
+/* Choices: numbered cut-corner frames. */
+[data-flow="hud"] [data-flow-body] { counter-reset: fh; }
+[data-flow="hud"] [data-choice] {
+  position: relative; isolation: isolate; border: 0 !important; border-radius: 0 !important;
+  background: color-mix(in srgb, var(--fh-line) 30%, transparent) !important; clip-path: var(--fh-cut);
+}
+[data-flow="hud"] [data-choice]::before {
+  content: ''; position: absolute; inset: 1px; z-index: -1; background: var(--fh-fill);
+  clip-path: polygon(9.5px 0, 100% 0, 100% calc(100% - 9.5px), calc(100% - 9.5px) 100%, 0 100%, 0 9.5px);
+}
+[data-flow="hud"] [data-choice][aria-pressed="true"] { background: var(--fh-line) !important; }
+[data-flow="hud"] [data-choice][aria-pressed="true"]::before { inset: 2px; background: color-mix(in srgb, var(--fh-line) 16%, var(--fh-fill)); }
+:root:not([data-mode="light"]) [data-flow="hud"] [data-choice][aria-pressed="true"] { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--fh-line) 45%, transparent)); }
+[data-flow="hud"] [data-choice] > span:first-child > span:first-child::before {
+  counter-increment: fh; content: counter(fh, decimal-leading-zero);
+  display: inline-block; min-width: 26px; margin-right: 10px;
+  font-size: 12px; font-weight: 750; letter-spacing: .1em; font-variant-numeric: tabular-nums; color: var(--fh-line);
+}
+/* Inputs, nudge buttons, close and the action: cut corners, no rounding. */
+[data-flow="hud"] .field-input, [data-flow="hud"] [data-flow-body] button[aria-label^="Decrease"],
+[data-flow="hud"] [data-flow-body] button[aria-label^="Increase"], [data-flow="hud"] button[aria-label="Close"] {
+  border-radius: 0 !important; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+[data-flow="hud"] > div:last-child button {
+  border-radius: 0 !important; clip-path: var(--fh-cut); letter-spacing: .1em; text-transform: uppercase;
+}
+/* clip-path cuts an outline: focus rings sit inside the cut frames. */
+[data-flow="hud"] > div:last-child button:focus-visible, [data-flow="hud"] [data-choice]:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-text-primary) !important; }
+
+/* The check step of Log a reading: what is being saved, and a warning when the day has a reading.
+   Plain in the default look, a readout panel in HUD. Never red: the member app has no reds. */
+.flow-review { margin-top: 14px; display: grid; gap: 0; }
+.flow-review > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .1); font-size: 14px; }
+.flow-review dt { color: var(--color-text-secondary); }
+.flow-review dd { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+.flow-warn { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--color-text-secondary); }
+[data-flow="hud"] .flow-review {
+  position: relative; padding: 26px 14px 10px; background: color-mix(in srgb, var(--fh-line) 8%, transparent);
+  clip-path: var(--fh-cut);
+}
+[data-flow="hud"] .flow-review::before {
+  content: 'READOUT'; position: absolute; top: 8px; left: 14px;
+  font-size: 12px; font-weight: 750; letter-spacing: .12em; color: var(--fh-line);
+}
+[data-flow="hud"] .flow-review > div { border-bottom-style: dashed; border-color: color-mix(in srgb, var(--fh-line) 25%, transparent); }
+[data-flow="hud"] .flow-review > div:last-child { border-bottom: 0; }
+[data-flow="hud"] .flow-review dd { color: var(--fh-line); }
+[data-flow="hud"] .flow-warn { padding: 8px 12px; border-left: 2px solid var(--fh-trim); background: color-mix(in srgb, var(--fh-trim) 10%, transparent); color: var(--color-text-primary); }

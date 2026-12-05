@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ComponentProps } from 'react';
-import { CaretLeft, CaretRight, CalendarBlank } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, CalendarBlank, Check } from '@phosphor-icons/react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import ArtCalendar from '../../components/ui/ArtCalendar';
 import { dateKey } from '../../utils/dates';
@@ -40,9 +40,9 @@ export default function NotebookClassCalendar(props: Props) {
         const dx = e.clientX - touch.current.x; const dy = e.clientY - touch.current.y; touch.current = null;
         if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped.current = true; move(dx < 0 ? 1 : -1); }
       }} onClickCapture={e => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false; } }}>
-        {days.map(d => { const key = dateKey(d); const state = props.dayState?.(d) ?? {}; return <button type="button" key={key} disabled={state.disabled} aria-pressed={props.selected === key} aria-current={dateKey(today) === key ? 'date' : undefined} aria-label={`${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${state.description ?? 'view classes'}`} onClick={() => props.onSelect(d)}><span>{d.toLocaleDateString('en-US', { weekday: 'short' })}</span><strong>{d.getDate()}</strong><small>{state.count || '—'}</small></button>; })}
+        {days.map(d => { const key = dateKey(d); const state = props.dayState?.(d) ?? {}; return <button type="button" key={key} disabled={state.disabled} aria-pressed={props.selected === key} aria-current={dateKey(today) === key ? 'date' : undefined} aria-label={`${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${state.description ?? 'view classes'}`} onClick={() => props.onSelect(d)}><span>{d.toLocaleDateString('en-US', { weekday: 'short' })}</span><strong>{d.getDate()}{state.going && <i className="cal-going" data-state={state.going} aria-hidden="true"><Check size={9} weight="bold" /></i>}</strong><small>{state.count || '—'}</small></button>; })}
       </motion.div></AnimatePresence>
-      <p className="notebook-calendar-key"><i /> Classes per day · Swipe to change week</p>
+      <p className="notebook-calendar-key"><span><i /> Classes per day</span><span><i className="cal-going" data-state="yes"><Check size={9} weight="bold" /></i> You're going</span><span>Swipe to change week</span></p>
     </motion.div>}</AnimatePresence>
   </div>;
 }

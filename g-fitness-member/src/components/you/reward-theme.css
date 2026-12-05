@@ -1,7 +1,7 @@
-/* Shared styling for the member's trophy room, badge gallery and records. */
+/* Shared styling for the badge gallery and records pages. The Badges tab follows the Membership look (owner, 2026-12-05), in trophy-room.css. */
 :is(
-  .member-clean-shell main:has([data-trophy-room], .achievements-gallery-page, .records-history-page),
-  .trophy-dialog, .achievements-gallery-detail
+  .member-clean-shell main:has(.achievements-gallery-page, .records-history-page),
+  .achievements-gallery-detail
 ) {
   --reward-ground: #100c17;
   --reward-panel: #1b1629;
@@ -39,8 +39,8 @@
 }
 
 :root[data-mode='light'] :is(
-  .member-clean-shell main:has([data-trophy-room], .achievements-gallery-page, .records-history-page),
-  .trophy-dialog, .achievements-gallery-detail
+  .member-clean-shell main:has(.achievements-gallery-page, .records-history-page),
+  .achievements-gallery-detail
 ) {
   --reward-ground: #f6effa;
   --reward-panel: #fcf8ff;
@@ -59,18 +59,14 @@
   --color-secondary: #715ab8;
 }
 
-.member-clean-shell main:has([data-trophy-room], .achievements-gallery-page, .records-history-page) {
+.member-clean-shell main:has(.achievements-gallery-page, .records-history-page) {
   background-color: var(--reward-ground) !important;
   background-image: radial-gradient(ellipse at 50% 0, var(--reward-glow), transparent 74%);
   background-size: 100% 440px;
   background-repeat: no-repeat;
 }
 
-.member-clean-shell #phone-screen:has(main [data-trophy-room]) .member-tab-header {
-  background-color: color-mix(in srgb, #7c4e99 14%, var(--color-bg));
-}
-
-.cf-centered-dialog:is(.trophy-dialog, .achievements-gallery-detail) {
+.cf-centered-dialog.achievements-gallery-detail {
   border-radius: 17px;
   border-color: var(--reward-edge) !important;
   background: var(--reward-surface) !important;

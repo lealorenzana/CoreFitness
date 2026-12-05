@@ -43,3 +43,7 @@
 .slot-time-btn span { font-size: 12px; color: var(--color-secondary); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slot-time-btn[data-off] { border-color: var(--color-hairline); background: var(--color-surface); opacity: .6; }
 .slot-time-btn[data-off] span { color: var(--color-text-muted); }
+
+/* My bookings and Events as widgets at the top of Train's Classes tab (owner, 2026-12-05); the tiles are More's. */
+.classes-widgets { margin-bottom: 4px; }
+.classes-widget-bar { display: block; height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--on-secondary, #1a1206) var(--fill), color-mix(in srgb, var(--on-secondary, #1a1206) 20%, transparent) 0); }

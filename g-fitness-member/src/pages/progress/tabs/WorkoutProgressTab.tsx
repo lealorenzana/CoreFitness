@@ -12,6 +12,7 @@ import { toast } from '../../../components/ui/Toast';
 import { errorMessage } from '../../../utils/errorMessage';
 import { progressService, type WorkoutLog } from '../../../services/progressService';
 import { getGymSettings } from '../../../lib/api/settings';
+import { addDays, todayKey } from '../../../utils/dates';
 import FeatureLock from '../../../components/ui/FeatureLock';
 
 /**
@@ -43,15 +44,20 @@ import FeatureLock from '../../../components/ui/FeatureLock';
  * Locked and explained rather than removed from the tab strip - a tab that
  * vanishes teaches nobody that the paid plan has more in it.
  */
-export default function WorkoutProgressTab() {
+/** `actions={false}` hides the two buttons under the list when the screen offers them elsewhere;
+ *  a new `logRequest` number opens the log-from-memory steps (the Progress lab's pads).
+ *  `hud` dresses those steps in the lab's frames; `onLogged` lets the lab reread its numbers after a save. */
+interface Props { actions?: boolean; logRequest?: number; hud?: boolean; onLogged?: () => void }
+
+export default function WorkoutProgressTab({ actions = true, logRequest = 0, hud = false, onLogged }: Props) {
   return (
     <FeatureLock feature="workout_tracker">
-      <WorkoutProgress />
+      <WorkoutProgress actions={actions} logRequest={logRequest} hud={hud} onLogged={onLogged} />
     </FeatureLock>
   );
 }
 
-function WorkoutProgress() {
+function WorkoutProgress({ actions, logRequest, hud, onLogged }: Required<Omit<Props, 'onLogged'>> & Pick<Props, 'onLogged'>) {
   const memberId = useMemberId();
   const navigate = useNavigate();
   const [logs, setLogs] = useState<WorkoutLog[]>([]);
@@ -59,8 +65,12 @@ function WorkoutProgress() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ type: '', duration: '', notes: '' });
+  // A log from memory is often yesterday's run: the day is asked, today unless changed (2026-12-05).
+  const [form, setForm] = useState({ type: '', duration: '', notes: '', date: todayKey() });
+  const [otherDay, setOtherDay] = useState(false);
   const [openDay, setOpenDay] = useState<string | null>(null);
+  const [seenRequest, setSeenRequest] = useState(logRequest);
+  if (logRequest !== seenRequest) { setSeenRequest(logRequest); if (logRequest > 0) setShowForm(true); }
 
   const load = async () => {
     setLoading(true);
@@ -92,13 +102,16 @@ function WorkoutProgress() {
     try {
       await progressService.addWorkoutLog(memberId, {
         type: form.type,
+        date: form.date,
         duration: form.duration.trim() === '' ? null : Number(form.duration),
         notes: form.notes.trim() || undefined,
       });
       toast.success('Workout logged');
       setShowForm(false);
-      setForm({ type: options[0] ?? '', duration: '', notes: '' });
+      setForm({ type: options[0] ?? '', duration: '', notes: '', date: todayKey() });
+      setOtherDay(false);
       await load();
+      onLogged?.();
     } catch (err) {
       toast.error(errorMessage(err, 'Could not save that workout'));
     } finally {
@@ -106,8 +119,10 @@ function WorkoutProgress() {
     }
   };
 
-  // "What did you do" is the one required answer — a log with no activity says
-  // nothing. Minutes and notes can both be skipped.
+  // "What did you do" is the one required answer: a log with no activity says
+  // nothing. The day defaults to today; minutes and notes can both be skipped.
+  const today = todayKey();
+  const yesterday = addDays(today, -1);
   const steps: FlowStep[] = [
     {
       id: 'type',
@@ -125,6 +140,24 @@ function WorkoutProgress() {
           <TextInput value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}
             placeholder="e.g. Strength" />
         </Field>
+      ),
+    },
+    {
+      id: 'day',
+      title: 'When was it?',
+      hint: 'Today, unless you are catching up on one you did earlier.',
+      valid: form.date !== '' && form.date <= today,
+      render: (
+        <div className="space-y-2">
+          <ChoiceTile label="Today" selected={!otherDay && form.date === today} onClick={() => { setOtherDay(false); setForm({ ...form, date: today }); }} />
+          <ChoiceTile label="Yesterday" selected={!otherDay && form.date === yesterday} onClick={() => { setOtherDay(false); setForm({ ...form, date: yesterday }); }} />
+          <ChoiceTile label="Another day" selected={otherDay} onClick={() => { setOtherDay(true); setForm({ ...form, date: addDays(today, -2) }); }} />
+          {otherDay && (
+            <Field label="Day">
+              <TextInput type="date" value={form.date} max={today} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+            </Field>
+          )}
+        </div>
       ),
     },
     {
@@ -152,7 +185,7 @@ function WorkoutProgress() {
     {
       id: 'notes',
       title: 'How did it go?',
-      hint: 'A line for your future self — what felt heavy, what to try next time.',
+      hint: 'A line for your future self: what felt heavy, what to try next time.',
       answered: form.notes.trim() !== '',
       render: (
         <Field label="Notes">
@@ -175,6 +208,7 @@ function WorkoutProgress() {
       <StepFlow
         open={showForm}
         title="Log an activity"
+        look={hud ? 'hud' : undefined}
         steps={steps}
         submitLabel="Save"
         saving={saving}
@@ -202,15 +236,15 @@ function WorkoutProgress() {
 
       {/* ONE way in: the guided workout. The quick after-the-fact log stays,
           as the line under it, for a session that was not a routine. */}
-      <div className="flex flex-col" style={{ gap: 10, marginTop: 4 }}>
+      {actions && <div className="flex flex-col" style={{ gap: 10, marginTop: 4 }}>
         <NocButton variant="action" icon={<Barbell size={16} weight="fill" />} onClick={() => navigate('/member/track')}>
           Start a workout
         </NocButton>
         <button onClick={() => setShowForm(true)} className="self-center inline-flex items-center"
           style={{ gap: 6, fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
-          <Plus size={13} /> Log an activity from memory — a run, a class, a swim
+          <Plus size={13} /> Log an activity from memory: a run, a class, a swim
         </button>
-      </div>
+      </div>}
 
       <DayWorkoutsSheet memberId={memberId} day={openDay} onClose={() => setOpenDay(null)} />
     </section>

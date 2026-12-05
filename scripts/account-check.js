@@ -241,7 +241,7 @@ async (page) => {
   out.push('balance/pace: ' + (/Iron Points \d+ \+\d+ this month[^|]{0,40}/i.exec(text) || ['MISSING'])[0]);
   out.push('ready banner: ' + (/Shaker bottle is ready/.exec(text) ? 'shown' : 'MISSING'));
   out.push('per-rule: ' + (/\d+× this month · \+\d+/.exec(text) || ['MISSING'])[0]);
-  await page.getByRole('button', { name: /Gym towel/ }).first().click();
+  await page.locator('.rw-front', { hasText: 'Gym towel' }).first().click();
   await page.waitForTimeout(700);
   await page.getByRole('button', { name: 'Save for this' }).click();
   await page.waitForTimeout(1000);
@@ -249,7 +249,7 @@ async (page) => {
   text = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   out.push('target: ' + (/Saving for Gym towel[^|]{0,80}/.exec(text) || ['MISSING'])[0]);
   await shot('02-target');
-  await page.getByRole('button', { name: /Shaker bottle/ }).first().click();
+  await page.locator('.rw-front', { hasText: 'Shaker bottle' }).first().click();
   await page.waitForTimeout(600);
   await page.getByRole('button', { name: 'Redeem', exact: true }).click();
   await page.waitForTimeout(300);

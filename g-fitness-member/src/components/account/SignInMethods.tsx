@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { At, EnvelopeSimple, Key, GoogleLogo } from '@phosphor-icons/react';
 import type { UserIdentity } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabaseClient';
 import { toast } from '../ui/Toast';
 import { LineRow, NocButton, SectionHead } from '../ui/noc';
-import { realEmail } from '../../lib/api/logins';
+import { myLogin, realEmail, type MyLogin } from '../../lib/api/logins';
 import { errorMessage } from '../../utils/errorMessage';
 import SkelRows from '../ui/SkelRows';
-import Modal from '../ui/Modal';
+import { RecordHead, RecordRow, RecordSection } from './record';
 
 /**
  * Sign-in methods: link a Google account to this one, so "Continue with Google"
@@ -19,13 +17,13 @@ import Modal from '../ui/Modal';
  * linking" must be on); unlinking needs another way in, so email stays.
  */
 export default function SignInMethods({ returnPath, enhanced = false }: { returnPath: string; enhanced?: boolean }) {
-  const navigate = useNavigate();
   const base = returnPath.startsWith('/trainer') ? '/trainer' : '/member';
   const [ids, setIds] = useState<UserIdentity[] | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmUnlink, setConfirmUnlink] = useState(false);
+  const [login, setLogin] = useState<MyLogin | null | undefined>(undefined);
 
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -41,6 +39,9 @@ export default function SignInMethods({ returnPath, enhanced = false }: { return
       } catch (err) { setError(errorMessage(err, 'Could not load your sign-in methods')); }
     })();
   }, [tick]);
+  useEffect(() => {
+    if (enhanced) void myLogin().then(setLogin).catch(() => setLogin(null));
+  }, [enhanced]);
   useEffect(() => {
     if (ids === null) return;
     // Back from Google after linking: say so once, and clean the address.
@@ -103,32 +104,41 @@ export default function SignInMethods({ returnPath, enhanced = false }: { return
       {error && <p role="alert" style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{error}</p>}
     </section>
   );
+  const signInEmail = realEmail(email);
   return (
-    <>
-      <section className="account-intro" data-sign-in-methods>
-        <span className="account-kicker">Account access</span>
-        <h2>Your ways in</h2>
-        <p className="account-copy">Manage the details you use to sign in. Linking Google keeps it connected to this same account.</p>
-      </section>
-      <section className="account-section" aria-label="Sign-in details">
-        <LineRow icon={EnvelopeSimple} title={realEmail(email) ? 'Email address' : 'Add an email'} meta={realEmail(email) ?? 'Add an address for password recovery'} action="Edit" actionTone="structure" onClick={() => navigate(`${base}/change-email`)} />
-        <LineRow icon={At} title="Username" meta="Manage the name you sign in with" action="Edit" actionTone="structure" onClick={() => navigate(`${base}/username`)} />
-        <LineRow icon={Key} title="Password" meta="Change your current password" action="Edit" actionTone="structure" onClick={() => navigate(`${base}/change-password`)} last />
-      </section>
-      <section className="account-section">
-        <SectionHead title="Connected account" />
-        <LineRow icon={GoogleLogo} title="Google"
-          meta={google ? `Linked${googleEmail ? ` · ${googleEmail}` : ''}` : 'Not linked. Use Google to sign in to this account.'}
-          action={busy ? 'Working…' : google ? 'Unlink' : 'Link'} actionTone={google ? 'structure' : 'action'}
-          onClick={busy ? undefined : () => google ? setConfirmUnlink(true) : void link()} last />
-        <p className="account-caption">Choose the Google account you want to use. If it already belongs to another CoreFitness account, it cannot be linked here.</p>
+    <article className="pr-document" aria-labelledby="pr-doc-title" data-sign-in-methods>
+      <RecordHead kind="Account access" title="Your ways in">
+        Manage the details you use to sign in. Linking Google keeps it connected to this same account.
+      </RecordHead>
+      <RecordSection id="details" number="01" title="Sign in details">
+        <dl className="pr-fields">
+          <RecordRow label="Email" value={signInEmail ?? 'No email added'} note={signInEmail ? undefined : 'Add an address for password recovery.'}
+            actions={[{ label: signInEmail ? 'Change email' : 'Add an email', to: `${base}/change-email` }]} />
+          <RecordRow label="Username" value={login === undefined ? 'Loading…' : login === null ? 'Unavailable' : login.username ? `@${login.username}` : 'No username added'}
+            actions={[{ label: login?.username ? 'Change username' : 'Add username', to: `${base}/username` }]} />
+          <RecordRow label="Password" value="Manage your sign in password" actions={[{ label: 'Change password', to: `${base}/change-password` }]} />
+        </dl>
+      </RecordSection>
+      <RecordSection id="connected" number="02" title="Connected account">
+        <dl className="pr-fields">
+          <RecordRow label="Google" value={google ? 'Linked' : 'Not linked'}
+            note={google ? googleEmail ?? undefined : 'Use Google to sign in to this account.'}
+            actions={confirmUnlink ? [] : [{ label: busy ? 'Working…' : google ? 'Unlink' : 'Link Google', onClick: busy ? undefined : () => google ? setConfirmUnlink(true) : void link() }]} />
+        </dl>
+        {/* Unlinking asks right here, under the row it changes. */}
+        {confirmUnlink && (
+          <div className="pr-confirm" role="group" aria-label="Unlink Google">
+            <p>Make sure you can sign in with your email or username and password before unlinking Google.</p>
+            {error && <p className="account-error" role="alert">{error}</p>}
+            <div className="pr-confirm-actions">
+              <NocButton variant="ghost" disabled={busy} onClick={() => { setConfirmUnlink(false); setError(null); }}>Keep linked</NocButton>
+              <NocButton variant="fill" disabled={busy} onClick={() => void unlink()}>{busy ? 'Unlinking…' : 'Unlink Google'}</NocButton>
+            </div>
+          </div>
+        )}
+        <p className="pr-section-note">Choose the Google account you want to use. If it already belongs to another Core Fitness account, it cannot be linked here.</p>
         {error && !confirmUnlink && <p className="account-error" role="alert">{error}</p>}
-      </section>
-      <Modal isOpen={confirmUnlink} onClose={() => { if (!busy) { setConfirmUnlink(false); setError(null); } }} title="Unlink Google"
-        subtitle="Make sure you can sign in with your email or username and password before unlinking Google."
-        confirmLabel={busy ? 'Unlinking…' : 'Unlink Google'} cancelLabel="Keep linked" confirmDisabled={busy} onConfirm={() => void unlink()}>
-        {error && <p className="account-error" role="alert">{error}</p>}
-      </Modal>
-    </>
+      </RecordSection>
+    </article>
   );
 }

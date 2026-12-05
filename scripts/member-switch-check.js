@@ -76,16 +76,18 @@ async (page) => {
     await page.waitForTimeout(1500);
   };
   await go('/choose-gym');
-  out.push('Your gyms offers Switch gym, not Join another: ' + ((await page.getByRole('button', { name: 'Switch gym' }).count()) === 1
+  // Since 2026-12-05 switching lives on this page: a description, then the finder (no /switch-gym page).
+  out.push('Your gyms offers Switch gym, not Join another: ' + ((await page.getByRole('button', { name: 'Find the gym you are moving to' }).count()) === 1
+    && /You train at one gym at a time/.test(await page.locator('body').innerText())
     && (await page.getByRole('button', { name: 'Join another gym' }).count()) === 0 ? 'yes' : 'MISSING'));
   await go('/join');
   const row = page.locator('[data-finder]').getByText('Iron Den');
   await row.waitFor({ timeout: 8000 });
   out.push('in the finder, another gym says Switch: ' + (/Switch/.test(await page.locator('[data-finder]').innerText()) ? 'yes' : 'MISSING'));
   await row.click();
-  await page.waitForURL(/\/switch-gym/, { timeout: 8000 }).catch(() => {});
+  await page.waitForURL(/\/choose-gym/, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(1200);
-  out.push('joining is a switch, never a second gym: ' + (page.url().endsWith('/switch-gym') && !CALLS.some((c) => c[0] === 'join') ? 'yes' : 'MISSING ' + page.url()));
+  out.push('joining is a switch, never a second gym: ' + (page.url().endsWith('/choose-gym') && !CALLS.some((c) => c[0] === 'join') ? 'yes' : 'MISSING ' + page.url()));
   const refund = page.locator('[data-switch-refund]');
   await refund.getByText(/pay back/).waitFor({ timeout: 8000 }).catch(() => {});
   out.push('the old gym\'s refund quote comes first: ' + (/pay back ₱450 for 15 unused days, after a ₱50 fee/.test(await refund.innerText()) && CALLS.some((c) => c[0] === 'quote' && c[1].p_membership === 'ms-1') ? 'yes' : 'MISSING ' + (await refund.innerText())));

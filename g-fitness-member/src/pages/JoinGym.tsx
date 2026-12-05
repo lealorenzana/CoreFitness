@@ -184,9 +184,9 @@ export default function JoinGym() {
       navigate(`/register?gym=${encodeURIComponent(gym.id)}&join=${encodeURIComponent(gym.slug)}${ref ? `&ref=${ref}` : ''}`);
       return;
     }
-    // A member belongs to one gym at a time (0227): this is a switch, with its own screen.
+    // A member belongs to one gym at a time (0227): this is a switch, reviewed on the Gyms page.
     if (memberAt) {
-      navigate('/switch-gym', { state: { gym: { id: gym.id, name: gym.name }, via: slug ? 'link' : 'list', ref } });
+      navigate('/choose-gym', { state: { switchTo: { gym: { id: gym.id, name: gym.name }, via: slug ? 'link' : 'list', ref } } });
       return;
     }
     setBusy(gym.id);

@@ -330,6 +330,24 @@ a.chip:hover { color: #fff; border-color: #3B2566; }
 .receipt-bar { position: sticky; top: 0; display: flex; align-items: center; gap: 10px; padding: 12px 20px;
   background: var(--surface); border-bottom: 1px solid var(--border-soft); }
 .receipt-paper { max-width: 620px; margin: 24px auto; padding: 40px; background: #FFFFFF; color: #111827; font-size: 14px; }
+/* The receipt layout shared with the member app (2026-12-04): white paper, dashed rules, no signature. */
+.rcp { --rcp-hair: #D1D5DB; max-width: 460px; padding: 28px 26px; border-radius: 16px; display: grid; gap: 14px; font-variant-numeric: tabular-nums; }
+.rcp-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.rcp-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: #5B21B6; background: #EDE9FE; }
+.rcp-title { display: grid; gap: 2px; min-width: 0; }
+.rcp-title strong { font-size: 16px; font-weight: 800; }
+.rcp-title small { font-size: 12px; color: #6B7280; }
+.rcp-no { font-size: 12.5px; font-weight: 700; color: #4B5563; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.rcp-date { margin: 0; padding-bottom: 12px; font-size: 12.5px; color: #4B5563; border-bottom: 1px dashed var(--rcp-hair); }
+.rcp-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.rcp-lines li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.rcp-lines li > span:first-child { font-size: 13px; color: #6B7280; }
+.rcp-lines li > span:last-child { font-size: 13.5px; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.rcp-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; border-top: 1px solid var(--rcp-hair); }
+.rcp-total span { font-size: 14px; font-weight: 700; }
+.rcp-total strong { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+.rcp-info { padding: 12px 0; border-block: 1px dashed var(--rcp-hair); }
+.rcp-foot { font-size: 12.5px; line-height: 1.5; text-align: center; color: #4B5563; }
 @media print {
   body.receipt-open #root, body.receipt-open .receipt-bar { display: none !important; }
   body.receipt-open { background: #FFFFFF; }

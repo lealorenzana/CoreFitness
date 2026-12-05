@@ -1,21 +1,22 @@
-import { Check } from '@phosphor-icons/react';
+import { ArrowUp, CalendarBlank, Check, MapPin } from '@phosphor-icons/react';
 import { useUrlState } from '../hooks/useUrlState';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { usePaged } from '../hooks/usePaging';
 import Pager from '../components/ui/Pager';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
 import { errorMessage } from '../utils/errorMessage';
 import {
   eventHeadcounts, listEvents, listRegistrations, registerForEvent, cancelRegistration,
-  eventStatus, type EventRow,
+  eventStatus, type EventRow, type EventStatus,
 } from '../lib/api/events';
 import { getCurrentMemberId } from '../services/bookingService';
 import { Page, PageTitle } from '../components/ui/page';
 import { NocButton, ProgressBar, StatusPill, TextTabs } from '../components/ui/noc';
-import { PageHero } from '../components/ui/PageHero';
+// The closing line's style lives with PageHero.
+import '../components/ui/page-hero.css';
 import './events.css';
 
 /**
@@ -40,15 +41,22 @@ import './events.css';
  * gone too: `events` has no category column, so those were four filters over a
  * taxonomy that does not exist. The tabs now split on `eventStatus`, which is
  * derived from real columns.
+ *
+ * Redesigned 2026-12-04 (owner: "I don't like the bento grid"): an agenda. The next event is a poster, the rest are
+ * ticket stubs by month, and a tap opens the whole event as its own page (`?event=`), where you register or cancel.
  */
 
 type Tab = 'upcoming' | 'mine' | 'past';
+type Item = { event: EventRow; status: EventStatus };
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'upcoming', label: 'Upcoming' },
-  { id: 'mine', label: 'I\'m going' },
-  { id: 'past', label: 'Past' },
-];
+const time = (d: Date) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const span = (e: EventRow) => {
+  const start = new Date(e.starts_at);
+  return `${time(start)} to ${time(new Date(start.getTime() + e.duration_minutes * 60_000))}`;
+};
+// NULL fee is free; 0 is deliberately priced at zero. "Free" for a 0 peso event would erase a decision the gym made.
+const fee = (e: EventRow) => (e.fee == null ? 'Free' : `₱${Number(e.fee).toLocaleString('en-PH')}`);
+const monthKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}`;
 
 export default function Events() {
   const navigate = useNavigate();
@@ -58,6 +66,14 @@ export default function Events() {
   const [memberId, setMemberId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+  // One event opens as its own full page (owner, 2026-12-04: no floating sheet), kept in the address and pushed,
+  // so Back returns to the list and a link to it works.
+  const [params, setParams] = useSearchParams();
+  const openId = params.get('event');
+  const setOpenId = (id: string) => {
+    document.querySelector('main')?.scrollTo({ top: 0 });
+    setParams((old) => { const p = new URLSearchParams(old); p.set('event', id); return p; });
+  };
   const [tab, setTab] = useUrlState<Tab>('show', 'upcoming', ['upcoming', 'mine', 'past']);
 
   const load = useCallback(async () => {
@@ -114,27 +130,125 @@ export default function Events() {
     }
   };
 
-  const visible = useMemo(() => {
+  const visible = useMemo<Item[]>(() => {
     const withStatus = events.map((e) => ({ event: e, status: eventStatus(e) }));
-    if (tab === 'mine') return withStatus.filter((x) => mine.has(x.event.id));
+    const live = (x: { status: string }) => x.status === 'Upcoming' || x.status === 'Ongoing';
+    // Going means still to come: a finished event you registered for lives on Past, which says "You were registered".
+    if (tab === 'mine') return withStatus.filter((x) => mine.has(x.event.id) && live(x)).reverse();
     if (tab === 'past') {
       return withStatus.filter((x) => x.status === 'Completed' || x.status === 'Cancelled');
     }
     // Ongoing counts as upcoming — an event happening right now is the most
     // relevant thing on the screen, not history.
     return withStatus
-      .filter((x) => x.status === 'Upcoming' || x.status === 'Ongoing')
+      .filter(live)
       .reverse() // listEvents is newest-first; soonest-first reads better here.
       // Featured events rise to the top, and *only* within upcoming: pinning a
       // finished event above a live one would be worse than not pinning at all.
       // Sorted after the reverse so soonest-first still holds inside each group.
       .sort((a, b) => Number(b.event.is_featured) - Number(a.event.is_featured));
   }, [events, mine, tab]);
+  // Each tab shows how many events it holds, counted from the rows just loaded, never a stored number.
+  const tally = useMemo(() => {
+    const n = { upcoming: 0, mine: 0, past: 0 };
+    for (const e of events) {
+      const st = eventStatus(e);
+      if (st === 'Upcoming' || st === 'Ongoing') { n.upcoming += 1; if (mine.has(e.id)) n.mine += 1; } else n.past += 1;
+    }
+    return n;
+  }, [events, mine]);
   // Twenty to a page; a new tab starts on page 1.
   const paged = usePaged(visible, undefined, tab);
+  // The first upcoming event, on the first page, is the poster; everything else is a stub.
+  const poster = tab === 'upcoming' && paged.page === 1 ? paged.rows[0] ?? null : null;
+  const stubs = poster ? paged.rows.slice(1) : paged.rows;
+  const openRow = openId ? events.find((e) => e.id === openId) ?? null : null;
+  const open = openRow ? { event: openRow, status: eventStatus(openRow) } : null;
+
+  const facts = (e: EventRow) => {
+    const taken = counts.get(e.id) ?? 0;
+    const going = mine.has(e.id);
+    return { taken, going, full: taken >= e.capacity && !going, left: Math.max(0, e.capacity - taken) };
+  };
+  const placesWord = (n: number) => `${n} ${n === 1 ? 'place' : 'places'} left`;
+
+  // ── One event, whole, as a page ──
+  if (openId && (loading || open)) {
+    if (!open) return <Page className="ev-page"><SkeletonList count={3} /></Page>;
+    const { event, status } = open;
+    const f = facts(event);
+    const start = new Date(event.starts_at);
+    const closed = status === 'Completed' || status === 'Cancelled';
+    return (
+      <Page className="ev-page ev-detail">
+        <PageTitle back hub={false} fallback="/member/events" title="Event" />
+        <section className="ev-poster ev-detail-hero" data-photo={event.image_url ? '' : undefined}
+          style={event.image_url ? { '--ev-photo': `url("${event.image_url}")` } as CSSProperties : undefined}>
+          <div className="ev-poster-top">
+            <span>{status === 'Ongoing' ? 'Happening now' : closed ? status : event.is_featured ? 'Featured' : 'Gym event'}</span>
+            {f.going && !closed && <span className="ev-poster-going"><Check size={13} weight="bold" aria-hidden /> Going</span>}
+          </div>
+          <p className="ev-poster-date">
+            {start.toLocaleDateString('en-US', { weekday: 'short' })} <b>{start.getDate()}</b> {start.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+          </p>
+          <h2>{event.title}</h2>
+        </section>
+
+        <ul className="ev-when">
+          <li><CalendarBlank size={18} aria-hidden /><span><b>{start.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</b>{span(event)}</span></li>
+          {event.location && <li><MapPin size={18} aria-hidden /><span><b>{event.location}</b>Where it happens</span></li>}
+        </ul>
+
+        {event.description && <p className="ev-sheet-desc">{event.description}</p>}
+
+        <dl className="ev-facts">
+          <div><dt>Fee</dt><dd>{event.fee == null ? 'Free' : `${fee(event)}, paid at the desk`}</dd></div>
+          {/* The three things that decide whether someone turns up (0057). Each is absent rather than shown empty. */}
+          {([
+            ['Who it is for', event.who_is_it_for],
+            ['Bring', event.what_to_bring],
+            ['Questions', event.contact],
+          ] as const).filter(([, v]) => v).map(([label, value]) => (
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+
+        <div className="ev-places">
+          <span>{closed ? 'Places' : f.full ? 'Full' : placesWord(f.left)}</span>
+          <b>{f.taken} / {event.capacity}</b>
+        </div>
+        <ProgressBar style={{ marginTop: 7 }} fraction={event.capacity > 0 ? f.taken / event.capacity : null} />
+
+        {closed ? (
+          <p className="ev-detail-closed">
+            {status === 'Cancelled' ? 'This event was cancelled.' : 'This event has finished.'}
+            {f.going && status === 'Completed' && ' You were registered.'}
+          </p>
+        ) : (
+          <div className="ev-action-bar">
+            {f.going ? (
+              <>
+                <span className="ev-action-going"><Check size={15} weight="bold" aria-hidden /> You are going</span>
+                <button type="button" className="ev-action-quiet" onClick={() => void toggle(event)} disabled={busy === event.id}>
+                  {busy === event.id ? 'Saving…' : 'Cancel registration'}
+                </button>
+              </>
+            ) : (
+              <>
+                <span>{f.full ? 'No places left' : `${placesWord(f.left)} · ${fee(event)}`}</span>
+                <NocButton variant="action" onClick={() => void toggle(event)} disabled={busy === event.id || f.full}>
+                  {busy === event.id ? 'Saving…' : f.full ? 'Full' : 'Register'}
+                </NocButton>
+              </>
+            )}
+          </div>
+        )}
+      </Page>
+    );
+  }
 
   return (
-    <Page className="has-page-hero">
+    <Page className="ev-page">
       <PageTitle back hub={false} fallback="/member/notifications" title="Gym events"
         action={
           // The other half of "what has the gym told me" — see NotificationsAll.
@@ -142,129 +256,125 @@ export default function Events() {
             Updates
           </button>
         } />
-      <PageHero label="Gym events" kicker="At your gym" lead="Show up," accent="together."
-        text="See what is happening at your gym and tell them you are coming." art="/images/member-community.png" />
 
-      <TextTabs<Tab>
-        label="Events"
-        tabs={TABS.map((t) => ({ id: t.id, label: t.id === 'mine' && mine.size > 0 ? `${t.label} · ${mine.size}` : t.label }))}
-        active={tab}
-        onChange={setTab}
-      />
+      <TextTabs<Tab> label="Events" active={tab} onChange={setTab}
+        tabs={[
+          // No number until the rows are in: a zero while loading would be a claim.
+          { id: 'upcoming', label: 'Upcoming', count: loading ? undefined : tally.upcoming },
+          { id: 'mine', label: 'I\'m going', count: loading ? undefined : tally.mine },
+          { id: 'past', label: 'Past', count: loading ? undefined : tally.past },
+        ]} />
 
       {loading ? (
         <SkeletonList count={3} />
       ) : visible.length === 0 ? (
-        <div className="page-hero-list ev-empty">
+        <div className="ev-empty">
+          <span className="ev-empty-icon" aria-hidden><CalendarBlank size={26} weight="duotone" /></span>
           <p className="ev-empty-title">{tab === 'mine' ? 'Nothing booked' : tab === 'past' ? 'No past events' : 'Nothing scheduled'}</p>
           <p>{tab === 'mine'
             ? 'Register for an event and it appears here.'
             : tab === 'past' ? 'Events that have finished show up here.' : 'When the gym schedules something, it shows up here.'}</p>
         </div>
       ) : (
-        <div className="flex flex-col" style={{ gap: 14 }}>
-          {paged.rows.map(({ event, status }) => {
-            const going = mine.has(event.id);
-            const taken = counts.get(event.id) ?? 0;
-            const full = taken >= event.capacity && !going;
-            const closed = status === 'Completed' || status === 'Cancelled';
+        <>
+          {/* ── The next event, as a poster ── */}
+          {poster && (() => {
+            const { event, status } = poster;
+            const f = facts(event);
             const start = new Date(event.starts_at);
-            const end = new Date(start.getTime() + event.duration_minutes * 60_000);
-            const time = (d: Date) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-
             return (
-              // Going is filled, the rest sit on the page: the one you are
-              // attending reads first without a label saying so.
-              // Going is marked, the rest sit plain: the one you are attending reads first.
-              <article key={event.id} className="ev-ticket" data-going={going || undefined} data-closed={closed || undefined}>
-                {/* The gym's own picture, when there is one. A cancelled event keeps it. */}
-                {event.image_url && <img src={event.image_url} alt="" loading="lazy" className="ev-photo" />}
-
-                <div className="ev-head">
-                  <span className="ev-date" aria-hidden>
-                    <span>{start.toLocaleDateString('en-US', { weekday: 'short' })}</span>
-                    <b>{start.getDate()}</b>
-                    <span>{start.toLocaleDateString('en-US', { month: 'short' })}</span>
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <h3>{event.title}</h3>
-                    <p className="ev-time" data-live={status === 'Ongoing' || undefined}>
-                      <span className="sr-only">{start.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, </span>
-                      {time(start)} to {time(end)}
-                    </p>
-                    {(status !== 'Upcoming' || (going && !closed)) && (
-                      <span className="flex flex-wrap" style={{ gap: 6, marginTop: 7 }}>
-                        {status !== 'Upcoming' && <StatusPill label={status} tone={status === 'Ongoing' ? 'structure' : 'muted'} />}
-                        {going && !closed && <StatusPill label="Going" tone="structure" />}
-                      </span>
-                    )}
-                  </div>
+              <section className="ev-poster" data-photo={event.image_url ? '' : undefined} aria-label={`Next up: ${event.title}`}
+                style={event.image_url ? { '--ev-photo': `url("${event.image_url}")` } as CSSProperties : undefined}>
+                <button type="button" className="ev-cover" onClick={() => setOpenId(event.id)} aria-label={`${event.title}, details`} />
+                <div className="ev-poster-top">
+                  <span>{status === 'Ongoing' ? 'Happening now' : event.is_featured ? 'Featured' : 'Next up'}</span>
+                  {f.going && <span className="ev-poster-going"><Check size={13} weight="bold" aria-hidden /> Going</span>}
                 </div>
-
-                {event.description && <p className="ev-desc">{event.description}</p>}
-
-                <div className="ev-tags">
-                  {event.location && <span>{event.location}</span>}
-                  {/* NULL fee is free; 0 is deliberately priced at zero. "Free" for a 0 peso event would erase a decision the gym made. */}
-                  <span>{event.fee == null ? 'Free' : `₱${Number(event.fee).toLocaleString('en-PH')}, paid at the desk`}</span>
-                </div>
-
-                {/* The three things that decide whether someone turns up (0057). Each is absent rather than shown empty. */}
-                {(event.who_is_it_for || event.what_to_bring || event.contact) && (
-                  <dl className="ev-facts">
-                    {([
-                      ['Who it is for', event.who_is_it_for],
-                      ['Bring', event.what_to_bring],
-                      ['Questions', event.contact],
-                    ] as const).filter(([, v]) => v).map(([label, value]) => (
-                      <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
-                    ))}
-                  </dl>
-                )}
-
-                <div className="ev-places">
-                  <span>{full ? 'Full' : `${event.capacity - taken} ${event.capacity - taken === 1 ? 'place' : 'places'} left`}</span>
-                  <b>{taken} / {event.capacity}</b>
-                </div>
-                <ProgressBar style={{ marginTop: 7 }} fraction={event.capacity > 0 ? taken / event.capacity : null} />
-
-                <div className="ev-foot">
-                  {closed ? (
-                    <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-                      {status === 'Cancelled' ? 'This event was cancelled.' : 'This event has finished.'}
-                      {going && status === 'Completed' && ' You were registered.'}
-                    </p>
-                  ) : going ? (
-                    <div className="flex items-center justify-between" style={{ fontSize: 13 }}>
-                      <span className="flex items-center" style={{ gap: 6, color: 'var(--color-primary-300)' }}>
-                        <Check size={15} /> You are going
-                      </span>
-                      <button onClick={() => void toggle(event)} disabled={busy === event.id} className="disabled:opacity-50"
-                        style={{ minHeight: 44, color: 'var(--color-text-secondary)' }}>
-                        {busy === event.id ? 'Saving…' : 'Cancel registration'}
-                      </button>
-                    </div>
+                <p className="ev-poster-date">
+                  {start.toLocaleDateString('en-US', { weekday: 'short' })} <b>{start.getDate()}</b> {start.toLocaleDateString('en-US', { month: 'short' })}
+                </p>
+                <h2>{event.title}</h2>
+                <p className="ev-poster-meta">{span(event)}{event.location ? ` · ${event.location}` : ''}</p>
+                <div className="ev-poster-foot">
+                  <span>{f.full ? 'Full' : placesWord(f.left)} · {fee(event)}</span>
+                  {f.going ? (
+                    <button type="button" className="ev-poster-btn is-ghost" onClick={() => setOpenId(event.id)}>Details</button>
                   ) : (
-                    <NocButton variant="action" className="w-full"
-                      onClick={() => void toggle(event)} disabled={busy === event.id || full}>
-                      {busy === event.id ? 'Saving…' : full ? 'Full' : 'Register'}
-                    </NocButton>
+                    <button type="button" className="ev-poster-btn" disabled={busy === event.id || f.full} onClick={() => void toggle(event)}>
+                      {busy === event.id ? 'Saving…' : f.full ? 'Full' : 'Register'}
+                    </button>
                   )}
                 </div>
-              </article>
+              </section>
             );
-          })}
+          })()}
+
+          {/* ── The rest, as ticket stubs by month ── */}
+          {stubs.length > 0 && (
+            <ol className="ev-agenda">
+              {stubs.map(({ event, status }, i) => {
+                const f = facts(event);
+                const start = new Date(event.starts_at);
+                const closed = status === 'Completed' || status === 'Cancelled';
+                // The first stub always names its month, so the list under the poster has a heading.
+                const prev = i > 0 ? new Date(stubs[i - 1].event.starts_at) : null;
+                const newMonth = !prev || monthKey(prev) !== monthKey(start);
+                return (
+                  <li key={event.id}>
+                    {newMonth && (
+                      <h3 className="ev-month">
+                        {start.toLocaleDateString('en-US', start.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' })}
+                      </h3>
+                    )}
+                    <article className="ev-stub" data-going={f.going || undefined} data-closed={closed || undefined}>
+                      <button type="button" className="ev-cover" onClick={() => setOpenId(event.id)} aria-label={`${event.title}, details`} />
+                      <span className="ev-stub-date" aria-hidden>
+                        <small>{start.toLocaleDateString('en-US', { weekday: 'short' })}</small>
+                        <b>{start.getDate()}</b>
+                      </span>
+                      <span className="ev-stub-body">
+                        <strong>{event.title}</strong>
+                        <span className="ev-stub-meta" data-live={status === 'Ongoing' || undefined}>
+                          <span className="sr-only">{start.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, </span>
+                          {status === 'Ongoing' ? 'Now · ' : ''}{time(start)}{event.location ? ` · ${event.location}` : ''}
+                        </span>
+                        <span className="ev-stub-foot">
+                          {closed ? <StatusPill label={status} tone="muted" />
+                            : <span>{f.full ? 'Full' : placesWord(f.left)} · {fee(event)}</span>}
+                        </span>
+                      </span>
+                      {/* A full event shows no button: its line already says Full. */}
+                      {!closed && (f.going ? (
+                        <span className="ev-chip is-going"><Check size={13} weight="bold" aria-hidden /> Going</span>
+                      ) : !f.full && (
+                        <button type="button" className="ev-chip" disabled={busy === event.id} onClick={() => void toggle(event)}>
+                          {busy === event.id ? 'Saving…' : 'Register'}
+                        </button>
+                      ))}
+                      {closed && f.going && status === 'Completed' && <span className="ev-chip is-was">Went</span>}
+                    </article>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+
           <Pager page={paged.page} pages={paged.pages} total={paged.total}
             noun={paged.total === 1 ? 'event' : 'events'} onPage={paged.setPage} />
-        </div>
+        </>
       )}
 
       {!loading && events.length > 0 && tab === 'upcoming' && (
-        <p className="page-note">
-          Registering tells the gym to expect you, so they can cater for the right number.
-        </p>
+        <p className="ev-note">Registering tells the gym to expect you, so they can cater for the right number.</p>
+      )}
+      {!loading && visible.length > 0 && (
+        <button type="button" className="ev-top"
+          onClick={(e) => e.currentTarget.closest('main')?.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>
+          Back to top <ArrowUp size={15} weight="bold" aria-hidden />
+        </button>
       )}
       {!loading && <p className="page-ending">See you there.</p>}
+
     </Page>
   );
 }

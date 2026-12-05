@@ -1,0 +1,96 @@
+/* Payments on the past sessions page's timeline (owner, 2026-12-04). */
+.pay-summary {
+  --ps-hair: rgb(var(--hair-rgb, 255 255 255) / .1);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: 4px;
+  padding: 18px 18px 16px;
+  border-radius: 24px;
+  border: 1px solid var(--ps-hair);
+  background:
+    radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, var(--color-primary) 30%, transparent), transparent 62%),
+    radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--color-secondary) 12%, transparent), transparent 70%),
+    var(--raised-solid, var(--color-surface));
+  box-shadow: 0 18px 40px -26px color-mix(in srgb, var(--color-primary) 70%, transparent), inset 0 1px rgb(255 255 255 / .06);
+  animation: ps-rise .5s cubic-bezier(.2, .8, .2, 1) both;
+}
+/* a faint card grain: two hairline arcs, the gym's colour */
+.pay-summary::before {
+  content: ''; position: absolute; z-index: -1; right: -96px; top: -120px; width: 220px; height: 220px; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--color-primary-300) 14%, transparent);
+  box-shadow: 0 0 0 22px color-mix(in srgb, var(--color-primary-300) 4%, transparent);
+  pointer-events: none;
+}
+:root[data-mode="light"] .pay-summary { background: var(--surface-solid, #fff); box-shadow: 0 14px 34px -24px rgb(20 20 40 / .35); }
+.pay-summary-top { display: flex; align-items: center; justify-content: space-between; }
+.pay-summary-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-secondary); }
+.pay-summary-mark {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px;
+  color: var(--color-primary-300); background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-primary-300) 25%, transparent);
+}
+.pay-summary-total { margin-top: -2px; font-size: 40px; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+
+/* twelve months, one bar each; this month in the gym's colour, months ahead faint */
+.pay-chart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; height: 74px; margin-top: 14px; }
+.pay-chart-col { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 5px; justify-items: center; min-width: 0; }
+.pay-chart-track {
+  position: relative; display: flex; align-items: flex-end; width: 100%; max-width: 16px; border-radius: 6px;
+  background: rgb(var(--hair-rgb, 255 255 255) / .06);
+}
+.pay-chart-track i {
+  display: block; width: 100%; border-radius: 6px;
+  background: color-mix(in srgb, var(--color-primary-300) 55%, transparent);
+  transform-origin: bottom; animation: ps-grow .6s cubic-bezier(.2, .8, .2, 1) both;
+}
+.pay-chart-col[data-now] .pay-chart-track i { background: var(--fill-primary, var(--color-primary)); box-shadow: 0 0 14px -2px color-mix(in srgb, var(--color-primary) 70%, transparent); }
+.pay-chart-col[data-future] .pay-chart-track { background: rgb(var(--hair-rgb, 255 255 255) / .03); }
+.pay-chart-col small { font-size: 10px; font-weight: 600; color: var(--color-text-muted); }
+.pay-chart-col[data-now] small { color: var(--color-primary-300); font-weight: 750; }
+
+.pay-summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ps-hair); }
+.pay-summary-grid > div { display: grid; gap: 2px; min-width: 0; }
+.pay-summary-grid > div + div { padding-left: 14px; border-left: 1px solid var(--ps-hair); }
+.pay-summary-grid strong { font-size: 18px; font-weight: 780; letter-spacing: -.015em; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+.pay-summary-grid span { font-size: 12px; color: var(--color-text-secondary); }
+
+.pay-summary-plan {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px;
+  margin-top: 12px; padding: 12px 12px 12px 14px; border-radius: 16px;
+  background: rgb(var(--hair-rgb, 255 255 255) / .04); border: 1px solid var(--ps-hair);
+}
+.pay-summary-plan-copy { display: grid; gap: 2px; min-width: 0; }
+.pay-summary-plan-copy span { font-size: 13px; line-height: 1.4; color: var(--color-text-secondary); }
+.pay-summary-plan-copy b { font-weight: 720; color: var(--color-text-primary); }
+.pay-summary-plan-copy small { font-size: 12px; font-weight: 650; color: var(--color-primary-300); }
+.pay-summary-renew {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 750; background: var(--color-secondary); color: var(--on-secondary);
+  box-shadow: 0 8px 20px -10px var(--color-secondary);
+}
+.pay-summary-renew:active { transform: scale(.97); }
+.pay-term { grid-column: 1 / -1; display: block; height: 5px; border-radius: 999px; overflow: hidden; background: rgb(var(--hair-rgb, 255 255 255) / .08); }
+.pay-term i { display: block; height: 100%; border-radius: inherit; background: var(--fill-primary, var(--color-primary)); animation: ps-fill .8s .2s cubic-bezier(.2, .8, .2, 1) both; transform-origin: left; }
+
+@keyframes ps-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ps-grow { from { transform: scaleY(0); } }
+@keyframes ps-fill { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .pay-summary, .pay-chart-track i, .pay-term i { animation: none; } }
+
+.pay-waiting { color: var(--color-secondary); }
+.pay-waiting > span { flex: 1; min-width: 0; }
+.pay-pending-note { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.5; color: var(--color-secondary); }
+.pay-pending-note svg { flex: none; margin-top: 2px; }
+
+.pay-row { width: 100%; text-align: left; align-items: start; }
+.pay-row:active .member-history-entry { opacity: .7; }
+.pay-row-sub { display: block; margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--color-text-secondary); }
+.pay-row-foot { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.pay-row-foot strong { font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+.pay-row-foot strong[data-status='failed'] { color: var(--color-text-muted); text-decoration: line-through; }
+.pay-sign { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 650; color: var(--color-secondary); }
+.pay-sign.is-signed { color: var(--color-primary-300); }
+
+.pay-refunds { align-self: flex-start; min-height: 44px; margin-top: 8px; font-size: 12.5px; color: var(--color-primary-300); }

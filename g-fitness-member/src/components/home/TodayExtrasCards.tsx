@@ -43,12 +43,14 @@ export function TodayShopPreview() {
     })();
     return () => { alive = false; };
   }, []);
-  return <section className="today-shop-preview" aria-label="Gym shop">
-    <header><h3><Storefront size={18} weight="duotone" />From the shop</h3><button type="button" onClick={() => navigate('/member/shop')}>View shop<CaretRight size={14} /></button></header>
-    {items === undefined ? <p>Loading the shop…</p> : items === null ? <p>The shop could not be loaded. Open the shop to try again.</p> : !items.length ? <p>Nothing listed yet. Ask at the front desk what is available.</p> : <div className="today-shop-items">{items.slice(0, 3).map(item => <button type="button" key={item.id} onClick={() => navigate('/member/shop')}>
-      <span className="today-shop-image">{item.photo_url ? <img src={item.photo_url} alt="" loading="lazy" /> : <Storefront size={27} weight="duotone" />}</span>
-      <strong>{item.name}</strong><small>₱{Number(item.price).toLocaleString('en-PH', { minimumFractionDigits: Number(item.price) % 1 ? 2 : 0 })}</small>{item.availability === 'sold_out' && <small>Sold out</small>}
-    </button>)}</div>}
-    <p>Pay at the front desk.</p>
-  </section>;
+  // From your gym (owner, 2026-12-05): the front desk counter, a row per item with its price at the end.
+  const peso = (n: number) => `₱${n.toLocaleString('en-PH', { minimumFractionDigits: n % 1 ? 2 : 0 })}`;
+  return <div className="fyg-shop" aria-label="Gym shop">
+    {items === undefined ? <p className="fyg-note">Loading the shop…</p> : items === null ? <p className="fyg-note">The shop could not be loaded. Open the shop to try again.</p> : !items.length ? <p className="fyg-note">Nothing listed yet. Ask at the front desk what is available.</p> : <ul>{items.slice(0, 4).map(item => <li key={item.id}><button type="button" onClick={() => navigate('/member/shop')}>
+      <span className="fyg-shop-photo">{item.photo_url ? <img src={item.photo_url} alt="" loading="lazy" /> : <Storefront size={22} weight="duotone" />}</span>
+      <span className="fyg-shop-name"><strong>{item.name}</strong>{item.availability === 'sold_out' && <small>Sold out</small>}</span>
+      <span className="fyg-shop-price">{peso(Number(item.price))}</span>
+    </button></li>)}</ul>}
+    <div className="fyg-shop-foot"><p className="fyg-note">Pay at the front desk.</p><button type="button" className="fyg-link" onClick={() => navigate('/member/shop')}>View shop<CaretRight size={13} weight="bold" aria-hidden="true" /></button></div>
+  </div>;
 }

@@ -1,12 +1,12 @@
-:root:not([data-mode="light"]) .member-calm-more {
+:root .member-calm-more {
+  /* Behind solid widgets the ground is calm (owner, 2026-12-05): one solid colour with a trace of the gym's own,
+     no glow, no glass blur, so the tiles' colours and edges carry the screen. */
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  background:
-    radial-gradient(70% 45% at 0% 0% in oklch, color-mix(in oklch, var(--color-primary) 30%, transparent), transparent 70%),
-    radial-gradient(65% 40% at 100% 55% in oklch, color-mix(in oklch, var(--color-secondary) 20%, transparent), transparent 70%),
-    radial-gradient(80% 45% at 20% 100% in oklch, color-mix(in oklch, var(--color-primary-300) 18%, transparent), transparent 70%),
-    #030305 !important;
+  background: color-mix(in srgb, var(--color-primary) 6%, #08080e) !important;
+  box-shadow: none !important;
 }
+:root[data-mode="light"] .member-calm-more { background: color-mix(in srgb, var(--color-primary) 5%, #f6f5f9) !important; }
 
 .mb-group { margin: 16px 0 8px; padding-left: 14px; color: var(--color-text-muted); font-size: 12px; font-weight: 600; }
 .mb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -78,3 +78,296 @@
   .mb-grid > .mb-tile:nth-child(5) { animation-delay: 120ms; }
 }
 @keyframes mb-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Inbox as a widget (owner, 2026-12-05): one solid tile in the gym's colour, minimal, after phone widget references.
+   The count big on the left, the two newest messages as solid blocks on the right (the newest in the second colour). */
+.mb-inbox {
+  grid-column: span 2; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 8px;
+  min-height: 150px; padding: 8px; border-radius: 22px; text-align: left; color: #fff;
+  background: var(--fill-primary, var(--color-primary-700, var(--color-primary)));
+}
+.mb-inbox:active { transform: scale(.98); }
+.mb-inbox:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.mb-inbox[aria-current="page"] { box-shadow: inset 0 0 0 2px #fff; }
+.mb-inbox-count { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 10px 6px 8px 10px; }
+.mb-inbox-head { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; }
+.mb-inbox-count strong { font-size: 76px; font-weight: 700; line-height: .9; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.mb-inbox-count small { font-size: 14px; font-weight: 650; opacity: .85; }
+.mb-inbox-list { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.mb-inbox-msg {
+  display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; padding: 10px 12px; border-radius: 14px;
+  background: color-mix(in srgb, var(--fill-primary, var(--color-primary-700, var(--color-primary))) 62%, #000);
+}
+.mb-inbox-msg[data-first] { color: var(--on-secondary, #1a1206); background: var(--color-secondary); }
+.mb-inbox-msg strong { overflow: hidden; font-size: 13px; font-weight: 700; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
+.mb-inbox-msg small { font-size: 12px; opacity: .8; }
+.mb-inbox-msg[data-unread] strong::before { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 6px 1px 0; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.mb-inbox-msg.is-empty { grid-row: span 2; font-size: 13px; font-weight: 600; }
+
+/* Reserve a gym visit as a widget (owner, 2026-12-05): the same shape as the Inbox, solid in the gym's second colour.
+   The time big like a clock widget, the day in its own block. */
+.mb-widget-head { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.mb-widget-head em { margin-inline-start: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-style: normal; font-weight: 700; color: var(--color-secondary); background: var(--on-secondary, #1a1206); }
+.mb-visit {
+  grid-column: span 2; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px;
+  min-height: 132px; padding: 8px; border-radius: 22px; text-align: left; color: var(--on-secondary, #1a1206); background: var(--color-secondary);
+}
+.mb-visit:active { transform: scale(.98); }
+.mb-visit:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.mb-visit[aria-current="page"] { box-shadow: inset 0 0 0 2px var(--on-secondary, #1a1206); }
+.mb-visit-main { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; padding: 8px 8px 6px; }
+.mb-visit-main > small { font-size: 12px; font-weight: 650; opacity: .8; }
+.mb-visit-main > strong { font-size: 46px; font-weight: 700; line-height: .95; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.mb-visit-main > strong span { margin-inline-start: 6px; font-size: 16px; font-weight: 700; letter-spacing: 0; }
+.mb-visit-note { font-size: 13px !important; font-weight: 650 !important; opacity: 1 !important; }
+.mb-visit-room { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; }
+.mb-visit-room i { height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--on-secondary, #1a1206) var(--fill), color-mix(in srgb, var(--on-secondary, #1a1206) 20%, transparent) 0); }
+.mb-visit-day {
+  display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 0; border-radius: 14px; color: #fff;
+  background: var(--on-secondary, #1a1206);
+}
+.mb-visit-day small { font-size: 14px; font-weight: 700; color: var(--color-secondary); }
+.mb-visit-day strong { font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+
+/* Half size widgets (owner, 2026-12-05): Shop light, Equipment dark, in both modes, like the reference's white and
+   black widgets. The icon wears the gym's colour; one big number; one line. */
+.mb-count {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-width: 0; min-height: 150px;
+  padding: 16px; border-radius: 22px; text-align: left;
+}
+.mb-count[data-tone="light"] { color: #15131c; background: #f1eff6; }
+.mb-count[data-tone="dark"] { color: #fff; background: #0e0d13; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); }
+:root[data-mode="light"] .mb-count[data-tone="light"] { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
+.mb-count:active { transform: scale(.98); }
+.mb-count:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.mb-count[aria-current="page"] { box-shadow: inset 0 0 0 2px var(--fill-primary, var(--color-primary)); }
+.mb-count-icon { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; background: var(--fill-primary, var(--color-primary-700, var(--color-primary))); }
+.mb-count[data-tone="dark"] .mb-count-icon { color: var(--on-secondary, #1a1206); background: var(--color-secondary); }
+.mb-count strong { font-size: 48px; font-weight: 700; line-height: .95; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.mb-count small { font-size: 12px; font-weight: 650; opacity: .7; }
+
+/* Gyms as a widget (owner, 2026-12-05): solid in the gym's light colour, dark words, the logo, the name big, the count. */
+.mb-gyms {
+  grid-column: span 2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  min-height: 96px; padding: 12px 12px 12px 16px; border-radius: 22px; text-align: left; color: #15131c;
+  background: var(--color-primary-300, #c4b5fd);
+}
+.mb-gyms:active { transform: scale(.98); }
+.mb-gyms:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.mb-gyms[aria-current="page"] { box-shadow: inset 0 0 0 2px #15131c; }
+.mb-gyms-mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #fff; }
+.mb-gyms-copy { display: grid; gap: 2px; min-width: 0; }
+.mb-gyms-copy small { font-size: 12px; font-weight: 700; opacity: .7; }
+.mb-gyms-copy strong { overflow: hidden; font-size: 22px; font-weight: 750; line-height: 1.1; letter-spacing: -.02em; white-space: nowrap; text-overflow: ellipsis; }
+.mb-gyms-count { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 72px; height: 72px; padding: 0 10px; border-radius: 16px; color: #fff; background: #15131c; }
+.mb-gyms-count strong { font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.mb-gyms-count small { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--color-primary-300, #c4b5fd); }
+
+/* Community as widgets (owner, 2026-12-05). Rewards: the dark widget, points big in the gym's second colour and a
+   bar toward the reward. Reels: the newest reel's own cover fills the tile. Gym chat: solid in the gym's colour.
+   Invite: slim and solid in the second colour. */
+.mb-rewards {
+  grid-column: span 2; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 150px;
+  border-radius: 22px; color: #fff; background: #0e0d13; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); overflow: hidden;
+}
+/* Rewards on the left, the closest challenge on the right, each its own tap (owner, 2026-12-05). */
+.mb-rewards[data-split] { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.mb-rewards-main, .mb-ch { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; text-align: left; color: inherit; }
+.mb-ch { border-left: 1px solid rgb(255 255 255 / .1); }
+.mb-rewards-main:active, .mb-ch:active, .mb-reel:active, .mb-invite:active { transform: scale(.98); }
+.mb-rewards-main:focus-visible, .mb-ch:focus-visible, .mb-reel:focus-visible, .mb-invite:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: -2px; }
+.mb-rewards:has([aria-current="page"]) { box-shadow: inset 0 0 0 2px var(--color-secondary); }
+.mb-rewards-row { display: grid; gap: 4px; }
+.mb-rewards-row > strong { font-size: 42px; font-weight: 700; line-height: .95; letter-spacing: -.045em; font-variant-numeric: tabular-nums; color: var(--color-secondary); }
+.mb-rewards-row > small { font-size: 12px; font-weight: 700; opacity: .7; }
+.mb-rewards-goal { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
+.mb-rewards-goal small { font-weight: 650; opacity: .7; }
+.mb-rewards-goal b { font-weight: 700; }
+.mb-rewards-bar { display: grid; gap: 6px; margin-top: auto; font-size: 12px; font-weight: 700; }
+.mb-rewards-bar i { height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--color-secondary) var(--fill), rgb(255 255 255 / .14) 0); }
+.mb-rewards-note { margin-top: auto; font-size: 12px; font-weight: 650; opacity: .7; }
+.mb-rewards .mb-count-icon { color: var(--on-secondary, #1a1206); background: var(--color-secondary); }
+.mb-ch .mb-count-icon { color: #fff; background: var(--fill-primary, var(--color-primary)); }
+.mb-ch-ring { position: relative; display: grid; place-content: center; justify-items: center; width: 62px; height: 62px; }
+/* The track is masked to a ring, so whatever ground the widget wears shows through the middle. */
+.mb-ch-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(var(--color-primary-300) var(--p), rgb(255 255 255 / .12) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
+.mb-ch-ring > * { position: relative; }
+.mb-ch-ring b { font-size: 18px; font-weight: 750; line-height: 1; }
+.mb-ch-ring small { font-size: 12px; font-weight: 650; line-height: 1.2; opacity: .7; }
+.mb-ch-copy { display: grid; gap: 3px; min-width: 0; margin-top: auto; }
+.mb-ch-copy b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; font-weight: 700; line-height: 1.25; }
+.mb-ch-copy small { font-size: 12px; font-weight: 650; opacity: .7; }
+.mb-ch-empty b { font-size: 16px; }
+
+.mb-reel {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-width: 0; min-height: 150px;
+  padding: 14px; overflow: hidden; border-radius: 22px; text-align: left; color: #fff;
+  background: var(--fill-primary, var(--color-primary-700, var(--color-primary)));
+}
+.mb-reel[aria-current="page"] { box-shadow: inset 0 0 0 2px #fff; }
+.mb-reel-art { position: absolute; inset: 0; }
+.mb-reel-art [data-reel-tile] { display: none !important; }
+.mb-reel[data-cover]::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / .25), transparent 32%, rgb(0 0 0 / .35) 55%, rgb(0 0 0 / .88)); }
+.mb-reel-art img { transition: transform .5s ease; }
+.mb-reel:active .mb-reel-art img { transform: scale(1.04); }
+.mb-reel > :not(.mb-reel-art) { position: relative; z-index: 1; }
+.mb-reel-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mb-reel-pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; background: rgb(0 0 0 / .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.mb-reel-pill b { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 12px; color: #15131c; background: #fff; }
+.mb-reel-play { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #15131c; background: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / .35); }
+.mb-reel-copy { display: grid; gap: 3px; min-width: 0; text-shadow: 0 1px 8px rgb(0 0 0 / .45); }
+.mb-reel-copy small { font-size: 12px; font-weight: 650; opacity: .85; }
+.mb-reel-copy strong { display: -webkit-box; overflow: hidden; font-size: 16px; font-weight: 750; line-height: 1.2; letter-spacing: -.01em; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mb-reel-note { font-size: 12px; font-weight: 650; opacity: .85; }
+
+.mb-count[data-tone="primary"] { color: #fff; background: var(--fill-primary, var(--color-primary-700, var(--color-primary))); }
+.mb-count[data-tone="primary"] .mb-count-icon { color: var(--fill-primary, var(--color-primary-700, var(--color-primary))); background: #fff; }
+.mb-count[data-tone="primary"] small { opacity: .85; }
+.mb-count[data-tone="primary"][aria-current="page"] { box-shadow: inset 0 0 0 2px #fff; }
+
+.mb-invite {
+  grid-column: span 2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  min-height: 76px; padding: 10px 10px 10px 14px; border-radius: 22px; text-align: left;
+  color: var(--on-secondary, #1a1206); background: var(--color-secondary);
+}
+.mb-invite[aria-current="page"] { box-shadow: inset 0 0 0 2px var(--on-secondary, #1a1206); }
+.mb-invite-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--color-secondary); background: var(--on-secondary, #1a1206); }
+.mb-invite-copy { display: grid; gap: 2px; min-width: 0; }
+.mb-invite-copy strong { font-size: 16px; font-weight: 750; }
+.mb-invite-copy small { overflow: hidden; font-size: 12px; font-weight: 650; opacity: .8; white-space: nowrap; text-overflow: ellipsis; }
+.mb-invite-count { display: grid; justify-items: center; align-content: center; min-width: 64px; height: 56px; padding: 0 10px; border-radius: 14px; color: #fff; background: var(--on-secondary, #1a1206); }
+.mb-invite-count strong { font-size: 24px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+/* Light mode: the box behind the count is white (on-secondary), so the count wears the gym colour like the icon. */
+:root[data-mode="light"] .mb-invite-count { color: var(--color-secondary); }
+.mb-invite-count small { font-size: 12px; font-weight: 700; color: var(--color-secondary); }
+.mb-reel:not([data-cover]) { background: color-mix(in srgb, var(--fill-primary, var(--color-primary)) 45%, #0e0d13); }
+
+/* You and support as widgets (owner, 2026-12-05). Profile solid in the gym's colour with your photo; Assistant light
+   and Settings dark as the pair, a big icon when there is no number; Help slim in the gym's light colour. */
+.mb-big-icon { display: block; line-height: 0; }
+.mb-count[data-tone="light"] .mb-big-icon { color: var(--fill-primary, var(--color-primary-700, var(--color-primary))); }
+.mb-count[data-tone="dark"] .mb-big-icon { color: var(--color-secondary); }
+.mb-profile {
+  grid-column: span 2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  min-height: 104px; padding: 12px 12px 12px 12px; border-radius: 22px; text-align: left; color: #fff;
+  background: var(--fill-primary, var(--color-primary-700, var(--color-primary)));
+}
+.mb-profile:active, .mb-help:active { transform: scale(.98); }
+.mb-profile:focus-visible, .mb-help:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.mb-profile[aria-current="page"] { box-shadow: inset 0 0 0 2px #fff; }
+.mb-profile-photo {
+  display: grid; place-items: center; width: 76px; height: 76px; overflow: hidden; border-radius: 18px;
+  font-size: 30px; font-weight: 750; color: var(--fill-primary, var(--color-primary-700, var(--color-primary))); background: #fff;
+}
+.mb-profile-photo img { width: 100%; height: 100%; object-fit: cover; }
+.mb-profile-copy { display: grid; gap: 2px; min-width: 0; }
+.mb-profile-copy small { font-size: 12px; font-weight: 700; opacity: .8; }
+.mb-profile-copy strong { overflow: hidden; font-size: 22px; font-weight: 750; line-height: 1.15; letter-spacing: -.02em; white-space: nowrap; text-overflow: ellipsis; }
+.mb-profile-copy em { overflow: hidden; font-size: 13px; font-style: normal; font-weight: 650; opacity: .85; white-space: nowrap; text-overflow: ellipsis; }
+.mb-profile-edit { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--on-secondary, #1a1206); background: var(--color-secondary); }
+
+.mb-help {
+  grid-column: span 2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  min-height: 76px; padding: 10px 10px 10px 14px; border-radius: 22px; text-align: left; color: #15131c;
+  background: var(--color-primary-300, #c4b5fd);
+}
+.mb-help[aria-current="page"] { box-shadow: inset 0 0 0 2px #15131c; }
+.mb-help-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--color-primary-300, #c4b5fd); background: #15131c; }
+.mb-help-copy { display: grid; gap: 2px; min-width: 0; }
+.mb-help-copy strong { font-size: 16px; font-weight: 750; }
+.mb-help-copy small { overflow: hidden; font-size: 12px; font-weight: 650; opacity: .75; white-space: nowrap; text-overflow: ellipsis; }
+.mb-help-phone { display: grid; justify-items: end; align-content: center; gap: 2px; height: 56px; padding: 0 12px; border-radius: 14px; color: #fff; background: #15131c; }
+.mb-help-phone small { font-size: 12px; font-weight: 700; color: var(--color-primary-300, #c4b5fd); }
+.mb-help-phone b { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* A half widget left alone in its row (its partner switched off by the gym, or a search) keeps its widget look and
+   takes the full row: the label and line on the left, the big number or icon on the right (owner, 2026-12-05). */
+.mb-count[data-wide] {
+  grid-column: span 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head big" "line big";
+  align-items: center; row-gap: 10px; column-gap: 16px; min-height: 96px; padding: 16px 20px 16px 16px;
+}
+.mb-count[data-wide] > .mb-widget-head { grid-area: head; align-self: end; }
+.mb-count[data-wide] > small { grid-area: line; align-self: start; }
+.mb-count[data-wide] > strong, .mb-count[data-wide] > .mb-big-icon { grid-area: big; }
+.mb-reel[data-wide] { grid-column: span 2; min-height: 160px; }
+.mb-reel[data-wide] .mb-reel-copy strong { font-size: 18px; }
+
+/* A box left alone pairs with its group's slim widget folded into a box (owner, 2026-12-05). Dense flow fills the
+   half a search can leave between them. */
+.mb-grid { grid-auto-flow: row dense; }
+.mb-count[data-tone="secondary"] { color: var(--on-secondary, #1a1206); background: var(--color-secondary); }
+.mb-count[data-tone="secondary"] .mb-count-icon { color: var(--color-secondary); background: var(--on-secondary, #1a1206); }
+.mb-count[data-tone="secondary"] small { opacity: .8; }
+.mb-count[data-tone="secondary"][aria-current="page"] { box-shadow: inset 0 0 0 2px var(--on-secondary, #1a1206); }
+.mb-count[data-tone="soft"] { color: #15131c; background: var(--color-primary-300, #c4b5fd); }
+.mb-count[data-tone="soft"] .mb-count-icon { color: var(--color-primary-300, #c4b5fd); background: #15131c; }
+.mb-count[data-tone="soft"] .mb-big-icon { color: #15131c; }
+.mb-count[data-tone="soft"] small { opacity: .75; }
+.mb-count[data-tone="soft"][aria-current="page"] { box-shadow: inset 0 0 0 2px #15131c; }
+.mb-gyms-box-mark { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #fff; }
+.mb-count strong.mb-gyms-box-name { display: -webkit-box; overflow: hidden; font-size: 20px; font-weight: 750; line-height: 1.15; letter-spacing: -.02em; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mb-inbox-count strong[data-long] { font-size: 52px; }
+
+/* More comes alive (owner, 2026-12-05: "the more page looks dead"). Only four things move: the Inbox steps through its
+   newest messages, the gym visit bar fills once, Rewards counts up once, Gym chat breathes while something is unread.
+   Everything else stays still. The Inbox changes every 7 seconds and Shop every 6, each swap easing in over a second
+   (owner: smooth, not too fast). Never opacity from 0: a page that stops its clock would stay blank. */
+.mb-inbox-msg:not([data-first]):not(.is-empty) { color: #15131c; background: #fff; }
+.mb-inbox-msg:not([data-first]) small { opacity: .72; }
+
+.mb-visit-room i { position: relative; overflow: hidden; background: color-mix(in srgb, var(--on-secondary, #1a1206) 20%, transparent); }
+.mb-visit-room i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--fill); border-radius: inherit;
+  background: var(--on-secondary, #1a1206); transform-origin: left center; }
+
+/* Shop: one product at a time, its own photo, name and price. */
+.mb-shop-item { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 10px; min-width: 0; }
+.mb-shop-photo { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border-radius: 14px; color: #fff;
+  background: var(--fill-primary, var(--color-primary-700, var(--color-primary))); }
+.mb-shop-photo img { width: 100%; height: 100%; object-fit: cover; }
+.mb-shop-copy { display: grid; gap: 2px; min-width: 0; }
+.mb-shop-copy b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 13px; font-weight: 700; line-height: 1.25; }
+.mb-count .mb-shop-copy strong { font-size: 22px; letter-spacing: -.02em; }
+.mb-count[data-wide] > .mb-shop-item { grid-area: big; width: 190px; }
+
+/* Settings: two quick switches on the tile (owner, 2026-12-05). The open button fills the tile underneath; the switches
+   sit above it, so a tap on a switch flips it and a tap anywhere else opens Settings. */
+.mb-settings { position: relative; }
+.mb-settings:has(.mb-switch:active) { transform: none; }
+.mb-settings-open { position: absolute; inset: 0; border-radius: inherit; }
+.mb-settings-open:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.mb-settings:has(> .mb-settings-open[aria-current="page"]) { box-shadow: inset 0 0 0 2px var(--fill-primary, var(--color-primary)); }
+.mb-settings > .mb-widget-head { pointer-events: none; }
+.mb-settings-switches { position: relative; z-index: 1; display: grid; min-width: 0; }
+.mb-switch { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px;
+  text-align: left; font-size: 13px; font-weight: 700; color: inherit; }
+.mb-switch + .mb-switch { border-top: 1px solid rgb(255 255 255 / .12); }
+.mb-switch span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mb-switch:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.mb-switch:disabled { opacity: .5; }
+/* The switch: a track with a knob, filled in the gym's colour when on. */
+.mb-switch i { position: relative; width: 36px; height: 22px; border-radius: 999px; background: rgb(255 255 255 / .22); transition: background-color 240ms ease; }
+.mb-switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  transition: transform 280ms cubic-bezier(.22, 1, .36, 1); }
+.mb-switch[aria-checked="true"] i { background: var(--fill-primary, var(--color-primary)); }
+.mb-switch[aria-checked="true"] i::after { transform: translateX(14px); }
+@media (prefers-reduced-motion: reduce) { .mb-switch i, .mb-switch i::after { transition: none; } }
+.mb-count[data-wide] > .mb-settings-switches { grid-area: big; width: 200px; }
+.mb-count[data-wide].mb-settings { grid-template-areas: "head big" "line big"; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mb-inbox-msg:not(.is-empty), .mb-shop-item { animation: mb-swap 1100ms cubic-bezier(.22, 1, .36, 1); }
+  .mb-inbox-msg:not(.is-empty):nth-child(2) { animation-delay: 140ms; animation-fill-mode: backwards; }
+  .mb-visit-room i::after { animation: mb-fill 1600ms cubic-bezier(.22, 1, .36, 1) 250ms backwards; }
+  .mb-ch-ring { animation: mb-swap 1100ms cubic-bezier(.22, 1, .36, 1); }
+  .mb-chat[data-live] .mb-count-icon { animation: mb-breathe 3.6s ease-in-out infinite; }
+}
+/* Starts at .4, never 0: a stalled page still shows the words. */
+@keyframes mb-swap { from { opacity: .4; transform: translateY(6px) scale(.985); } }
+@keyframes mb-fill { from { transform: scaleX(0); } }
+@keyframes mb-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgb(255 255 255 / .55); } 60% { box-shadow: 0 0 0 9px rgb(255 255 255 / 0); } }

@@ -5,13 +5,8 @@
 .member-welcome h2 { font-size: clamp(26px, 7vw, 34px); font-weight: 850; line-height: 1.04; letter-spacing: -.055em; text-wrap: balance; color: var(--color-text-primary); }
 .member-welcome p { margin-top: 10px; font-size: 12px; line-height: 1.6; color: var(--color-text-secondary); }
 .member-welcome img { position: absolute; right: -2px; bottom: -6px; width: 150px; height: 155px; object-fit: contain; pointer-events: none; }
-.member-calm-home [data-today-timeline] { padding: 18px; border-radius: 22px; border: 1px solid var(--calm-edge); background: var(--color-surface); }
-.member-calm-home [data-today-timeline] > div:first-child { padding-bottom: 6px; }
-.member-calm-home [data-today-timeline] button:focus-visible, .member-calm-home summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
-.member-calm-home [data-today-timeline] > div:first-child button > span:first-child { font-size: 18px !important; letter-spacing: -.025em; }
-.member-calm-home [data-today-timeline] > div:first-child button > [data-timeline-action] { display: inline-flex; padding: 9px 14px; border: 1px solid var(--color-hairline); border-radius: 10px; background: var(--surface-solid); color: var(--color-text-primary) !important; font-weight: 700; }
+.member-calm-home summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
 .member-calm-home .today-quiet-action { background: var(--surface-solid); }
-.member-calm-home .today-renew-soon { color: var(--color-secondary-300) !important; }
 .member-today-shell:has([data-today-primary="checkin"]) .member-dock-checkin {
   --today-dock-fill: var(--color-secondary);
   --today-dock-ink: var(--on-secondary);
@@ -28,12 +23,9 @@
 .member-home-fold > summary small { display: block; margin: 4px 0 0 14px; font-size: 11px; font-weight: 400; color: var(--color-text-muted); line-height: 1.5; }
 .member-home-fold-body { display: flex; flex-direction: column; gap: 16px; padding: 0 16px 18px; }
 .member-calm-home > [data-today-timeline] ~ * { min-width: 0; }
-.member-calm-more [data-more-tile] { background: color-mix(in srgb, var(--color-primary) 9%, var(--color-surface)) !important; color: var(--color-primary-400); box-shadow: none !important; border-radius: 12px; }
 .member-calm-more .more-tile__icon { animation: none !important; }
-.member-calm-more [data-more-row] { padding-block: 15px !important; }
 .member-calm-more input { width: 100%; background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 12px; padding: 12px 14px; color: var(--color-text-primary); font-size: 13px; outline: none; }
 .member-calm-more input:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.member-calm-more [data-more-row] > span:nth-child(2) > span:last-child { white-space: normal; line-height: 1.5; }
 @media (prefers-reduced-motion: no-preference) {
   .member-welcome img { animation: member-calm-float 5s ease-in-out infinite alternate; }
   .member-calm-home > section, .member-calm-home > details { animation: member-calm-enter 260ms ease-out both; }

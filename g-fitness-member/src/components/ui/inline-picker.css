@@ -1,0 +1,40 @@
+/* InlineChoices: choices open under their field, on the page. Theme variables only. */
+.ip-panel { grid-column: 1 / -1; margin-top: 8px; padding: 10px; border-radius: 14px;
+  border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .12); background: var(--color-surface-raised);
+  animation: ip-in .16s ease-out; }
+@keyframes ip-in { from { transform: translateY(-4px); } } /* never opacity: a page that is not compositing stops the clock and would leave it invisible */
+@media (prefers-reduced-motion: reduce) { .ip-panel { animation: none; } }
+
+.ip-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px;
+  font-size: 12px; font-weight: 700; color: var(--color-text-secondary); }
+.ip-head button { min-height: 32px; padding: 0 4px; font-size: 12px; font-weight: 650; color: var(--color-primary-300); }
+:root[data-mode="light"] .ip-head button { color: var(--fill-primary, var(--color-primary)); }
+
+.ip-grid { display: grid; gap: 6px; }
+.ip-grid[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ip-grid[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ip-grid[data-cols="7"] { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+
+/* A long list scrolls inside its own box: no scrollbar, a soft fade at the bottom says there is more. */
+.ip-scroll { position: relative; max-height: 244px; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: none; -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  mask-image: linear-gradient(to bottom, #000 82%, transparent); padding-bottom: 28px; }
+.ip-scroll::-webkit-scrollbar { display: none; }
+
+.ip-cell { min-height: 44px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--color-text-primary);
+  background: rgb(var(--hair-rgb, 255 255 255) / .05); }
+.ip-grid[data-cols="7"] .ip-cell { min-height: 40px; }
+.ip-cell:disabled { opacity: .35; }
+
+.ip-search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; margin-bottom: 8px; border-radius: 10px;
+  border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .14); color: var(--color-text-muted); }
+.ip-search input { flex: 1; min-width: 0; background: transparent; outline: none; font-size: 15px; color: var(--color-text-primary); }
+.ip-list { display: flex; flex-direction: column; gap: 2px; }
+.ip-row { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 0 12px; border-radius: 10px; font-size: 14px; text-align: left; color: var(--color-text-primary); }
+.ip-none { padding: 12px 6px; font-size: 13px; color: var(--color-text-muted); }
+
+/* Chosen: a solid tile with white words, in both modes. */
+.ip-cell[aria-selected="true"], .ip-row[aria-selected="true"] { background: var(--fill-primary, var(--color-primary)); color: #fff; font-weight: 700; }
+
+select[data-inline-select][aria-expanded="true"] { border-color: var(--color-primary) !important; }

@@ -120,7 +120,7 @@ export default function RoutineSwipeRow({
           <Play size={17} weight="fill" aria-hidden="true" />{starting ? 'Starting…' : 'Start'}
         </button>}
       </div>
-      <button ref={front} type="button" className="routine-swipe-front" aria-haspopup="dialog"
+      <button ref={front} type="button" className="routine-swipe-front"
         onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={finish}
         onPointerCancel={event => finish(event, true)}
         onLostPointerCapture={event => { if (event.target === event.currentTarget) finish(event, true); }}
@@ -132,7 +132,7 @@ export default function RoutineSwipeRow({
         {children}
       </button>
       {side === null && dragOffset === null && (
-        <button type="button" className="routine-swipe-menu" aria-label={`Actions for ${name}`} aria-haspopup="dialog"
+        <button type="button" className="routine-swipe-menu" aria-label={`Open ${name}`}
           onClick={event => onMenu(event.currentTarget)}>
           <DotsThree size={21} weight="bold" aria-hidden="true" />
         </button>

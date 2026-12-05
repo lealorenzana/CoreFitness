@@ -1,0 +1,116 @@
+/* The running package on Train → Coach (2026-12-04). One glass header (who, how far, the two doors), then the
+   steps as a vertical line in date order with today marked, then what the coach gave. Colour roles: violet is
+   where you are and what is done; amber is what to do next. The gym's own colours throughout, never a fixed hue. */
+.pj { display: flex; flex-direction: column; gap: 22px; }
+.pj-head {
+  display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 22px;
+  border: 1px solid var(--coach-glass-edge, rgb(var(--hair-rgb, 255 255 255) / .12));
+  background: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--color-primary) 24%, transparent), transparent 70%), var(--coach-glass, var(--color-surface));
+  box-shadow: inset 0 1px 0 var(--coach-shine, transparent);
+}
+.pj-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pj-who-text { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.pj-who-text span { font-size: 12px; color: var(--color-primary-300); }
+.pj-who-text strong { font-size: 17px; font-weight: 650; letter-spacing: -.01em; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pj-who-text small { font-size: 12px; color: var(--color-text-secondary); }
+.pj-percent { font-size: 24px; font-weight: 700; letter-spacing: -.03em; color: var(--color-text-primary); }
+
+.pj-doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.pj-door {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 12px; border-radius: 16px; text-align: left;
+  color: var(--color-primary-300); background: rgb(var(--hair-rgb, 255 255 255) / .06); box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .1);
+}
+.pj-door > span { display: grid; gap: 1px; min-width: 0; }
+.pj-door strong { font-size: 14px; font-weight: 650; color: var(--color-text-primary); }
+.pj-door small { font-size: 12px; color: var(--color-text-secondary); }
+.pj-dot { position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-secondary); }
+
+.pj-block { display: flex; flex-direction: column; gap: 10px; }
+.pj-title { font-size: 15px; font-weight: 650; color: var(--color-text-primary); }
+.pj-quiet { font-size: 12.5px; line-height: 1.5; color: var(--color-text-muted); }
+
+.pj-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pj-title-row button { min-height: 32px; font-size: 13px; font-weight: 600; color: var(--color-secondary); }
+
+/* The steps (2026-12-04): Today's timeline language inside one card. A label per group, a hairline with a dot per
+   step, the live step's dot lit in the gym's colour and its button under the words. */
+.pj-line { padding: 18px 16px 8px; }
+.pj-line-row { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; }
+.pj-line-gutter { padding-top: 1px; font-size: 12px; color: var(--color-text-muted); }
+.pj-line-row[data-live] .pj-line-gutter { color: var(--color-primary-300); font-weight: 600; }
+.pj-line-body { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding: 0 0 20px 18px; border-left: 1px solid rgb(var(--hair-rgb, 255 255 255) / .12); }
+.pj-line-body[data-last] { padding-bottom: 12px; }
+.pj-line-dot { position: absolute; left: -5px; top: 4px; display: grid; place-items: center; width: 9px; height: 9px; border-radius: 50%; color: var(--color-bg); background: var(--color-surface-high, #333); box-shadow: 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .2); }
+.pj-line-row[data-live] .pj-line-dot { background: var(--color-primary); box-shadow: 0 0 10px var(--color-primary); }
+.pj-line-row[data-step="done"] .pj-line-dot { width: 13px; height: 13px; left: -7px; top: 2px; background: var(--color-primary-300); box-shadow: none; }
+.pj-line-main { display: grid; gap: 3px; width: 100%; text-align: left; }
+.pj-line-main strong { font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--color-text-primary); }
+.pj-line-main span { font-size: 12.5px; line-height: 1.45; color: var(--color-text-muted); }
+.pj-line-row[data-state="later"] .pj-line-main strong { color: var(--color-text-secondary); }
+.pj-line-done { display: grid; gap: 2px; min-width: 0; }
+.pj-line-done strong { font-size: 13px; font-weight: 600; color: var(--color-primary-300); }
+.pj-line-done span { font-size: 12.5px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.pj-line-go { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 12px; font-size: 13.5px; font-weight: 650; color: var(--color-text-primary); background: rgb(0 0 0 / .35); box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .12); }
+.pj-line-row[data-state="todo"][data-live] .pj-line-go { color: #fff; background: var(--fill-action, var(--color-secondary-700, var(--color-secondary))); box-shadow: none; }
+.pj-line-more { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 2px; border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); font-size: 13px; font-weight: 600; color: var(--color-primary-300); }
+:root[data-mode="light"] .pj-line-go { background: rgb(var(--hair-rgb, 0 0 0) / .05); }
+:root[data-mode="light"] .pj-line-row[data-step="done"] .pj-line-dot { background: var(--color-primary-700); color: #fff; }
+:root[data-mode="light"] .pj-line-done strong, :root[data-mode="light"] .pj-line-more, :root[data-mode="light"] .pj-line-row[data-live] .pj-line-gutter { color: var(--color-primary-700); }
+
+/* One card each for the next session and what the coach gave: the same glass as the header, rows inside. */
+.pj-card {
+  display: flex; flex-direction: column; padding: 6px 16px; border-radius: 22px;
+  border: 1px solid var(--coach-glass-edge, rgb(var(--hair-rgb, 255 255 255) / .12)); background: var(--coach-glass, var(--color-surface));
+  box-shadow: inset 0 1px 0 var(--coach-shine, transparent);
+}
+.pj-given-row {
+  display: grid; grid-template-columns: 38px minmax(0, 1fr) 14px; align-items: center; gap: 12px; min-height: 60px; padding: 10px 0; text-align: left;
+  color: var(--color-text-muted); border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08);
+}
+.pj-given-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; color: var(--color-primary-300); background: color-mix(in srgb, var(--color-primary) 18%, transparent); }
+.pj-given-text { display: grid; gap: 2px; min-width: 0; }
+.pj-given-text small { font-size: 12px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pj-given-text strong { font-size: 14px; font-weight: 600; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pj-more { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 13px; font-weight: 600; color: var(--color-primary-300); text-align: left; }
+.pj-more svg:last-child { margin-left: auto; }
+
+/* Package details: the header's own last row, under a hairline. */
+.pj-details {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin: 0 -16px -16px; padding: 10px 16px; text-align: left;
+  color: var(--color-text-muted); border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08);
+}
+.pj-details > span { display: grid; gap: 1px; }
+.pj-details strong { font-size: 14px; font-weight: 650; color: var(--color-text-primary); }
+.pj-details small { font-size: 12px; color: var(--color-text-secondary); }
+
+/* The next session: a photo, the words, one action, then the coach's times that fit your week as small date chips. */
+.pj-next { padding: 14px 16px 16px; gap: 12px; }
+.pj-next-top { display: grid; gap: 14px; align-items: center; }
+.pj-next-text { display: grid; gap: 2px; min-width: 0; }
+.pj-next-text small { font-size: 12px; color: var(--color-primary-300); }
+.pj-next-text strong { font-size: 18px; font-weight: 650; letter-spacing: -.02em; color: var(--color-text-primary); }
+.pj-next-text span { font-size: 12.5px; line-height: 1.4; color: var(--color-text-secondary); }
+.pj-next-go {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 14px; font-size: 13.5px; font-weight: 650;
+  color: var(--color-secondary); border: 1px solid color-mix(in srgb, var(--color-secondary) 40%, transparent); background: color-mix(in srgb, var(--color-secondary) 9%, transparent);
+}
+.pj-times { padding-top: 12px; border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); }
+.member-train[data-train-tab="coach"] .member-coach .pj-times [data-suggested-times] { border: 0 !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pj-times [data-suggested-times] h2 { font-size: 14px !important; }
+.pj-times .slot-note { margin: 2px 0 10px !important; }
+.pj-times .slot-tile { padding: 10px 6px; border-radius: 14px; background: rgb(var(--hair-rgb, 255 255 255) / .04); border-color: rgb(var(--hair-rgb, 255 255 255) / .1); }
+.pj-times .slot-tile b { font-size: 22px; }
+.pj-times .slot-tile .slot-time { margin-top: 4px; font-size: 12px; }
+.pj-times .slot-tile .slot-ask { margin-top: 8px; min-height: 28px; border: 0; background: transparent; font-size: 12px; }
+
+/* Light (2026-11-06): solid, no gradient behind words; the done mark keeps white on the deep shade. */
+:root[data-mode="light"] .pj-head { background: var(--surface-solid, #fff); box-shadow: none; border-color: rgb(var(--hair-rgb, 0 0 0) / .1); }
+:root[data-mode="light"] .pj-door { color: var(--color-primary-700); background: color-mix(in srgb, var(--color-primary) 8%, #fff); }
+:root[data-mode="light"] .pj-title-row button { color: var(--color-secondary-700); }
+:root[data-mode="light"] .pj-more, :root[data-mode="light"] .pj-who-text span { color: var(--color-primary-700); }
+:root[data-mode="light"] .pj-given-icon { color: #fff; background: var(--color-primary-700); }
+:root[data-mode="light"] .pj-dot { background: var(--color-secondary-700); }
+:root[data-mode="light"] .pj-card { background: var(--surface-solid, #fff); box-shadow: none; border-color: rgb(var(--hair-rgb, 0 0 0) / .1); }
+:root[data-mode="light"] .pj-next-text small { color: var(--color-primary-700); }
+:root[data-mode="light"] .pj-next-go { color: #fff; background: var(--color-secondary-700); border-color: transparent; }
+

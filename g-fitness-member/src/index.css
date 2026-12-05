@@ -2032,7 +2032,10 @@ select.field-input, select:not([multiple]):not([size]) {
 .cf-sel__search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; margin-bottom: 8px; flex: none; border-radius: 12px;
   background: var(--raised-solid); border: 1px solid rgb(var(--hair-rgb, 233 233 237) / 0.12); color: var(--color-text-muted); }
 .cf-sel__search input { flex: 1; min-width: 0; background: transparent; outline: none; font-size: 15px; color: var(--color-text-primary); }
-.cf-sel__list { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 4px; padding: 2px 0; }
+.cf-sel__list { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 4px; padding: 2px 0; 
+  scrollbar-width: none; padding-bottom: 24px; -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent); mask-image: linear-gradient(to bottom, #000 88%, transparent); }
+/* No grey system scrollbar (owner, 2026-12-05); the fade at the foot says the list goes on. */
+.cf-sel__list::-webkit-scrollbar { display: none; }
 .cf-sel__group { font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); padding: 10px 6px 4px; }
 .cf-sel__opt { width: 100%; min-height: 50px; padding: 0 14px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   text-align: left; font-size: 15.5px; font-weight: 500; color: var(--color-text-primary); transition: background 0.15s; }

@@ -1,28 +1,138 @@
-/* Gym events (2026-11-24): each event is a ticket in Today's panel style, a date block beside the title. */
-.ev-ticket { position: relative; border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-hairline)); border-radius: 22px; background: var(--color-surface); padding: 16px; }
-.ev-ticket[data-going] { border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-hairline)); background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface)); }
-.ev-ticket[data-closed] { opacity: .78; }
-.ev-photo { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; margin-bottom: 14px; background: var(--color-surface-high); }
-.ev-head { display: flex; gap: 14px; align-items: flex-start; }
-.ev-date { flex: none; display: grid; justify-items: center; align-content: center; width: 58px; height: 66px; border-radius: 16px; background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-hairline)); }
-.ev-date span { font-size: 12px; font-weight: 650; line-height: 1.2; color: var(--color-primary-300); text-transform: uppercase; letter-spacing: .04em; }
-.ev-date b { font-size: 24px; line-height: 1.05; font-weight: 850; letter-spacing: -.04em; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
-/* The one you are going to wears a solid gym-colour date block, white words (light mode rule: words on a fill are white). */
-.ev-ticket[data-going]:not([data-closed]) .ev-date { background: var(--fill-primary, var(--color-primary)); border-color: transparent; }
-.ev-ticket[data-going]:not([data-closed]) .ev-date span, .ev-ticket[data-going]:not([data-closed]) .ev-date b { color: #fff; }
-.ev-head h3 { font-size: 17px; line-height: 1.3; font-weight: 750; letter-spacing: -.02em; color: var(--color-text-primary); }
-.ev-time { margin-top: 3px; font-size: 12.5px; color: var(--color-text-secondary); }
-.ev-time[data-live] { color: var(--color-primary-300); font-weight: 600; }
-.ev-desc { margin-top: 12px; font-size: 13px; line-height: 1.55; color: var(--color-text-secondary); }
-.ev-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.ev-tags span { font-size: 12px; padding: 5px 10px; border-radius: 99px; color: var(--color-text-secondary); background: var(--color-surface-raised); border: 1px solid var(--color-hairline); }
-.ev-facts { margin-top: 14px; border-top: 1px solid var(--color-separator); }
-.ev-facts > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--color-separator); }
+/* Gym events as an agenda (owner, 2026-12-04: "I don't like the bento grid"). The next event is a poster in the
+   gym's colour (or the gym's photo), the rest are ticket stubs under month headings: a date stub, a perforation,
+   the event. A tap opens the whole event in a sheet. */
+.ev-page { --ev-hair: rgb(var(--hair-rgb, 255 255 255) / .1); --dock-clear: 40px; }
+
+/* ── the poster ── */
+.ev-poster {
+  position: relative; isolation: isolate; overflow: hidden; display: grid; min-height: 248px; margin-top: 14px;
+  padding: 18px; border-radius: 20px; color: #fff;
+  background: var(--fill-primary, var(--color-primary));
+}
+/* The gym's photo, darkened at the foot so white words stay readable on it. */
+.ev-poster[data-photo] { background: #111 var(--ev-photo) center / cover no-repeat; }
+.ev-poster[data-photo]::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgb(0 0 0 / .25), rgb(0 0 0 / .78) 70%);
+}
+/* Without a photo, one large outlined ring sits behind the words: a ticket punch, in white, never a fixed hue. */
+.ev-poster:not([data-photo])::after {
+  content: ''; position: absolute; z-index: -1; width: 260px; height: 260px; right: -90px; top: -80px;
+  border-radius: 50%; border: 36px solid rgb(255 255 255 / .08);
+}
+.ev-cover { position: absolute; inset: 0; z-index: 0; border-radius: inherit; }
+.ev-cover:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.ev-poster > :not(.ev-cover), .ev-stub > :not(.ev-cover) { position: relative; z-index: 1; pointer-events: none; }
+.ev-poster button:not(.ev-cover), .ev-stub button:not(.ev-cover) { pointer-events: auto; }
+
+.ev-poster-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ev-poster-top > span:first-child { font-size: 12px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; color: rgb(255 255 255 / .82); }
+.ev-poster-going {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px;
+  font-size: 12px; font-weight: 700; background: rgb(255 255 255 / .18);
+}
+.ev-poster-date { align-self: end; margin-top: 26px; font-size: 14px; font-weight: 650; color: rgb(255 255 255 / .86); }
+.ev-poster-date b { font-size: 46px; line-height: .9; font-weight: 850; letter-spacing: -.05em; color: #fff; font-variant-numeric: tabular-nums; vertical-align: -6px; }
+.ev-poster h2 { margin-top: 8px; font-size: 25px; line-height: 1.12; font-weight: 800; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.ev-poster-meta { margin-top: 6px; font-size: 13px; line-height: 1.45; color: rgb(255 255 255 / .86); }
+.ev-poster-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 16px; padding-top: 14px; border-top: 1px dashed rgb(255 255 255 / .35);
+}
+.ev-poster-foot > span { font-size: 12.5px; font-weight: 600; color: rgb(255 255 255 / .9); }
+.ev-poster-btn {
+  flex: none; min-height: 44px; padding: 0 20px; border-radius: 99px;
+  font-size: 14px; font-weight: 750; background: #fff; color: var(--fill-primary, var(--color-primary));
+}
+.ev-poster[data-photo] .ev-poster-btn:not(.is-ghost) { background: var(--color-secondary); color: var(--on-secondary); }
+.ev-poster-btn.is-ghost { background: transparent; color: #fff; border: 1px solid rgb(255 255 255 / .5); }
+.ev-poster-btn:disabled { opacity: .55; }
+.ev-poster-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ── the agenda ── */
+.ev-agenda { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
+.ev-month {
+  margin: 22px 0 8px; font-size: 12px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.ev-agenda > li + li .ev-stub { margin-top: 8px; }
+.ev-agenda > li + li .ev-month + .ev-stub { margin-top: 0; }
+
+.ev-stub {
+  --notch: var(--color-bg, #0b0b10);
+  position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center;
+  min-height: 84px; border-radius: 14px; border: 1px solid var(--ev-hair); background: var(--color-surface);
+}
+/* Two half circles punched out where the stub tears off, like a paper ticket. */
+.ev-stub::before, .ev-stub::after {
+  content: ''; position: absolute; z-index: 2; left: 55px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--notch); border: 1px solid var(--ev-hair); pointer-events: none;
+}
+.ev-stub::before { top: -8px; clip-path: inset(50% 0 0 0); }
+.ev-stub::after { bottom: -8px; clip-path: inset(0 0 50% 0); }
+.ev-stub-date {
+  display: grid; justify-items: center; align-content: center; align-self: stretch;
+  border-right: 1px dashed rgb(var(--hair-rgb, 255 255 255) / .22);
+}
+.ev-stub-date small { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--color-primary-300); }
+.ev-stub-date b { font-size: 25px; line-height: 1.05; font-weight: 850; letter-spacing: -.04em; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+.ev-stub-body { display: grid; gap: 3px; padding: 12px 10px 12px 14px; min-width: 0; }
+.ev-stub-body strong { font-size: 15.5px; line-height: 1.3; font-weight: 720; letter-spacing: -.015em; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.ev-stub-meta { font-size: 12.5px; color: var(--color-text-secondary); }
+.ev-stub-meta[data-live] { color: var(--color-primary-300); font-weight: 650; }
+.ev-stub-foot { font-size: 12px; color: var(--color-text-muted); }
+
+/* The one you are going to: its date stub is a solid tile in the gym's colour, white words. */
+.ev-stub[data-going]:not([data-closed]) { border-color: color-mix(in srgb, var(--color-primary) 45%, transparent); }
+.ev-stub[data-going]:not([data-closed]) .ev-stub-date { background: var(--fill-primary, var(--color-primary)); border-radius: 13px 0 0 13px; border-right-color: transparent; }
+.ev-stub[data-going]:not([data-closed]) .ev-stub-date small,
+.ev-stub[data-going]:not([data-closed]) .ev-stub-date b { color: #fff; }
+.ev-stub[data-closed] .ev-stub-body strong, .ev-stub[data-closed] .ev-stub-date b { color: var(--color-text-secondary); }
+
+.ev-chip {
+  margin-right: 12px; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 14px;
+  border-radius: 99px; font-size: 13px; font-weight: 720;
+  background: var(--color-secondary); color: var(--on-secondary);
+}
+.ev-chip:disabled { opacity: .5; }
+.ev-chip:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.ev-chip.is-going { background: transparent; color: var(--color-primary-300); padding: 0 6px; }
+.ev-chip.is-was { background: transparent; color: var(--color-text-muted); font-weight: 600; }
+
+/* ── empty, note, back to top ── */
+.ev-empty { display: grid; justify-items: center; gap: 6px; margin-top: 18px; padding: 36px 20px; text-align: center; border-radius: 16px; border: 1px dashed var(--ev-hair); }
+.ev-empty p { font-size: 13px; line-height: 1.5; color: var(--color-text-muted); max-width: 30ch; }
+.ev-empty-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: var(--color-primary-300); background: color-mix(in srgb, var(--color-primary) 14%, transparent); }
+.ev-empty .ev-empty-title { margin-top: 6px; font-size: 16px; font-weight: 750; color: var(--color-text-primary); }
+.ev-note { margin-top: 18px; font-size: 12.5px; line-height: 1.55; color: var(--color-text-muted); }
+.ev-top { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; font-size: 13px; font-weight: 650; color: var(--color-primary-300); }
+
+/* ── one event, as a page ── */
+.ev-detail-hero { min-height: 220px; align-content: space-between; }
+.ev-when { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 14px; }
+.ev-when li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; align-items: center; }
+.ev-when svg { box-sizing: content-box; padding: 10px; border-radius: 12px; color: var(--color-primary-300); background: color-mix(in srgb, var(--color-primary) 14%, transparent); }
+.ev-when span { display: grid; gap: 2px; font-size: 12.5px; color: var(--color-text-secondary); }
+.ev-when b { font-size: 14.5px; font-weight: 680; color: var(--color-text-primary); }
+.ev-detail-closed { margin-top: 18px; font-size: 13px; color: var(--color-text-muted); }
+.ev-action-bar {
+  position: sticky; bottom: 10px; z-index: 2; margin-top: 22px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 10px 10px 16px; border-radius: 14px;
+  border: 1px solid var(--ev-hair); background: var(--surface-solid, var(--color-bg));
+  box-shadow: 0 14px 32px -18px rgb(0 0 0 / .6);
+}
+.ev-action-bar > span { font-size: 12.5px; color: var(--color-text-secondary); }
+.ev-action-going { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: var(--color-primary-300) !important; }
+.ev-action-quiet { min-height: 44px; padding: 0 8px; font-size: 13px; color: var(--color-text-secondary); }
+.ev-action-quiet:disabled { opacity: .5; }
+.ev-sheet-desc { margin-top: 14px; font-size: 13.5px; line-height: 1.6; color: var(--color-text-secondary); white-space: pre-wrap; }
+.ev-facts { margin: 14px 0 0; border-top: 1px solid var(--color-separator); }
+.ev-facts > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--color-separator); }
 .ev-facts dt { font-size: 12px; color: var(--color-text-muted); }
-.ev-facts dd { font-size: 13px; line-height: 1.45; color: var(--color-text-primary); }
+.ev-facts dd { margin: 0; font-size: 13px; line-height: 1.45; color: var(--color-text-primary); }
 .ev-places { display: flex; justify-content: space-between; margin-top: 14px; font-size: 12px; color: var(--color-text-muted); }
 .ev-places b { font-weight: 650; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
-.ev-foot { margin-top: 14px; }
-.ev-empty { text-align: center; padding: 26px 18px; }
-.ev-empty-title { font-size: 15px; font-weight: 700; color: var(--color-text-primary); }
-.ev-empty p:last-child { margin-top: 4px; font-size: 13px; line-height: 1.55; color: var(--color-text-muted); }
+
+:root[data-mode="light"] .ev-stub { background: var(--surface-solid, #fff); }
+:root[data-mode="light"] .ev-stub { --notch: var(--color-bg, #f4f4f7); }

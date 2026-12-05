@@ -178,6 +178,16 @@ async (page) => {
   say('a message the gym removed says so, with no words', /Removed by the gym/.test(await page.locator('[data-mid="m4"]').innerText()));
   say('reactions show with their count', /🔥\s*2/.test(await page.locator('[data-mid="m2"] .gc-react').innerText()));
   say("the pin bar shows the owner's pinned message", /Reygan[\s\S]*Gym closes at 8pm/.test(await page.locator('[data-chat-pin]').innerText()));
+  // A tap on the pin bar opens every pinned message whole, and Show in the chat closes it (2026-12-04).
+  await page.locator('[data-chat-pin]').click();
+  await page.waitForTimeout(400);
+  say('the pin bar opens the pinned message whole, with who and when', /Reygan Owner[\s\S]*Gym closes at 8pm on Friday/.test(await page.locator('[data-chat-pins-sheet]').innerText().catch(() => '')));
+  await page.screenshot({ path: 'shots/member-gym-chat-pins.png' });
+  await page.locator('[data-chat-pinned-jump]').first().click();
+  await page.waitForTimeout(400);
+  say('…and Show in the chat closes it', (await page.locator('[data-chat-pins-sheet]').count()) === 0);
+  await page.locator('[data-chat-list]').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await page.waitForTimeout(300);
   say('who is typing', /Gabby is typing/.test(await page.locator('[data-chat-typing]').innerText()));
   say('"Seen by" under my newest message', /Seen by[\s\S]*2/.test(await page.locator('[data-chat-seen]').innerText().catch(() => '')));
   say('the list is scrolled to the newest message', await page.locator('[data-chat-list]').evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight < 4));

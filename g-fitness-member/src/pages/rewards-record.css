@@ -1,0 +1,59 @@
+/* Rewards and Challenges as a record like Profile (owner, 2026-12-05): ruled sections, rows, no cards.
+   Theme variables only; violet is where you are, amber what you can do next. */
+.rewards-record { margin-top: 14px; }
+
+/* The balance heads the record. */
+.rw-warn { margin-top: 10px; font-size: 12px; line-height: 1.6; color: var(--color-secondary-300, var(--color-secondary)); }
+:root[data-mode="light"] .rw-warn { color: var(--color-text-primary); }
+
+/* Ready at the desk: a ruled line in the action colour, never a box. */
+.rw-ready { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 18px; padding: 12px 0 12px 12px;
+  border-left: 3px solid var(--color-secondary); }
+.rw-ready > svg { color: var(--color-secondary); margin-top: 1px; }
+.rw-ready p { display: grid; gap: 2px; }
+.rw-ready b { font-size: 14px; font-weight: 650; color: var(--color-text-primary); }
+.rw-ready span { font-size: 12px; color: var(--color-text-secondary); }
+
+
+.ch-list { margin: 6px 0 0; padding: 0; list-style: none; }
+
+.rw-plus { font-size: 13.5px; font-weight: 650; color: var(--color-primary-300); }
+
+/* Challenges: one ruled row each, a progress ring for the ones you are in. */
+.ch-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 13px; align-items: start; padding: 15px 0; border-bottom: 1px solid var(--pr-hair); }
+.ch-row:last-child { border-bottom: 0; }
+.ch-lead { display: grid; place-items: center; width: 58px; height: 58px; }
+.ch-ring { position: relative; display: grid; place-content: center; justify-items: center; width: 58px; height: 58px; }
+.ch-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(var(--color-primary-300) var(--p), rgb(var(--hair-rgb, 255 255 255) / .12) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
+:root[data-mode="light"] .ch-ring::before { background: conic-gradient(var(--fill-primary, var(--color-primary)) var(--p), rgb(var(--hair-rgb, 0 0 0) / .12) 0); }
+.ch-ring.is-close::before { background: conic-gradient(var(--color-secondary) var(--p), rgb(var(--hair-rgb, 255 255 255) / .12) 0); }
+.ch-ring > * { position: relative; }
+.ch-ring b { font-size: 17px; font-weight: 750; line-height: 1; color: var(--color-text-primary); }
+.ch-ring small { font-size: 12px; line-height: 1.2; color: var(--color-text-muted); }
+.ch-thumb { width: 58px; height: 58px; object-fit: cover; border-radius: 14px; }
+.ch-icon { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; color: var(--color-primary-300);
+  background: color-mix(in srgb, var(--color-primary) 16%, transparent); }
+:root[data-mode="light"] .ch-icon { color: #fff; background: var(--fill-primary, var(--color-primary)); }
+.ch-body { display: grid; gap: 3px; min-width: 0; }
+.ch-title { font-size: 15px; font-weight: 650; line-height: 1.35; color: var(--color-text-primary); }
+.ch-desc { font-size: 12px; line-height: 1.55; color: var(--color-text-secondary); }
+.ch-count { margin-top: 2px; font-size: 12px; color: var(--color-text-secondary); }
+.ch-close { font-size: 12px; font-weight: 650; color: var(--color-secondary-300, var(--color-secondary)); }
+:root[data-mode="light"] .ch-close { color: var(--fill-action, var(--color-secondary)); }
+.ch-unknown { font-size: 12px; line-height: 1.5; color: var(--color-secondary); }
+.ch-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 5px; }
+.ch-left { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  color: var(--color-text-secondary); border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .16); }
+.ch-left.is-close { color: var(--color-secondary-300, var(--color-secondary)); border-color: color-mix(in srgb, var(--color-secondary) 55%, transparent); }
+:root[data-mode="light"] .ch-left.is-close { color: var(--on-secondary, #fff); background: var(--amber-solid, var(--color-secondary)); border-color: transparent; }
+.ch-bonus { font-size: 12px; font-weight: 600; color: var(--color-primary-300); }
+.ch-act { align-self: center; min-height: 40px; padding: 0 14px; border-radius: var(--radius-btn, 12px); font-size: 13px; font-weight: 650; }
+.ch-act:disabled { opacity: .5; }
+.ch-join { color: var(--color-secondary); border: 1px solid var(--color-secondary); }
+:root[data-mode="light"] .ch-join { color: var(--on-secondary, #fff); background: var(--amber-solid, var(--color-secondary)); border-color: transparent; }
+.ch-leave { padding: 0 4px; color: var(--color-text-secondary); }
+
+

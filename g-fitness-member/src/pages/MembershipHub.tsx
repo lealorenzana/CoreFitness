@@ -5,23 +5,19 @@ import { CountNumber } from '../components/ui/lively';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
-import MemberScene from '../components/ui/MemberScene';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowUpRight, CaretRight, Check, ClockCounterClockwise, Gear, IdentificationCard,
-  ListChecks, Minus, PaperPlaneTilt, SignOut, UserCircle, Warning, Receipt, CalendarDots, FileText, PauseCircle,
+  CaretRight, Check, ClockCounterClockwise, Gear, ListChecks, Minus, UserCircle, Receipt, CalendarDots, FileText, PauseCircle,
 } from '@phosphor-icons/react';
 import { Page } from '../components/ui/page';
 import '../components/ui/page-hero.css';
-import { Eyebrow, InlineStat, LineRow, NocButton, Panel, ProgressBar, SectionHead, TextTabs } from '../components/ui/noc';
+import { Eyebrow, LineRow, NocButton, Panel, TextTabs } from '../components/ui/noc';
 import Disclosure from '../components/ui/Disclosure';
-import LogoutChoice from '../components/account/LogoutChoice';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { getCurrentMemberId } from '../services/bookingService';
 import { getMembershipHub, type MembershipHub as Hub } from '../services/membershipHubService';
 import { toLines } from '../utils/activityLines';
 import { visibleDestinations, type Destination } from '../components/layout/memberNav';
-import { membershipTerm } from '../utils/membershipTerm';
 import { errorMessage } from '../utils/errorMessage';
 import { useLiveData } from '../hooks/useLiveData';
 import { useSetTabHeader } from '../components/layout/tabHeaderStore';
@@ -31,16 +27,9 @@ import { useTour } from '../components/tour/Tour';
 import { tourFor } from '../lib/tours';
 import { useT } from '../lib/i18n';
 import './membership-hub.css';
+import MembershipPass from '../components/membership/MembershipPass';
 
 const CACHE_KEY = 'member:membership';
-
-/** 'YYYY-MM-DD' parsed as local parts — `new Date('YYYY-MM-DD')` is read as UTC. */
-function localDate(key: string): Date {
-  const [y, m, d] = key.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-const shortDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 type YouTab = 'progress' | 'badges' | 'membership';
 
@@ -81,12 +70,12 @@ export default function MembershipHub() {
   ];
   const asked = params.get('tab') as YouTab | null;
   const tab: YouTab = asked && offered.includes(asked) ? asked : 'membership';
-  useTour(tourFor('member', 'you'), useT());
+  // The Progress tab has its own tour of the lab; the other tabs keep You's.
+  useTour(tourFor('member', tab === 'progress' ? 'progress' : 'you'), useT());
   const cached = readCache<Hub>(CACHE_KEY);
   const [hub, setHub] = useState<Hub | null>(cached ?? null);
   const [loading, setLoading] = useState(cached === undefined);
   const [error, setError] = useState<string | null>(null);
-  const [confirmLogout, setConfirmLogout] = useState(false);
   /** The gym's waiver (0119), read on its own so a database without it leaves
       the rest of this screen untouched. Null = nothing published. */
   const [waiver, setWaiver] = useState<WaiverStatus | null>(null);
@@ -135,19 +124,6 @@ export default function MembershipHub() {
     );
   }
 
-  const term = membershipTerm(home.daysLeft, home.neverExpires);
-  const termTotal = home.startDate && home.expiryDate
-    ? Math.round((localDate(home.expiryDate).getTime() - localDate(home.startDate).getTime()) / 86_400_000)
-    : null;
-
-  const status: { label: string; tone: 'structure' | 'action' | 'muted' } =
-    !home.planName ? { label: 'None', tone: 'muted' }
-    : home.frozen ? { label: 'Frozen', tone: 'muted' }
-    : home.expired ? { label: 'Expired', tone: 'action' }
-    : home.cancelled ? { label: 'Cancelled', tone: 'action' }
-    : home.expiringSoon ? { label: 'Ending soon', tone: 'action' }
-    : { label: 'Active', tone: 'structure' };
-
   // ── Activity ──
   // A preview: six lines, then the statement's own page (never an in-place
   // "show more" — the user's rule, 2026-09-19).
@@ -169,6 +145,26 @@ export default function MembershipHub() {
     { label: 'Waiver', path: '/member/waiver', icon: FileText, meta: waiver?.acceptedAt ? 'Signed' : waiver ? 'Not signed yet' : "The gym's waiver" },
   ] as YouRow[], gymApp) as YouRow[];
 
+  // Monday to Sunday of this week, for the visits strip.
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return { key, letter: 'MTWTFSS'[i], today: d.toDateString() === new Date().toDateString() };
+  });
+  // The figure on each tile, from rows this page already read; a tile with none says so in words.
+  const lastPaid = hub.activity.find((a) => a.kind === 'paid');
+  const tileValue: Record<string, string> = {
+    '/member/activity': latest ? latest.amount : 'Nothing yet',
+    '/member/payments': lastPaid && lastPaid.kind === 'paid' ? `₱${lastPaid.amount.toLocaleString('en-PH')}` : 'None yet',
+    '/member/attendance-history': t ? `${t.visitDays} ${t.visitDays === 1 ? 'visit' : 'visits'}` : 'Every visit',
+    '/member/waiver': waiver?.acceptedAt ? 'Signed' : waiver ? 'Not signed' : 'None yet',
+  };
+  const tileNote: Record<string, string> = {
+    '/member/activity': 'Latest', '/member/payments': 'Last payment',
+    '/member/attendance-history': t ? 'This membership' : 'Month by month', '/member/waiver': 'Status',
+  };
+
   const account: { label: string; icon: typeof Gear; to: string }[] = [
     { label: 'Profile', icon: UserCircle, to: '/member/profile' },
     // Password and email are inside Settings → Account & app.
@@ -180,7 +176,7 @@ export default function MembershipHub() {
       {error && <p style={{ fontSize: 12.5, color: 'var(--color-secondary)' }}>{error}</p>}
 
       {/* ── Identity ── */}
-      <button type="button" onClick={() => navigate('/member/profile/edit')} className={`flex items-center text-left noc-press-soft ${tab === 'membership' ? 'membership-identity' : 'mh-profile'}`} style={{ gap: 13 }}>
+      <button type="button" onClick={() => navigate('/member/profile/edit')} className="flex items-center text-left noc-press-soft membership-identity" style={{ gap: 13 }}>
         <Avatar name={home.fullName} photoUrl={home.photoUrl} size={48} />
         <span className="min-w-0 flex-1">
           <span className="block truncate" style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text-primary)' }}>{home.fullName}</span>
@@ -204,80 +200,22 @@ export default function MembershipHub() {
           onChange={(next) => setParams((old) => { const q = new URLSearchParams(old); q.set('tab', next); return q; }, { replace: true })} />
       )}
 
-      {tab === 'progress' && <><MemberScene kind="progress" title="See how far you’ve come" description="Your workouts, visits, and personal goals." /><ProgressTab /></>}
+      {tab === 'progress' && <ProgressTab />}
       {tab === 'badges' && <><TrophyRoom part="shelf" /><TrophyRoom part="level" /></>}
 
       {tab === 'membership' && (<>
 
       {/* ── Membership ── */}
-      <section className="membership-pass" aria-label="Membership pass" data-status-tone={status.tone}>
-        <div className="membership-pass-top">
-          <span><IdentificationCard size={19} aria-hidden="true" /> Membership pass</span>
-          <span className="membership-pass-status">{status.label}</span>
-        </div>
-        <h2 className="membership-plan-name">
-          {home.planName ?? 'No membership'}
-        </h2>
-
-        {home.frozen ? (
-          <p className="membership-pass-copy">
-            You cannot check in or book while it is frozen, and the days you have left are kept for you.
-            Ask the front desk to start it again.
-          </p>
-        ) : term.kind === 'countdown' && termTotal != null && termTotal > 0 && home.daysLeft != null ? (
-          <>
-            <div className="membership-pass-term">
-              <span>
-                <strong>{home.daysLeft}</strong>
-                {' '}of {termTotal} days left{home.cancelled ? ' · cancelled' : ''}
-              </span>
-              {home.expiryDate && (
-                <span>
-                  {home.cancelled ? 'access until' : 'ends'} {shortDate(localDate(home.expiryDate))}
-                </span>
-              )}
-            </div>
-            <ProgressBar fraction={home.daysLeft / termTotal} label="Membership term remaining" style={{ marginTop: 8 }} />
-          </>
-        ) : term.kind === 'unlimited' ? (
-          <p className="membership-pass-copy">Does not expire</p>
-        ) : home.expired && home.expiryDate ? (
-          <p className="membership-pass-copy">
-            Ended {shortDate(localDate(home.expiryDate))} — you cannot check in or book until you renew.
-          </p>
-        ) : null}
-
-        {(home.expiringSoon || home.expired) && !home.frozen && (
-          <p className="membership-pass-copy flex items-start" style={{ gap: 8 }}>
-            <Warning size={15} weight="fill" className="flex-none" style={{ marginTop: 1 }} aria-hidden />
-            {home.expired ? 'Renew at the front desk — payment is in cash.'
-              : `Only ${home.daysLeft} ${home.daysLeft === 1 ? 'day' : 'days'} left. Renew at the front desk before it ends — payment is in cash.`}
-          </p>
-        )}
-
-        {hub.renewalRequest && (
-          <Link to="/member/renew-membership" className="membership-renewal-status">
-            <PaperPlaneTilt size={15} weight="fill" className="flex-none" aria-hidden />
-            <span className="flex-1">Renewal requested · {hub.renewalRequest.planName} — the desk knows you are coming</span>
-            <CaretRight size={13} aria-hidden />
-          </Link>
-        )}
-
-        {!home.frozen && home.planName && (
-          <Link to="/member/renew-membership" className="membership-renew">
-            <img src="/images/membership-pass-action.webp" width="46" height="46" alt="" />
-            <span>{home.expired ? 'Renew membership' : 'Renew or change plan'}</span>
-            <ArrowUpRight size={17} aria-hidden="true" />
-          </Link>
-        )}
-      </section>
+      <MembershipPass home={home} renewalRequest={hub.renewalRequest} />
 
       <section aria-label="Membership shortcuts" data-you-rows>
         <div className="membership-shortcuts">
           {youRows.map(({ path, icon: Icon, label, meta }) => (
             <Link key={path} to={path} title={meta} className="membership-shortcut">
-              <span className="membership-shortcut-icon"><Icon size={24} weight="duotone" aria-hidden="true" /></span>
-              <span>{label}</span>
+              <span className="membership-shortcut-icon"><Icon size={22} weight="fill" aria-hidden="true" /></span>
+              <span className="membership-shortcut-label">{label}</span>
+              <small>{tileNote[path]}</small>
+              <b>{tileValue[path]}</b>
             </Link>
           ))}
         </div>
@@ -303,30 +241,49 @@ export default function MembershipHub() {
 
       {/* ── This term so far ── */}
       {t && !home.frozen && (
-        <details className="membership-term-details">
-          <summary>
-            <span><small>This membership</small><strong>Your activity</strong><span>{t.visitDays} {t.visitDays === 1 ? 'visit day' : 'visit days'} so far</span></span>
-            <CaretRight size={19} aria-hidden="true" />
-          </summary>
-          <div className="member-fold-content">
-          <SectionHead title="Your activity" meta={`${t.elapsedDays} ${t.elapsedDays === 1 ? 'day' : 'days'} in`} />
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10, marginTop: 12 }}>
-            <InlineStat value={<CountNumber value={t.visitDays} />} label={t.visitDays === 1 ? 'visit day' : 'visit days'} />
-            <InlineStat value={<CountNumber value={t.classes} />} label={t.classes === 1 ? 'class' : 'classes'} />
-            <InlineStat value={<CountNumber value={t.sessions} />} label="1-on-1" />
-            <InlineStat value={<CountNumber value={t.workouts} />} label={t.workouts === 1 ? 'workout' : 'workouts'} />
+        <section className="membership-stats" aria-label="Your activity this membership">
+          {/* The reference's chart (owner, 2026-12-04): the four counts the desk also reads, as bars to scale. */}
+          <div className="membership-stats-band">
+            <strong>Your activity</strong>
+            <span>{t.elapsedDays} {t.elapsedDays === 1 ? 'day' : 'days'} in</span>
+          </div>
+          {hub.weekVisits && (
+            <div className="membership-week" aria-label={`This week: ${hub.weekVisits.length} ${hub.weekVisits.length === 1 ? 'visit' : 'visits'}`}>
+              <span className="membership-week-head">This week<b>{hub.weekVisits.length} {hub.weekVisits.length === 1 ? 'visit' : 'visits'}</b></span>
+              <div>
+                {weekDays.map(({ key, letter, today }) => (
+                  <span key={key} data-visit={hub.weekVisits!.includes(key) ? '' : undefined} data-today={today ? '' : undefined}>
+                    <i>{hub.weekVisits!.includes(key) ? <Check size={13} weight="bold" aria-hidden /> : null}</i>{letter}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="membership-bars">
+            {([
+              [t.visitDays, t.visitDays === 1 ? 'Visit day' : 'Visit days'],
+              [t.classes, t.classes === 1 ? 'Class' : 'Classes'],
+              [t.sessions, '1-on-1'],
+              [t.workouts, t.workouts === 1 ? 'Workout' : 'Workouts'],
+            ] as const).map(([value, label], _i, all) => {
+              const most = Math.max(...all.map(([v]) => v));
+              return (
+                <div key={label} className="membership-bar">
+                  <span style={{ height: `${most ? Math.max(30, (value / most) * 100) : 30}%` }}>
+                    <b><CountNumber value={value} /></b>
+                    <small>{label}</small>
+                  </span>
+                </div>
+              );
+            })}
           </div>
           {rate != null && (
-            <>
-              <ProgressBar style={{ marginTop: 14 }} fraction={rate} />
-              <p style={{ fontSize: 12, marginTop: 7, color: 'var(--color-text-secondary)' }}>
-                You came in on {Math.round(rate * 100)}% of the days so far
-                {t.visitDays > 0 ? ` — about ${Math.round((t.visitDays / t.elapsedDays) * 7 * 10) / 10} a week` : ''}.
-              </p>
-            </>
+            <p className="membership-rate">
+              You came in on {Math.round(rate * 100)}% of the days so far
+              {t.visitDays > 0 ? `, about ${Math.round((t.visitDays / t.elapsedDays) * 7 * 10) / 10} a week` : ''}.
+            </p>
           )}
-          </div>
-        </details>
+        </section>
       )}
 
       {/* ── Folded: the plan, its history, the account ── one panel of rows, like Browse by kind. */}
@@ -387,15 +344,10 @@ export default function MembershipHub() {
               <CaretRight size={14} style={{ color: 'var(--color-text-muted)' }} aria-hidden />
             </button>
           ))}
-          <button onClick={() => setConfirmLogout(true)} className="w-full flex items-center text-left noc-press-soft"
-            style={{ gap: 12, padding: '12px 0', fontSize: 14, color: 'var(--color-text-secondary)' }}>
-            <SignOut size={17} aria-hidden /> Log out
-          </button>
         </Disclosure>
       </div>
       </>)}
 
-      <LogoutChoice open={confirmLogout} onClose={() => setConfirmLogout(false)} onDone={() => navigate('/')} />
     </Page>
   );
 }

@@ -1,8 +1,7 @@
-import { motion, AnimatePresence } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, X, Checks, Archive, ArrowRight } from '@phosphor-icons/react';
+import { Bell, X, Checks, Archive, ArrowRight, CaretLeft } from '@phosphor-icons/react';
 import { notificationService, type Notification } from '../services/notificationService';
 import { supabase } from '../lib/supabaseClient';
 import { getMyPrefs } from '../lib/api/notificationPrefs';
@@ -11,7 +10,8 @@ import { bucketize } from '../utils/notificationDisplay';
 import NotificationListItem from './ui/NotificationListItem';
 import NotificationDetail from './ui/NotificationDetail';
 import SwipeRow from './ui/SwipeRow';
-import { GLASS, SCRIM } from './ui/glass';
+import { TextTabs } from './ui/noc';
+import './notifications-tray.css';
 
 /**
  * The notification bell — a worktray, not the archive.
@@ -30,6 +30,9 @@ import { GLASS, SCRIM } from './ui/glass';
  *
  * Tapping a row opens the whole message rather than navigating: the rows clamp
  * to two lines, and a trainer's recommendation is longer than that.
+ *
+ * Full screen since 2026-12-04 (owner: no floating cards): the bell opens a tray that covers the app, with
+ * All and Unread, the day groups, and See all pinned at the foot. Motion is CSS (`ntr-*`), never framer.
  */
 
 function getOverlayRoot(): HTMLElement | null {
@@ -48,6 +51,7 @@ export default function Notifications() {
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [soundOn, setSoundOn] = useState(false);
+  const [show, setShow] = useState<'all' | 'unread'>('all');
 
   const seenIds = useRef<Set<string> | null>(null);
 
@@ -155,143 +159,105 @@ export default function Notifications() {
     }
   };
 
-  const buckets = bucketize(notifications);
+  const buckets = bucketize(show === 'unread' ? notifications.filter((n) => !n.read) : notifications);
+
+  // Escape closes the tray, as a page's Back would.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !detail) setIsOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, detail]);
 
   const panel = (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={close}
-            className="absolute inset-0 z-[10] pointer-events-auto"
-            style={SCRIM}
-          />
-          <motion.div
-            initial={{ opacity: 0, y: -16, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -16, scale: 0.97 }}
-            transition={{ type: 'spring', damping: 26, stiffness: 320 }}
-            role="dialog" aria-modal="true" aria-label="Notifications"
-            className="absolute top-14 left-3 right-3 z-[20] overflow-hidden pointer-events-auto max-h-[72%] flex flex-col"
-            style={{ ...GLASS, borderRadius: 'var(--radius-panel)' }}
-          >
-            <div className="p-4 flex items-center justify-between gap-3 shrink-0"
-              style={{ borderBottom: '1px solid var(--color-border)' }}>
-              <div className="min-w-0">
-                <h3 className="display text-lg text-white">Notifications</h3>
-                <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                  {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                {unreadCount > 0 && (
-                  <button onClick={markAllRead} aria-label="Mark all as read"
-                    className="h-9 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5"
-                    style={{ background: 'var(--color-surface-high)', color: 'var(--color-secondary)' }}>
-                    <Checks size={14} /> Read all
-                  </button>
-                )}
-                <button onClick={close} aria-label="Close"
-                  className="w-9 h-9 rounded-full flex items-center justify-center"
-                  style={{ background: 'var(--color-surface-high)', color: 'var(--color-text-secondary)' }}>
-                  <X size={17} />
-                </button>
-              </div>
-            </div>
+    <div className="ntr" role="dialog" aria-modal="true" aria-label="Notifications" data-notif-tray>
+      <header className="ntr-head">
+        <button type="button" className="ntr-icon" onClick={close} aria-label="Close"><CaretLeft size={20} weight="bold" /></button>
+        <div className="ntr-title">
+          <h2>Notifications</h2>
+          <p>{loading ? 'Loading' : unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}</p>
+        </div>
+        {unreadCount > 0 && (
+          <button type="button" className="ntr-readall" onClick={markAllRead} aria-label="Mark all as read">
+            <Checks size={16} weight="bold" /> Read all
+          </button>
+        )}
+      </header>
 
-            <div className="overflow-y-auto scrollbar-hide flex-1">
-              {loading ? (
-                <div className="p-4 space-y-2">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-16 rounded-xl animate-pulse"
-                      style={{ background: 'var(--color-surface-high)' }} />
-                  ))}
-                </div>
-              ) : notifications.length === 0 ? (
-                <div className="p-10 text-center">
-                  <Bell size={36} className="mx-auto mb-3" style={{ color: 'var(--color-border)' }} />
-                  <p className="text-sm font-semibold text-white">Nothing waiting</p>
-                  <p className="text-xs mt-1 leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
-                    Anything you swiped away is still in your full list.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {/* Says what the gestures do. A swipe nobody knows about is
-                      the same as no swipe, and the hint costs one line. */}
-                  <p className="px-4 py-2 text-xs leading-snug" style={{ color: 'var(--color-text-muted)' }}>
-                    Swipe right to archive · swipe left to clear · tap to read
-                  </p>
+      <div className="ntr-tabs">
+        <TextTabs<'all' | 'unread'> label="Show" active={show} onChange={setShow}
+          tabs={[
+            // No number until the rows are in: a zero while loading would be a claim.
+            { id: 'all', label: 'All', count: loading ? undefined : notifications.length },
+            { id: 'unread', label: 'Unread', count: loading ? undefined : unreadCount },
+          ]} />
+      </div>
 
-                  {buckets.map(([label, items]) => (
-                    <div key={label}>
-                      <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider"
-                        style={{ color: 'var(--color-text-muted)' }}>
-                        {label}
-                      </p>
-                      <AnimatePresence initial={false}>
-                        {items.map((n) => (
-                          <motion.div
-                            key={n.id}
-                            layout
-                            exit={{ opacity: 0, height: 0 }}
-                            transition={{ duration: 0.18 }}
-                          >
-                            <SwipeRow
-                              onSwipeRight={() => archive(n)}
-                              onSwipeLeft={() => clearFromBell(n)}
-                              rightAction={{
-                                icon: <Archive size={16} className="text-black" />,
-                                label: 'Archive',
-                                color: 'var(--color-secondary)',
-                              }}
-                              leftAction={{
-                                icon: <X size={16} className="text-white" />,
-                                label: 'Clear',
-                                color: 'var(--color-primary)',
-                              }}
-                            >
-                              <div style={{ background: 'var(--surface-solid)' }} data-notif-row>
-                                <NotificationListItem
-                                  notification={n}
-                                  onClick={() => openDetail(n)}
-                                  trailing={
-                                    <button
-                                      onClick={(e) => { e.stopPropagation(); clearFromBell(n); }}
-                                      aria-label={`Clear ${n.title} from the bell`}
-                                      className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0"
-                                      style={{ color: 'var(--color-text-muted)' }}>
-                                      <X size={15} />
-                                    </button>
-                                  }
-                                />
-                              </div>
-                            </SwipeRow>
-                          </motion.div>
-                        ))}
-                      </AnimatePresence>
+      <div className="ntr-list scrollbar-hide">
+        {loading ? (
+          <div className="ntr-skeleton">{[0, 1, 2, 3].map((i) => <span key={i} />)}</div>
+        ) : buckets.length === 0 ? (
+          <div className="ntr-empty">
+            <span aria-hidden><Bell size={26} weight="duotone" /></span>
+            <b>{show === 'unread' && notifications.length > 0 ? 'Nothing unread' : 'Nothing waiting'}</b>
+            <p>{show === 'unread' && notifications.length > 0
+              ? 'You have read everything here.'
+              : 'Anything you swiped away is still in your full list.'}</p>
+          </div>
+        ) : (
+          <>
+            {/* Says what the gestures do. A swipe nobody knows about is the same as no swipe, and the hint costs one line. */}
+            <p className="ntr-hint">
+              <span><Archive size={13} /> Swipe right to archive</span>
+              <span><X size={13} /> Swipe left to clear</span>
+            </p>
+            {buckets.map(([label, items]) => (
+              <section key={label} className="ntr-group">
+                <h3>{label}<span>{items.length}</span></h3>
+                {items.map((n) => (
+                  <SwipeRow
+                    key={n.id}
+                    onSwipeRight={() => archive(n)}
+                    onSwipeLeft={() => clearFromBell(n)}
+                    rightAction={{
+                      icon: <Archive size={16} className="text-black" />,
+                      label: 'Archive',
+                      color: 'var(--color-secondary)',
+                    }}
+                    leftAction={{
+                      icon: <X size={16} className="text-white" />,
+                      label: 'Clear',
+                      color: 'var(--color-primary)',
+                    }}
+                  >
+                    <div className="ntr-row" data-notif-row>
+                      <NotificationListItem
+                        notification={n}
+                        onClick={() => openDetail(n)}
+                        trailing={
+                          <button
+                            onClick={(e) => { e.stopPropagation(); clearFromBell(n); }}
+                            aria-label={`Clear ${n.title} from the bell`}
+                            className="ntr-clear">
+                            <X size={15} />
+                          </button>
+                        }
+                      />
                     </div>
-                  ))}
-                </>
-              )}
-            </div>
+                  </SwipeRow>
+                ))}
+              </section>
+            ))}
+          </>
+        )}
+      </div>
 
-            <button
-              onClick={() => { close(); navigate(allRoute); }}
-              className="p-3.5 flex items-center justify-center gap-1.5 text-xs font-bold shrink-0"
-              style={{
-                borderTop: '1px solid var(--color-border)',
-                background: 'var(--color-surface-high)',
-                color: 'var(--color-secondary)',
-              }}
-            >
-              See all notifications <ArrowRight size={14} />
-            </button>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+      <footer className="ntr-foot">
+        <button type="button" onClick={() => { close(); navigate(allRoute); }}>
+          See all notifications <ArrowRight size={15} weight="bold" />
+        </button>
+      </footer>
+    </div>
   );
 
   return (

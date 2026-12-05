@@ -15,7 +15,7 @@ export function useMemberArtwork(): 'training' | 'community' | 'progress' | null
   const { pathname } = useLocation();
   const key = pathname.replace('/member/', '');
   if (!pathname.startsWith('/member/')) return null;
-  if (['workouts', 'programs', 'equipment', 'trainers', 'week', 'slots', 'book-session'].includes(key)) return 'training';
+  if (['workouts', 'programs', 'equipment', 'week', 'slots', 'book-session'].includes(key)) return 'training';
   if (['rewards', 'challenges', 'season', 'squad', 'events', 'refer', 'shop'].includes(key)) return 'community';
   if (['profile', 'settings', 'progress-photos', 'achievements', 'targets', 'body', 'payment-history', 'renew-membership', 'help'].includes(key)) return 'progress';
   return null;

@@ -1,0 +1,208 @@
+/* Coaches on the warp carousel (the owner, 2026-12-04). Dark mode is black, as the owner asked, so the stage and
+   the page are one ground; light keeps the page's own ground. The stage runs edge to edge so the lens flare at its
+   sides reaches the screen's edges, and the coach in front sits under it with the real buttons. */
+:root:not([data-mode="light"]) body:has(.cw-page) { --color-bg: #000; }
+.cw-stage { width: calc(100% + 2 * var(--gutter, 20px)) !important; margin-inline: calc(-1 * var(--gutter, 20px)); }
+.cw-stage:focus-visible { outline: 2px solid var(--color-primary-300) !important; outline-offset: -2px; }
+.cw-fold { margin-top: calc(-1 * var(--stack)); }
+/* The carousel fills the screen under the header down to just above the details' top (76px, see fitFold). The details
+   are part of the page and scroll with it (the owner, 2026-12-04: not a page floating over a pinned carousel); they
+   keep the sheet look of the app's other sheets: glass, 28px top corners, a grip. */
+.cw-fold { position: relative; }
+.cw-sheet { position: relative; z-index: 1; display: flex; flex-direction: column; gap: var(--stack);
+  margin-inline: calc(-1 * var(--gutter, 20px)); padding: 0 var(--gutter, 20px) calc(var(--dock-clear, 24px) + 24px);
+  border-radius: 28px 28px 0 0; border: 1px solid var(--glass-line); border-bottom: 0;
+  background: var(--glass-bg); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(32px) saturate(160%); backdrop-filter: blur(32px) saturate(160%);
+  scroll-margin-top: var(--cw-top, 0px); }
+.cw-sheet { margin-top: calc(-1 * var(--stack)); min-height: calc(var(--cw-fold, 560px) + 76px); }
+.cw-grip { display: grid; place-items: center; height: 22px; margin-bottom: calc(6px - var(--stack)); }
+.cw-grip > span { width: 44px; height: 5px; border-radius: 3px; background: rgb(var(--hair-rgb, 233 233 237) / .32); }
+.cw-sheet-title { align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
+  font-size: 19px; font-weight: 750; letter-spacing: -.025em; color: var(--color-text-primary); }
+.cw-sheet-title svg { color: var(--color-text-muted); }
+:root:not([data-mode="light"]) .cw-page > .member-page-header { background: rgb(0 0 0 / .94); }
+
+/* The header matches Today's (the owner, 2026-12-04): one compact row, a 34px square back button where Today has its
+   photo, the small muted line over the bold 15px title, the page's art small at the right. */
+.member-clean-shell .cw-page > .member-page-header { flex-direction: row; align-items: center; gap: 12px; padding-top: 12px; padding-bottom: 12px; margin-bottom: 0; }
+.member-clean-shell .cw-page > .member-page-header > button:first-child { flex: none; justify-content: center; align-self: center !important;
+  width: 34px; height: 34px !important; margin: 0 !important; border-radius: 8px; font-size: 0 !important;
+  border: 1px solid rgb(var(--hair-rgb, 233 233 237) / .14); color: var(--color-text-secondary) !important; }
+.member-clean-shell .cw-page > .member-page-header > button:first-child svg { width: 17px; height: 17px; }
+.member-clean-shell .cw-page .member-title-row { flex: 1; min-width: 0; align-items: center !important; }
+.member-clean-shell .cw-page .member-title-row > div:first-child { display: flex; flex-direction: column-reverse; }
+.member-clean-shell .cw-page .member-title-row h1 { font-size: 15px !important; line-height: 1.25 !important; }
+.member-clean-shell .cw-page .member-title-row p { font-size: 12px !important; margin-top: 0 !important; line-height: 1.4 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.member-clean-shell .cw-page .member-title-art { height: 36px !important; width: auto !important; max-width: 64px; margin: 0 !important; }
+
+/* Find your coach rides the strip under the header, over the carousel's top glow: one row that scrolls sideways. */
+.cw-goals { position: absolute; z-index: 2; top: 10px; left: calc(-1 * var(--gutter, 20px)); right: calc(-1 * var(--gutter, 20px));
+  display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 0 var(--gutter, 20px); scrollbar-width: none; }
+.cw-goals::-webkit-scrollbar { display: none; }
+.cw-goals > * { flex: none; }
+.cw-goals-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--color-text-secondary); }
+.cw-goals-clear { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; font-size: 12px; color: var(--color-text-secondary); }
+.cw-goal-note { margin-top: calc(-1 * var(--stack) + 4px); text-align: center; font-size: 12px; line-height: 1.5; color: var(--color-text-muted); }
+.cw-stage-empty { height: var(--cw-fold, 560px); display: grid; place-content: center; justify-items: center; gap: 12px; padding: 0 32px; text-align: center; }
+.cw-stage-empty p { font-size: 13px; line-height: 1.6; color: var(--color-text-muted); max-width: 300px; }
+.cw-stage-empty button { min-height: 40px; padding: 0 16px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--color-primary-300);
+  border: 1px solid rgb(var(--hair-rgb, 233 233 237) / .16); }
+
+/* The details (owner's reference, 2026-12-04): the sheet takes the colour of the card in front (--cw-tone, set from
+   the card), a band of that colour, the photo beside a panel of it with the name and the gym's mark, the facts as
+   icon rows, the two actions side by side, plain bold section titles. Words on the panel are white in both modes. */
+.cw-sheet { --cw-panel: color-mix(in srgb, var(--cw-tone) 62%, #000);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cw-tone) 30%, var(--surface-solid, #111)) 0, var(--surface-solid, #111) 520px);
+  -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color .4s; }
+:root[data-mode="light"] .cw-sheet { background: linear-gradient(180deg, color-mix(in srgb, var(--cw-tone) 14%, #fff) 0, var(--surface-solid, #fff) 520px); }
+.cw-front { position: relative; display: grid; gap: 0; border-radius: 22px; overflow: hidden; background: var(--surface-solid, var(--color-surface));
+  box-shadow: 0 18px 40px -22px rgb(0 0 0 / .7), inset 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .08); }
+.cw-band { height: 84px; background:
+  radial-gradient(120% 140% at 85% 0%, color-mix(in srgb, var(--cw-tone) 70%, #fff) 0, transparent 55%),
+  linear-gradient(135deg, var(--cw-tone), color-mix(in srgb, var(--cw-tone) 35%, #000)); }
+.cw-id { display: grid; grid-template-columns: 42% minmax(0, 1fr); margin: -52px 14px 0; min-height: 148px; border-radius: 16px; overflow: hidden;
+  box-shadow: 0 14px 28px -16px rgb(0 0 0 / .8); }
+.cw-id-photo { position: relative; background: color-mix(in srgb, var(--cw-tone) 30%, #000); }
+.cw-id-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cw-id-photo span { position: absolute; inset: 0; display: grid; place-items: center; font: 400 40px Georgia, "Times New Roman", serif; color: #fff; }
+.cw-id-panel { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px 14px 14px; background: var(--cw-panel); }
+.cw-id-panel .cw-name { font-size: 19px; font-weight: 750; line-height: 1.15; letter-spacing: -.02em; color: #fff; padding-right: 30px; overflow-wrap: anywhere; }
+.cw-id-panel .cw-spec { margin: 0; font-size: 12.5px; line-height: 1.35; color: rgb(255 255 255 / .82); }
+.cw-count { position: absolute; top: 10px; right: 12px; font-size: 12px; font-weight: 600; color: rgb(255 255 255 / .7); }
+.cw-yours { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 650;
+  color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); }
+/* the gym's mark as a white stamp: screen drops a dark box behind the logo */
+.cw-stamp { position: absolute; right: 10px; bottom: 10px; width: 40px; height: 40px; object-fit: contain; border-radius: 50%;
+  filter: grayscale(1) brightness(1.7) contrast(1.1); mix-blend-mode: screen; opacity: .9; }
+.cw-facts { display: grid; padding: 6px 16px 8px; }
+.cw-fact, .cw-away { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 13.5px; color: var(--color-text-secondary);
+  border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); }
+.cw-facts > :last-child { border-bottom: 0; }
+.cw-fact > svg { flex: none; color: var(--color-text-muted); }
+.cw-next[data-free] { color: var(--color-primary-300); }
+.cw-next[data-free] svg { color: inherit; }
+.cw-match { color: var(--color-secondary); }
+:root[data-mode="light"] .cw-next[data-free] { color: var(--color-primary-700); }
+
+/* the two actions: outline left, filled right, as in the reference; one alone takes the row */
+.cw-sheet .cw-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cw-sheet .cw-actions > :only-child { grid-column: 1 / -1; }
+.cw-sheet .cw-actions > button { min-height: 52px; height: auto !important; padding: 8px 12px !important; white-space: normal !important; line-height: 1.25; border-radius: 14px !important; text-align: center; }
+/* the ask is the filled one, as in the reference */
+.cw-sheet .cw-actions > button:first-child:not(:only-child) { background: var(--fill-action, var(--color-secondary)) !important; color: var(--on-secondary, #fff) !important; border-color: transparent !important; }
+.cw-sheet .cw-actions > button:first-child:not(:only-child) { order: 2; }
+
+/* sections: a plain bold title, the reference's "About" */
+.cw-sheet section > .eyebrow { font-size: 15px; font-weight: 750; letter-spacing: -.01em; text-transform: none; color: var(--color-text-primary); }
+
+/* The lower half (owner, 2026-12-04, second pass: "be creative, include statistics"). Everything takes the colour of
+   the card in front: --cw-ink is that colour as readable words, --cw-wash a faint fill of it. */
+.cw-sheet { --cw-ink: color-mix(in srgb, var(--cw-tone) 55%, #fff); --cw-wash: color-mix(in srgb, var(--cw-tone) 16%, transparent);
+  --cw-card: var(--surface-solid, #121212); --cw-line: rgb(var(--hair-rgb, 255 255 255) / .08); }
+:root[data-mode="light"] .cw-sheet { --cw-ink: color-mix(in srgb, var(--cw-tone) 80%, #000); --cw-wash: color-mix(in srgb, var(--cw-tone) 10%, #fff); --cw-card: #fff; }
+
+/* At a glance: one wide tile (hours a week, with the week as bars) over three small ones */
+.cw-glance-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.cw-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px; border-radius: 18px; background: var(--cw-card);
+  box-shadow: inset 0 0 0 1px var(--cw-line); }
+.cw-stat-label { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--color-text-muted); }
+.cw-stat-label svg { color: var(--cw-ink); }
+.cw-stat b { font-size: 26px; font-weight: 800; line-height: 1.05; letter-spacing: -.03em; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.cw-stat small { font-size: 12px; line-height: 1.3; color: var(--color-text-muted); }
+.cw-stat-wide { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; column-gap: 14px; padding: 14px 16px;
+  color: #fff; background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--cw-tone) 75%, #fff) 0, transparent 50%),
+  linear-gradient(140deg, var(--cw-tone), color-mix(in srgb, var(--cw-tone) 40%, #000)); box-shadow: 0 16px 30px -20px var(--cw-tone); }
+.cw-stat-wide .cw-stat-label, .cw-stat-wide .cw-stat-label svg, .cw-stat-wide small { color: rgb(255 255 255 / .85); }
+.cw-stat-wide b { font-size: 44px; color: #fff; }
+.cw-bars { grid-column: 2; grid-row: 1 / -1; display: flex; align-items: flex-end; gap: 6px; height: 92px; }
+.cw-bars > span { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 4px; width: 14px; height: 100%; }
+.cw-bars i { align-self: end; width: 100%; border-radius: 5px; background: rgb(255 255 255 / .55); }
+.cw-bars em { font-style: normal; font-size: 12px; font-weight: 600; color: rgb(255 255 255 / .75); }
+.cw-bars > [data-today] i { background: #fff; box-shadow: 0 0 10px rgb(255 255 255 / .6); }
+.cw-bars > [data-today] em { color: #fff; }
+
+/* Weekly hours: the week on one timeline, a bar per shift, today marked; the times written under each track */
+.cw-week-card { margin-top: 10px; padding: 12px 16px 6px; border-radius: 20px; background: var(--cw-card); box-shadow: inset 0 0 0 1px var(--cw-line); }
+.cw-week-axis { display: flex; justify-content: space-between; margin: 0 0 6px 84px; font-size: 12px; color: var(--color-text-muted); }
+.cw-day { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; row-gap: 5px; padding: 9px 0; border-top: 1px solid var(--cw-line); }
+.cw-day-name { display: grid; font-size: 13px; color: var(--color-text-secondary); }
+.cw-day-name em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--cw-ink); }
+.cw-track { position: relative; height: 26px; border-radius: 8px; background: rgb(var(--hair-rgb, 255 255 255) / .06); }
+/* a shift: a solid block in the card's colour, deep enough for white words in both modes, its hours on it */
+.cw-track i { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 8px;
+  font-style: normal; background: color-mix(in srgb, var(--cw-tone) 78%, #000); }
+.cw-track i > span { padding: 0 6px; font-size: 12px; font-weight: 700; white-space: nowrap; color: #fff; }
+.cw-off { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 10px; font-size: 12.5px; color: var(--color-text-muted); }
+.cw-day-times { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; font-weight: 600; color: var(--color-text-primary); }
+.cw-day[data-off] .cw-day-times { font-weight: 500; color: var(--color-text-muted); }
+.cw-day[data-today] { margin: 0 -10px; padding-inline: 10px; border-radius: 12px; border-top-color: transparent; background: var(--cw-wash); }
+.cw-day[data-today] + .cw-day { border-top-color: transparent; }
+
+/* Upcoming classes: tickets. The date on the left; the Book stub on the right tears off along its perforation
+   (TearTicket, after kokonutUI's Tear Button) and opens class booking. */
+.cw-tickets { display: grid; gap: 10px; margin-top: 10px; }
+.tt { position: relative; user-select: none; -webkit-user-select: none; }
+.tt-body { position: absolute; top: 0; bottom: 0; left: 0; display: grid; grid-template-columns: 70px minmax(0, 1fr); align-items: center;
+  border-radius: 16px 0 0 16px; background: var(--cw-card, var(--color-surface)); box-shadow: inset 0 0 0 1px var(--cw-line, rgb(255 255 255 / .08)); }
+.cw-ticket-stub { align-self: stretch; display: grid; place-content: center; justify-items: center; border-radius: 16px 0 0 16px; color: #fff;
+  background: linear-gradient(160deg, var(--cw-tone), color-mix(in srgb, var(--cw-tone) 45%, #000)); }
+.cw-ticket-stub b { font-size: 24px; font-weight: 800; line-height: 1.05; }
+.cw-ticket-stub small { font-size: 12px; font-weight: 600; opacity: .9; }
+.cw-ticket-body { display: grid; gap: 3px; min-width: 0; padding: 0 12px 0 14px; }
+.cw-ticket-body strong { font-size: 15px; font-weight: 700; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cw-class-meta { font-size: 12.5px; color: var(--color-text-muted); }
+.tt-stub { position: absolute; top: 0; bottom: 0; right: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border-radius: 0 16px 16px 0; touch-action: none; cursor: grab; color: var(--cw-ink, var(--color-primary-300));
+  background: color-mix(in srgb, var(--cw-tone, var(--color-primary)) 24%, var(--cw-card, var(--color-surface)));
+  animation: tt-nudge 3.2s ease-in-out 1.2s infinite; }
+.tt:not([data-phase="idle"]) .tt-stub { cursor: grabbing; animation: none; }
+.tt-stub:focus-visible { outline: 2px solid var(--cw-ink, var(--color-primary-300)); outline-offset: -3px; }
+.tt-perf { position: absolute; top: 10px; bottom: 10px; left: 0; border-left: 2px dotted color-mix(in srgb, var(--cw-tone, var(--color-primary)) 60%, transparent); }
+.tt-label { font-size: 13px; font-weight: 750; }
+/* a small swing now and then, so the stub reads as something to pull */
+@keyframes tt-nudge { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(4deg); } 94% { transform: rotate(-1deg); } }
+@media (prefers-reduced-motion: reduce) { .tt-stub { animation: none; } }
+
+/* Who they are: one quote card, the coach's words first, then what they train for and when they say they are around */
+.cw-about { position: relative; display: grid; gap: 18px; padding: 18px 16px 16px; border-radius: 20px; overflow: hidden;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--cw-tone) 14%, var(--cw-card)), var(--cw-card) 60%); box-shadow: inset 0 0 0 1px var(--cw-line); }
+.cw-about-mark { position: absolute; top: 12px; right: 14px; color: var(--cw-ink); opacity: .5; }
+.cw-about section > p.whitespace-pre-line { font-size: 15px !important; line-height: 1.6 !important; color: var(--color-text-primary) !important; }
+.cw-sheet .cw-chip { border-color: color-mix(in srgb, var(--cw-tone) 45%, transparent) !important; color: var(--cw-ink) !important; background: var(--cw-wash);
+  padding: 8px 14px !important; font-weight: 600; }
+
+/* the evaluation and the gym's own cards keep the colour too */
+.cw-sheet .cw-card { border-radius: 20px !important; background: var(--cw-card) !important; box-shadow: inset 0 0 0 1px var(--cw-line) !important; }
+.cw-sheet .cw-evaluate { background: linear-gradient(160deg, color-mix(in srgb, var(--cw-tone) 22%, var(--cw-card)), var(--cw-card) 70%) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cw-tone) 35%, transparent) !important; }
+:root[data-mode="light"] .cw-sheet .cw-evaluate { background: color-mix(in srgb, var(--cw-tone) 7%, #fff) !important; }
+.cw-sheet .cw-evaluate .noc-sweep { background: linear-gradient(to right, var(--cw-tone), transparent) !important; }
+.cw-sheet .cw-card .eyebrow { font-size: 15px; font-weight: 750; letter-spacing: -.01em; text-transform: none; color: var(--cw-ink) !important; }
+.cw-sheet .cw-card textarea { border-radius: 14px; }
+.cw-sheet .cw-glance > .eyebrow { font-size: 15px; font-weight: 750; letter-spacing: -.01em; text-transform: none; color: var(--color-text-primary); }
+/* a word where a number would be (Not said, New, 1 of 3) sits smaller, so it never breaks */
+.cw-stat b[data-word] { font-size: 19px !important; line-height: 1.2; padding: 3px 0 4px; }
+
+/* The deck and the details scroll apart (owner, 2026-12-05): the page itself never scrolls. The deck fills the
+   screen; the details are a panel peeking 76px under it that rises over the deck when opened and scrolls on its own. */
+.cw-body { position: relative; height: calc(var(--cw-fold, 560px) + 76px); margin: calc(-1 * var(--stack)) calc(-1 * var(--gutter, 20px)) 0;
+  padding-inline: var(--gutter, 20px); overflow: hidden; }
+.cw-body .cw-fold { margin-top: 0; }
+.cw-body .cw-sheet { position: absolute; z-index: 5; inset: 0; margin: 0; min-height: 0; overflow: hidden; overscroll-behavior: contain;
+  transform: translateY(var(--cw-fold, 560px)); transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.cw-body .cw-sheet[data-open] { transform: none; overflow-y: auto; scrollbar-width: none; }
+.cw-body .cw-sheet::-webkit-scrollbar { display: none; }
+.cw-sheet-head { touch-action: none; cursor: grab; position: sticky; top: 0; z-index: 2; display: grid; justify-items: center; margin-inline: calc(-1 * var(--gutter, 20px));
+  padding: 0 var(--gutter, 20px) 4px; border-radius: 28px 28px 0 0; }
+/* Open, the head has no band of its own (owner, 2026-12-05): it scrolls away with the details instead of sitting
+   dark over them. */
+.cw-sheet[data-open] .cw-sheet-head { position: relative; background: none; }
+.cw-sheet-head .cw-grip { width: 100%; height: 22px; margin-bottom: 0; }
+.cw-sheet-title svg { transition: transform .3s; }
+.cw-sheet[data-open] .cw-sheet-title svg { transform: rotate(180deg); }
+.cw-sheet-body { display: flex; flex-direction: column; gap: var(--stack); }
+@media (prefers-reduced-motion: reduce) { .cw-body .cw-sheet, .cw-sheet-title svg { transition: none; } }
+
+/* The card that flies into the details (showDetails): above the page, never in the way of a tap. */
+.ccd.cw-ghost { position: fixed; z-index: 60; overflow: visible; pointer-events: none; transform-origin: 0 0; }

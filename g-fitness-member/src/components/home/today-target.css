@@ -1,0 +1,20 @@
+/* Your target on Today (owner, 2026-12-05): one row, the reward's photo in a ring filled to your balance. */
+.today-target { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 14px 14px;
+  border-radius: 18px; text-align: left; color: var(--color-text-muted);
+  border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .12); background: var(--color-surface-raised, var(--raised-solid)); transition: transform .2s; }
+.today-target:active { transform: scale(.985); }
+.today-target-ring { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; }
+.today-target-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(var(--color-secondary) var(--p), rgb(var(--hair-rgb, 255 255 255) / .12) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); }
+.today-target-ring > span { display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: 50%; color: var(--color-secondary);
+  background: color-mix(in srgb, var(--color-secondary) 14%, transparent); }
+.today-target-ring img { width: 100%; height: 100%; object-fit: cover; }
+.today-target-copy { display: grid; gap: 2px; min-width: 0; }
+.today-target-copy small { font-size: 12px; color: var(--color-text-muted); }
+.today-target-copy b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 16px; font-weight: 720; line-height: 1.3; color: var(--color-text-primary); }
+.today-target-copy span { font-size: 12px; color: var(--color-text-secondary); }
+.today-target-copy .is-ready { font-weight: 650; color: var(--color-secondary-300, var(--color-secondary)); }
+:root[data-mode="light"] .today-target-copy .is-ready { color: var(--fill-action, var(--color-secondary)); }
+@media (prefers-reduced-motion: reduce) { .today-target { transition: none; } }

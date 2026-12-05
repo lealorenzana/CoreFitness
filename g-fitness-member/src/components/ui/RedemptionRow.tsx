@@ -3,7 +3,7 @@ import { StatusPill } from './noc';
 
 const REDEMPTION_STATUS: Record<Redemption['status'], { label: string; tone: 'structure' | 'action' | 'muted' }> = {
   pending: { label: 'Waiting for the gym', tone: 'action' },
-  approved: { label: 'Ready — collect at the desk', tone: 'structure' },
+  approved: { label: 'Ready to collect at the desk', tone: 'structure' },
   rejected: { label: 'Not approved', tone: 'muted' },
   fulfilled: { label: 'Collected', tone: 'muted' },
 };

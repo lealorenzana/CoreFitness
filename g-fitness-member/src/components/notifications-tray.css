@@ -1,0 +1,75 @@
+/* The notifications tray (owner, 2026-12-04): full screen, nothing floating. A solid page over the app with its own
+   header, All and Unread, the day groups and See all pinned at the foot. Motion is CSS, never framer's rAF. */
+.ntr {
+  position: absolute; inset: 0; z-index: 40; pointer-events: auto;
+  display: flex; flex-direction: column; min-height: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--surface-solid, var(--color-bg));
+  animation: ntr-in .26s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes ntr-in { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.ntr-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 16px 14px 10px 8px; }
+.ntr-icon {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--color-text-primary);
+}
+.ntr-icon:active { background: rgb(var(--hair-rgb, 255 255 255) / .08); }
+.ntr-title { flex: 1; min-width: 0; }
+.ntr-title h2 { font-size: 22px; line-height: 1.15; font-weight: 800; letter-spacing: -.025em; color: var(--color-text-primary); }
+.ntr-title p { margin-top: 2px; font-size: 12.5px; color: var(--color-text-muted); }
+.ntr-readall {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 99px;
+  font-size: 13px; font-weight: 700; color: var(--color-primary-300);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+.ntr-readall:active { transform: scale(.97); }
+
+.ntr-tabs { flex: none; padding: 2px 16px 0; border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); }
+
+.ntr-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; }
+.ntr-hint { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 12px 18px 2px; font-size: 12px; color: var(--color-text-muted); }
+.ntr-hint span { display: inline-flex; align-items: center; gap: 5px; }
+
+.ntr-group h3 {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px;
+  padding: 14px 18px 6px; font-size: 12px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--color-text-muted); background: var(--surface-solid, var(--color-bg));
+}
+.ntr-group h3 span {
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; display: inline-grid; place-items: center;
+  font-size: 12px; letter-spacing: 0; color: var(--color-text-secondary); background: rgb(var(--hair-rgb, 255 255 255) / .07);
+}
+/* The row owns a solid ground so the swipe actions underneath never show through. */
+.ntr-row { background: var(--surface-solid, var(--color-bg)); }
+.ntr-clear {
+  flex: none; width: 36px; height: 36px; margin: -4px -6px 0 0; border-radius: 50%; display: grid; place-items: center;
+  color: var(--color-text-muted);
+}
+.ntr-clear:active { background: rgb(var(--hair-rgb, 255 255 255) / .08); }
+
+.ntr-skeleton { display: grid; gap: 10px; padding: 16px; }
+.ntr-skeleton span { height: 68px; border-radius: 14px; background: rgb(var(--hair-rgb, 255 255 255) / .06); animation: ntr-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes ntr-pulse { to { opacity: .45; } }
+
+.ntr-empty { display: grid; justify-items: center; gap: 6px; padding: 64px 28px; text-align: center; }
+.ntr-empty > span {
+  width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 6px;
+  color: var(--color-primary-300); background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+.ntr-empty b { font-size: 16px; font-weight: 750; color: var(--color-text-primary); }
+.ntr-empty p { max-width: 30ch; font-size: 13px; line-height: 1.5; color: var(--color-text-muted); }
+
+.ntr-foot {
+  flex: none; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08);
+}
+.ntr-foot button {
+  width: 100%; min-height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 14px; font-weight: 700; color: var(--color-text-primary);
+  background: rgb(var(--hair-rgb, 255 255 255) / .06); border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .1);
+}
+.ntr-icon:focus-visible, .ntr-readall:focus-visible, .ntr-clear:focus-visible, .ntr-foot button:focus-visible {
+  outline: 2px solid var(--color-primary-300); outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) { .ntr, .ntr-skeleton span { animation: none; } }

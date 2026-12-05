@@ -1,9 +1,11 @@
+import { currentMemberCoaching, myCoachings, packageSingleSessions } from '../lib/api/coaching';
 import PauseNotice from '../components/booking/PauseNotice';
 import './classes.css';
+import '../components/layout/more-bento.css';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useUrlState } from '../hooks/useUrlState';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, CalendarStar, Moon, SlidersHorizontal, Sun, SunHorizon, Target, User, UsersThree } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowUpRight, CalendarCheck, CalendarStar, Check, Moon, SlidersHorizontal, Sun, SunHorizon, Target, User, UsersThree } from '@phosphor-icons/react';
 import CenteredDialog from '../components/ui/CenteredDialog';
 import { SkeletonList } from '../components/ui/Skeleton';
 import Modal from '../components/ui/Modal';
@@ -324,10 +326,21 @@ function coachMeta(t: PublicTrainer, workDays: Map<string, number[]> | null): st
  */
 export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   const navigate = useNavigate();
-  const linkState = useLocation().state as { trainerId?: string; onlyTrainers?: string[] } | null;
+  const linkState = useLocation().state as { trainerId?: string; onlyTrainers?: string[]; classId?: string } | null;
   const deepLinkTrainerId = linkState?.trainerId ?? null;
   /** On a package (2026-11-14): book with your own coach (and a stand-in) only — never the whole gym's list. */
-  const onlyTrainers = linkState?.onlyTrainers ?? null;
+  /** 0308: with the gym's "single sessions while on a package" off, every way into booking (Book on Your sessions
+   *  included, which carries no state) offers only the package coach and the stand-in, as the database requires. */
+  const [packageOnly, setPackageOnly] = useState<string[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([myCoachings(), packageSingleSessions()]).then(([list, singles]) => {
+      const c = singles ? null : currentMemberCoaching(list ?? []);
+      if (alive && c?.status === 'active' && c.kind === 'pt') setPackageOnly([c.trainerId, ...(c.standin ? [c.standin.trainerId] : [])]);
+    }, () => undefined);
+    return () => { alive = false; };
+  }, []);
+  const onlyTrainers = linkState?.onlyTrainers ?? packageOnly;
   const [urlFilter, setFilter] = useUrlState<Filter>('show', deepLinkTrainerId ? 'pt' : 'classes', ['classes', 'pt', 'events']);
   const chosenFilter: Filter = mode ?? urlFilter;
   /** The gym's booking choices (0180); 'coach' for both until read. */
@@ -475,11 +488,12 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
     void (async () => { await openTrainer(match); })();
   }, [deepLinkTrainerId, trainers, openTrainer, onlyTrainers]);
 
-  const submitClassBooking = async () => {
-    if (!memberId || !confirmClass) return;
+  /** Books the class in the dialog, or `target` when a ticket's stub was peeled (Train's Classes tab). True when sent. */
+  const submitClassBooking = async (target: BookableClass | null = confirmClass): Promise<boolean> => {
+    if (!memberId || !target) return false;
     setBusy(true);
     try {
-      const became = await bookClass(memberId, confirmClass.id);
+      const became = await bookClass(memberId, target.id);
       setConfirmClass(null);
       toast.success(became === 'approved' ? 'Joined. Your place is kept.' : 'Asked. You will be told when it is confirmed.');
       // Refresh the allowance alongside the list — "0 of 1 booked" still
@@ -487,8 +501,10 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
       const [refreshed, ent] = await Promise.all([listBookableClasses(memberId), getEntitlement(memberId)]);
       setClasses(refreshed);
       setEntitlement(ent);
+      return true;
     } catch (err) {
       toast.error(errorMessage(err, 'Could not join that class'));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -603,6 +619,23 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
         : null;
   const activeBlock = filter === 'pt' ? ptBlock : filter === 'classes' ? classBlock : null;
 
+  // A class picked elsewhere (the coach's Upcoming classes ticket, 2026-12-04): open on its day, and open what its
+  // own row would open, Join this class or the waitlist; anything else (yours, full, locked) just shows the row.
+  const classLinkDone = useRef(false);
+  const linkClassId = linkState?.classId ?? null;
+  useEffect(() => {
+    if (classLinkDone.current || !linkClassId || loading) return;
+    const c = classes.find((x) => x.id === linkClassId);
+    classLinkDone.current = true;
+    if (!c) return;
+    const a = classAction(c, classBlock !== null);
+    void (async () => {
+      setClassDay(new Date(c.scheduledAt));
+      if (a.bookable) setConfirmClass(c);
+      else if (!a.mine && c.spotsLeft === 0 && c.waitlistOpen) setWaitClass(c);
+    })();
+  }, [linkClassId, loading, classes, classBlock]);
+
   const upcomingEvents = (events ?? [])
     .filter((e) => eventStatus(e) === 'Upcoming')
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
@@ -672,7 +705,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   if (mode === 'pt') return <Page className="pt-tarot-page member-compact-page" dockClear={false}>
     <PageTitle back hub={false} fallback="/member/book-class?tab=coach" title={selectedTrainer ? 'Choose a time' : 'Choose your coach'} />
     <PauseNotice />
-    {loading ? <SkeletonList count={3} /> : selectedTrainer ? <CoachTimesTarot key={selectedTrainer.id} trainer={selectedTrainer} slots={slots} loading={slotsLoading} block={ptBlock} instant={ptInstant} coachIndex={coachIndex} onProfile={() => navigate(`/member/trainer/${selectedTrainer.id}`)} onPick={setConfirmSlot}
+    {loading ? <SkeletonList count={3} /> : selectedTrainer ? <CoachTimesTarot key={selectedTrainer.id} trainer={selectedTrainer} slots={slots} loading={slotsLoading} block={ptBlock} instant={ptInstant} coachIndex={coachIndex} onProfile={() => navigate(`/member/trainers?coach=${selectedTrainer.id}`)} onPick={setConfirmSlot}
       onBack={() => { slotRequest.current++; setSelectedTrainer(null); setSelected(null); setWeekOffset(0); }} onPlans={() => navigate('/member/renew-membership')} />
       : <CoachTarotDeck initialTrainerId={lastPickedTrainer} trainers={shownTrainers} memberId={memberId} workDays={workDays} onPick={trainer => { void openTrainer(trainer); }} />}
     {ptConfirmation}
@@ -715,7 +748,38 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
           {/* The allowance, when the plan has one. A bar only with a ceiling —
               on an uncapped plan the count still means something, a full bar
               would not. */}
-          {filter === 'classes' && entitlement && !classBlock && (
+          {/* Train's Classes tab: My bookings and Events as two widgets at the top (owner, 2026-12-05). My bookings
+              carries the allowance the card below used to show; Events counts what is coming up. */}
+          {mode === 'classes' && (
+            <div className="mb-grid classes-widgets">
+              <button type="button" className="mb-count" data-tone="secondary" onClick={() => navigate('/member/sessions')}
+                aria-label={`My bookings${entitlement ? `, ${entitlement.classesUsedThisWeek} joined this week` : ''}`}>
+                <span className="mb-widget-head"><span className="mb-count-icon" aria-hidden="true"><CalendarCheck size={15} weight="bold" /></span>My bookings</span>
+                {entitlement && !classBlock ? <>
+                  <strong>{entitlement.classesUsedThisWeek}</strong>
+                  <small>{entitlement.classesPerWeek == null
+                    ? `${entitlement.classesUsedThisWeek === 1 ? 'class' : 'classes'} joined this week`
+                    : `of ${entitlement.classesPerWeek} classes this week`}</small>
+                  {entitlement.classesPerWeek != null && entitlement.classesPerWeek > 0 && (
+                    <i className="classes-widget-bar" aria-hidden="true"
+                      style={{ ['--fill' as string]: `${Math.min(100, Math.round((entitlement.classesUsedThisWeek / entitlement.classesPerWeek) * 100))}%` }} />
+                  )}
+                </> : <>
+                  <span className="mb-big-icon" aria-hidden="true"><CalendarCheck size={40} weight="bold" /></span>
+                  <small>Your classes and sessions</small>
+                </>}
+              </button>
+              <button type="button" className="mb-count" data-tone="soft" onClick={() => navigate('/member/events')}
+                aria-label={`Events and announcements${events ? `, ${upcomingEvents.length} coming up` : ''}`}>
+                <span className="mb-widget-head"><span className="mb-count-icon" aria-hidden="true"><CalendarStar size={15} weight="bold" /></span>Events</span>
+                {events ? <strong>{upcomingEvents.length}</strong>
+                  : <span className="mb-big-icon" aria-hidden="true"><CalendarStar size={40} weight="bold" /></span>}
+                <small>{events ? `${upcomingEvents.length === 1 ? 'event' : 'events'} and announcements` : 'Events and announcements'}</small>
+              </button>
+            </div>
+          )}
+
+          {filter === 'classes' && entitlement && !classBlock && mode !== 'classes' && (
             <div className="classes-allowance">
               <div className="flex justify-between" style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
                 <span>
@@ -729,7 +793,6 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
                 <ProgressBar tone="action" style={{ marginTop: 8 }}
                   fraction={entitlement.classesUsedThisWeek / entitlement.classesPerWeek} />
               )}
-              {mode === 'classes' && <button type="button" className="notebook-bookings" onClick={() => navigate('/member/sessions')}>My bookings <span aria-hidden="true">↗</span></button>}
             </div>
           )}
 
@@ -829,11 +892,22 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
                 onSelect={setClassDay} dayState={(date) => {
                   const matching = visibleClasses.filter((c) => dayKeyOf(new Date(c.scheduledAt)) === dayKeyOf(date));
                   const today = new Date(); today.setHours(0, 0, 0, 0);
-                  return { disabled: date < today, marked: matching.length > 0, count: matching.length,
-                    description: `${matching.length} ${matching.length === 1 ? 'class' : 'classes'}${matching.some((c) => c.myStatus != null) ? ', you have a booking' : ''}` };
+                  // A day you have a class on carries a check: filled when confirmed, outlined while the coach decides.
+                  const going = matching.some((c) => c.myStatus === 'approved') ? 'yes' as const : matching.some((c) => c.myStatus === 'pending') ? 'pending' as const : undefined;
+                  return { disabled: date < today, marked: matching.length > 0, count: matching.length, going,
+                    description: `${matching.length} ${matching.length === 1 ? 'class' : 'classes'}${going === 'yes' ? ', you are going' : going === 'pending' ? ', your booking is waiting for the coach' : ''}` };
                 }} />
               {mode !== 'classes' && <p className="calendar-explainer">Numbers below dates show published classes. Pick a date to see its sessions.</p>}
-              {level !== null && <div className="flex flex-wrap" style={{ gap: 8 }}>
+              {/* Train's Classes tab: the level filter as one row of pills in the diary's own style (owner, 2026-12-05). */}
+              {level !== null && mode === 'classes' && <div className="notebook-level-row">
+                <button type="button" className="notebook-pill" aria-pressed={recommendedOnly} onClick={() => setRecommendedOnly((v) => !v)}>
+                  {recommendedOnly ? <Check size={15} weight="bold" aria-hidden="true" /> : <Target size={15} weight="bold" aria-hidden="true" />}For my level
+                </button>
+                <button type="button" className="notebook-pill" onClick={() => setLevelPickerOpen(true)} aria-label={`Your level: ${LEVEL_LABEL[level]}. Change`}>
+                  <SlidersHorizontal size={15} weight="bold" aria-hidden="true" />{LEVEL_LABEL[level]}<span className="notebook-pill-more">Change</span>
+                </button>
+              </div>}
+              {level !== null && mode !== 'classes' && <div className="flex flex-wrap" style={{ gap: 8 }}>
                 <Chip label="For my level" icon={<Target size={14} weight="bold" />} on={recommendedOnly} onClick={() => setRecommendedOnly((v) => !v)} />
                 <Chip label={`You chose ${LEVEL_LABEL[level]} · change`} icon={<SlidersHorizontal size={14} weight="bold" />} onClick={() => setLevelPickerOpen(true)} />
               </div>}
@@ -889,7 +963,8 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
                       const onAction = a.mine ? () => navigate('/member/sessions')
                         : a.bookable ? () => setConfirmClass(c)
                           : c.spotsLeft === 0 && c.waitlistOpen ? () => setWaitClass(c) : undefined;
-                      if (mode === 'classes') return <NotebookClassCard key={c.id} session={c} action={a.word} level={LEVEL_LABEL[c.level]} onAction={onAction} order={i} />;
+                      if (mode === 'classes') return <NotebookClassCard key={c.id} session={c} action={a.word} level={LEVEL_LABEL[c.level]} onAction={onAction} order={i}
+                        instant={classInstant} onPeel={a.bookable ? () => submitClassBooking(c) : undefined} />;
                       return (
                         <LineRow
                           key={c.id}
@@ -968,11 +1043,12 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
                   ))}
                 </div>
               )}
-              <NocButton variant="ghost" className="w-full notebook-events-link" style={{ marginTop: 16 }} onClick={() => navigate('/member/events')}>
+              {/* On Train's Classes tab this link is the Events widget at the top. */}
+              {mode !== 'classes' && <NocButton variant="ghost" className="w-full notebook-events-link" style={{ marginTop: 16 }} onClick={() => navigate('/member/events')}>
                 <CalendarStar size={23} weight="duotone" aria-hidden="true" />
                 <span>Events and announcements</span>
                 <ArrowUpRight size={20} aria-hidden="true" />
-              </NocButton>
+              </NocButton>}
             </section>
           )}
         </>
@@ -987,7 +1063,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
         confirmLabel={busy ? 'Sending…' : classInstant ? 'Join' : 'Ask to join'}
         cancelLabel="Cancel"
         confirmDisabled={busy}
-        onConfirm={submitClassBooking}>
+        onConfirm={() => { void submitClassBooking(); }}>
         {confirmClass && (
           <div>
             {[

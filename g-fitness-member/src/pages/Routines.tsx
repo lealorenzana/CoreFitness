@@ -1,28 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import './routines.css';
-import '../components/ui/page-hero.css';
 import { agoLabel as ago } from '../utils/dates';
 import { supabase } from '../lib/supabaseClient';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, CaretRight, Lightning, ListBullets, PencilSimple, Play, Plus, Trash } from '@phosphor-icons/react';
+import { Barbell, Lightning, ListBullets, Plus } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { Page, PageTitle } from '../components/ui/page';
-import { Eyebrow, LineRow, NocButton, Panel, SectionHead, StatusPill } from '../components/ui/noc';
+import { NocButton } from '../components/ui/noc';
 import FeatureLock from '../components/ui/FeatureLock';
-import GlassSheet from '../components/ui/GlassSheet';
 import RoutineSwipeRow, { type RoutineSwipeSide } from './RoutineSwipeRow';
 import { toast } from '../components/ui/Toast';
 import { getCurrentMemberId } from '../services/bookingService';
 import {
-  deleteRoutine, discardSession, getOpenRoutineSession, listRoutines, routineSourceLabel, routineStats, routineSummary, startRoutineSession, type Routine,
+  discardSession, getOpenRoutineSession, listRoutines, routineSourceLabel, routineStats, startRoutineSession, type Routine,
 } from '../lib/api/routines';
 import { useGymApp } from '../hooks/useGymApp';
 import { word } from '../lib/gymApp';
 import { errorMessage } from '../utils/errorMessage';
-
-function focusFirstRoutineAction(container: HTMLDivElement | null) {
-  container?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
-}
 
 /**
  * My routines — the tracker's front door (0086).
@@ -46,11 +40,6 @@ export default function Routines() {
   /** Discarding the open workout takes a second tap — its sets go with it. */
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [revealed, setRevealed] = useState<{ id: string; side: RoutineSwipeSide } | null>(null);
-  const [sheet, setSheet] = useState<{ routine: Routine; confirm: boolean } | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const deletingRef = useRef(false);
-  const sheetTrigger = useRef<HTMLButtonElement>(null);
-  const newRoutineButton = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!revealed) return;
@@ -120,35 +109,8 @@ export default function Routines() {
     }
   };
 
-  const showActions = (routine: Routine, button: HTMLButtonElement, confirm = false) => {
-    sheetTrigger.current = button;
-    setRevealed(null);
-    setSheet({ routine, confirm });
-  };
-
-  const closeSheet = () => {
-    if (deletingRef.current) return;
-    setSheet(null);
-    sheetTrigger.current?.focus();
-  };
-
-  const removeRoutine = async (routine: Routine) => {
-    if (deletingRef.current) return;
-    deletingRef.current = true;
-    setDeleting(true);
-    try {
-      await deleteRoutine(routine.id);
-      setRoutines(current => current.filter(item => item.id !== routine.id));
-      setSheet(null);
-      newRoutineButton.current?.querySelector('button')?.focus();
-      toast.success('Routine deleted. Workouts you already did with it are kept.');
-    } catch (err) {
-      toast.error(errorMessage(err, 'Could not delete that routine'));
-    } finally {
-      deletingRef.current = false;
-      setDeleting(false);
-    }
-  };
+  /** A routine opens on its own page; a swipe to Delete opens it asking. */
+  const view = (routine: Routine, del = false) => navigate(`/member/track/routine/${routine.id}/view${del ? '?delete=1' : ''}`);
 
   const edit = (routine: Routine) => navigate(`/member/track/routine/${routine.id}`);
 
@@ -158,151 +120,106 @@ export default function Routines() {
     <PageTitle back fallback="/member/book-class?tab=workout" title="Routines" />
   );
 
+  const lastRoutine = routines.reduce<{ name: string; at: string } | null>((best, r) => {
+    const at = lastDone.get(r.id);
+    return at && (!best || at > best.at) ? { name: r.name, at } : best;
+  }, null);
+  const counts = { all: routines.length, member: 0, trainer: 0, coach: 0 } as Record<string, number>;
+  for (const r of routines) counts[r.source] += 1;
+
   return (
     <FeatureLock feature="workout_tracker" context={<Page>{title}</Page>}>
-      <Page className="member-routines has-page-hero">
+      <Page className="member-routines rt2">
         {title}
 
-        {error && <p role="alert" style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{error}</p>}
+        {error && <p role="alert" className="rt2-note">{error}</p>}
 
         {loading ? <SkeletonList count={3} /> : (
           <>
-            {/* A workout already under way comes first — it is the one thing
+            <header className="rt2-intro">
+              <p className="rt2-kicker">Your routines</p>
+              <h2 className="rt2-display">{routines.length === 0 ? 'No routines yet.' : `${routines.length} ${routines.length === 1 ? 'routine' : 'routines'}.`}</h2>
+              <p className="rt2-lede">{lastRoutine ? <>Last done: <b>{lastRoutine.name}</b>, {ago(lastRoutine.at)}.</>
+                : 'Build a workout once, then run it set by set.'}</p>
+            </header>
+
+            {/* A workout already under way comes first: it is the one thing
                 the member most likely came back for. */}
             {open && (
-              <Panel glow="action" className="routines-active-session">
-                <Eyebrow tone="action">In progress</Eyebrow>
-                <p className="flex items-center" style={{ gap: 8, marginTop: 6, fontSize: 18, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                  <Lightning size={18} weight="fill" style={{ color: 'var(--color-secondary)' }} />
-                  {open.activity ?? 'Workout'}
-                </p>
+              <section className="rv2-hero rt2-live" aria-label="Workout in progress">
+                <span className="rv2-dots" aria-hidden="true" />
+                <p className="rv2-kicker"><Lightning size={14} weight="fill" aria-hidden="true" /> In progress</p>
+                <h2>{open.activity ?? 'Workout'}</h2>
                 {/* Two actions, so the card is not one button: a workout that cannot
                     run (no exercises, routine deleted) must still be closable here. */}
-                <div className="flex items-center" style={{ gap: 18, marginTop: 8 }} data-open-workout>
-                  <NocButton variant="fill" onClick={() => navigate(open.routineId || open.gymWorkoutId
-                    ? `/member/track/session/${open.logId}` : '/member/track/log')}>
-                    Resume workout
-                  </NocButton>
-                  <button type="button" onClick={() => void discardOpen()}
-                    style={{ fontSize: 13, color: confirmDiscard ? 'var(--color-secondary)' : 'var(--color-text-muted)' }}>
+                <div className="rt2-live-row" data-open-workout>
+                  <button type="button" className="rv2-start" onClick={() => navigate(open.routineId || open.gymWorkoutId
+                    ? `/member/track/session/${open.logId}` : '/member/track/log')}>Resume workout</button>
+                  <button type="button" className="rt2-live-discard" data-confirm={confirmDiscard || undefined} onClick={() => void discardOpen()}>
                     {confirmDiscard ? 'Tap again to discard' : 'Discard'}
                   </button>
                 </div>
-              </Panel>
+              </section>
             )}
 
-            <div ref={newRoutineButton} className="routines-quick-actions" role="group" aria-label="Workout actions">
+            <div className="rt2-actions" role="group" aria-label="Workout actions">
               <NocButton variant={open ? 'action' : 'fill'} icon={<Plus size={16} weight="bold" aria-hidden="true" />}
                 onClick={() => navigate('/member/track/routine/new')}>New routine</NocButton>
-              <NocButton variant="ghost" icon={<ListBullets size={17} aria-hidden="true" />}
-                onClick={() => navigate('/member/track/log')}>Log a workout</NocButton>
+              <button type="button" className="rt2-pill" onClick={() => navigate('/member/track/log')}>
+                <ListBullets size={17} aria-hidden="true" />Log a workout
+              </button>
             </div>
 
-            <section className="routines-list-section">
-              <SectionHead title="Your routines" />
-              <div className="routine-source-filters" role="group" aria-label="Routine categories">
-                {([['all', 'All'], ['member', 'Yours'], ['trainer', 'Coaches'], ['coach', 'Assistant']] as const).map(([key, label]) => <button key={key} type="button" aria-label={label} aria-pressed={source === key} onClick={() => { setSource(key); setRevealed(null); }}>
-                  <span>{label}</span><small>{key === 'all' ? routines.length : routines.filter(routine => routine.source === key).length}</small>
-                </button>)}
-              </div>
-              {routines.length === 0 ? (
-                <div style={{ padding: '14px 0 4px' }}>
-                  <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>No routines yet</p>
-                  <p style={{ fontSize: 12.5, marginTop: 4, lineHeight: 1.55, color: 'var(--color-text-muted)' }}>
-                    Save the exercises, sets, reps, and weight for a workout you want to repeat.
-                  </p>
+            {routines.length === 0 ? (
+              <section className="rt2-card rt2-empty">
+                <span className="rv2-icon" aria-hidden="true"><Barbell size={22} weight="duotone" /></span>
+                <p>Save the exercises, sets, reps and weight for a workout you want to repeat.</p>
+              </section>
+            ) : (
+              <section className="rt2-list-wrap" aria-label="Saved routines">
+                <div className="rt2-chips" role="group" aria-label="Routine categories">
+                  {([['all', 'All'], ['member', 'Yours'], ['trainer', 'Coaches'], ['coach', 'Assistant']] as const).map(([key, label]) => (
+                    <button key={key} type="button" aria-pressed={source === key} aria-label={`${label}, ${counts[key]}`}
+                      onClick={() => { setSource(key); setRevealed(null); }}>
+                      {label}<small>{counts[key]}</small>
+                    </button>
+                  ))}
                 </div>
-              ) : (
-                <>
-                  <ul className="routines-swipe-list" aria-label="Saved routines">
-                    {visibleRoutines.map(routine => {
-                      const completed = lastDone.get(routine.id);
-                      const exerciseCount = routine.exercises.length;
-                      const stats = exerciseCount > 0 ? routineStats(routine) : null;
-                      return (
-                        <RoutineSwipeRow key={routine.id}
-                          name={routine.name}
-                          side={revealed?.id === routine.id ? revealed.side : null}
-                          onReveal={side => setRevealed(side ? { id: routine.id, side } : null)}
-                          onDrag={() => setRevealed(current => current?.id === routine.id ? current : null)}
-                          onMenu={button => showActions(routine, button)}
-                          onEdit={() => edit(routine)}
-                          onDelete={button => showActions(routine, button, true)}
-                          onStart={routine.exercises.length ? () => void start(routine) : undefined}
-                          starting={starting === routine.id} disabled={starting !== null || !!open}>
-                          <span className="routine-swipe-icon" aria-hidden="true"><Barbell size={19} weight="duotone" /></span>
-                          <span className="routine-swipe-copy">
-                            <span className="routine-swipe-title">
-                              <strong>{routine.name}</strong>
-                              {stats && <span className="routine-swipe-duration" aria-label={`About ${stats.minutes} minutes`}>~{stats.minutes} min</span>}
-                            </span>
-                            <span className="routine-swipe-meta">
-                              {stats ? `${exerciseCount} ${exerciseCount === 1 ? 'exercise' : 'exercises'} · ${stats.sets} ${stats.sets === 1 ? 'set' : 'sets'}` : 'No exercises yet'}
-                            </span>
-                            <span className="routine-swipe-source" data-routine-source={routine.source}>
-                              {stats && completed && <span>Last done {ago(completed)}</span>}
-                              <span className="routine-swipe-badge">
-                                <StatusPill label={routineSourceLabel(routine, trainerWord)} tone={routine.source === 'member' ? 'muted' : 'structure'} />
-                              </span>
-                              {routine.editedByName && <span className="routine-swipe-editor">Edited by {trainerWord} {routine.editedByName}</span>}
-                            </span>
+                <ul className="routines-swipe-list rt2-card" aria-label="Routines">
+                  {visibleRoutines.map(routine => {
+                    const completed = lastDone.get(routine.id);
+                    const exerciseCount = routine.exercises.length;
+                    const stats = exerciseCount > 0 ? routineStats(routine) : null;
+                    return (
+                      <RoutineSwipeRow key={routine.id}
+                        name={routine.name}
+                        side={revealed?.id === routine.id ? revealed.side : null}
+                        onReveal={side => setRevealed(side ? { id: routine.id, side } : null)}
+                        onDrag={() => setRevealed(current => current?.id === routine.id ? current : null)}
+                        onMenu={() => view(routine)}
+                        onEdit={() => edit(routine)}
+                        onDelete={() => view(routine, true)}
+                        onStart={routine.exercises.length ? () => void start(routine) : undefined}
+                        starting={starting === routine.id} disabled={starting !== null || !!open}>
+                        <span className="routine-swipe-icon" aria-hidden="true"><Barbell size={20} weight="duotone" /></span>
+                        <span className="routine-swipe-copy">
+                          <strong>{routine.name}</strong>
+                          <span className="routine-swipe-meta">
+                            {stats ? `${exerciseCount} ${exerciseCount === 1 ? 'exercise' : 'exercises'}, ${stats.sets} ${stats.sets === 1 ? 'set' : 'sets'}` : 'No exercises yet'}
+                            {stats && completed && <> · last done {ago(completed)}</>}
                           </span>
-                        </RoutineSwipeRow>
-                      );
-                    })}
-                  </ul>
-                  {visibleRoutines.length === 0 && <p className="routine-category-empty">No routines in this category yet.</p>}
-                </>
-              )}
-            </section>
-
-            {sheet && (
-              <GlassSheet open onClose={closeSheet} className="routine-action-sheet"
-                title={sheet.confirm ? `Delete ${sheet.routine.name}?` : sheet.routine.name}
-                subtitle={sheet.confirm ? undefined : sheet.routine.exercises.length ? routineSummary(sheet.routine) : 'No exercises yet'}
-                leading={sheet.confirm ? undefined : <span className="routine-sheet-heading-icon"><Barbell size={21} weight="duotone" aria-hidden="true" /></span>}
-                footer={sheet.confirm && (
-                  <div className="routine-sheet-footer" ref={focusFirstRoutineAction}>
-                    <NocButton variant="ghost" disabled={deleting} onClick={closeSheet}>Cancel</NocButton>
-                    <NocButton disabled={deleting} onClick={() => void removeRoutine(sheet.routine)}>
-                      {deleting ? 'Deleting…' : 'Delete routine'}
-                    </NocButton>
-                  </div>
-                )}>
-                {sheet.confirm ? (
-                  <p className="routine-sheet-note">Workouts you already did with this routine are kept.</p>
-                ) : (
-                  <div className="routine-sheet-actions" ref={focusFirstRoutineAction}>
-                    {sheet.routine.exercises.length > 0 && (
-                      <div className="routine-sheet-start">
-                        <NocButton variant="fill" className="workout-start-charge w-full" disabled={!!open || starting !== null}
-                          icon={<Play size={16} weight="fill" aria-hidden="true" />}
-                          onClick={() => { closeSheet(); void start(sheet.routine); }}>Start workout</NocButton>
-                        {open && <p className="routine-sheet-note">Finish or discard your open workout first.</p>}
-                      </div>
-                    )}
-                    <div className="routine-sheet-options">
-                      <LineRow title="Edit" icon={PencilSimple} action={<CaretRight size={14} aria-hidden="true" />} actionTone="muted"
-                        onClick={() => edit(sheet.routine)} />
-                      <LineRow title="Delete" icon={Trash} tone="act" action={<CaretRight size={14} aria-hidden="true" />} actionTone="muted"
-                        onClick={() => setSheet({ routine: sheet.routine, confirm: true })} last />
-                    </div>
-                    <section className="routine-sheet-exercises" aria-label="Exercises in this routine">
-                      <h3>Exercises <span>{sheet.routine.exercises.length}</span></h3>
-                      {sheet.routine.exercises.length === 0 ? <p className="routine-sheet-note">No exercises yet. Add your first one in Edit.</p> : <ol>
-                        {sheet.routine.exercises.map((exercise, index) => <li key={exercise.id ?? `${exercise.exerciseId}:${index}`}>
-                          <span className="routine-sheet-exercise-number" aria-hidden="true">{index + 1}</span>
-                          <div><strong>{exercise.name}</strong>
-                            <p>{exercise.targetSets} {exercise.targetSets === 1 ? 'set' : 'sets'} × {exercise.isTimed ? `${exercise.targetSeconds ?? '—'} sec` : `${exercise.targetReps ?? '—'} reps`}{!exercise.isTimed && exercise.targetWeightKg != null ? ` · ${exercise.targetWeightKg} kg` : ''}</p>
-                            <small>{exercise.restSeconds > 0 ? `${exercise.restSeconds < 60 ? `${exercise.restSeconds} sec` : `${Math.floor(exercise.restSeconds / 60)} min${exercise.restSeconds % 60 ? ` ${exercise.restSeconds % 60} sec` : ''}`} rest between sets` : 'No rest between sets'}</small>
-                          </div>
-                        </li>)}
-                      </ol>}
-                      {sheet.routine.notes && <p className="routine-sheet-note">{sheet.routine.notes}</p>}
-                    </section>
-                  </div>
-                )}
-              </GlassSheet>
+                          <span className="routine-swipe-source">
+                            <span className="rt2-tag" data-routine-source={routine.source}>{routineSourceLabel(routine, trainerWord)}</span>
+                            {routine.editedByName && <span className="routine-swipe-editor">Edited by {trainerWord} {routine.editedByName}</span>}
+                          </span>
+                        </span>
+                        {stats && <span className="rt2-min" aria-label={`About ${stats.minutes} minutes`}><b>{stats.minutes}</b>min</span>}
+                      </RoutineSwipeRow>
+                    );
+                  })}
+                </ul>
+                {visibleRoutines.length === 0 && <p className="rt2-note">No routines in this category yet.</p>}
+              </section>
             )}
           </>
         )}

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, Minus, Plus, X } from '@phosphor-icons/react';
 import { NocButton } from './noc';
+import './step-flow-hud.css';
 
 /**
  * A one-question-per-screen flow, in the shape of the onboarding wizard.
@@ -42,6 +43,7 @@ export default function StepFlow({
   submitLabel = 'Save',
   saving = false,
   initialStepId,
+  look,
   onClose,
   onSubmit,
 }: {
@@ -62,6 +64,8 @@ export default function StepFlow({
    * lose a step between the tap and the open.
    */
   initialStepId?: string;
+  /** 'hud' wears the Progress lab's frames (2026-12-05); the look is CSS in progress-lab.css, keyed on data-flow. */
+  look?: 'hud';
   onClose: () => void;
   onSubmit: () => void;
 }) {
@@ -132,6 +136,7 @@ export default function StepFlow({
           role="dialog"
           aria-modal="true"
           aria-label={title}
+          data-flow={look}
         >
           {/* Header: the way back, the way out, and how much is left — answered
               before the member starts typing. Back is a text row that says
@@ -153,11 +158,12 @@ export default function StepFlow({
             </div>
 
             {/* Structure, so violet: a segment per question, lit up to here. */}
-            <div className="flex" style={{ gap: 5, marginTop: 6 }}>
+            <div className="flex" data-flow-steps style={{ gap: 5, marginTop: 6 }}>
               {steps.map((s, i) => (
                 <div
                   key={s.id}
                   className="flex-1"
+                  data-on={i <= index || undefined}
                   style={{
                     height: 3, borderRadius: 2,
                     background: i <= index ? 'var(--color-primary)' : 'var(--color-surface-high)',
@@ -166,7 +172,7 @@ export default function StepFlow({
                 />
               ))}
             </div>
-            <p style={{ fontSize: 12, marginTop: 18, color: 'var(--color-text-muted)' }}>
+            <p data-flow-label style={{ fontSize: 12, marginTop: 18, color: 'var(--color-text-muted)' }}>
               {title} · {index + 1} of {steps.length}
             </p>
           </div>
@@ -183,6 +189,7 @@ export default function StepFlow({
                 exit={{ opacity: 0, x: -16 }}
                 transition={{ duration: 0.18 }}
               >
+                <div data-flow-q>
                 <h2 style={{
                   fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.2,
                   marginTop: 8, color: 'var(--color-text-primary)',
@@ -194,7 +201,8 @@ export default function StepFlow({
                     {step.hint}
                   </p>
                 )}
-                <div style={{ marginTop: 24, paddingBottom: 16 }}>{step.render}</div>
+                </div>
+                <div data-flow-body style={{ marginTop: 24, paddingBottom: 16 }}>{step.render}</div>
               </motion.div>
             </AnimatePresence>
           </div>
@@ -376,6 +384,7 @@ export function ChoiceTile({
       onClick={onClick}
       className="w-full text-left flex items-center"
       aria-pressed={selected}
+      data-choice
       style={{
         gap: 12, minHeight: 52, padding: '10px 16px',
         background: selected ? 'color-mix(in srgb, var(--color-primary) 14%, transparent)' : 'transparent',

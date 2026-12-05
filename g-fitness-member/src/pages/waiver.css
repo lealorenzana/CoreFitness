@@ -1,0 +1,106 @@
+/* The waiver, formal style (owner, 2026-12-04): one sheet like a printed consent form. Numbered parts,
+   hairline rules, square Yes/No boxes, a signature block. The gym's colour marks only the rule at the
+   top, the part numbers, ticked boxes and the seal; the sign button keeps the action colour. */
+.waiver-page { --wv-hair: rgb(var(--hair-rgb, 255 255 255) / .12); --wv-line: rgb(var(--hair-rgb, 255 255 255) / .22); padding-bottom: 28px; }
+
+.wv-sheet {
+  display: grid; padding: 22px 20px 20px; border-radius: 8px;
+  border: 1px solid var(--wv-hair); border-top: 3px solid var(--fill-primary, var(--color-primary));
+  background: var(--raised-solid, var(--color-surface));
+  box-shadow: 0 18px 40px -30px rgb(0 0 0 / .7);
+}
+:root[data-mode="light"] .wv-sheet { background: var(--surface-solid, #fff); box-shadow: 0 12px 30px -24px rgb(20 20 40 / .35); }
+
+/* ── head ── */
+.wv-head { display: grid; gap: 6px; }
+.wv-head-kind, .wv-part-title span, .wv-meta dt, .wv-sig dt {
+  font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--color-text-muted);
+}
+.wv-head h2 { font-size: 21px; font-weight: 760; line-height: 1.25; letter-spacing: -.015em; color: var(--color-text-primary); }
+.wv-meta { display: grid; grid-template-columns: auto minmax(0, 1fr); margin: 10px 0 0; border-block: 1px solid var(--wv-line); }
+.wv-meta > div { display: grid; gap: 3px; padding: 10px 16px 10px 0; }
+.wv-meta > div + div { padding-left: 16px; border-left: 1px solid var(--wv-line); }
+.wv-meta dd { margin: 0; font-size: 13.5px; font-weight: 650; color: var(--color-text-primary); }
+.wv-meta dd[data-tone='done'] { color: var(--color-primary-300); }
+.wv-meta dd[data-tone='needed'] { color: var(--color-secondary); }
+
+.wv-notice {
+  margin-top: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.55; color: var(--color-text-primary);
+  border-left: 3px solid var(--color-secondary); background: rgb(var(--hair-rgb, 255 255 255) / .04);
+}
+.wv-notice b { font-weight: 720; }
+
+/* ── parts ── */
+.wv-part { display: grid; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--wv-line); }
+.wv-part-title { display: grid; gap: 3px; font-size: 16px; font-weight: 730; color: var(--color-text-primary); }
+.wv-part-title span { color: var(--color-primary-300); }
+.wv-part-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.wv-count { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--color-text-secondary); }
+.wv-instr { margin-top: 6px; font-size: 12.5px; line-height: 1.55; color: var(--color-text-secondary); }
+
+.wv-text { margin-top: 12px; }
+.wv-text p { font-size: 14px; line-height: 1.75; white-space: pre-wrap; color: var(--color-text-primary); }
+
+/* ── the questionnaire, as on paper ── */
+.wv-form { list-style: none; margin: 10px 0 0; padding: 0; }
+.wv-row {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px; row-gap: 10px;
+  padding: 14px 0; border-bottom: 1px solid var(--wv-hair);
+}
+.wv-row-no { padding-top: 1px; font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-text-secondary); }
+.wv-row > p { font-size: 14px; line-height: 1.5; color: var(--color-text-primary); }
+.wv-opts { grid-column: 2; display: flex; gap: 8px; }
+.wv-opts button {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 44px; min-width: 92px; padding: 0 14px;
+  border-radius: 6px; border: 1px solid var(--wv-line);
+  font-size: 13.5px; font-weight: 620; color: var(--color-text-secondary);
+  transition: border-color .15s, color .15s;
+}
+.wv-opts button[aria-checked='true'] { color: var(--color-text-primary); border-color: var(--color-primary-300); }
+.wv-opts button[aria-checked='true']:first-child { border-color: var(--color-secondary); }
+
+.wv-box {
+  flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 3px;
+  border: 1.5px solid rgb(var(--hair-rgb, 255 255 255) / .45); color: #fff;
+}
+[aria-checked='true'] > .wv-box, .wv-agree[data-on] .wv-box { border-color: transparent; background: var(--fill-primary, var(--color-primary)); }
+.wv-opts button[aria-checked='true']:first-child .wv-box { background: var(--color-secondary); color: var(--on-secondary); }
+
+/* ── declaration ── */
+.wv-agree {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center;
+  min-height: 48px; margin-top: 10px; cursor: pointer; font-size: 14px; line-height: 1.5; color: var(--color-text-primary);
+}
+.wv-agree input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.wv-agree:has(input:focus-visible) { outline: 2px solid var(--color-primary-300); outline-offset: 4px; border-radius: 4px; }
+
+.wv-sig { display: grid; margin: 0; }
+.wv-sig > div { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--wv-line); }
+.wv-sig dd { margin: 0; font-size: 14.5px; font-weight: 650; color: var(--color-text-primary); }
+.wv-sig-lines { margin-top: 8px; }
+
+.wv-signed { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 12px; }
+.wv-seal {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  color: var(--color-primary-300); border: 1.5px solid color-mix(in srgb, var(--color-primary-300) 45%, transparent);
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+.wv-signed .wv-sig > div:first-child { padding-top: 0; }
+
+/* ── sign bar ── */
+.wv-sign-bar {
+  position: sticky; bottom: 10px; z-index: 2; margin-top: 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 10px 10px 16px; border-radius: 10px;
+  border: 1px solid var(--wv-hair); background: var(--surface-solid, var(--color-bg));
+  box-shadow: 0 14px 32px -18px rgb(0 0 0 / .6);
+}
+.wv-sign-bar > span { font-size: 12.5px; color: var(--color-text-secondary); }
+.wv-sign-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 18px; border-radius: 8px;
+  font-size: 14.5px; font-weight: 720; background: var(--color-secondary); color: var(--on-secondary);
+}
+.wv-sign-btn:active:not(:disabled) { transform: scale(.98); }
+.wv-sign-btn:disabled { opacity: .4; }
+.wv-opts button:focus-visible, .wv-sign-btn:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .wv-opts button { transition: none; } }

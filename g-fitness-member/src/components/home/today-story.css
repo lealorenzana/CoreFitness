@@ -43,12 +43,7 @@
 .today-clock-companion .today-companion-cheek { display: none; }
 .today-story .today-clock-companion .today-companion-emblem { left: 56px; bottom: -5px; }
 .today-story .today-booking-companion .today-companion { left: 0; top: 0; right: auto; scale: 1; transform: scale(.32) !important; transform-origin: top left; }
-.member-clean-shell.member-today-shell #phone-screen {
-  background-color: var(--color-bg);
-  background-image: radial-gradient(ellipse at 65% 12%, color-mix(in srgb, var(--color-primary) 48%, transparent), transparent 70%), linear-gradient(to bottom, color-mix(in srgb, var(--color-primary) 22%, var(--color-bg)), var(--color-bg));
-  background-size: 100% 620px;
-  background-repeat: no-repeat;
-}
+/* Today's background lives in today-backdrop.css (the arena, 2026-12-05). */
 .today-story-page > .today-story { animation: none; }
 .today-story { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
 .today-date-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
@@ -57,7 +52,6 @@
 .today-date-line h1 > span { color: var(--color-text-secondary); }
 .today-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; min-height: 360px; padding: 28px 24px 22px; border: 1px solid color-mix(in srgb, var(--color-primary) 32%, var(--color-hairline)); background: var(--color-surface); }
 .today-hero-atmosphere { position: absolute; z-index: -2; inset: -45% -25% -10%; background: radial-gradient(ellipse at 48% 20%, color-mix(in srgb, var(--color-primary) 65%, transparent), transparent 64%), radial-gradient(ellipse at 95% 70%, color-mix(in srgb, var(--color-secondary) 20%, transparent), transparent 52%); transform: translateY(var(--today-drift, 0px)); pointer-events: none; }
-.today-hero-orbit { position: absolute; z-index: -1; width: 310px; height: 150px; right: -105px; top: 133px; border: 1px solid color-mix(in srgb, var(--color-primary-300) 22%, transparent); border-radius: 50%; transform: translateY(var(--today-drift, 0px)) rotate(-26deg); box-shadow: 0 0 0 35px color-mix(in srgb, var(--color-primary) 4%, transparent), 0 0 0 70px color-mix(in srgb, var(--color-primary) 3%, transparent); }
 .today-hero-copy { position: relative; z-index: 2; max-width: 75%; transform: translateY(var(--today-copy-y, 0px)); pointer-events: none; }
 .today-hero-kicker { display: block; font-size: 12px; font-weight: 550; color: var(--color-primary-200); margin-bottom: 14px; }
 .today-hero h2 { font-size: clamp(38px, 10.8vw, 52px); line-height: .99; letter-spacing: -.065em; font-weight: 900; color: var(--color-text-primary); }
@@ -102,11 +96,6 @@
 .today-chapter > span { display: grid; place-items: center; flex: none; width: 33px; height: 33px; border-radius: 11px; background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-primary) 20%, var(--color-hairline)); color: var(--color-primary-300); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .today-chapter h2 { font-size: 19px; font-weight: 750; letter-spacing: -.035em; color: var(--color-text-primary); }
 .today-chapter p { margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--color-text-secondary); }
-.today-story [data-today-timeline] { padding: 21px 15px 8px; margin-top: -10px; border-radius: 22px; background: var(--color-surface); border: 1px solid var(--calm-edge); }
-.today-story [data-today-timeline] > [data-today-reveal] { padding-bottom: 9px; }
-.today-story [data-today-timeline] button { min-height: 44px; }
-.member-calm-home .today-story [data-today-timeline] > div:first-child button > [data-timeline-action] { min-height: 44px; align-items: center; }
-.today-story [data-today-workout] { background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface-raised)) !important; border-color: color-mix(in srgb, var(--color-primary) 20%, var(--color-hairline)) !important; padding: 16px !important; border-radius: 17px !important; }
 .today-story-section { display: flex; flex-direction: column; gap: 20px; padding-top: 4px; min-width: 0; }
 .today-story-section > .member-home-fold-body { padding: 0; }
 .today-story-notices { display: flex; flex-direction: column; gap: 18px; }
@@ -135,7 +124,6 @@
 /* Light mode uses a solid surface behind words; dimensional art stays colored. */
 :root[data-mode="light"] .today-hero { background: color-mix(in srgb, var(--color-primary) 11%, #fff); }
 :root[data-mode="light"] .today-hero-atmosphere { opacity: 0; }
-:root[data-mode="light"] .today-hero-orbit { opacity: .55; }
 @media (min-width: 620px) {
   .today-hero { padding: 36px; min-height: 350px; }
   .today-hero h2 { font-size: 58px; }
@@ -145,7 +133,6 @@
   .today-hero-spark.is-one { right: 14%; }
   .today-hero-spark.is-two { right: 39%; }
   .today-hero-weight { right: 39%; top: 90px; }
-  .today-hero-orbit { right: -10px; width: 420px; }
 }
 @media (max-width: 360px) {
   .today-hero { padding-inline: 18px; }
@@ -208,39 +195,12 @@
 /* Light has nothing near-black (owner, 2026-11-06): the mascot's face takes the gym's deep colour. */
 :root[data-mode="light"] .today-companion-face { background: var(--color-primary-700); }
 
-.today-gym-updates-trigger { position: relative; isolation: isolate; display: flex; align-items: center; width: 100%; min-height: 164px; padding: 20px 16px 20px 20px; text-align: left; border: 1px solid color-mix(in srgb, var(--color-primary) 48%, var(--color-hairline)); border-radius: 20px; background: var(--raised-solid, var(--color-surface)); color: var(--color-text-primary); overflow: hidden; }
-.today-gym-updates-copy { position: relative; z-index: 1; display: block; width: 56%; }
-.today-gym-updates-trigger strong { display: block; font-size: 19px; line-height: 1.15; letter-spacing: -.035em; font-weight: 750; text-wrap: balance; }
-.today-gym-updates-trigger small { display: block; max-width: 19ch; font-size: 12px; line-height: 1.5; margin-top: 8px; color: var(--color-text-secondary); }
-.today-gym-updates-explore { display: flex; align-items: center; gap: 7px; margin-top: 17px; font-size: 13px; font-weight: 700; color: var(--color-primary-300); }
-.today-gym-updates-illustration { position: absolute; isolation: isolate; right: 2px; top: 10px; bottom: 10px; width: 44%; pointer-events: none; }
-.today-gym-updates-illustration img { width: 100%; height: 100%; object-fit: contain; }
-.today-gym-updates-tint { position: absolute; inset: 0; background: linear-gradient(135deg, var(--color-secondary), var(--color-primary) 58%); mix-blend-mode: color; mask: url('/images/gym-updates-art.png') center / contain no-repeat; -webkit-mask: url('/images/gym-updates-art.png') center / contain no-repeat; }
-.today-gym-updates-trigger:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 4px; }
-@media (hover: hover) { .today-gym-updates-trigger:hover { border-color: var(--color-primary-300); } }
-.today-gym-updates-panel { position: fixed; inset: 0; margin: auto; padding: 0; width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 48px); border: 1px solid var(--color-hairline); border-radius: 26px; background: var(--raised-solid, var(--color-surface-raised)); color: var(--color-text-primary); box-shadow: 0 24px 90px #0005; pointer-events: auto; overflow: hidden; }
-.today-gym-updates-panel[open] { display: flex; flex-direction: column; animation: today-gym-panel-in 360ms cubic-bezier(.16,1,.3,1) both; }
-.today-gym-updates-panel::backdrop { background: rgb(0 0 0 / .3); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); animation: today-gym-backdrop-in 300ms ease both; }
-.today-gym-updates-panel.is-closing { animation: today-gym-panel-out 220ms ease both; }
-.today-gym-updates-panel.is-closing::backdrop { animation: today-gym-backdrop-out 220ms ease both; }
-.today-gym-updates-inner { display: flex; flex-direction: column; min-height: 0; max-height: calc(100dvh - 50px); }
-.today-gym-updates-inner > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px; border-bottom: 1px solid var(--color-hairline); flex: none; }
-.today-gym-updates-inner h2 { font-size: 21px; font-weight: 750; letter-spacing: -.03em; }
-.today-gym-updates-inner header p { font-size: 12px; line-height: 1.5; margin-top: 5px; color: var(--color-text-secondary); }
-.today-gym-updates-inner header button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--color-surface); flex: none; }
-.today-gym-updates-body { flex: 1; min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 22px 22px max(22px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 20px; }
-.today-gym-updates-body::-webkit-scrollbar { display: none; width: 0; height: 0; }
-.today-gym-updates-body > * { flex-shrink: 0; }
 @keyframes today-gym-panel-in { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes today-gym-panel-out { to { opacity: 0; transform: translateY(12px) scale(.98); } }
 @keyframes today-gym-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes today-gym-backdrop-out { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .today-gym-updates-panel[open], .today-gym-updates-panel::backdrop { animation: none; } }
 
 /* A miniature welcome scene, confined to the panel header. */
-.today-gym-updates-inner > header { position: relative; isolation: isolate; overflow: hidden; min-height: 138px; background: color-mix(in srgb, var(--color-primary) 10%, var(--raised-solid, var(--color-surface-raised))); }
-.today-gym-updates-heading { max-width: calc(100% - 140px); position: relative; z-index: 1; }
-.today-gym-updates-inner > header > button { align-self: flex-start; position: relative; z-index: 2; }
 .noc-gym-reels-mascot {
   --sprite: url('/images/gym-reels-mascot.webp');
   --pose: 0 0;
@@ -263,8 +223,6 @@
   mask: var(--sprite) var(--pose) / 300% 200% no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .today-gym-updates-panel[open] .noc-gym-reels-mascot { animation: noc-gym-reels-poses 5740ms step-end infinite; }
-  .today-gym-updates-panel.is-closing .noc-gym-reels-mascot { animation-play-state: paused; }
 }
 @keyframes noc-gym-reels-poses {
   0%, 100% { --pose: 0 0; }
@@ -291,45 +249,6 @@
 @media (prefers-reduced-motion: reduce) { .today-workout-switcher * { transition: none !important; scroll-behavior: auto; } }
 
 .today-booking-card { margin-top: 0; }
-.member-calm-home .today-membership-pass {
-  --pass-accent: var(--color-primary);
-  --pass-ink: var(--color-primary-300);
-  padding: 18px 20px;
-  border-radius: 23px;
-  border: 1px solid var(--color-hairline);
-  background: var(--raised-solid);
-  color: var(--color-text-primary);
-}
-.today-membership-pass[data-urgent="true"] {
-  --pass-accent: var(--color-secondary);
-  --pass-ink: var(--color-secondary-300);
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root:not([data-mode="light"]) .member-calm-home .today-membership-pass {
-    background: color-mix(in srgb, var(--raised-solid) 69%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(135%);
-    backdrop-filter: blur(24px) saturate(135%);
-    border-top-color: rgb(255 255 255 / .19);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / .08);
-  }
-}
-:root[data-mode="light"] .member-calm-home .today-membership-pass {
-  background: color-mix(in srgb, var(--pass-accent) 6%, var(--surface-solid));
-}
-.today-membership-pass:focus-visible { outline: 2px solid var(--pass-ink); outline-offset: 3px; }
-.today-membership-pass-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-.today-membership-pass-header > span:first-child { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; font-weight: 650; color: var(--color-text-secondary); }
-.today-membership-pass-header > span:first-child > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.today-membership-state { flex: none; padding: 5px 9px; border-radius: 7px; border: 1px solid var(--color-hairline); background: color-mix(in srgb, var(--pass-accent) 9%, var(--surface-solid)); color: var(--pass-ink); font-size: 12px; font-weight: 650; }
-.today-membership-pass-label { display: block; font-size: 12px; color: var(--color-text-muted); margin-bottom: 5px; }
-.today-membership-pass-main > .min-w-0 > span:first-child { font-size: 24px !important; letter-spacing: -.04em; font-weight: 800 !important; }
-.today-membership-pass-main > .tabular-nums { padding-left: 15px; border-left: 1px solid var(--color-hairline); }
-.today-membership-meta { margin-top: 2px; font-size: 12.5px; color: var(--color-text-secondary); }
-.today-membership-days { font-size: 30px; font-weight: 800; line-height: 1; color: var(--color-text-primary); }
-.today-membership-pass[data-urgent="true"] .today-membership-days { color: var(--pass-ink); }
-.today-membership-days-label { margin-top: 3px; font-size: 12px; color: var(--color-text-secondary); }
-.today-membership-pass [data-membership-left] [role="progressbar"] > div { background: var(--pass-accent) !important; box-shadow: none !important; }
-.today-membership-pass-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 13px; margin-top: 15px; border-top: 1px solid var(--color-hairline); font-size: 12px; font-weight: 650; color: var(--color-primary-300); }
 
 .today-points-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 15px 17px; border-radius: 19px; border: 1px solid color-mix(in srgb, var(--color-secondary) 24%, var(--color-hairline)); background: color-mix(in srgb, var(--color-secondary) 6%, var(--color-surface)); text-align: left; }
 .today-points-icon { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 13px; color: var(--color-secondary); background: color-mix(in srgb, var(--color-secondary) 10%, transparent); }
@@ -349,3 +268,133 @@
 .today-shop-items strong { display: block; font-size: 12px; line-height: 1.4; margin-top: 9px; overflow-wrap: anywhere; }
 .today-shop-items small { display: block; font-size: 12px; color: var(--color-text-secondary); margin-top: 4px; }
 .today-shop-preview > p { margin-top: 10px; font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; }
+
+/* Your next steps (owner, 2026-12-05): one panel, the day on one line. Next up leads with the one amber button; then
+   Needs you, Train, From your coach and Coming up, each labelled, each row its own section (a hairline between rows)
+   with its way in drawn as a button, never a word that might be one. Nothing is a box inside the box. */
+.today-day {
+  display: grid; min-width: 0; padding: 18px 16px 6px; border-radius: 22px;
+  background: var(--color-surface); border: 1px solid var(--calm-edge, var(--color-hairline));
+  --tn-solid: var(--surface-solid, var(--color-surface));
+  --tn-hair: rgb(var(--hair-rgb, 233 233 237) / .14);
+}
+.today-day-row { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: start; width: 100%; text-align: start; }
+/* the line runs behind the icons, which are solid so it never shows through them */
+.today-day-row::before { content: ''; position: absolute; left: 19.5px; top: 0; bottom: 0; width: 1px; background: var(--tn-hair); }
+.today-day-icon {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  color: var(--color-primary-300); background: color-mix(in srgb, var(--color-primary) 16%, var(--tn-solid));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 26%, transparent);
+}
+:root[data-mode="light"] .today-day-icon { color: var(--color-primary-700, var(--color-primary)); }
+.today-day-icon[data-live] { color: #fff; background: var(--fill-primary, var(--color-primary)); box-shadow: 0 0 14px color-mix(in srgb, var(--color-primary) 55%, transparent); }
+
+/* Next up, the first row */
+.today-next { grid-template-columns: 40px minmax(0, 1fr); padding-bottom: 20px; }
+.today-next::before { top: 20px; }
+.today-day:not(:has(.today-day-group > :not(h4))) .today-next::before { display: none; }
+.today-next-copy { display: grid; gap: 4px; min-width: 0; padding-top: 1px; }
+.today-next-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--color-primary-300); }
+:root[data-mode="light"] .today-next-eyebrow { color: var(--color-primary-700, var(--color-primary)); }
+.today-next h3 { font-size: 20px; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.today-next p { font-size: 13px; line-height: 1.45; color: var(--color-text-secondary); }
+.today-next-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-top: 10px;
+  border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--on-secondary, #1a1206); background: var(--color-secondary);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--color-secondary) 30%, transparent); transition: transform 160ms ease;
+}
+.today-next-cta:active { transform: scale(.97); }
+.today-next-cta:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
+
+/* the groups */
+.today-tiles { display: grid; min-width: 0; }
+.today-tiles:empty { display: none; }
+.today-day-group { display: grid; min-width: 0; }
+.today-day-group:not(:has(> :not(h4))) { display: none; }
+.today-day-group > h4 {
+  position: relative; padding: 10px 0 2px 52px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--color-primary-300);
+}
+.today-day-group > h4::before { content: ''; position: absolute; left: 19.5px; top: 0; bottom: 0; width: 1px; background: var(--tn-hair); }
+:root[data-mode="light"] .today-day-group > h4 { color: var(--color-primary-700, var(--color-primary)); }
+.today-day-group[data-group="coach"] > h4 { color: var(--color-secondary); }
+:root[data-mode="light"] .today-day-group[data-group="coach"] > h4 { color: color-mix(in srgb, var(--color-secondary) 55%, #000); }
+.today-day-group[data-group="later"] > h4 { color: var(--color-text-muted); }
+/* Needs you: solid icons, it is what to decide first */
+.today-day-group[data-group="needs"] .today-day-icon { color: #fff; background: var(--fill-primary, var(--color-primary)); box-shadow: none; }
+/* the coach's things wear the action colour, what is booked stays plain */
+.today-day-group[data-group="coach"] .today-day-icon {
+  color: var(--color-secondary); background: color-mix(in srgb, var(--color-secondary) 16%, var(--tn-solid));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-secondary) 30%, transparent);
+}
+:root[data-mode="light"] .today-day-group[data-group="coach"] .today-day-icon { color: color-mix(in srgb, var(--color-secondary) 55%, #000); }
+.today-day-group[data-group="later"] .today-day-icon {
+  color: var(--color-text-secondary); background: color-mix(in srgb, var(--color-text-secondary) 10%, var(--tn-solid));
+  box-shadow: inset 0 0 0 1px var(--tn-hair);
+}
+
+/* a row, its own section */
+.today-tile { padding: 14px 0; border-radius: 12px; }
+.today-tile + .today-tile::after {
+  content: ''; position: absolute; left: 52px; right: 0; top: 0; height: 1px; background: rgb(var(--hair-rgb, 233 233 237) / .08);
+}
+/* the line stops at the last icon of the panel */
+.today-day-group:not(:has(~ .today-day-group > :not(h4))) > .today-day-row:last-child::before { bottom: auto; height: 34px; }
+/* the whole row opens it: a hit area under the copy, the buttons above it */
+.today-row-hit { position: absolute; inset: 0; z-index: 1; border-radius: 12px; }
+.today-row-hit:active { background: rgb(var(--hair-rgb, 233 233 237) / .05); }
+.today-row-hit:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.today-day-row .today-day-icon { pointer-events: none; }
+.today-row-actions { position: relative; z-index: 2; }
+
+/* a row that swipes away keeps the vertical scroll */
+.today-tile[data-swipe] { touch-action: pan-y; }
+
+/* List: titles only, a row each, swipe to dismiss. Full: every detail and its buttons. */
+.today-day[data-view="list"] .today-tile:not([data-open]) :is(.today-tile-copy > span, .today-row-actions) { display: none; }
+.today-day[data-view="list"] .today-tile { padding: 10px 0; align-items: center; }
+.today-day[data-view="list"] .today-tile[data-open] { align-items: start; }
+.today-day[data-view="list"] .today-tile:not([data-open]) .today-tile-copy strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.today-day[data-view="list"] .today-day-group:not(:has(~ .today-day-group > :not(h4))) > .today-day-row:last-child::before { height: 30px; }
+
+.today-chapter .today-view-toggle { margin-left: auto; }
+.today-view-toggle {
+  flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 999px;
+  background: rgb(var(--hair-rgb, 233 233 237) / .07); box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 233 233 237) / .12);
+}
+.today-view-toggle button { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 650; color: var(--color-text-secondary); }
+.today-view-toggle button[aria-pressed="true"] { color: #fff; background: var(--fill-primary, var(--color-primary)); }
+.today-view-toggle button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.today-tile-copy { display: grid; gap: 2px; min-width: 0; padding-top: 1px; overflow-wrap: anywhere; }
+.today-tile-copy strong { font-size: 15px; font-weight: 650; line-height: 1.3; color: var(--color-text-primary); }
+.today-tile-copy > span { font-size: 12.5px; line-height: 1.4; color: var(--color-text-muted); }
+.today-tile-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.today-tile-end { display: flex; align-items: center; gap: 4px; padding-top: 2px; color: var(--color-text-muted); }
+.today-tile-end small { font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+/* the way in: a pill that reads as a button at a glance */
+.today-row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.today-row-btn {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 14px; border-radius: 999px;
+  font-size: 13px; font-weight: 700; color: var(--color-text-primary);
+  background: rgb(var(--hair-rgb, 233 233 237) / .07); box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 233 233 237) / .18);
+}
+.today-row-btn[data-tone="action"] {
+  color: var(--color-secondary); background: color-mix(in srgb, var(--color-secondary) 14%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-secondary) 55%, transparent);
+}
+:root[data-mode="light"] .today-row-btn { background: #fff; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .16); }
+:root[data-mode="light"] .today-row-btn[data-tone="action"] { color: var(--on-secondary, #1a1206); background: var(--color-secondary); box-shadow: none; }
+button.today-row-btn:active { transform: scale(.97); }
+button.today-row-btn:disabled { opacity: .6; }
+button.today-row-btn:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .today-next-cta, .today-row-btn { transition: none; transform: none !important; } }
+
+/* From your gym as widgets (owner, 2026-12-05): a heading that opens the page, then More's widgets. */
+.today-gym-widgets-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 10px; }
+.today-gym-widgets-head h2 { font-size: 19px; font-weight: 750; letter-spacing: -.03em; color: var(--color-text-primary); }
+.today-gym-widgets-head button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; font-weight: 700; color: var(--color-primary-300); }
+:root[data-mode="light"] .today-gym-widgets-head button { color: var(--color-primary-700, var(--color-primary)); }
+.mb-news[data-alone] { grid-column: span 2; min-height: 120px; }
+.mb-news strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 18px; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: normal; }
+.mb-goal-title { margin-bottom: -4px; overflow: hidden; font-size: 16px; font-weight: 700; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }

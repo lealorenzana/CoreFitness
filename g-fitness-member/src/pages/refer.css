@@ -1,0 +1,22 @@
+/* Invite a friend, drawn as a record like Profile (owner, 2026-12-05). Theme variables only. */
+.rf-code { padding: 14px 0 4px; }
+.rf-code strong { display: block; color: var(--color-text-primary); font-size: 40px; font-weight: 760; line-height: 1.05;
+  letter-spacing: .16em; overflow-wrap: anywhere; }
+.rf-link { margin-top: 8px; font-size: 12px; line-height: 1.55; color: var(--color-text-secondary); word-break: break-all; }
+.rf-share { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; margin-top: 14px; }
+
+.rf-fields > .pr-row:last-child { border-bottom: 0; }
+
+.rf-steps { display: grid; margin: 8px 0 0; padding: 0; list-style: none; }
+.rf-steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 12px 0;
+  border-bottom: 1px solid var(--pr-hair); }
+.rf-steps li:last-child { border-bottom: 0; }
+.rf-steps span { color: var(--color-primary-300); font-size: 22px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+.rf-steps p { font-size: 13px; line-height: 1.6; color: var(--color-text-primary); }
+
+.rf-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 12px 0 6px; border-block: 1px solid var(--pr-line); }
+.rf-stats > div { display: grid; gap: 3px; padding: 12px 0 12px 12px; border-left: 1px solid var(--pr-hair); }
+.rf-stats > div:first-child { padding-left: 0; border-left: 0; }
+.rf-stats b { color: var(--color-text-primary); font-size: 24px; font-weight: 750; line-height: 1.1; letter-spacing: -.02em; }
+.rf-stats small { color: var(--color-text-muted); font-size: 12px; font-weight: 600; }
+.rf-list { margin-top: 4px; }

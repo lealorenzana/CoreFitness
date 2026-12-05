@@ -2,9 +2,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { ArrowDown, Barbell, Clock, Sparkle } from '@phosphor-icons/react';
 import { useT } from '../../lib/i18n';
 import './today-story.css';
+import './today-backdrop.css';
 import { useGymApp } from '../../hooks/useGymApp';
 import GymMark from '../ui/GymMark';
-import TodayHeroMascot from './TodayHeroMascot';
+import TodayHeroCoin from './TodayHeroCoin';
 
 /** Motion belongs to the app's <main> scroller, never the document. All content
  * starts visible; an unavailable observer or reduced motion leaves it usable. */
@@ -117,16 +118,16 @@ export function TodayHero({ checkedIn, unavailable, onContinue }: {
   const own = gym?.todayWords;
   return <section className="today-hero" data-today-hero aria-labelledby="today-hero-title">
     <div className="today-hero-atmosphere" aria-hidden="true" />
-    <div className="today-hero-orbit" aria-hidden="true" />
     <span className="today-hero-spark is-one" aria-hidden="true"><Sparkle weight="fill" /></span>
     <span className="today-hero-spark is-two" aria-hidden="true"><Sparkle weight="fill" /></span>
     <span className="today-hero-weight" aria-hidden="true"><Barbell size={27} weight="duotone" /></span>
+    {/* The coin leads, centred; the words sit under it (owner, 2026-12-05). */}
+    <TodayHeroCoin gym={gym} />
     <div className="today-hero-copy">
       <span className="today-hero-kicker">{own?.kicker ?? t('One step at a time')}</span>
       <h2 id="today-hero-title">{own?.lead ?? t('Make today')}<br /><em>{own?.accent ?? t('your day.')}</em></h2>
       <p>{unavailable ? t('Your next chapter starts here.') : checkedIn ? t('You showed up. Take it from here.') : own?.line ?? t('Show up. Find your rhythm. Keep going.')}</p>
     </div>
-    <TodayHeroMascot gym={gym} />
     <div className="today-hero-footer">
       <button type="button" className="today-hero-continue" onClick={onContinue}>
         {t('See your day')}<ArrowDown size={16} weight="bold" />

@@ -1,6 +1,6 @@
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, CalendarCheck, CaretLeft, CaretRight, ChatCircleText, Clock, UserCircle } from '@phosphor-icons/react';
+import { ArrowRight, CalendarCheck, CaretLeft, CaretRight, ChatCircleText, Clock, UserCircle, UsersThree } from '@phosphor-icons/react';
 import type { Coaching } from '../../lib/api/coaching';
 import { STATUS_WORDS } from '../../lib/api/coaching';
 import type { MyBooking } from '../../services/bookingService';
@@ -41,10 +41,21 @@ export default function CoachDeck({ pkg, next, count, loading, onPackage, onFind
   slides.push({ id: 'sessions', label: 'Your sessions', title: count ? `${count} upcoming\n${count === 1 ? 'session' : 'sessions'}` : 'Make time\nto train.', description: next ? `Next: ${when(next.startsAt)}` : 'Your upcoming and past sessions, all in one place.', image: '/images/planner-photos/schedule.webp', badge: 'Schedule', facts: [next ? `${next.durationMinutes} min next session` : 'Session diary', '1-on-1 training'], action: 'Open your sessions', onClick: onSessions });
   slides.push({ id: 'directory', label: 'All coaches', title: 'Meet your\ngym’s coaches.', description: 'Explore their profiles, specialties, experience and training approach.', image: '/images/planner-photos/overview.webp', badge: 'Your gym', facts: ['Coach profiles', 'Full details'], action: 'Explore all coaches', onClick: onCoaches });
   const current = index % slides.length;
+  const [held, setHeld] = useState(false);
+  // Auto advance in a loop (owner, 2026-12-04): every 5 s, restarted by any move, held while a mouse rests on the
+  // deck or a control in it has focus, skipped while the tab is hidden, and off for reduced motion.
+  const total = slides.length;
+  useEffect(() => {
+    if (reduce || held || total < 2) return;
+    const timer = window.setInterval(() => { if (!document.hidden) { setDirection(1); setIndex(i => (i + 1) % total); } }, 5000);
+    return () => window.clearInterval(timer);
+  }, [index, held, reduce, total]);
   const slide = slides[current];
   const move = (delta: number) => { restoreCardFocus.current = document.activeElement?.classList.contains('coach-feature-card') ?? false; setDirection(delta); setIndex((current + delta + slides.length) % slides.length); };
-  return <section className="coach-deck-stage" aria-label="Coaching overview">
-    <div className="coach-deck-pills"><div role="group" aria-label="Coaching shortcuts"><button type="button" aria-pressed="true" onClick={() => { setDirection(-1); setIndex(0); }}>Overview</button><button type="button" onClick={onMessages}><ChatCircleText size={14} />Messages{conversationCount > 0 && <span>{conversationCount}</span>}</button></div></div>
+  return <section className="coach-deck-stage" aria-label="Coaching overview"
+    onPointerEnter={event => { if (event.pointerType === 'mouse') setHeld(true); }} onPointerLeave={event => { if (event.pointerType === 'mouse') setHeld(false); }}
+    onFocus={event => { if (event.target.matches(':focus-visible')) setHeld(true); }} onBlur={() => setHeld(false)}>
+    <div className="coach-deck-pills"><div role="group" aria-label="Coaching shortcuts"><button type="button" aria-pressed="true" onClick={() => { setDirection(-1); setIndex(0); }}>Overview</button><button type="button" onClick={onMessages}><ChatCircleText size={14} />Messages{conversationCount > 0 && <span>{conversationCount}</span>}</button><button type="button" onClick={onCoaches} data-all-coaches><UsersThree size={14} />All coaches</button></div></div>
     <div className="coach-deck-window" aria-roledescription="carousel" aria-label="Coach and package cards"
       onPointerDown={() => { swiped.current = false; }}
       onClickCapture={event => { if (swiped.current) { event.preventDefault(); event.stopPropagation(); swiped.current = false; } }}>

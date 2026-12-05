@@ -1,0 +1,64 @@
+/* Today's background: the arena (owner, 2026-12-05: "ultra redesign the background").
+   Three layers behind the page, all mixed from the gym's own colours, never a fixed hue:
+     1. the ground: the app's background with a fine grain, and a deep glow rising from the floor;
+     2. ::before, a spotlight from above that falls on the coin and sways slowly;
+     3. ::after, a floor in perspective whose lines run toward you, like a track under your feet.
+   The screen is isolated, so the layers sit above its own background and below every word and card.
+   Light mode keeps them faint (light is solid: nothing strong behind words). Reduced motion holds them still. */
+.member-clean-shell.member-today-shell #phone-screen {
+  isolation: isolate; overflow: hidden; /* the beam and the floor reach past the edges */
+  background-color: var(--color-bg);
+  background-image:
+    /* grain: a fixed SVG noise tile, a few percent strong */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    /* the floor glow, low and wide */
+    radial-gradient(120% 55% at 50% 100%, color-mix(in srgb, var(--color-primary) 22%, transparent), transparent 70%),
+    /* the night above the light */
+    linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 14%, var(--color-bg)) 0%, var(--color-bg) 46%);
+  background-repeat: repeat, no-repeat, no-repeat;
+}
+
+/* The spotlight: a cone from a point above the screen, widest where the coin turns. */
+.member-clean-shell.member-today-shell #phone-screen::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  left: 50%; top: -120px; width: 680px; height: 760px; margin-left: -340px;
+  transform-origin: 50% 0;
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--color-primary-300) 38%, transparent), transparent) 50% 0 / 220px 160px no-repeat,
+    conic-gradient(from 180deg at 50% 0%, transparent 157deg, color-mix(in srgb, var(--color-primary) 34%, transparent) 172deg, color-mix(in srgb, var(--color-primary-300) 30%, transparent) 180deg, color-mix(in srgb, var(--color-primary) 34%, transparent) 188deg, transparent 203deg);
+  -webkit-mask: linear-gradient(180deg, #000 30%, transparent 92%);
+  mask: linear-gradient(180deg, #000 30%, transparent 92%);
+  filter: blur(14px);
+}
+
+/* The floor: lines in perspective, fading toward the horizon and toward the edges. */
+.member-clean-shell.member-today-shell #phone-screen::after {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  left: -60%; right: -60%; bottom: -8%; height: 62%;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-primary-300) 26%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-primary-300) 20%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
+  transform: perspective(420px) rotateX(64deg);
+  transform-origin: 50% 100%;
+  -webkit-mask: radial-gradient(70% 90% at 50% 100%, #000 20%, transparent 72%);
+  mask: radial-gradient(70% 90% at 50% 100%, #000 20%, transparent 72%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .member-clean-shell.member-today-shell #phone-screen::before { animation: today-beam-sway 14s ease-in-out infinite alternate; }
+  .member-clean-shell.member-today-shell #phone-screen::after { animation: today-floor-run 4s linear infinite; }
+}
+@keyframes today-beam-sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+/* One tile a cycle, so the loop is seamless. */
+@keyframes today-floor-run { from { background-position: 0 0, 0 0; } to { background-position: 0 64px, 0 0; } }
+
+/* Light: the same arena drawn faintly, so words and cards keep a solid ground. */
+:root[data-mode="light"] .member-clean-shell.member-today-shell #phone-screen {
+  background-image:
+    radial-gradient(120% 55% at 50% 100%, color-mix(in srgb, var(--color-primary) 12%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 8%, var(--color-bg)) 0%, var(--color-bg) 46%);
+  background-repeat: no-repeat, no-repeat;
+}
+:root[data-mode="light"] .member-clean-shell.member-today-shell #phone-screen::before { opacity: .45; }
+:root[data-mode="light"] .member-clean-shell.member-today-shell #phone-screen::after { opacity: .55; }

@@ -1,9 +1,10 @@
 import { useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, Check } from '@phosphor-icons/react';
 import { dateKey } from '../../utils/dates';
 
-type DayState = { marked?: boolean; selected?: boolean; disabled?: boolean; description?: string; count?: number };
+/** going: you have a class that day, confirmed ('yes') or still waiting for the coach ('pending'). */
+type DayState = { marked?: boolean; selected?: boolean; disabled?: boolean; description?: string; count?: number; going?: 'yes' | 'pending' };
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** Real date controls mapped onto original generated calendar stationery. */
@@ -60,7 +61,7 @@ export default function ArtCalendar({ month, onMonthChange, selected, onSelect, 
                 aria-current={date === today ? 'date' : undefined} aria-pressed={state.selected ?? selected === date}
                 aria-label={`${day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}${state.description ? `, ${state.description}` : ''}`}
                 className={`art-calendar-day${state.marked ? ' is-marked' : ''}${(state.selected ?? selected === date) ? ' is-selected' : ''}`}
-                onClick={() => onSelect(day)}><span>{n}</span>
+                onClick={() => onSelect(day)}><span>{n}{state.going && <i className="cal-going" data-state={state.going} aria-hidden="true"><Check size={9} weight="bold" /></i>}</span>
                 {state.count != null && state.count > 0 ? <small>{state.count}</small> : state.marked ? <i aria-hidden="true" /> : null}
               </button>;
             })}

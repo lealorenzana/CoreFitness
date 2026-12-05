@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Field, Select, TextInput } from './Field';
+import { ChoiceList } from './InlineChoices';
+import { inlineTrigger } from './inlineTrigger';
 
 type Places = [string, string[]][];
 
@@ -25,6 +27,8 @@ function split(address: string, places: Places | null): { street: string; town: 
 export default function PlacePicker({ value, onChange }: { value: string; onChange: (address: string) => void }) {
   const [places, setPlaces] = useState<Places | null>(null);
   const [parts, setParts] = useState(() => split(value, null));
+  const [open, setOpen] = useState<null | 'province' | 'town'>(null);
+  const toggle = (k: 'province' | 'town') => () => setOpen((o) => (o === k ? null : k));
 
   useEffect(() => {
     let alive = true;
@@ -49,19 +53,27 @@ export default function PlacePicker({ value, onChange }: { value: string; onChan
     <div className="grid grid-cols-2 gap-x-3 gap-y-3 rounded-2xl p-3.5" data-place-picker
       style={{ background: 'var(--color-surface-raised)', border: '1px solid var(--color-border)' }}>
       <Field label="Province">
-        <Select value={parts.province} disabled={!places} aria-label="Province"
+        <Select value={parts.province} disabled={!places} aria-label="Province" {...inlineTrigger(open === 'province', toggle('province'))}
           onChange={(e) => set({ ...parts, province: e.target.value, town: '' })}>
-          <option value="">{places ? 'Choose a province' : 'Loading places…'}</option>
+          <option value="">{places ? 'Choose one' : 'Loading…'}</option>
           {places?.map(([p]) => <option key={p} value={p}>{p}</option>)}
         </Select>
       </Field>
       <Field label="City or municipality">
-        <Select value={parts.town} disabled={!parts.province} aria-label="City or municipality"
+        <Select value={parts.town} disabled={!parts.province} aria-label="City or municipality" {...inlineTrigger(open === 'town', toggle('town'))}
           onChange={(e) => set({ ...parts, town: e.target.value })}>
-          <option value="">{parts.province ? 'Choose one' : 'Pick the province first'}</option>
+          <option value="">{parts.province ? 'Choose one' : 'Province first'}</option>
           {towns.map((t) => <option key={t} value={t}>{t}</option>)}
         </Select>
       </Field>
+      {open === 'province' && places && (
+        <ChoiceList title="Province" items={places.map(([p]) => p)} value={parts.province} onClose={() => setOpen(null)}
+          onPick={(p) => { set({ ...parts, province: p, town: p === parts.province ? parts.town : '' }); setOpen(p === parts.province && parts.town ? null : 'town'); }} />
+      )}
+      {open === 'town' && parts.province && (
+        <ChoiceList title="City or municipality" items={towns} value={parts.town} onClose={() => setOpen(null)}
+          onPick={(t) => { set({ ...parts, town: t }); setOpen(null); }} />
+      )}
       <Field label="Street or barangay (optional)" className="col-span-2">
         <TextInput value={parts.street} aria-label="Street or barangay" placeholder="Brgy. Payompon, Capitol Road" maxLength={120}
           autoComplete="address-line1" onChange={(e) => set({ ...parts, street: e.target.value })} />

@@ -66,10 +66,11 @@ export async function referralTerms(): Promise<ReferralTerms> {
 
 /** One invitation's line, the same on both screens. */
 export function referralLine(r: MyReferral, pointsOn: boolean): string {
-  if (r.status !== 'rewarded') return 'Joined — waiting for their first payment';
-  if (r.points > 0) return `Paid — ${r.points} points for you`;
-  if (r.deskReward) return r.deskGivenAt ? `Paid — your ${r.deskReward} was handed over` : `Paid — your reward: ${r.deskReward}. Ask at the front desk`;
-  return pointsOn ? 'Paid — past this month’s five' : 'Paid — thank you for bringing them!';
+  // The Paid / Joined pill beside it says which; the line says what that means (no dashes, owner 2026-12-05).
+  if (r.status !== 'rewarded') return 'Waiting for their first payment';
+  if (r.points > 0) return `${r.points} points for you`;
+  if (r.deskReward) return r.deskGivenAt ? `Your ${r.deskReward} was handed over` : `Your reward: ${r.deskReward}. Ask at the front desk`;
+  return pointsOn ? 'Past this month’s five' : 'Thank you for bringing them!';
 }
 
 /** The `?ref=` a join link carries, uppercased; null when absent or malformed. */

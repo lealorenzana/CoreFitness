@@ -242,7 +242,7 @@ async (page) => {
   out.push('share link carries the code: ' + (/\/join\/core-fitness\?ref=LEAKOD/.test(t) ? 'shown' : 'MISSING'));
   out.push("the gym's own figures: " + (/you get 100 points and they get 50 welcome points/.test(t) ? '100 / 50' : 'MISSING'));
   out.push('says when it pays: ' + (/When the front desk records their first payment/.test(t) && /free plan, does not count/.test(t) ? 'said' : 'MISSING'));
-  out.push('invitations listed: ' + (/Ana R\. Paid — 100 points for you/.test(t) && /Joy M\. Joined — waiting for their first payment/.test(t) ? 'shown' : 'MISSING'));
+  out.push('invitations listed: ' + (/Ana R\. 100 points for you/.test(t) && /Joy M\. Waiting for their first payment/.test(t) ? 'shown' : 'MISSING'));
   await page.screenshot({ path: 'shots/refer.png', fullPage: true });
 
   // 1b - the gym runs no points (0253): its desk reward is promised instead, never points, and each paid
@@ -258,10 +258,10 @@ async (page) => {
   await page.goto('about:blank');
   await go('/member/refer');
   t = await text();
-  out.push('points off: the desk reward is promised: ' + (/you get 1 free day pass and they get ₱100 off the first renewal — ask for it at the front desk/.test(t) ? 'yes' : 'MISSING ' + t.slice(0, 300)));
+  out.push('points off: the desk reward is promised: ' + (/you get 1 free day pass and they get ₱100 off the first renewal\. Ask for it at the front desk/.test(t) ? 'yes' : 'MISSING ' + t.slice(0, 300)));
   out.push('points off: no points anywhere on the page: ' + (!/\bpoints?\b/i.test(t) ? 'yes' : 'MISSING ' + (t.match(/.{40}\bpoints?\b.{20}/i) || [''])[0]));
-  out.push('points off: a reward owed says ask at the desk: ' + (/Ana R\. Paid — your reward: 1 free day pass\. Ask at the front desk/.test(t) ? 'yes' : 'MISSING'));
-  out.push('points off: a reward given says so: ' + (/Leo T\. Paid — your 1 free day pass was handed over/.test(t) ? 'yes' : 'MISSING'));
+  out.push('points off: a reward owed says ask at the desk: ' + (/Ana R\. Your reward: 1 free day pass\. Ask at the front desk/.test(t) ? 'yes' : 'MISSING'));
+  out.push('points off: a reward given says so: ' + (/Leo T\. Your 1 free day pass was handed over/.test(t) ? 'yes' : 'MISSING'));
   await page.screenshot({ path: 'shots/refer-points-off.png', fullPage: true });
   FN.my_referral_terms = () => ({ points_on: false, referrer_points: null, friend_points: null, desk_referrer: null, desk_friend: null });
   await page.goto('about:blank');
@@ -273,7 +273,7 @@ async (page) => {
   // 2 - a member of another gym follows a friend's link: since 0227 that is a switch (with consent), and the code rides along.
   await go('/join/harbour?ref=abcdef');
   await page.getByRole('button', { name: /Harbour Strength/ }).first().click();
-  await page.waitForURL(/\/switch-gym/, { timeout: 8000 }).catch(() => {});
+  await page.waitForURL(/\/choose-gym/, { timeout: 8000 }).catch(() => {});
   await page.locator('[data-switch-consent] input').check({ timeout: 8000 }).catch(() => {});
   await page.getByRole('button', { name: /Switch to Harbour Strength/ }).click().catch(() => {});
   await page.waitForTimeout(1500);

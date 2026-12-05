@@ -109,7 +109,7 @@
 .coach-next-panel [data-suggested-times] { border: 0 !important; padding: 12px 0 0 !important; background: transparent !important; backdrop-filter: none !important; box-shadow: none !important; }
 .coach-session-link { padding-block: 0; }
 .coach-library { position: relative; display: flex; flex-direction: column; gap: 22px; margin: -46px calc(-1 * var(--gutter)) 0; padding: 20px var(--gutter) 24px; border-radius: 30px 30px 0 0; background: var(--color-bg); z-index: 1; }
-.coach-library-tabs { display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--color-hairline); }
+.coach-library-tabs { display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--color-hairline); overflow-x: auto; scrollbar-width: none; }
 .coach-library-tabs button { min-height: 44px; font-size: 12px; color: var(--color-text-secondary); display: flex; gap: 4px; align-items: center; white-space: nowrap; }
 .coach-library-tabs button:first-child { color: var(--color-text-primary); border-bottom: 2px solid var(--color-primary-300); }
 .coach-library-tabs span { font-size: 10px; color: var(--color-primary-300); }
@@ -146,3 +146,6 @@
 .coach-choice-engraving::before,.coach-choice-engraving::after { content: ''; position: absolute; width: 15px; height: 15px; border-color: color-mix(in srgb,var(--choice-engraving) 45%,transparent); border-style: solid; }
 .coach-choice-engraving::before { left: 4px; top: 4px; border-width: 1px 0 0 1px; border-top-left-radius: 7px; }.coach-choice-engraving::after { right: 4px; bottom: 4px; border-width: 0 1px 1px 0; border-bottom-right-radius: 7px; }
 .member-train[data-train-tab="coach"] .member-coach [data-choice] > .coach-choice-title { font-family: Georgia,serif; font-size: 23px !important; font-weight: 600; letter-spacing: -.03em; }
+/* Below the coach deck every card is the page's own black inside, edged by its line (owner, 2026-12-05); the deck keeps its glass. Light mode stays white. */
+:root:not([data-mode="light"]) .coach-library { --coach-glass: var(--color-bg); }
+:root:not([data-mode="light"]) .member-train[data-train-tab="coach"] .coach-library :is(.pj-head, .pj-card, [data-coaching="active"], [data-training-choices] > *) { background: var(--color-bg) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }

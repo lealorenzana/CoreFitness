@@ -11,7 +11,8 @@ import { Check, MagnifyingGlass, X } from '@phosphor-icons/react';
  * select's own <option>s (and <optgroup> headings), and a pick is handed back to the real <select> the way a
  * person's choice would be — its value set, `input` and `change` fired — so every form, React's onChange,
  * screen readers and the test suite's selectOption keep working on the real element. Keyboard use is left to
- * the system list. `data-native-select` on a <select> opts it out.
+ * the system list. `data-native-select` on a <select> opts it out; `data-inline-select` marks one whose choices
+ * open on the page instead (InlineChoices: birthday, province, city).
  *
  * The admin app has the same file with a popover under the field (g-fitness-admin/src/components/ui/SelectEnhancer.tsx).
  */
@@ -56,7 +57,7 @@ export default function SelectEnhancer() {
     const target = (e: Event) => {
       const t = e.target as Element | null;
       const s = t?.closest?.('select') as HTMLSelectElement | null;
-      if (!s || s.disabled || s.multiple || s.hasAttribute('data-native-select')) return null;
+      if (!s || s.disabled || s.multiple || s.hasAttribute('data-native-select') || s.hasAttribute('data-inline-select')) return null;
       return s;
     };
     const open = (e: Event) => {

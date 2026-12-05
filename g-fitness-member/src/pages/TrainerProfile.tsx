@@ -2,8 +2,9 @@ import Avatar from '../components/ui/Avatar';
 import { listPublicCredentials, type PublicCredential } from '../lib/api/trainerFeedback';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { CalendarPlus, Lock, SealCheck } from '@phosphor-icons/react';
+import { useNavigate } from 'react-router-dom';
+import { CalendarCheck, CalendarPlus, Clock, Lock, Medal, Quotes, SealCheck, Star } from '@phosphor-icons/react';
+import type { TrainerAvailabilityRow } from '../lib/api/trainerAvailability';
 import { toast } from '../components/ui/Toast';
 import { errorMessage } from '../utils/errorMessage';
 import { listPublicTrainers, trainerName, type PublicTrainer } from '../lib/api/directory';
@@ -16,14 +17,15 @@ import {
 import { getCurrentMemberId } from '../services/bookingService';
 import { Stars, StarInput } from '../components/ui/StarRating';
 import type { ClassRow } from '../types/db';
-import { Page, PageTitle } from '../components/ui/page';
 import TrainWith from '../components/coaching/TrainWith';
 import CoachHours from '../components/coaching/CoachHours';
+import TearTicket from '../components/ui/TearTicket';
 import { Eyebrow, LineRow, NocButton, Panel, SeeAll } from '../components/ui/noc';
 import { useBookingModes } from '../hooks/useBookingModes';
 
 /**
- * A coach's profile, as a member sees it (Nocturne redesign).
+ * A coach's profile, as a member sees it (Nocturne redesign). Since 2026-12-04 it has no page of its own: the
+ * Coaches page shows it under the carousel, and /member/trainer/:id redirects there.
  *
  * What this used to show — a 4.9 rating, two five-star reviews from "John Doe"
  * and "Maria Santos", a certifications list, and "8 years experience" — had no
@@ -45,12 +47,19 @@ import { useBookingModes } from '../hooks/useBookingModes';
  * entered nothing gets the same clean profile they had before rather than a
  * page of empty headings.
  */
-export default function TrainerProfile() {
+/**
+ * The profile itself, on the Coaches page (2026-12-04), where it sits under the carousel
+ * for the coach in front. `embedded` leaves out the photo and score block, which the Coaches page shows itself.
+ */
+export function CoachProfileBody({ trainerId, embedded = false, onTrainer }: {
+  trainerId: string | undefined; embedded?: boolean; onTrainer?: (t: PublicTrainer | null) => void;
+}) {
   const navigate = useNavigate();
   const ptOff = useBookingModes()?.ptMode === 'off';
-  const { trainerId } = useParams();
   // Read once — Date.now() during render is impure (react-hooks/purity).
   const [now] = useState(() => Date.now());
+  // The coach's weekly hours, read once by CoachHours and counted here for At a glance.
+  const [week, setWeek] = useState<TrainerAvailabilityRow[] | null | undefined>(undefined);
   const [trainer, setTrainer] = useState<PublicTrainer | null>(null);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,6 +117,7 @@ export default function TrainerProfile() {
         const found = all.find((t) => t.id === trainerId) ?? null;
         if (cancelled) return;
         setTrainer(found);
+        onTrainer?.(found);
         if (found) {
           setClasses(await listTrainerClasses(found.id).catch(() => []));
 
@@ -136,6 +146,8 @@ export default function TrainerProfile() {
       }
     })();
     return () => { cancelled = true; };
+    // onTrainer is a state setter or absent: it never changes, and must not refetch if it did.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trainerId]);
 
   const submitRating = async () => {
@@ -185,26 +197,36 @@ export default function TrainerProfile() {
     .filter((c) => c.scheduled_at != null && new Date(c.scheduled_at).getTime() > now)
     .slice(0, 5);
 
+  const minutesOf = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + (m || 0); };
+  const perDay = [1, 2, 3, 4, 5, 6, 0].map((d) => ({ d, m: (week ?? []).filter((r) => r.day_of_week === d)
+    .reduce((sum, r) => sum + Math.max(0, minutesOf(r.end_time) - minutesOf(r.start_time)), 0) }));
+  const weekMinutes = perDay.reduce((sum, x) => sum + x.m, 0);
+  const weekDays = perDay.filter((x) => x.m > 0).length;
+  const busiest = Math.max(1, ...perDay.map((x) => x.m));
+  const hoursText = (m: number) => { const h = m / 60; return Number.isInteger(h) ? String(h) : h.toFixed(1); };
+  const classesSoon = classes.filter((c) => {
+    const at = c.scheduled_at ? new Date(c.scheduled_at).getTime() : 0;
+    return at > now && at < now + 14 * 86400000;
+  }).length;
+  const today = new Date(now).getDay();
+
   const bookWith = () => trainer && navigate('/member/book-session', { state: { trainerId: trainer.id } });
 
   return (
-    <Page>
-      <PageTitle back title={trainer ? trainerName(trainer) : 'Coach'}
-        subtitle={trainer?.specialization ?? (loading ? undefined : trainer ? 'General training' : undefined)} />
-
+    <>
       {loading ? (
         <SkeletonList />
       ) : !trainer ? (
         <div className="flex flex-col" style={{ gap: 16 }}>
           <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--color-text-muted)' }}>
-            This coach could not be found — they may no longer be with the gym.
+            This coach could not be found. They may no longer be with the gym.
           </p>
           <NocButton variant="ghost" onClick={() => navigate('/member/trainers')}>See all coaches</NocButton>
         </div>
       ) : (
         <>
           {/* ── Who they are, and the score if there is one ── */}
-          <section className="flex items-center" style={{ gap: 14 }}>
+          {!embedded && <section className="flex items-center" style={{ gap: 14 }}>
             <Avatar name={trainerName(trainer)} photoUrl={trainer.photo_url} size={64} />
             <div className="min-w-0">
               {/* `!= null`, not truthiness: a coach in their first year has 0,
@@ -239,17 +261,201 @@ export default function TrainerProfile() {
                 </div>
               )}
             </div>
-          </section>
+          </section>}
 
-          {!ptOff && (
-            <NocButton variant="action" icon={<CalendarPlus size={16} />} onClick={bookWith}>
-              Ask {trainer.first_name} for a session
-            </NocButton>
-          )}
-          {/* A coaching term with them (0181), when the gym lets members pick. */}
-          <TrainWith trainerId={trainer.id} firstName={trainer.first_name} presence={trainer.presence} />
+          {/* The two ways to start, side by side on the Coaches page (owner, 2026-12-04); stacked as before elsewhere. */}
+          <div className="cw-actions" style={embedded ? undefined : { display: 'contents' }}>
+            {!ptOff && (
+              <NocButton variant="action" icon={<CalendarPlus size={16} />} onClick={bookWith}>
+                Ask {trainer.first_name} for a session
+              </NocButton>
+            )}
+            {/* A coaching term with them (0181), when the gym lets members pick. */}
+            <TrainWith trainerId={trainer.id} firstName={trainer.first_name} presence={trainer.presence} />
+          </div>
           {/* Their weekly hours, to look at before picking (gym styles phase 2) — nothing here books. */}
-          <CoachHours trainerId={trainer.id} firstName={trainer.first_name} />
+          {/* At a glance (owner, 2026-12-04: "include a statistics"): counts from this coach's own rows only. */}
+          <section className="cw-glance" aria-label="At a glance">
+            <Eyebrow>At a glance</Eyebrow>
+            <div className="cw-glance-grid">
+              <div className="cw-stat cw-stat-wide">
+                <span className="cw-stat-label"><Clock size={14} aria-hidden />Hours a week</span>
+                <b data-word={weekMinutes ? undefined : ''}>{week === undefined ? '…' : week === null ? 'Not read' : weekMinutes ? hoursText(weekMinutes) : 'Not set'}</b>
+                <small>{week === null ? 'Their hours could not be loaded'
+                  : weekDays ? `Across ${weekDays} ${weekDays === 1 ? 'day' : 'days'}` : week === undefined ? 'Reading their hours' : `${trainer.first_name} has not set weekly hours`}</small>
+                {weekMinutes > 0 && (
+                  <div className="cw-bars" aria-hidden>
+                    {perDay.map(({ d, m }) => (
+                      <span key={d} data-today={d === today ? '' : undefined}>
+                        <i style={{ height: `${Math.max(m ? 8 : 0, (m / busiest) * 100)}%` }} />
+                        <em>{'SMTWTFS'[d]}</em>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="cw-stat">
+                <span className="cw-stat-label"><Medal size={14} aria-hidden />Coaching</span>
+                <b data-word={trainer.years_experience ? undefined : ''}>{trainer.years_experience == null ? 'Not said' : trainer.years_experience === 0 ? 'New' : trainer.years_experience}</b>
+                <small>{trainer.years_experience == null ? 'Years not given' : trainer.years_experience === 0 ? 'First year' : trainer.years_experience === 1 ? 'year' : 'years'}</small>
+              </div>
+              <div className="cw-stat">
+                <span className="cw-stat-label"><Star size={14} aria-hidden />Rating</span>
+                {/* The member-facing score waits for three ratings, as everywhere else. */}
+                <b data-word={summary?.average_stars == null && summary?.rating_count ? '' : undefined}>{summary?.average_stars != null ? summary.average_stars.toFixed(1) : summary?.rating_count ? `${summary.rating_count} of 3` : '0'}</b>
+                <small>{summary?.average_stars != null ? `${summary.rating_count} ratings` : summary?.rating_count ? 'ratings to a score' : 'No evaluations yet'}</small>
+              </div>
+              <div className="cw-stat">
+                <span className="cw-stat-label"><CalendarCheck size={14} aria-hidden />Classes</span>
+                <b>{classesSoon}</b>
+                <small>next 2 weeks</small>
+              </div>
+            </div>
+          </section>
+          <CoachHours trainerId={trainer.id} firstName={trainer.first_name} onRows={setWeek} />
+
+          <section data-upcoming>
+            <Eyebrow>Upcoming classes</Eyebrow>
+            {upcoming.length === 0 ? (
+              <p style={{ fontSize: 13, marginTop: 8, lineHeight: 1.55, color: 'var(--color-text-muted)' }}>
+                No classes on the timetable right now. You can still request a 1-on-1 session.
+              </p>
+            ) : embedded ? (
+              // On the Coaches page: a row of tiles to swipe through, the reference's gallery (owner, 2026-12-04).
+              <div className="cw-tickets">
+                {upcoming.map((c) => {
+                  const at = new Date(c.scheduled_at as string);
+                  return (
+                    // Tear the stub (or tap it) to book: it opens the class booking page, as Book did (owner, 2026-12-04).
+                    <TearTicket key={c.id} stubLabel="Book" onConfirm={() => navigate('/member/book-class?tab=classes', { state: { classId: c.id } })}
+                      ariaLabel={`Book ${c.name}, ${at.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}. Opens Join this class`}>
+                      <span className="cw-ticket-stub">
+                        <small>{at.toLocaleDateString('en-US', { weekday: 'short' })}</small>
+                        <b>{at.toLocaleDateString('en-US', { day: 'numeric' })}</b>
+                        <small>{at.toLocaleDateString('en-US', { month: 'short' })}</small>
+                      </span>
+                      <span className="cw-ticket-body">
+                        <strong>{c.name}</strong>
+                        <span className="cw-class-meta">{[at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), c.location].filter(Boolean).join(' · ')}</span>
+                      </span>
+                    </TearTicket>
+                  );
+                })}
+              </div>
+            ) : (
+              <div style={{ marginTop: 4 }}>
+                {upcoming.map((c, i) => {
+                  const at = new Date(c.scheduled_at as string);
+                  return (
+                    <LineRow
+                      key={c.id}
+                      gutterWidth={62}
+                      gutter={at.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}
+                      title={c.name}
+                      meta={[at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), c.location].filter(Boolean).join(' · ')}
+                      action="Book"
+                      onClick={() => navigate('/member/book-class?tab=classes')}
+                      last={i === upcoming.length - 1}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </section>
+          {/* Who they are, in one card: what they train for, their own words, when they say they are around. */}
+          {((trainer.focus_areas?.length ?? 0) > 0 || !!trainer.bio || !!trainer.availability?.trim()) && (
+            <div className="cw-about">
+              <Quotes size={30} weight="fill" aria-hidden className="cw-about-mark" />
+          {trainer.bio && (
+            <section>
+              <Eyebrow>About</Eyebrow>
+              <p className="whitespace-pre-line" style={{ fontSize: 14, marginTop: 8, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
+                {trainer.bio}
+              </p>
+            </section>
+          )}
+
+          {/* What they coach best — chips, because a member scanning coaches for
+              "someone who does rehab" is matching a word, not reading prose. */}
+          {trainer.focus_areas != null && trainer.focus_areas.length > 0 && (
+            <section>
+              <Eyebrow>Trains for</Eyebrow>
+              <div className="flex flex-wrap" style={{ gap: 8, marginTop: 10 }}>
+                {trainer.focus_areas.map((area) => (
+                  <span key={area} className="cw-chip" style={{
+                    padding: '6px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12.5,
+                    border: '1px solid var(--color-primary-800)', color: 'var(--color-primary-300)',
+                  }}>
+                    {area}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* The coach's own note on when they can be found: their words, shown only when written (2026-12-04). */}
+          {trainer.availability?.trim() && (
+            <section>
+              <Eyebrow>Availability</Eyebrow>
+              <p className="whitespace-pre-line" style={{ fontSize: 14, marginTop: 8, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
+                {trainer.availability.trim()}
+              </p>
+              <p style={{ fontSize: 12, marginTop: 8, color: 'var(--color-text-muted)' }}>In the coach's own words. Their weekly hours above are what booking uses.</p>
+            </section>
+          )}
+
+            </div>
+          )}
+          {/* Checked by the gym, and labelled as such — the strong claim (0072).
+              Only the title and the date verified are published; a pending
+              upload shown here would be a claim laundered into a fact. Kept
+              apart from the coach's own list below for exactly that reason. */}
+          {credentials.length > 0 && (
+            <section>
+              <Eyebrow mark>Verified by the gym</Eyebrow>
+              <div style={{ marginTop: 4 }}>
+                {credentials.map((c, i) => (
+                  <LineRow
+                    key={`${c.title}-${c.verified_on ?? ''}`}
+                    gutterWidth={26}
+                    gutter={<SealCheck size={17} weight="fill" style={{ color: 'var(--color-primary-400)' }} />}
+                    title={c.title}
+                    // NULL is possible on rows verified before reviewed_at was
+                    // written; the title stands on its own.
+                    meta={[
+                      c.issuer,
+                      c.verified_on ? `Verified ${new Date(c.verified_on).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}` : null,
+                      c.expires_on ? `valid until ${new Date(`${c.expires_on}T00:00:00`).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}` : null,
+                    ].filter(Boolean).join(' · ') || undefined}
+                    last={i === credentials.length - 1}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Self-declared, and labelled as such. The gym does not verify these,
+              and saying so costs nothing. */}
+          {trainer.certifications != null && trainer.certifications.length > 0 && (
+            <section>
+              <Eyebrow>Certifications</Eyebrow>
+              <div style={{ marginTop: 4 }}>
+                {trainer.certifications.map((cert, i) => (
+                  <LineRow key={cert} title={cert} last={i === trainer.certifications!.length - 1} />
+                ))}
+              </div>
+              <p style={{ fontSize: 12, marginTop: 8, color: 'var(--color-text-muted)' }}>As stated by the coach, not checked by the gym.</p>
+            </section>
+          )}
+
+          {trainer.achievements && (
+            <section>
+              <Eyebrow>Background</Eyebrow>
+              <p className="whitespace-pre-line" style={{ fontSize: 14, marginTop: 8, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
+                {trainer.achievements}
+              </p>
+            </section>
+          )}
 
           {/* ── Evaluating this coach ──
               Not eligible yet, and SAYING SO. This was `{eligible && …}` and
@@ -258,7 +464,7 @@ export default function TrainerProfile() {
               which is what "users cannot rate a coach" turned out to mean. Gates
               lock and explain; `may_rate_trainer()` is still the rule. */}
           {!eligible ? (
-            <Panel>
+            <Panel className="cw-card">
               <p className="flex items-center" style={{ gap: 8, fontSize: 14.5, color: 'var(--color-text-primary)' }}>
                 <Lock size={15} style={{ color: 'var(--color-text-muted)' }} /> Evaluations open after your first session
               </p>
@@ -268,7 +474,7 @@ export default function TrainerProfile() {
               </p>
             </Panel>
           ) : (
-            <Panel glow="structure">
+            <Panel glow="structure" className="cw-card cw-evaluate">
               <p className="eyebrow" style={{ color: 'var(--color-primary-300)' }}>
                 {mine ? `Your ${periodLabel(period)} evaluation` : `Evaluate ${periodLabel(period)}`}
               </p>
@@ -314,7 +520,7 @@ export default function TrainerProfile() {
                     />
                     <span className="block" style={{ fontSize: 12, marginTop: 6, color: 'var(--color-text-muted)' }}>
                       {draftComment.trim().length === 0
-                        ? 'Optional — but a score with a reason is the useful kind.'
+                        ? 'Optional, but a score with a reason is the useful kind.'
                         : `${draftComment.length}/1000`}
                     </span>
                   </label>
@@ -346,112 +552,8 @@ export default function TrainerProfile() {
               onClick={() => navigate(`/member/trainer/${trainer.id}/evaluations`)} />
           )}
 
-          {/* What they coach best — chips, because a member scanning coaches for
-              "someone who does rehab" is matching a word, not reading prose. */}
-          {trainer.focus_areas != null && trainer.focus_areas.length > 0 && (
-            <section>
-              <Eyebrow>Trains for</Eyebrow>
-              <div className="flex flex-wrap" style={{ gap: 8, marginTop: 10 }}>
-                {trainer.focus_areas.map((area) => (
-                  <span key={area} style={{
-                    padding: '6px 12px', borderRadius: 'var(--radius-pill)', fontSize: 12.5,
-                    border: '1px solid var(--color-primary-800)', color: 'var(--color-primary-300)',
-                  }}>
-                    {area}
-                  </span>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {trainer.bio && (
-            <section>
-              <Eyebrow>About</Eyebrow>
-              <p className="whitespace-pre-line" style={{ fontSize: 14, marginTop: 8, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
-                {trainer.bio}
-              </p>
-            </section>
-          )}
-
-          {/* Checked by the gym, and labelled as such — the strong claim (0072).
-              Only the title and the date verified are published; a pending
-              upload shown here would be a claim laundered into a fact. Kept
-              apart from the coach's own list below for exactly that reason. */}
-          {credentials.length > 0 && (
-            <section>
-              <Eyebrow mark>Verified by the gym</Eyebrow>
-              <div style={{ marginTop: 4 }}>
-                {credentials.map((c, i) => (
-                  <LineRow
-                    key={`${c.title}-${c.verified_on ?? ''}`}
-                    gutterWidth={26}
-                    gutter={<SealCheck size={17} weight="fill" style={{ color: 'var(--color-primary-400)' }} />}
-                    title={c.title}
-                    // NULL is possible on rows verified before reviewed_at was
-                    // written; the title stands on its own.
-                    meta={[
-                      c.issuer,
-                      c.verified_on ? `Verified ${new Date(c.verified_on).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}` : null,
-                      c.expires_on ? `valid until ${new Date(`${c.expires_on}T00:00:00`).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}` : null,
-                    ].filter(Boolean).join(' · ') || undefined}
-                    last={i === credentials.length - 1}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Self-declared, and labelled as such. The gym does not verify these,
-              and saying so costs nothing. */}
-          {trainer.certifications != null && trainer.certifications.length > 0 && (
-            <section>
-              <Eyebrow>Certifications</Eyebrow>
-              <div style={{ marginTop: 4 }}>
-                {trainer.certifications.map((cert, i) => (
-                  <LineRow key={cert} title={cert} last={i === trainer.certifications!.length - 1} />
-                ))}
-              </div>
-              <p style={{ fontSize: 12, marginTop: 8, color: 'var(--color-text-muted)' }}>As stated by the coach — not checked by the gym.</p>
-            </section>
-          )}
-
-          {trainer.achievements && (
-            <section>
-              <Eyebrow>Background</Eyebrow>
-              <p className="whitespace-pre-line" style={{ fontSize: 14, marginTop: 8, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
-                {trainer.achievements}
-              </p>
-            </section>
-          )}
-
-          <section>
-            <Eyebrow>Upcoming classes</Eyebrow>
-            {upcoming.length === 0 ? (
-              <p style={{ fontSize: 13, marginTop: 8, lineHeight: 1.55, color: 'var(--color-text-muted)' }}>
-                No classes on the timetable right now. You can still request a 1-on-1 session.
-              </p>
-            ) : (
-              <div style={{ marginTop: 4 }}>
-                {upcoming.map((c, i) => {
-                  const at = new Date(c.scheduled_at as string);
-                  return (
-                    <LineRow
-                      key={c.id}
-                      gutterWidth={62}
-                      gutter={at.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })}
-                      title={c.name}
-                      meta={[at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), c.location].filter(Boolean).join(' · ')}
-                      action="Book"
-                      onClick={() => navigate('/member/book-class?tab=classes')}
-                      last={i === upcoming.length - 1}
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </section>
         </>
       )}
-    </Page>
+    </>
   );
 }

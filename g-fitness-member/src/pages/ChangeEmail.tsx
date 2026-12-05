@@ -4,10 +4,11 @@ import { supabase } from '../lib/supabaseClient';
 import { Field, TextInput } from '../components/ui/Field';
 import { errorMessage } from '../utils/errorMessage';
 import { Page, PageTitle } from '../components/ui/page';
-import { Eyebrow, NocButton } from '../components/ui/noc';
+import { NocButton } from '../components/ui/noc';
+import { RecordHead, RecordRow, RecordSection } from '../components/account/record';
 import { PasswordInput } from '../components/auth/PasswordFields';
 import SkelRows from '../components/ui/SkelRows';
-import './membership-page-theme.css';
+import './sessions.css';
 import './account-settings.css';
 import { realEmail } from '../lib/api/logins';
 
@@ -105,92 +106,96 @@ export default function ChangeEmail() {
     }
   };
 
+  const currentShown = realEmail(current);
+  const pageClass = 'sessions-page profile-record-page account-settings-page';
+
   if (sentTo) {
     return (
-      <Page className="member-compact-page membership-themed-page account-settings-page">
-        <PageTitle back fallback={backTo} title="Check your inbox" subtitle="Confirm your new email address" />
-        <section className="account-intro" role="status">
-          <span className="account-kicker">Confirmation requested</span>
-          <h2>One more step</h2>
-          <p className="account-copy">Open the confirmation email sent to your new address.</p>
-        </section>
-        <section className="account-current">
-          <Eyebrow>Link sent to</Eyebrow>
-          <p className="break-all" style={{ fontSize: 17, marginTop: 6, color: 'var(--color-text-primary)' }}>{sentTo}</p>
-          <div className="rule" style={{ margin: '14px 0' }} />
-          {/* The one thing that must not be misread: nothing has moved yet. */}
-          <p style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
-            Nothing has changed yet. Keep signing in with{' '}
-            <span className="break-all" style={{ color: 'var(--color-text-primary)' }}>{realEmail(current) ?? 'your username'}</span> until confirmation is complete.
-          </p>
-        </section>
-        <ol className="account-steps">
-          <li>Open the link in your new inbox. Check spam if the email is missing.</li>
-          <li>If you are asked to confirm from your current inbox too, complete that step.</li>
-          <li>After confirmation, use your new email to sign in.</li>
-        </ol>
-        <button type="button" className="account-text-link" onClick={() => { setSentTo(null); setError(null); }}>Use a different email</button>
-        <NocButton variant="action" onClick={() => navigate(backTo)} className="w-full">Done</NocButton>
+      <Page className={pageClass}>
+        <PageTitle back hub={false} fallback={backTo} title="Check your inbox" />
+        <article className="pr-document" aria-labelledby="pr-doc-title">
+          <RecordHead kind="Confirmation requested" title="One more step">
+            Open the confirmation email sent to your new address.
+          </RecordHead>
+          <RecordSection id="sent" number="01" title="Where things stand">
+            <dl className="pr-fields" role="status">
+              <RecordRow label="Link sent to" value={sentTo} />
+              {/* The one thing that must not be misread: nothing has moved yet. */}
+              <RecordRow label="Sign in with" value={currentShown ?? 'Your username'} note="Nothing has changed yet. Keep using this until confirmation is complete." />
+            </dl>
+          </RecordSection>
+          <RecordSection id="next" number="02" title="Next steps">
+            <ol className="account-steps">
+              <li>Open the link in your new inbox. Check spam if the email is missing.</li>
+              <li>If you are asked to confirm from your current inbox too, complete that step.</li>
+              <li>After confirmation, use your new email to sign in.</li>
+            </ol>
+            <div className="pr-body">
+              <NocButton variant="action" onClick={() => navigate(backTo)} className="w-full">Done</NocButton>
+              <button type="button" className="account-text-link" onClick={() => { setSentTo(null); setError(null); }}>Use a different email</button>
+            </div>
+          </RecordSection>
+        </article>
       </Page>
     );
   }
 
   return (
-    <Page className="member-compact-page membership-themed-page account-settings-page">
-      <PageTitle back fallback={backTo} title={realEmail(current) || !current ? 'Change email' : 'Add an email'} subtitle="The address you sign in with" />
-
-      <section className="account-intro">
-        <span className="account-kicker">Account email</span>
-        <h2>Keep your inbox up to date</h2>
-        <p className="account-copy">Use an address you can open. We check your password, then send a confirmation link before changing your email.</p>
-      </section>
-      {loading ? <SkelRows label="Loading your email…" /> : !current ? <div className="account-error" role="alert">{error}<NocButton variant="ghost" onClick={() => { setLoading(true); setError(null); setRetry((n) => n + 1); }}>Try again</NocButton></div> : <>
-      <section className="account-current">
-        <Eyebrow>Current sign-in</Eyebrow>
-        {/* 0236: an account with no email signs in by username; its address is a stand-in, never shown. */}
-        <strong>{realEmail(current) ?? 'You sign in with your username. No email added yet.'}</strong>
-      </section>
-
-      <form onSubmit={submit} className="account-form" aria-busy={busy}>
-        <fieldset disabled={busy}><legend className="sr-only">Change email details</legend>
-        <Field label="New email" hint="We send a confirmation link here before anything changes.">
-          <TextInput
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            required
-            autoCapitalize="none"
-            spellCheck={false}
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-            placeholder="you@example.com"
-          />
-        </Field>
-
-        <Field label="Your password" hint="Confirms it's you before the address moves." as="div">
-          <PasswordInput
-            label="Your password"
-            shown={shown}
-            onToggle={() => setShown((v) => !v)}
-            autoComplete="current-password"
-            value={password}
-            onChange={setPassword}
-            placeholder="••••••••"
-          />
-        </Field>
-        <button type="button" className="account-text-link" onClick={() => navigate('/forgot-password')}>Forgot your password?</button>
-        </fieldset>
-        {error && <p className="account-error" role="alert">{error}</p>}
-        <NocButton type="submit" variant="fill" disabled={busy || !next.trim() || !password} className="w-full">
-          {busy ? 'Sending…' : 'Send confirmation link'}
-        </NocButton>
-      </form>
-
-      <p style={{ fontSize: 12.5, lineHeight: 1.6, color: 'var(--color-text-muted)' }}>
-        Your gym records update automatically once you confirm, so the front desk always sees the
-        address you actually use.
-      </p>
-      </>}
+    <Page className={pageClass}>
+      <PageTitle back hub={false} fallback={backTo} title={currentShown || !current ? 'Change email' : 'Add an email'} />
+      <article className="pr-document" aria-labelledby="pr-doc-title">
+        <RecordHead kind="Account record" title={currentShown || !current ? 'Email address' : 'Add an email'}>
+          Use an address you can open. We check your password, then send a confirmation link before changing your email.
+        </RecordHead>
+        {loading ? <SkelRows label="Loading your email…" /> : !current ? <div className="account-error" role="alert">{error}<NocButton variant="ghost" onClick={() => { setLoading(true); setError(null); setRetry((n) => n + 1); }}>Try again</NocButton></div> : <>
+          <RecordSection id="current" number="01" title="Current sign-in">
+            <dl className="pr-fields">
+              {/* 0236: an account with no email signs in by username; its address is a stand-in, never shown. */}
+              <RecordRow label="Email" value={currentShown ?? 'No email added'} note={currentShown ? undefined : 'You sign in with your username.'} />
+            </dl>
+          </RecordSection>
+          <RecordSection id="email" number="02" title={currentShown ? 'New email' : 'Your email'}>
+            <form onSubmit={submit} className="account-form" aria-busy={busy}>
+              <fieldset disabled={busy}><legend className="sr-only">Change email details</legend>
+                <Field label="New email" hint="We send a confirmation link here before anything changes.">
+                  <TextInput
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    required
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={next}
+                    onChange={(e) => setNext(e.target.value)}
+                    placeholder="you@example.com"
+                  />
+                </Field>
+                <Field label="Your password" hint="Confirms it's you before the address moves." as="div">
+                  <PasswordInput
+                    label="Your password"
+                    shown={shown}
+                    onToggle={() => setShown((v) => !v)}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={setPassword}
+                    placeholder="••••••••"
+                  />
+                </Field>
+                <button type="button" className="account-text-link" onClick={() => navigate('/forgot-password')}>Forgot your password?</button>
+              </fieldset>
+              {error && <p className="account-error" role="alert">{error}</p>}
+              <NocButton type="submit" variant="fill" disabled={busy || !next.trim() || !password} className="w-full">
+                {busy ? 'Sending…' : 'Send confirmation link'}
+              </NocButton>
+            </form>
+          </RecordSection>
+          <RecordSection id="after" number="03" title="After you confirm">
+            <p className="pr-section-note">
+              Your gym records update automatically once you confirm, so the front desk always sees the address you actually use.
+            </p>
+          </RecordSection>
+        </>}
+      </article>
     </Page>
   );
 }

@@ -1,6 +1,7 @@
 import BodyMap, { type BodyMapData, type BodyRegionKey } from '../../../components/ui/BodyMap';
 import { Field, TextInput } from '../../../components/ui/Field';
-import StepFlow, { BigNumberInput, type FlowStep } from '../../../components/ui/StepFlow';
+import StepFlow, { BigNumberInput, ChoiceTile, type FlowStep } from '../../../components/ui/StepFlow';
+import { addDays, todayKey } from '../../../utils/dates';
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FIELDS } from '../bodyFields';
@@ -103,6 +104,9 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
   const blankForm = (): Record<FieldKey, string> =>
     Object.fromEntries(FIELDS.map((f) => [f.key, ''])) as Record<FieldKey, string>;
   const [form, setForm] = useState<Record<FieldKey, string>>(blankForm);
+  // The day it was measured (2026-12-05): today unless changed on the last step.
+  const [day, setDay] = useState(todayKey());
+  const [otherDay, setOtherDay] = useState(false);
 
   const load = async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -133,15 +137,18 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
     setSaving(true);
     try {
       const saved = await progressService.addBodyProgress(memberId, {
+        date: day,
         weight: num(form.weight), height: num(form.height), bodyFatPct: num(form.bodyFatPct),
         chest: num(form.chest), waist: num(form.waist), arms: num(form.arms), legs: num(form.legs),
         neck: num(form.neck), shoulders: num(form.shoulders), forearms: num(form.forearms),
         hips: num(form.hips), calves: num(form.calves),
       });
-      if (saved.queued) toast.info('Saved on this phone — it goes when you are back online.');
+      if (saved.queued) toast.info('Saved on this phone. It goes when you are back online.');
       else toast.success('Measurement saved');
       setShowForm(false);
       setForm(blankForm());
+      setDay(todayKey());
+      setOtherDay(false);
       await load();
     } catch (err) {
       toast.error(errorMessage(err, 'Could not save that measurement'));
@@ -165,12 +172,20 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
     const v = seedOf(key);
     return v == null ? undefined : `Last logged ${v} ${unit}`;
   };
+  /** The tape sites show the last reading as their placeholder: a hint, never a value. */
+  const lastPh = (key: FieldKey) => (seedOf(key) == null ? undefined : `Last ${seedOf(key)}`);
+  const today = todayKey();
+  const yesterday = addDays(today, -1);
+  const filledFields = FIELDS.filter((f) => form[f.key].trim() !== '');
+  // The day's reading is one row (an upsert on member and day), so saving on a day that has one replaces it, blanks and all.
+  const dayTaken = entries.some((e) => e.date === day);
+  const dayWords = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
   const steps: FlowStep[] = [
     {
       id: 'weight',
       title: 'What do you weigh?',
-      hint: 'Skip any step you did not measure — a blank is stored as "not measured", never as zero.',
+      hint: 'Skip any step you did not measure. A blank is stored as "not measured", never as zero.',
       answered: filled('weight'),
       render: <BigNumberInput value={form.weight} onChange={set('weight')} unit="kg" step={0.5}
         seed={seedOf('weight')} seedLabel={seedText('weight', 'kg')} autoFocus />,
@@ -178,7 +193,7 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
     {
       id: 'height',
       title: 'How tall are you?',
-      hint: 'Only needed once — it is what turns your weight into a BMI.',
+      hint: 'Only needed once. It is what turns your weight into a BMI.',
       answered: filled('height'),
       render: <BigNumberInput value={form.height} onChange={set('height')} unit="cm"
         seed={seedOf('height')} seedLabel={seedText('height', 'cm')} />,
@@ -198,9 +213,9 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
       answered: filled('neck', 'shoulders'),
       render: (
         <div className="space-y-3">
-          <Field label="Neck (cm)"><TextInput type="number" inputMode="decimal" value={form.neck} onChange={(e) => set('neck')(e.target.value)} /></Field>
-          <Field label="Shoulders (cm)" hint="The one site that is awkward alone — skip it if nobody can help.">
-            <TextInput type="number" inputMode="decimal" value={form.shoulders} onChange={(e) => set('shoulders')(e.target.value)} />
+          <Field label="Neck (cm)"><TextInput type="number" inputMode="decimal" placeholder={lastPh('neck')} value={form.neck} onChange={(e) => set('neck')(e.target.value)} /></Field>
+          <Field label="Shoulders (cm)" hint="The one site that is awkward alone. Skip it if nobody can help.">
+            <TextInput type="number" inputMode="decimal" placeholder={lastPh('shoulders')} value={form.shoulders} onChange={(e) => set('shoulders')(e.target.value)} />
           </Field>
         </div>
       ),
@@ -208,12 +223,12 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
     {
       id: 'arms',
       title: 'Arms',
-      hint: 'One reading around the upper arm covers biceps and triceps — there is no separate number for each.',
+      hint: 'One reading around the upper arm covers biceps and triceps. There is no separate number for each.',
       answered: filled('arms', 'forearms'),
       render: (
         <div className="space-y-3">
-          <Field label="Upper arms (cm)"><TextInput type="number" inputMode="decimal" value={form.arms} onChange={(e) => set('arms')(e.target.value)} /></Field>
-          <Field label="Forearms (cm)"><TextInput type="number" inputMode="decimal" value={form.forearms} onChange={(e) => set('forearms')(e.target.value)} /></Field>
+          <Field label="Upper arms (cm)"><TextInput type="number" inputMode="decimal" placeholder={lastPh('arms')} value={form.arms} onChange={(e) => set('arms')(e.target.value)} /></Field>
+          <Field label="Forearms (cm)"><TextInput type="number" inputMode="decimal" placeholder={lastPh('forearms')} value={form.forearms} onChange={(e) => set('forearms')(e.target.value)} /></Field>
         </div>
       ),
     },
@@ -224,9 +239,9 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
       answered: filled('chest', 'waist', 'hips'),
       render: (
         <div className="space-y-3">
-          <Field label="Chest (cm)"><TextInput type="number" inputMode="decimal" value={form.chest} onChange={(e) => set('chest')(e.target.value)} /></Field>
-          <Field label="Waist (cm)"><TextInput type="number" inputMode="decimal" value={form.waist} onChange={(e) => set('waist')(e.target.value)} /></Field>
-          <Field label="Hips (cm)"><TextInput type="number" inputMode="decimal" value={form.hips} onChange={(e) => set('hips')(e.target.value)} /></Field>
+          <Field label="Chest (cm)"><TextInput type="number" inputMode="decimal" placeholder={lastPh('chest')} value={form.chest} onChange={(e) => set('chest')(e.target.value)} /></Field>
+          <Field label="Waist (cm)"><TextInput type="number" inputMode="decimal" placeholder={lastPh('waist')} value={form.waist} onChange={(e) => set('waist')(e.target.value)} /></Field>
+          <Field label="Hips (cm)"><TextInput type="number" inputMode="decimal" placeholder={lastPh('hips')} value={form.hips} onChange={(e) => set('hips')(e.target.value)} /></Field>
         </div>
       ),
     },
@@ -237,8 +252,40 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
       answered: filled('legs', 'calves'),
       render: (
         <div className="space-y-3">
-          <Field label="Thighs (cm)"><TextInput type="number" inputMode="decimal" value={form.legs} onChange={(e) => set('legs')(e.target.value)} /></Field>
-          <Field label="Calves (cm)"><TextInput type="number" inputMode="decimal" value={form.calves} onChange={(e) => set('calves')(e.target.value)} /></Field>
+          <Field label="Thighs (cm)"><TextInput type="number" inputMode="decimal" placeholder={lastPh('legs')} value={form.legs} onChange={(e) => set('legs')(e.target.value)} /></Field>
+          <Field label="Calves (cm)"><TextInput type="number" inputMode="decimal" placeholder={lastPh('calves')} value={form.calves} onChange={(e) => set('calves')(e.target.value)} /></Field>
+        </div>
+      ),
+    },
+    {
+      id: 'check',
+      title: 'Check your reading',
+      hint: 'The day you measured, and every number you are about to save.',
+      valid: filledFields.length > 0 && day !== '' && day <= today,
+      render: (
+        <div className="space-y-2">
+          <ChoiceTile label="Today" selected={!otherDay && day === today} onClick={() => { setOtherDay(false); setDay(today); }} />
+          <ChoiceTile label="Yesterday" selected={!otherDay && day === yesterday} onClick={() => { setOtherDay(false); setDay(yesterday); }} />
+          <ChoiceTile label="Another day" selected={otherDay} onClick={() => { setOtherDay(true); setDay(addDays(today, -2)); }} />
+          {otherDay && (
+            <Field label="Day measured">
+              <TextInput type="date" value={day} max={today} onChange={(e) => setDay(e.target.value)} />
+            </Field>
+          )}
+          {dayTaken && day !== '' && (
+            <p role="note" className="flow-warn">
+              You already have a reading on {dayWords(day)}. Saving replaces it, and anything left blank here is cleared.
+            </p>
+          )}
+          {filledFields.length === 0 ? (
+            <p className="flow-warn">Nothing to save yet. Go back and fill in at least one measurement.</p>
+          ) : (
+            <dl className="flow-review" aria-label="What you are saving">
+              {filledFields.map((f) => (
+                <div key={f.key}><dt>{f.label}</dt><dd>{form[f.key]} {f.unit}</dd></div>
+              ))}
+            </dl>
+          )}
         </div>
       ),
     },
@@ -292,6 +339,7 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
       <StepFlow
         open={showForm}
         title="Log a reading"
+       
         steps={steps}
         submitLabel="Save reading"
         saving={saving}
@@ -444,7 +492,7 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
           <li><strong style={{ color: 'var(--color-text-primary)' }}>Tape snug, not tight,</strong> and level all the way round.</li>
           <li><strong style={{ color: 'var(--color-text-primary)' }}>Chest</strong> at the nipple line · <strong style={{ color: 'var(--color-text-primary)' }}>waist</strong> at the navel · <strong style={{ color: 'var(--color-text-primary)' }}>hips</strong> at their widest.</li>
           <li><strong style={{ color: 'var(--color-text-primary)' }}>Arms, thighs and calves</strong> at their widest, relaxed.</li>
-          <li>Skip anything you did not measure — a blank is saved as "not measured", never as zero.</li>
+          <li>Skip anything you did not measure. A blank is saved as "not measured", never as zero.</li>
         </ul>
       </Disclosure>
 

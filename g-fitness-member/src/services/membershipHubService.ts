@@ -69,6 +69,8 @@ export interface MembershipHub {
   renewalRequest: RenewalRequest | null;
   /** 0092: the reward the member pinned on Rewards, if any. */
   savingFor: string | null;
+  /** This week's check-in days ('YYYY-MM-DD', Monday on), for the week strip; null when attendance could not be read. */
+  weekVisits: string[] | null;
 }
 
 /**
@@ -139,6 +141,13 @@ export async function getMembershipHub(memberId: string): Promise<MembershipHub>
     };
   }
 
+  // ── This week's visits (2026-12-04) ── distinct local days from Monday, the same check-ins the term counts.
+  const monday = new Date();
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const weekStart = dateKey(monday);
+  const weekVisits = attendance ? [...new Set(attendance.map((a) => localDateKey(a.check_in_time)).filter((k) => k >= weekStart))] : null;
+
   // Most recent by the date the money changed hands, not by when the row was
   // typed — the desk records a Monday payment on Tuesday often enough that
   // sorting on `created_at` puts the wrong figure under "last payment".
@@ -163,6 +172,7 @@ export async function getMembershipHub(memberId: string): Promise<MembershipHub>
     term,
     renewalRequest: requests?.find((r) => r.status === 'open') ?? null,
     savingFor: savingFor ?? null,
+    weekVisits,
     rewards,
     activity,
     activityGaps,

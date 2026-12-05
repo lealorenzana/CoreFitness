@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarCheck, ChatCircleText, HourglassMedium, ForkKnife, CaretRight } from '@phosphor-icons/react';
+import { CalendarCheck, ChatCircleText, HourglassMedium, ForkKnife } from '@phosphor-icons/react';
 import { myMealPlan, type MyMealPlan } from '../../lib/api/mealPlans';
 import './coach.css';
 import './coach-glass.css';
@@ -10,7 +10,8 @@ import { LineRow, SeeAll, SectionHead } from '../../components/ui/noc';
 import SuggestedTimes from '../../components/coaching/SuggestedTimes';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import MyPackage from '../../components/coaching/MyPackage';
-import { currentMemberCoaching, myCoachings, OPEN_STATUSES, type Coaching } from '../../lib/api/coaching';
+import PackageJourney from '../../components/coaching/PackageJourney';
+import { currentMemberCoaching, myCoachings, type Coaching } from '../../lib/api/coaching';
 import { getCurrentMemberId, isUpcoming, listMyBookings, type MyBooking } from '../../services/bookingService';
 import { useT } from '../../lib/i18n';
 import { useBookingModes } from '../../hooks/useBookingModes';
@@ -50,7 +51,6 @@ export default function CoachHome() {
   const packageLinkKey = params.toString();
   const packageLinked = params.get('package') === '1' || params.has('paid') || params.has('manage');
   const showPackage = packageOpen || (packageLinked && dismissedPackageLink !== packageLinkKey);
-  const [pastPackageCount, setPastPackageCount] = useState(0);
   const choicesRef = useRef<HTMLDivElement>(null);
   const receivePackage = useCallback((value: Coaching | null) => { setPkg(value); if (!value) setPackageOpen(false); }, []);
 
@@ -59,7 +59,7 @@ export default function CoachHome() {
       const id = await getCurrentMemberId();
       const [list, packages, threads] = await Promise.all([id ? listMyBookings(id) : Promise.resolve([]), myCoachings(), myConversations().catch(() => undefined)]);
       setMessageUnread((threads ?? []).reduce((sum, thread) => sum + thread.unread, 0));
-      if (packages !== null) { setPkg(currentMemberCoaching(packages)); setPastPackageCount(packages.filter(c => c.iAm === 'member' && !OPEN_STATUSES.includes(c.status)).length); }
+      if (packages !== null) { setPkg(currentMemberCoaching(packages)); }
       setRows(list.filter((r) => r.kind === 'pt'));
     } catch {
       setRows(null);
@@ -91,19 +91,24 @@ export default function CoachHome() {
       <div className="coach-library-tabs" role="group" aria-label="Training library">
         <button type="button" onClick={() => navigate('/member/sessions?kind=pt')}>Upcoming <span>{coming.length}</span></button>
         <button type="button" onClick={() => navigate('/member/sessions?show=past&kind=pt')}>Past <span>{past.length}</span></button>
-        {pkg && <button type="button" onClick={() => setPackageOpen(true)}>{activePackage ? 'My package' : 'My request'}</button>}
+        {pkg && !activePackage && <button type="button" onClick={() => setPackageOpen(true)}>My request</button>}
       </div>
+      {activePackage && (
+        <PackageJourney pkg={activePackage} next={nextWithCoach} meal={meal} unread={messageUnread} onDetails={() => setPackageOpen(true)}
+          onAsk={ptOff ? undefined : () => navigate('/member/book-session', { state: { trainerId: activePackage.standin ? undefined : activePackage.trainerId, onlyTrainers: mineCoaches } })}
+          times={!ptOff && rows !== undefined && !nextWithCoach ? <SuggestedTimes coaching={activePackage} onAsked={() => void reload()} /> : undefined} />
+      )}
       {pkg && !activePackage && !ptOff && (
         <SeeAll label={t('Ask for a session')} onClick={() => navigate('/member/book-session')} />
       )}
       {!pkg && <div className="coach-package-section" ref={choicesRef}>
         <SectionHead title={pkg === undefined ? 'Coaching' : t('Choose how to train')} />
-        <MyPackage hideHistory onPastCount={setPastPackageCount} onCurrent={receivePackage} />
+        <MyPackage hideHistory onCurrent={receivePackage} />
       </div>}
       <GlassSheet open={showPackage && !!pkg} onClose={() => { setPackageOpen(false); setDismissedPackageLink(packageLinkKey); }} title={pkg?.status === 'awaiting_payment' || pkg?.status === 'payment_sent' ? 'Coaching payment' : activePackage ? 'Your coaching package' : 'Your package request'} className="coach-package-details-sheet">
-        <MyPackage hideHistory onPastCount={setPastPackageCount} next={nextWords} onCurrent={receivePackage} />
+        <MyPackage hideHistory next={nextWords} onCurrent={receivePackage} />
       </GlassSheet>
-      {meal && (
+      {meal && !activePackage && (
         <div className="noc-rows" data-meal-row>
           <LineRow icon={ForkKnife} tone="mine" title={t('Your meal plan')} last
             meta={`${t('From')} ${meal.coach ?? t('your coach')} · ${t('your coach’s guidance, not medical advice')}`}
@@ -111,19 +116,7 @@ export default function CoachHome() {
         </div>
       )}
 
-      {activePackage && !ptOff && rows !== undefined && (
-        <section className="coach-next-panel">
-          <button type="button" className="coach-library-feature" onClick={() => nextWithCoach ? navigate(`/member/sessions?show=upcoming&kind=pt&session=${encodeURIComponent(nextWithCoach.id)}`) : navigate('/member/book-session', { state: { trainerId: activePackage.standin ? undefined : activePackage.trainerId, onlyTrainers: mineCoaches } })}>
-            <img src="/images/planner-photos/reminder.webp" alt="" />
-            <span><small>With {activePackage.trainerName}</small><strong>{nextWithCoach ? 'Your next session' : 'Make time to train'}</strong><span>{nextWithCoach ? when(nextWithCoach.startsAt) : 'Find a time for your next session together.'}</span><b>{nextWithCoach ? 'View session' : 'Ask for a session'} <span aria-hidden="true">↗</span></b></span>
-          </button>
-          <SuggestedTimes coaching={activePackage} onAsked={() => void reload()} />
-        </section>
-      )}
-
-      {activePackage ? (
-        rows && rows.length > 0 && <div className="coach-session-link"><SeeAll label={t('All your sessions')} count={rows.length} onClick={() => navigate('/member/sessions?kind=pt')} /></div>
-      ) : (
+      {!activePackage && (
       <section aria-label="Upcoming sessions" data-coach-sessions>
         <SectionHead title="Upcoming sessions" />
         {rows === undefined ? <SkeletonList count={2} />
@@ -145,7 +138,6 @@ export default function CoachHome() {
         {past.length > 0 && <SeeAll label="Past sessions" count={past.length} onClick={() => navigate('/member/sessions?show=past&kind=pt')} />}
       </section>
       )}
-      {pastPackageCount > 0 && <button type="button" data-package-history className="coach-package-history-link" onClick={() => navigate('/member/coaching-history')}><span>Past packages <small>{pastPackageCount}</small></span><CaretRight size={16} aria-hidden="true" /></button>}
       </div>
 
 

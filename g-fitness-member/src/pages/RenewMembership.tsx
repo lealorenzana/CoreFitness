@@ -21,6 +21,7 @@ import CenteredDialog from '../components/ui/CenteredDialog';
 import './renew-membership.css';
 import PayChooser from '../components/payments/PayChooser';
 import PayMongoPay from '../components/payments/PayMongoPay';
+import RenewalReceipt from '../components/payments/RenewalReceipt';
 import { gymOnlinePay, myDayPass, reconcilePending, waitForPayment, type DayPassState } from '../lib/api/paymongo';
 import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
@@ -164,6 +165,8 @@ export default function RenewMembership() {
   const [dayPass, setDayPass] = useState<DayPassState | null>(null);
   useEffect(() => { void myDayPass().then(setDayPass); }, [confirming]);
   const [paidLine, setPaidLine] = useState<string | null>(null);
+  /** The receipt screen (2026-12-04): sign after paying by transfer, wait for the desk, then subscribed. '' = the newest. */
+  const [receiptFor, setReceiptFor] = useState<string | null>(null);
   useEffect(() => waitForPayment((state, row) => {
     if (row && row.purpose !== 'membership' && row.purpose !== 'day_pass') return;
     setConfirming(state);
@@ -364,6 +367,11 @@ export default function RenewMembership() {
     return `${peso(Math.round(price / (plan.duration_days / 30)))} a month`;
   };
 
+  if (receiptFor !== null && memberId) {
+    return <RenewalReceipt memberId={memberId} requestId={receiptFor || null} gymName={gym?.gym_name ?? 'Your gym'}
+      onClose={() => { setReceiptFor(null); void reload(); }} />;
+  }
+
   if (checkoutId && selected && !lockedReason(selected) && actionFor(selected).enabled) {
     const Sigil = TIER_SIGIL[selected.tier];
     const price = Number(selected.price);
@@ -409,7 +417,7 @@ export default function RenewMembership() {
                 ? { purpose: 'membership', details: { plan_id: selected.id }, returnPath: '/member/renew', to: gym?.gym_name ?? 'the gym' } : null}
               transfer={canPayOnline ? {
                 methods: payMethods, whose: 'the gym’s', approver: 'the desk',
-                send: async (methodId, reference, proof) => { await requestRenewalPaid(selected.id, methodId, reference, proof); await sent(true); },
+                send: async (methodId, reference, proof) => { await requestRenewalPaid(selected.id, methodId, reference, proof); await sent(true); setReceiptFor(''); },
               } : null}
               desk={{
                 next: Number(selected.price) > 0
@@ -593,7 +601,7 @@ export default function RenewMembership() {
             <div className="flex items-center" style={{ gap: 10 }}>
               <Check size={18} weight="bold" style={{ color: 'var(--color-primary-300)' }} />
               <span className="flex-1" style={{ fontSize: 13.5, color: 'var(--color-text-primary)' }}>Payment received{paidLine ? ` — ${paidLine.replace(/^Paid /, '')}` : ''}.{/^Paid Day pass/.test(paidLine ?? '') ? '' : ' Your membership is renewed.'}</span>
-              <NocButton variant="ghost" onClick={() => navigate('/member/payments?receipt=latest')} data-see-receipt>Receipt</NocButton>
+              <NocButton variant="ghost" onClick={() => navigate('/member/payments?receipt=latest')} data-see-receipt>Sign receipt</NocButton>
               <NocButton variant="ghost" onClick={() => navigate('/member/membership')}>See it</NocButton>
             </div>
           ) : (
@@ -637,7 +645,12 @@ export default function RenewMembership() {
                   ? 'Waiting for the desk to approve it: they check it reached the gym’s account, then record it — your plan changes then. If they turn it down, the reason shows here.'
                   : 'It closes by itself once staff record your payment — your plan changes then, not before.'}
               </p>
-              <NocButton variant="ghost" className="w-full" style={{ marginTop: 12 }} onClick={() => void withdraw()}>
+              {openRequest.paid && (
+                <NocButton variant="action" className="w-full" style={{ marginTop: 12 }} onClick={() => setReceiptFor(openRequest.id)} data-open-receipt>
+                  Your receipt
+                </NocButton>
+              )}
+              <NocButton variant="ghost" className="w-full" style={{ marginTop: openRequest.paid ? 8 : 12 }} onClick={() => void withdraw()}>
                 Withdraw request
               </NocButton>
             </Panel>
@@ -651,6 +664,9 @@ export default function RenewMembership() {
                   ? `${lastClosed.planName ?? 'Your plan'} — the desk recorded your payment on ${new Date(lastClosed.closedAt as string).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.`
                   : `${lastClosed.planName ?? 'Your request'} — ${lastClosed.closeNote ? `the reason: ${lastClosed.closeNote}` : 'no reason was given; ask at the desk'}.`}
               </p>
+              {lastClosed.status === 'fulfilled' && lastClosed.paid && (
+                <NocButton variant="ghost" className="w-full" style={{ marginTop: 12 }} onClick={() => setReceiptFor(lastClosed.id)}>See your receipt</NocButton>
+              )}
             </Panel>
           ) : null}
 

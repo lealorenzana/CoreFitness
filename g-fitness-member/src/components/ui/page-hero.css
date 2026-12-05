@@ -70,14 +70,12 @@
 .has-page-hero.cf-panels > section:not(.page-hero) { border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-hairline)); border-radius: 22px; background: var(--color-surface); padding: 16px 15px 6px; }
 .has-page-hero.cf-panels > section:not(.page-hero) > h2:first-child { font-size: 15px !important; font-weight: 750 !important; letter-spacing: -.02em; }
 
-/* Membership (2026-11-25): the profile row and the plan as Today's pass, with a picture. */
-.mh-profile { padding: 14px; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-hairline)); background: radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--color-primary) 16%, transparent), transparent 60%), var(--color-surface); }
+/* Membership (2026-11-25): the plan as Today's pass, with a picture. */
 .mh-pass { position: relative; isolation: isolate; overflow: hidden; border-radius: 26px !important; padding-right: 18px; }
 .mh-pass::before { content: ''; position: absolute; z-index: -1; width: 300px; height: 140px; right: -120px; top: 30px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--color-primary-300) 20%, transparent); transform: rotate(-24deg); box-shadow: 0 0 0 34px color-mix(in srgb, var(--color-primary) 4%, transparent), 0 0 0 68px color-mix(in srgb, var(--color-primary) 3%, transparent); pointer-events: none; }
 /* The picture sits in the top-right corner like a sticker, clear of every line; the status pill moves beside the label to make room. */
 .mh-pass-art { position: absolute; z-index: -1; right: -12px; top: -12px; width: 108px; height: 96px; object-fit: contain; mix-blend-mode: luminosity; transform: rotate(8deg); pointer-events: none; }
 .mh-pass > div:first-of-type { justify-content: flex-start !important; }
-:root[data-mode="light"] .mh-profile { background: color-mix(in srgb, var(--color-primary) 6%, #fff); }
 .page-hero:has(.page-hero-art[style*="none"]) .page-hero-copy { max-width: 100%; }
 
 /* Attendance (2026-11-25): the week and its three numbers in one panel, split by hairlines. */
