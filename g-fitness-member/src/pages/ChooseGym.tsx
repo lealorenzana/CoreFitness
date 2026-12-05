@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { SignOut } from '@phosphor-icons/react';
 import { Building2 } from 'lucide-react';
 import { Page, PageTitle } from '../components/ui/page';
+import './membership-page-theme.css';
 import { LineRow, NocButton, SectionHead, StatusPill } from '../components/ui/noc';
 import EmptyState from '../components/ui/EmptyState';
 import {
@@ -68,8 +69,10 @@ export default function ChooseGym() {
   };
 
   return (
-    <Page>
-      <PageTitle title="Your gyms" subtitle="Pick the one you are training at" />
+    <Page className="membership-themed-page">
+      <div className="membership-page-gym-header">
+        <PageTitle title="Your gyms" subtitle="Pick the one you are training at" />
+      </div>
 
       {gyms && gyms.length === 0 && (
         <EmptyState
@@ -81,7 +84,7 @@ export default function ChooseGym() {
       )}
 
       {gyms && gyms.length > 0 && (
-        <div>
+        <div className="membership-page-section">
           <SectionHead title="Signed in as" />
           {gyms.map((gym, i) => (
             <LineRow
@@ -110,8 +113,8 @@ export default function ChooseGym() {
 
       {/* A member belongs to one gym at a time (0227); a coach may still join another. */}
       {gyms?.some((g) => g.role === 'member' && (g.status === 'active' || g.status === 'pending_approval'))
-        ? <NocButton variant="action" onClick={() => navigate('/switch-gym')}>Switch gym</NocButton>
-        : <NocButton variant="action" onClick={() => navigate('/join')}>{gyms?.length ? 'Join another gym' : 'Find your gym'}</NocButton>}
+        ? <NocButton className="membership-page-share" variant="action" onClick={() => navigate('/switch-gym')}>Switch gym</NocButton>
+        : <NocButton className="membership-page-share" variant="action" onClick={() => navigate('/join')}>{gyms?.length ? 'Join another gym' : 'Find your gym'}</NocButton>}
       <NocButton
         variant="ghost"
         icon={<SignOut size={18} />}

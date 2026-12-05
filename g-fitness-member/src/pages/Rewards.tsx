@@ -16,6 +16,7 @@ import { requestReward, cancelRedemption, setSavingFor, type Reward } from '../l
 import { loadRewards, etaLabel, type RewardsView } from '../services/rewardsService';
 import { errorMessage } from '../utils/errorMessage';
 import { Page, PageTitle } from '../components/ui/page';
+import './membership-page-theme.css';
 import { Eyebrow, LineRow, NocButton, Panel, ProgressBar, SectionHead, SeeAll, TextTabs } from '../components/ui/noc';
 import { SkeletonList } from '../components/ui/Skeleton';
 
@@ -170,15 +171,15 @@ export default function Rewards() {
     </>
   );
 
-  if (rtab === 'challenges') return <Page>{title}<Challenges embedded /></Page>;
+  if (rtab === 'challenges') return <Page className="member-compact-page membership-themed-page">{title}<Challenges embedded /></Page>;
 
-  if (loading) return <Page>{title}<SkeletonList count={3} /></Page>;
+  if (loading) return <Page className="member-compact-page membership-themed-page">{title}<SkeletonList count={3} /></Page>;
 
   const sheetReward = open;
   const soldOut = (r: Reward) => r.stock != null && r.stock <= 0;
 
   return (
-    <Page>
+    <Page className="member-compact-page membership-themed-page">
       {title}
       <FeatureLock feature="points_earn" context={null}>
         <div className="flex flex-col" style={{ gap: 'var(--stack)' }}>
@@ -189,7 +190,7 @@ export default function Rewards() {
           )}
 
           {/* ── Balance and target ── */}
-          <Panel glow="structure">
+          <Panel className="membership-page-feature">
             {/* Wave 2: a coin that turns now and then, and the balance counting up. */}
             <div className="flex items-center" style={{ gap: 14 }} data-rewards-balance>
               <span className="lv-coin" aria-hidden><Coins size={24} weight="fill" /></span>
@@ -256,7 +257,7 @@ export default function Rewards() {
           )}
 
           {/* ── Rewards ── */}
-          <section>
+          <section className="membership-page-section">
             <SectionHead title="Rewards" meta={rewards.length ? `${rewards.length} to choose from` : undefined} />
             {rewards.length === 0 ? (
               <p style={{ padding: '12px 0', fontSize: 13, lineHeight: 1.55, color: 'var(--color-text-muted)' }}>
@@ -311,7 +312,7 @@ export default function Rewards() {
 
           {/* ── Requests ── */}
           {(view?.mine.length ?? 0) > 0 && (
-            <section>
+            <section className="membership-page-section">
               <SectionHead title="Your requests" />
               <div style={{ marginTop: 4 }}>
                 {view!.mine.slice(0, 3).map((m, i, arr) => (
@@ -326,7 +327,7 @@ export default function Rewards() {
 
           {/* ── How you earn ── */}
           {(view?.rules.length ?? 0) > 0 && (
-            <section>
+            <section className="membership-page-section">
               <SectionHead title="How you earn" meta="set by the gym" />
               <div style={{ marginTop: 4 }}>
                 {view!.rules.map((r, i) => {

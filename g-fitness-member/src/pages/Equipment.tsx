@@ -16,6 +16,7 @@ import { toast } from '../components/ui/Toast';
 import { Field, TextInput } from '../components/ui/Field';
 import GlassSheet from '../components/ui/GlassSheet';
 import { Page, PageTitle } from '../components/ui/page';
+import './membership-page-theme.css';
 import { LineRow, NocButton, Panel, SectionHead, StatusPill } from '../components/ui/noc';
 import { errorMessage } from '../utils/errorMessage';
 import {
@@ -68,13 +69,13 @@ export default function Equipment() {
   for (const i of items ?? []) groups.set(i.category, [...(groups.get(i.category) ?? []), i]);
 
   return (
-    <Page>
+    <Page className={trainer ? undefined : 'member-compact-page membership-themed-page'}>
       <PageTitle title="Equipment" subtitle="Find equipment and see how to use it." back fallback={trainer ? '/trainer/home' : '/member/home'} />
       {items === undefined ? <SkeletonList count={4} />
-        : items === null ? <Panel><p style={{ fontSize: 13.5, color: 'var(--color-secondary)' }}>The equipment list could not be loaded.</p></Panel>
-        : items.length === 0 ? <Panel><p style={{ fontSize: 13.5, color: 'var(--color-text-secondary)' }}>Your gym has not listed its equipment yet.</p></Panel>
+        : items === null ? <Panel className={trainer ? undefined : "membership-page-section"}><p style={{ fontSize: 13.5, color: 'var(--color-secondary)' }}>The equipment list could not be loaded.</p></Panel>
+        : items.length === 0 ? <Panel className={trainer ? undefined : "membership-page-section"}><p style={{ fontSize: 13.5, color: 'var(--color-text-secondary)' }}>Your gym has not listed its equipment yet.</p></Panel>
         : [...groups.entries()].map(([cat, list]) => (
-          <div key={cat} data-equipment-group={cat}>
+          <div key={cat} className={trainer ? undefined : 'membership-page-section'} data-equipment-group={cat}>
             <SectionHead title={CATEGORY_WORDS[cat] ?? cat} meta={String(list.length)} />
             {list.map((i, n) => (
               <LineRow key={i.id} last={n === list.length - 1}

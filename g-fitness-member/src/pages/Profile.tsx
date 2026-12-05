@@ -9,6 +9,7 @@ import { getCurrentMembership } from '../lib/api/memberships';
 import { getGymSettings } from '../lib/api/settings';
 import { readCache, writeCache } from '../lib/pageCache';
 import { Page, PageTitle } from '../components/ui/page';
+import './membership-page-theme.css';
 import { LineRow, NocButton, SectionHead, StatusPill } from '../components/ui/noc';
 import { formatPhone } from '../utils/phone';
 import { myLogin, realEmail, type MyLogin } from '../lib/api/logins';
@@ -111,7 +112,7 @@ export default function Profile() {
   ].filter((r) => r.value);
 
   return (
-    <Page>
+    <Page className="member-compact-page membership-themed-page">
       <PageTitle back fallback="/member/membership" title="Profile" subtitle="Your photo, contact details, and membership." />
 
       {loading ? (
@@ -119,7 +120,7 @@ export default function Profile() {
       ) : (
         <>
           {/* Identity — the whole row opens Edit. */}
-          <button onClick={() => navigate('/member/profile/edit')} className="w-full flex items-center text-left" style={{ gap: 14 }}>
+          <button onClick={() => navigate('/member/profile/edit')} className="membership-page-feature membership-page-profile w-full">
             <Avatar name={member.name} photoUrl={member.photoUrl} size={64} />
             <span className="flex-1 min-w-0">
               <span className="block truncate" style={{ fontSize: 20, fontWeight: 600, color: 'var(--color-text-primary)' }}>
@@ -132,16 +133,14 @@ export default function Profile() {
                 )}
               </span>
             </span>
-            <span className="flex-none" style={{ fontSize: 13, color: 'var(--color-secondary)' }}>Edit</span>
+            <span className="membership-page-profile-action flex-none" style={{ fontSize: 13 }}>Edit</span>
           </button>
 
-          <div className="rule" />
-
-          <section>
+          <section className="membership-page-section">
             <SectionHead title="Details" />
             <div style={{ marginTop: 4 }}>
               {contactRows.map((row, i) => (
-                <LineRow key={row.label} gutter={row.label} gutterWidth={104} title={row.value}
+                <LineRow key={row.label} gutter={row.label} gutterWidth={88} title={row.value}
                   {...(row.to ? { action: 'Change', actionTone: 'structure' as const, onClick: () => navigate(row.to!) } : {})}
                   last={i === contactRows.length - 1} />
               ))}
@@ -151,7 +150,7 @@ export default function Profile() {
           {/* Settings stays here, and only here: it is the account's own screen
               — password, privacy, notifications — so it belongs beside the
               identity rather than among the training pages. */}
-          <section>
+          <section className="membership-page-section">
             <SectionHead title="Account" />
             <div style={{ marginTop: 4 }}>
               <LineRow title="Settings" meta="Password, privacy, notifications and about"

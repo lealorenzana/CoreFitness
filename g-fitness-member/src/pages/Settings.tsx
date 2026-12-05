@@ -15,6 +15,7 @@ import {
 import { getGymSettings, type GymSettingsRow } from '../lib/api/settings';
 import { getCurrentMemberId } from '../services/bookingService';
 import { Page, PageTitle } from '../components/ui/page';
+import './membership-page-theme.css';
 import { Chip, LineRow, NocButton, SectionHead } from '../components/ui/noc';
 import Avatar from '../components/ui/Avatar';
 import Modal from '../components/ui/Modal';
@@ -422,12 +423,12 @@ export default function Settings() {
 
   if (section) {
     return (
-      <Page>
+      <Page className="member-compact-page membership-themed-page">
         <PageTitle back fallback="/member/settings" title={t(titles[section])} />
         {section === 'notifications' && (
           <>
             {/* Notifications — every switch here does something observable. */}
-            <section>
+            <section className="membership-page-section">
               <SectionHead title={t('Notifications')} />
               <div style={{ margin: '6px 0 4px' }}><GuideButton id="notifications" lang={lang} label={t('How to turn them on')} /></div>
               <div style={{ marginTop: 2 }}>
@@ -491,7 +492,7 @@ export default function Settings() {
                 trainers specifically, because gym staff are deliberately not gated and
                 a switch implying otherwise would be the same lie as the six dead ones
                 this page used to carry. */}
-            <section>
+            <section className="membership-page-section">
               <SectionHead title={t('What your trainer sees')} />
               <div style={{ marginTop: 2 }}>
                 {SHARE_ROWS.map((row, i) => (
@@ -536,7 +537,7 @@ export default function Settings() {
         {section === 'ai' && (
           <>
             {coachOn !== null && (
-              <section>
+              <section className="membership-page-section">
                 <SectionHead title={t('Assistant')} />
                 <SwitchRow
                   label="Let the assistant read my training"
@@ -555,7 +556,7 @@ export default function Settings() {
         {section === 'data' && (
           <>
             {/* ── Your data (RA 10173) ── */}
-            <section>
+            <section className="membership-page-section">
               <SectionHead title={t('Your data')} />
               <p style={{ fontSize: 13, marginTop: 8, lineHeight: 1.55, color: 'var(--color-text-secondary)' }}>
                 Download a copy of everything the gym holds about you: membership, payments, visits, bookings,
@@ -575,7 +576,7 @@ export default function Settings() {
         )}
         {section === 'language' && (
           <>
-            <section>
+            <section className="membership-page-section">
               <SectionHead title={t('Language')} />
               {/* English or Filipino for the main screens (lib/i18n.ts, 0095). Saved
                   to the member's row, so it follows them to a new phone. */}
@@ -595,7 +596,7 @@ export default function Settings() {
         )}
         {section === 'account' && (
           <>
-            <section>
+            <section className="membership-page-section">
               <SectionHead title={t('Account & app')} />
               <div style={{ marginTop: 2 }}>
                 {links.map((l) => (
@@ -616,7 +617,7 @@ export default function Settings() {
         )}
         {section === 'gym' && (
           <>
-            <section>
+            <section className="membership-page-section">
               <SectionHead title={t('About')} meta="Core Fitness member app" />
               <div style={{ marginTop: 2 }}>
                 {about.map(([k, v]) => (
@@ -671,10 +672,10 @@ export default function Settings() {
   }
 
   return (
-    <Page>
+    <Page className="member-compact-page membership-themed-page">
       <PageTitle back fallback="/member/profile" title={t('Settings')} subtitle={t('Alerts, privacy and your account')} />
 
-      <section aria-label={t('Settings')} data-settings-list>
+      <section className="membership-page-section" aria-label={t('Settings')} data-settings-list>
         {listRows.map((r) => (
           <LineRow key={r.id} icon={r.icon} tone={r.tone ?? 'info'} title={t(titles[r.id])} meta={r.meta}
             onClick={() => openSection(r.id)} />

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Clock } from '@phosphor-icons/react';
 import { Page, PageTitle } from '../components/ui/page';
+import './membership-page-theme.css';
 import { Chip, LineRow, NocButton, StatusPill } from '../components/ui/noc';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
@@ -59,21 +60,23 @@ export default function BookTime() {
     : '';
 
   return (
-    <Page>
+    <Page className="member-compact-page membership-themed-page">
       <PageTitle back fallback="/member/home" title={t('Reserve a gym visit')} subtitle={t('Pick when you come in')} />
       <PauseNotice />
       {rules === undefined ? <SkeletonList count={3} />
-        : rules === null || !rules.on ? <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }} data-slots-off>{t('Your gym does not use time slots — just come in during opening hours.')}</p>
+        : rules === null || !rules.on ? <p className="membership-page-section" style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }} data-slots-off>{t('Your gym does not use time slots — just come in during opening hours.')}</p>
         : (<>
-          <p style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-text-secondary)' }} data-slot-rules>{rulesLine}</p>
-          <div className="flex flex-wrap" style={{ gap: 6 }} role="tablist" aria-label={t('Day')}>
-            {days.map((d) => <Chip key={d} label={t(dayChip(d, today))} on={d === day} onClick={() => setDay(d)} />)}
-          </div>
+          <section className="membership-page-dashboard">
+            <p style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-text-secondary)' }} data-slot-rules>{rulesLine}</p>
+            <div className="membership-page-days flex flex-wrap" style={{ gap: 6 }} role="tablist" aria-label={t('Day')}>
+              {days.map((d) => <Chip key={d} label={t(dayChip(d, today))} on={d === day} onClick={() => setDay(d)} />)}
+            </div>
+          </section>
           {slots === undefined ? <SkeletonList count={4} />
-            : slots === null ? <p style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{t('The slots could not be loaded. Pull to try again.')}</p>
-            : slots.length === 0 ? <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }} data-no-slots>{t('No slots that day — the gym is closed or runs none.')}</p>
+            : slots === null ? <p className="membership-page-section" style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{t('The slots could not be loaded. Pull to try again.')}</p>
+            : slots.length === 0 ? <p className="membership-page-section" style={{ fontSize: 13, color: 'var(--color-text-muted)' }} data-no-slots>{t('No slots that day — the gym is closed or runs none.')}</p>
             : (
-              <section aria-label={t('Slots')} data-slots>
+              <section className="membership-page-section" aria-label={t('Slots')} data-slots>
                 {slots.map((s, i) => {
                   const taken = s.booked + s.walkIns;
                   const full = taken >= s.capacity;

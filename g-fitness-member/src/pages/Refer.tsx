@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShareNetwork } from '@phosphor-icons/react';
 import { Page, PageTitle } from '../components/ui/page';
+import './membership-page-theme.css';
 import { LineRow, NocButton, Panel, SectionHead, StatusPill, SeeAll } from '../components/ui/noc';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
@@ -35,12 +36,12 @@ export default function Refer() {
     return () => { alive = false; };
   }, []);
 
-  if (code === undefined) return <Page><PageTitle back title="Invite a friend" /><SkeletonList /></Page>;
+  if (code === undefined) return <Page className="member-compact-page membership-themed-page"><PageTitle back title="Invite a friend" /><SkeletonList /></Page>;
   if (code === null) {
     return (
-      <Page>
+      <Page className="member-compact-page membership-themed-page">
         <PageTitle back title="Invite a friend" />
-        <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Invitations are not switched on at your gym yet.</p>
+        <p className="membership-page-section" style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Invitations are not switched on at your gym yet.</p>
       </Page>
     );
   }
@@ -60,21 +61,21 @@ export default function Refer() {
   const rewardsSomething = !!(terms.referrer || terms.friend || terms.deskReferrer || terms.deskFriend);
 
   return (
-    <Page>
+    <Page className="member-compact-page membership-themed-page">
       <PageTitle back fallback="/member/rewards" title="Invite a friend"
         subtitle={rewardsSomething ? 'Train together — you both earn when they join' : 'Bring a friend to train with you'} />
 
-      <Panel>
+      <Panel className="membership-page-feature">
         <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Your code</p>
-        <p className="tabular-nums" style={{ fontSize: 30, fontWeight: 800, letterSpacing: '0.2em', marginTop: 2, color: 'var(--color-text-primary)' }}>{code}</p>
+        <p className="tabular-nums" style={{ fontSize: 30, fontWeight: 800, letterSpacing: '0.12em', overflowWrap: 'anywhere', marginTop: 2, color: 'var(--color-text-primary)' }}>{code}</p>
         {link && <p style={{ fontSize: 12, marginTop: 4, wordBreak: 'break-all', color: 'var(--color-text-secondary)' }}>{link}</p>}
-        <NocButton variant="action" className="w-full" style={{ marginTop: 12 }} icon={<ShareNetwork size={16} />}
+        <NocButton variant="action" className="membership-page-share w-full" style={{ marginTop: 12 }} icon={<ShareNetwork size={16} />}
           onClick={() => void share()}>
           Share my link
         </NocButton>
       </Panel>
 
-      <section>
+      <section className="membership-page-section">
         <SectionHead title="How it works" />
         <p style={{ fontSize: 13.5, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
           {terms.pointsOn ? (<>
@@ -94,10 +95,10 @@ export default function Refer() {
         </p>
       </section>
 
-      <section>
+      <section className="membership-page-section">
         <SectionHead title="Your invitations" meta={list.length ? `${paid} joined and paid` : undefined} />
         {list.length === 0 ? (
-          <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Nobody yet. Share your link to start.</p>
+          <p className="membership-page-section" style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Nobody yet. Share your link to start.</p>
         ) : list.slice(0, 5).map((r, i, shown) => (
           <LineRow key={i} title={r.friendName} last={i === shown.length - 1}
             meta={referralLine(r, terms.pointsOn)}

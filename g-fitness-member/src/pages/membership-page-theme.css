@@ -1,0 +1,86 @@
+.membership-themed-page {
+  --membership-page-edge: color-mix(in srgb, var(--color-primary) 22%, var(--color-hairline));
+  --membership-page-tint: color-mix(in srgb, var(--color-primary) 8%, var(--surface-solid, var(--color-surface)));
+  --membership-page-band: color-mix(in srgb, var(--color-primary) 24%, var(--surface-solid, var(--color-surface)));
+  --membership-page-focus: color-mix(in srgb, var(--color-primary) 43%, var(--surface-solid, var(--color-surface)));
+}
+
+:root[data-mode='light'] .membership-themed-page {
+  --membership-page-tint: color-mix(in srgb, var(--color-primary) 4%, #fff);
+  --membership-page-band: color-mix(in srgb, var(--color-primary) 12%, #fff);
+  --membership-page-focus: color-mix(in srgb, var(--color-primary) 18%, #fff);
+}
+
+.member-clean-shell .membership-themed-page.member-page { gap: 16px !important; }
+.member-clean-shell .membership-themed-page > .member-page-header {
+  --member-page-header-bg: var(--membership-page-tint);
+  --member-header-line: var(--membership-page-edge);
+}
+.member-clean-shell .membership-themed-page.member-compact-page .member-title-row p { color: var(--color-text-secondary); }
+
+.membership-themed-page :is(.membership-page-section, .membership-page-dashboard, .membership-page-feature) {
+  min-width: 0;
+  border: 1px solid var(--membership-page-edge);
+  border-radius: 20px;
+  background: var(--membership-page-tint);
+}
+.membership-themed-page .membership-page-section { padding: 13px 14px; }
+.membership-themed-page .membership-page-section.member-panel {
+  border-radius: 20px !important;
+  background: var(--membership-page-tint) !important;
+}
+.membership-themed-page .membership-page-section > :first-child:has(> h2) { margin-bottom: 6px; }
+.membership-themed-page .membership-page-dashboard { padding: 14px; background: var(--membership-page-band); }
+.membership-themed-page .membership-page-feature,
+.membership-themed-page .membership-page-feature.member-panel {
+  border-radius: 22px;
+  padding: 16px;
+  background: var(--membership-page-focus);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-primary) 16%, transparent);
+}
+.membership-themed-page .membership-page-feature.member-panel {
+  background: var(--membership-page-focus) !important;
+  border-radius: 22px !important;
+  padding: 16px !important;
+}
+
+.membership-themed-page :is(.membership-page-section, .membership-page-dashboard) [data-row-icon='info'] {
+  color: var(--color-primary-300) !important;
+  background: var(--color-primary-light) !important;
+  border-color: var(--membership-page-edge) !important;
+  border-radius: 50% !important;
+}
+.membership-themed-page .membership-page-section .noc-row { min-width: 0; }
+.membership-themed-page .membership-page-section .noc-row :is([class~='truncate']) { white-space: normal; overflow-wrap: anywhere; }
+.membership-themed-page :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-primary-300);
+  outline-offset: 2px;
+}
+
+.membership-themed-page .membership-page-days { margin-top: 12px; }
+.membership-themed-page .membership-page-days button { min-height: 44px; }
+.membership-themed-page .membership-page-profile { display: flex; align-items: center; gap: 12px; text-align: start; }
+.membership-themed-page .membership-page-profile-action {
+  padding: 6px 11px;
+  border-radius: 999px;
+  color: var(--color-text-primary);
+  background: var(--membership-page-band);
+}
+.membership-themed-page .membership-page-share { border-radius: 999px !important; }
+.membership-themed-page .membership-page-gym-header {
+  margin-bottom: 4px;
+  padding: 16px;
+  border: 1px solid var(--membership-page-edge);
+  border-radius: 22px;
+  background: var(--membership-page-focus);
+}
+.membership-themed-page [data-settings-list] [data-assistant-setting] { flex-wrap: wrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .membership-themed-page :is(.membership-page-section, .membership-page-dashboard, .membership-page-feature) {
+    animation: membership-page-enter 260ms ease-out backwards;
+  }
+}
+@keyframes membership-page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+}
