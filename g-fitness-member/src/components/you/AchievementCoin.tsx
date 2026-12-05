@@ -21,15 +21,15 @@ export function PixelIcon({ icon }: { icon: LucideIcon }) {
   }} />;
 }
 
-export function Coin({ icon, metal, spin = false, size }: { icon: LucideIcon; metal: string; spin?: boolean; size?: number }) {
+export function Coin({ icon: Icon, metal, spin = false, size }: { icon: LucideIcon; metal: string; spin?: boolean; size?: number }) {
   return (
     <span className="trophy-coin" data-spin={spin || undefined} aria-hidden="true" style={{ '--coin-metal': metal, '--coin-size': size ? size + 'px' : undefined } as CSSProperties}>
       <span className="trophy-coin-spin">
         {EDGE_LAYERS.map(index => (
           <i key={index} className="trophy-coin-edge" style={{ '--edge-position': index / (EDGE_LAYERS.length - 1) - .5 } as CSSProperties} />
         ))}
-        <span className="trophy-coin-face"><PixelIcon icon={icon} /></span>
-        <span className="trophy-coin-face trophy-coin-back"><PixelIcon icon={icon} /></span>
+        <span className="trophy-coin-face"><Icon strokeWidth={2.1} /></span>
+        <span className="trophy-coin-face trophy-coin-back"><Icon strokeWidth={2.1} /></span>
       </span>
     </span>
   );
