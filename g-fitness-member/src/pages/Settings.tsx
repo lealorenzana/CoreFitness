@@ -706,18 +706,23 @@ export default function Settings() {
 
       <div className="settings-widgets">
         <button type="button" className="mb-inbox settings-notifications" onClick={() => openSection('notifications')}>
-          <span className="mb-inbox-count">
-            <span className="mb-inbox-head"><Bell size={16} aria-hidden />{t(titles.notifications)}</span>
+          <span className="settings-notification-heading">
+            <Bell size={16} aria-hidden />{t(titles.notifications)}
+            <CaretRight size={16} aria-hidden />
+          </span>
+          <span className="settings-notification-summary">
             <strong>{kindsOn}<span> / {categoryRows.length}</span></strong>
-            <small>{t('Alert types enabled')}</small>
-            <span className="settings-meter" aria-hidden="true">
-              {categoryRows.map((row) => <i key={row.key} data-on={prefs[row.key]} />)}
+            <span className="settings-notification-caption">
+              <span>{t('Alert types enabled')}</span>
+              <span className="settings-meter" aria-hidden="true">
+                {categoryRows.map((row) => <i key={row.key} data-on={prefs[row.key]} />)}
+              </span>
             </span>
           </span>
-          <span className="settings-push-status">
-            <span className="settings-push-icon"><BellRinging size={24} aria-hidden /></span>
-            <span>{t(unavailableReason ? 'Push not available here' : pushOn ? 'Push on' : 'Push off')}</span>
-            <CaretRight className="settings-push-arrow" size={14} aria-hidden />
+          <span className="settings-push-status" data-state={unavailableReason ? 'unavailable' : pushOn ? 'on' : 'off'}>
+            <BellRinging size={15} aria-hidden />
+            <span>{t('Push notifications')}</span>
+            <strong>{t(unavailableReason ? 'Unavailable here' : pushOn ? 'On' : 'Off')}</strong>
           </span>
         </button>
 
