@@ -19,6 +19,9 @@ import { Chip, Eyebrow, NocButton, Panel, SectionHead, StatusPill } from '../com
 import Disclosure from '../components/ui/Disclosure';
 import CenteredDialog from '../components/ui/CenteredDialog';
 import './renew-membership.css';
+import './sessions.css';
+import './profile-record.css';
+import './renewal-record.css';
 import PayChooser from '../components/payments/PayChooser';
 import PayMongoPay from '../components/payments/PayMongoPay';
 import RenewalReceipt from '../components/payments/RenewalReceipt';
@@ -376,7 +379,7 @@ export default function RenewMembership() {
     const Sigil = TIER_SIGIL[selected.tier];
     const price = Number(selected.price);
     return (
-      <Page className="member-compact-page renewal-picker">
+      <Page className="sessions-page profile-record-page renewal-picker renewal-record-page">
         <header className="member-page-header">
           <button type="button" className="renewal-checkout-back" aria-label="Back to membership plans" onClick={() => closeCheckout()}>
             <ArrowLeft size={18} aria-hidden />
@@ -476,7 +479,7 @@ export default function RenewMembership() {
       'Your access updates immediately, and any days already paid for carry over.',
     ];
     return (
-      <Page>
+      <Page className="sessions-page profile-record-page renewal-record-page">
         {/* Back returns to the plan list, not to the previous screen: this is a
             step of this screen, not a page of its own. */}
         <button onClick={() => setConfirmed(false)} className="self-start"
@@ -573,8 +576,9 @@ export default function RenewMembership() {
   }
 
   return (
-    <Page className="member-compact-page renewal-picker">
+    <Page className="sessions-page profile-record-page renewal-picker renewal-record-page">
       <PageTitle back hub={false} fallback="/member/membership" title="Membership plans" />
+      <header className="renewal-document-head"><p className="pr-kind">Membership & renewal</p><h2>Choose the plan that works for you</h2><p className="pr-intro">Review the price, term and included access before choosing how to pay. Your membership updates after a confirmed payment or when the front desk completes your request.</p></header>
       {/* Just today (0194): a day pass, for someone without a running membership. */}
       {dayPass?.today && (
         <div className="mt-3" data-day-pass-today><Panel>
@@ -670,6 +674,14 @@ export default function RenewMembership() {
             </Panel>
           ) : null}
 
+          <fieldset className="renewal-plan-options">
+            <legend>01 · Choose a plan</legend>
+            {plans.map(plan => <label key={plan.id} data-selected={focused?.id === plan.id}>
+              <input type="radio" name="renewal-plan" value={plan.id} checked={focused?.id === plan.id} onChange={() => setBrowseId(plan.id)} />
+              <span><strong>{plan.name}</strong><small>{describeTerm(plan)}{plan.id === currentPlan?.id ? ' · Current plan' : ''}</small></span>
+              <b>{Number(plan.price) === 0 ? 'Free' : peso(Number(plan.price))}</b>
+            </label>)}
+          </fieldset>
           {focused && (() => {
             const isCurrent = focused.id === currentPlan?.id;
             const locked = lockedReason(focused);

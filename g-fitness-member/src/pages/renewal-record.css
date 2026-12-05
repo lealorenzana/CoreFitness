@@ -1,0 +1,43 @@
+/* Renewal is an open membership document, matching Profile and the account pages. */
+.member-clean-shell main:has(.renewal-record-page)::before { display: none; }
+.renewal-record-page { --renewal-foil: var(--color-primary-300); }
+.renewal-document-head { border-top: 3px solid var(--fill-primary, var(--color-primary)); padding-top: 18px; }
+.renewal-document-head h2 { margin-top: 10px; font-size: 23px; font-weight: 650; letter-spacing: -.035em; line-height: 1.25; }
+.renewal-plan-options { margin: 4px 0 0; padding: 0; min-width: 0; border: 0; }
+.renewal-plan-options legend { padding: 0 0 8px; font-size: 11px; font-weight: 650; color: var(--color-primary-300); }
+.renewal-plan-options label { display: grid; grid-template-columns: 18px minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 15px 0; border-bottom: 1px solid var(--color-hairline); cursor: pointer; }
+.renewal-plan-options input { width: 17px; height: 17px; margin: 0; accent-color: var(--fill-primary, var(--color-primary)); }
+.renewal-plan-options label > span { display: grid; gap: 4px; min-width: 0; }
+.renewal-plan-options strong { font-size: 13px; font-weight: 600; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.renewal-plan-options small { font-size: 11px; line-height: 1.4; color: var(--color-text-muted); }
+.renewal-plan-options b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.renewal-plan-options label[data-selected='true'] strong { color: var(--color-primary-300); }
+.renewal-record-page .renewal-plan { padding: 18px 0 0; border: 0; border-top: 1px solid var(--color-hairline); border-radius: 0; box-shadow: none; background: transparent; animation: none; }
+.renewal-record-page .renewal-plan::before, .renewal-record-page .renewal-plan::after { display: none; }
+.renewal-record-page .renewal-plan-hero { min-height: 0; padding: 0 0 16px; background: transparent; }
+.renewal-record-page .renewal-plan-sigil, .renewal-record-page .renewal-checkout-sigil { display: none; }
+.renewal-record-page .renewal-plan-identity { width: 100%; }
+.renewal-record-page .renewal-plan-status { border: 0; padding: 0; margin-bottom: 9px; background: transparent; color: var(--color-primary-300); font-size: 11px; }
+.renewal-record-page .renewal-plan h2 { font-size: 22px; font-weight: 650; line-height: 1.3; letter-spacing: -.025em; }
+.renewal-record-page .renewal-plan-price { gap: 5px 10px; margin-top: 10px; }
+.renewal-record-page .renewal-plan-price strong { font-size: 30px; font-weight: 650; letter-spacing: -.035em; }
+.renewal-record-page .renewal-plan-price > span { font-size: 12px; color: var(--color-text-secondary); }
+.renewal-record-page .renewal-plan-rate { font-size: 11px; color: var(--color-text-muted); }
+.renewal-record-page .renewal-plan-body { padding: 0; background: transparent; border: 0; }
+.renewal-record-page .renewal-plan-description { display: block; overflow: visible; -webkit-line-clamp: unset; font-size: 12px; line-height: 1.65; }
+.renewal-record-page .renewal-plan-cta { border-radius: 8px; font-size: 13px; font-weight: 600; margin-top: 18px; }
+.renewal-record-page .renewal-pager { margin-bottom: 8px; }
+.renewal-record-page .renewal-pager button { width: 36px; height: 36px; border-radius: 7px; background: transparent; }
+.renewal-record-page .renewal-account-panel { border: 0; border-top: 1px solid var(--color-hairline); padding: 14px 0 0; border-radius: 0; background: transparent; box-shadow: none; animation: none; }
+.renewal-record-page .member-panel { border: 0 !important; border-top: 1px solid var(--color-hairline) !important; border-radius: 0 !important; padding: 17px 0 !important; background: transparent !important; box-shadow: none !important; }
+.renewal-record-page .member-panel > .noc-sweep { display: none; }
+.renewal-record-page .renewal-checkout { border-top: 3px solid var(--fill-primary, var(--color-primary)); padding-top: 18px; }
+.renewal-record-page .renewal-checkout-summary { border: 0; border-bottom: 1px solid var(--color-hairline); border-radius: 0; padding: 0 0 18px; background: transparent; box-shadow: none; }
+.renewal-record-page .renewal-checkout-summary::before, .renewal-record-page .renewal-checkout-summary::after { display: none; }
+.renewal-record-page .renewal-checkout-summary h2 { font-size: 23px; font-weight: 650; }
+.renewal-record-page .renewal-checkout-terms { padding: 15px 0; border: 0; border-bottom: 1px solid var(--color-hairline); border-radius: 0; background: transparent; }
+.renewal-record-page .renewal-checkout-options { border: 0; border-radius: 0; padding: 16px 0; background: transparent; }
+.renewal-record-page .renewal-checkout-options [data-pay-way] { padding: 14px 0 !important; border: 0 !important; border-bottom: 1px solid var(--color-hairline) !important; border-radius: 0 !important; background: transparent !important; }
+.renewal-record-page .renewal-checkout-options button:has([data-pay-go]) { border-radius: 8px !important; }
+.renewal-record-page .renewal-checkout-options .orb-cell { border-radius: 7px !important; }
+.renewal-benefits-dialog { border-color: var(--color-hairline) !important; background: var(--color-bg) !important; box-shadow: 0 12px 40px #0003 !important; }
