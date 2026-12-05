@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { CaretRight, X } from '@phosphor-icons/react';
 import { EVERYTHING, visibleDestinations, type Destination } from './memberNav';
 import { useGymApp } from '../../hooks/useGymApp';
 import { GLASS } from '../ui/glass';
+import GlobalMoreSearch from './GlobalMoreSearch';
 import { useT } from '../../lib/i18n';
 import './more-bento.css';
 
@@ -16,7 +17,6 @@ import './more-bento.css';
  * Opening and closing live in history (`useHistorySheet`): Back closes it.
  */
 export default function EverythingSheet({ open, onClose, onGo }: { open: boolean; onClose: () => void; onGo: (path: string) => void }) {
-  const [query, setQuery] = useState('');
   const dialog = useRef<HTMLDivElement>(null);
   const gymApp = useGymApp();
   const t = useT();
@@ -31,7 +31,7 @@ export default function EverythingSheet({ open, onClose, onGo }: { open: boolean
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if (e.key !== 'Tab') return;
-      const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button, input, a[href]') ?? []);
+      const controls = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button, input, a[href]') ?? []).filter((el) => !el.hasAttribute('disabled') && el.tabIndex >= 0 && el.getClientRects().length > 0);
       const first = controls[0];
       const last = controls[controls.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
@@ -50,7 +50,6 @@ export default function EverythingSheet({ open, onClose, onGo }: { open: boolean
   // disappears with them, rather than leaving an empty heading.
   const groups = EVERYTHING
     .map(({ group, items }) => ({ group, items: visibleDestinations(items, gymApp) }))
-    .map(({ group, items }) => ({ group, items: items.filter((item) => `${t(item.label)} ${item.blurb ? t(item.blurb) : ''}`.toLowerCase().includes(query.trim().toLowerCase())) }))
     .filter(({ items }) => items.length > 0);
   const tones = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'];
   const glows = ['rim', 'fill', 'corner', 'top', 'fill'];
@@ -99,7 +98,7 @@ export default function EverythingSheet({ open, onClose, onGo }: { open: boolean
         </div>
       </div>
 
-      <div style={{ padding: '0 8px 12px' }}><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find something..." aria-label="Search more features" /></div>
+      <GlobalMoreSearch key={gymApp?.gymId ?? 'loading'} gymApp={gymApp} onGo={(path) => path === here ? onClose() : onGo(path)}>
       <div className="flex-1 overflow-y-auto scrollbar-hide" style={{ padding: '4px 8px var(--stack)' }}>
         {groups.length === 0 && <p style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>No matches. Try another word.</p>}
         {groups.map(({ group, items }, groupIndex) => (
@@ -112,6 +111,7 @@ export default function EverythingSheet({ open, onClose, onGo }: { open: boolean
           </section>
         ))}
       </div>
+      </GlobalMoreSearch>
     </div>,
     root,
   );
