@@ -1,0 +1,48 @@
+.account-settings-page { --account-accent: var(--color-primary-300); }
+.account-settings-page .account-intro { padding: 2px 0 18px; border-bottom: 1px solid var(--color-separator); }
+.account-settings-page .account-kicker { display: block; margin-bottom: 8px; color: var(--color-primary-300); font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.account-settings-page .account-intro h2 { color: var(--color-text-primary); font-size: 22px; font-weight: 750; letter-spacing: -.035em; line-height: 1.2; }
+.account-settings-page .account-copy { margin-top: 8px; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.account-settings-page .account-caption { color: var(--color-text-muted); font-size: 12px; line-height: 1.6; }
+.account-settings-page .account-current { padding: 14px 0; border-bottom: 1px solid var(--color-separator); }
+.account-settings-page .account-current strong { display: block; margin-top: 5px; font-size: 16px; font-weight: 650; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.account-settings-page .account-section { min-width: 0; padding: 0; }
+.account-settings-page .account-section + .account-section,
+.account-settings-page [data-appearance], .account-settings-page [data-delete-account] { padding-top: 20px; border-top: 1px solid var(--color-separator); }
+.account-settings-page .account-section h2, .account-settings-page .account-section h3 { font-size: 15px; font-weight: 650; color: var(--color-text-primary); }
+.account-settings-page .account-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; border: 0; padding: 0; min-width: 0; }
+.account-settings-page .account-choice { position: relative; display: grid; gap: 5px; padding: 13px; min-width: 0; border: 1px solid var(--color-hairline); border-radius: 14px; background: var(--color-surface); color: var(--color-text-primary); text-align: left; cursor: pointer; }
+.account-settings-page .account-choice:has(input:checked) { border-color: var(--color-primary-300); background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface)); }
+.account-settings-page .account-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.account-settings-page .account-choice:has(input:focus-visible) { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
+.account-settings-page .account-choice:has(input:disabled) { opacity: .65; cursor: wait; }
+.account-settings-page .account-choice-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 14px; font-weight: 650; }
+.account-settings-page .account-choice-head svg { flex-shrink: 0; color: var(--color-primary-300); }
+.account-settings-page .account-choice small { color: var(--color-text-secondary); font-size: 11px; line-height: 1.5; }
+.account-settings-page .account-mode-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.account-settings-page .account-mode-choices .account-choice { padding: 10px; }
+.account-settings-page .account-mode-choices .account-choice-head { font-size: 12px; }
+.account-settings-page .account-mode-preview { display: grid; gap: 5px; height: 61px; margin-bottom: 5px; padding: 9px; border-radius: 7px; border: 1px solid #80808035; background: #f1f2f4; }
+.account-settings-page .account-mode-preview i { height: 5px; width: 65%; border-radius: 2px; background: #b7bbc2; }
+.account-settings-page .account-mode-preview i:first-child { width: 40%; background: #727781; }
+.account-settings-page .account-mode-preview i:last-child { width: 85%; height: 13px; background: color-mix(in srgb, var(--color-primary) 55%, #e6e7e9); }
+.account-settings-page [data-mode-choice='dark'] .account-mode-preview { background: linear-gradient(135deg, #292a2e, #101014); }
+.account-settings-page [data-mode-choice='dark'] .account-mode-preview i { background: #5a5c65; }
+.account-settings-page [data-mode-choice='system'] .account-mode-preview { background: linear-gradient(105deg, #f1f2f4 50%, #17171c 50%); }
+.account-settings-page .account-form { display: flex; flex-direction: column; gap: 18px; }
+.account-settings-page .account-form > fieldset { display: contents; }
+.account-settings-page .account-form .field-input { min-height: 48px; font-size: 16px; }
+.account-settings-page .account-actions { display: grid; gap: 10px; }
+.account-settings-page .account-error { padding: 10px 12px; border-left: 2px solid var(--color-secondary); background: color-mix(in srgb, var(--color-secondary) 7%, transparent); color: var(--color-text-primary); font-size: 13px; line-height: 1.5; }
+.account-settings-page .account-text-link { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-primary-300); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.account-settings-page .account-inventory { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 16px 0; border-top: 1px solid var(--color-separator); }
+.account-settings-page .account-inventory > div { padding: 13px 8px 13px 0; border-bottom: 1px solid var(--color-separator); }
+.account-settings-page .account-inventory strong { display: block; font-size: 13px; color: var(--color-text-primary); }
+.account-settings-page .account-inventory small { display: block; margin-top: 4px; font-size: 11px; line-height: 1.5; color: var(--color-text-secondary); }
+.account-settings-page .account-steps { display: grid; gap: 12px; margin: 14px 0; padding-left: 19px; list-style: decimal; font-size: 13px; line-height: 1.55; color: var(--color-text-secondary); }
+.account-settings-page .account-steps li::marker { color: var(--color-primary-300); font-weight: 700; }
+.account-settings-page .account-inline-status { display: flex; align-items: center; gap: 6px; color: var(--color-primary-300); font-size: 12px; line-height: 1.5; }
+.account-settings-page :is(button, a):focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .account-settings-page .account-choice { transition: background 160ms ease, border-color 160ms ease; }
+}

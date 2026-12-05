@@ -18,10 +18,11 @@ import { Page, PageTitle } from '../components/ui/page';
 import './membership-page-theme.css';
 import '../components/layout/more-bento.css';
 import './settings-widgets.css';
-import { Chip, LineRow, NocButton, SectionHead } from '../components/ui/noc';
+import './account-settings.css';
+import { LineRow, NocButton, SectionHead } from '../components/ui/noc';
 import Avatar from '../components/ui/Avatar';
 import Modal from '../components/ui/Modal';
-import { Bell, BellRinging, Buildings, CaretRight, DownloadSimple, Eye, HandTap, Key, Phone, EnvelopeSimple, SignOut, Sparkle, Translate, UserGear, type Icon } from '@phosphor-icons/react';
+import { Bell, BellRinging, Buildings, CaretRight, Check, DownloadSimple, Eye, HandTap, Key, Phone, EnvelopeSimple, SignOut, Sparkle, Translate, UserGear, type Icon } from '@phosphor-icons/react';
 import { saveAssistantPlacement, useAssistantPlacement, type AssistantPlacement } from '../lib/assistantPlacement';
 import { loadMomentPrefs, momentPrefs, setMemberSounds, subscribeMoments } from '../lib/moments';
 import { exportMemberData, downloadExport, type MemberDataExport } from '../lib/memberDataExport';
@@ -173,15 +174,20 @@ export default function Settings() {
   const gymApp = useGymApp();
   const t = useT();
   const lang = useLanguage();
+  const [languageBusy, setLanguageBusy] = useState(false);
+  const [languageError, setLanguageError] = useState<string | null>(null);
   const chooseLanguage = async (next: Lang) => {
-    const id = await getCurrentMemberId();
-    if (!id) return;
+    if (languageBusy || next === lang) return;
+    setLanguageBusy(true);
+    setLanguageError(null);
     try {
+      const id = await getCurrentMemberId();
+      if (!id) throw new Error('Please sign in again to save your language.');
       await saveLanguagePreference(id, next);
       toast.success(next === 'fil' ? 'Naka-Filipino na ang app' : 'The app is in English');
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not change the language'));
-    }
+      setLanguageError(errorMessage(err, 'Could not change the language'));
+    } finally { setLanguageBusy(false); }
   };
   const navigate = useNavigate();
 
@@ -198,6 +204,7 @@ export default function Settings() {
   /** The AI coach's read-my-training consent; null until known, and the row is hidden unless the coach is allowed or consent is on, so it can always be withdrawn. */
   const [coachOn, setCoachOn] = useState<boolean | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   /** Your data, read and waiting in the review sheet until you download it (owner, 2026-11-27). */
   const [review, setReview] = useState<MemberDataExport | null>(null);
   // 'here' = this phone only (the default since 2026-11-14); 'all' = every device of the account.
@@ -317,13 +324,15 @@ export default function Settings() {
   };
 
   const downloadMyData = async () => {
+    if (exporting) return;
     setExporting(true);
+    setExportError(null);
     try {
       const id = await getCurrentMemberId();
       if (!id) throw new Error('Not signed in');
       setReview(await exportMemberData(id));
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not prepare your data'));
+      setExportError(errorMessage(err, 'Could not prepare your data. Please try again.'));
     } finally {
       setExporting(false);
     }
@@ -419,7 +428,7 @@ export default function Settings() {
 
   if (section) {
     return (
-      <Page className="member-compact-page membership-themed-page">
+      <Page className={`member-compact-page membership-themed-page${['signin', 'language', 'data'].includes(section) ? ' account-settings-page' : ''}`}>
         <PageTitle back fallback="/member/settings" title={t(titles[section])} />
         {section === 'notifications' && (
           <>
@@ -547,46 +556,71 @@ export default function Settings() {
             )}
           </>
         )}
-        {section === 'signin' && <SignInMethods returnPath="/member/settings?section=signin" />}
+        {section === 'signin' && <SignInMethods returnPath="/member/settings?section=signin" enhanced />}
         {section === 'data' && (
           <>
             {/* ── Your data (RA 10173) ── */}
-            <section className="membership-page-section">
-              <SectionHead title={t('Your data')} />
-              <p style={{ fontSize: 13, marginTop: 8, lineHeight: 1.55, color: 'var(--color-text-secondary)' }}>
-                Download a copy of everything the gym holds about you: membership, payments, visits, bookings,
-                workouts, points and notes, as one file. You see each part first and can leave any out. The front desk can give you the same file.
-              </p>
+            <section className="account-intro">
+              <span className="account-kicker">Your records</span>
+              <h2>A copy for you</h2>
+              <p className="account-copy">Review the records this gym holds about you, choose the parts you want, then download one JSON file.</p>
+            </section>
+            <section className="account-section" aria-label="Download your data">
+              <h2>What you can review</h2>
+              <div className="account-inventory">
+                <div><strong>Profile & membership</strong><small>Account details and membership changes</small></div>
+                <div><strong>Payments & visits</strong><small>Receipts, renewals and check-ins</small></div>
+                <div><strong>Training & bookings</strong><small>Workouts, routines and sessions</small></div>
+                <div><strong>Progress & preferences</strong><small>Measurements, points and settings</small></div>
+              </div>
+              <p className="account-caption">You can leave parts out before saving. Any records that could not be read are listed in the review and file. Passwords are never included.</p>
               <NocButton variant="structure" className="w-full" style={{ marginTop: 12 }} disabled={exporting}
                 icon={<DownloadSimple size={16} />} onClick={() => void downloadMyData()}>
                 {exporting ? 'Reading your data…' : 'See and download my data'}
               </NocButton>
+              {exportError && <p className="account-error" role="alert">{exportError}</p>}
               <MyDataReview exp={review} onClose={() => setReview(null)} onDownload={saveMyData} />
               <Footnote>
-                Something wrong? Most details you can fix yourself in Edit profile; for the rest, ask at the desk.
+                Keep the downloaded file somewhere private. It can contain personal training and account details. The front desk can also prepare a copy for you.
               </Footnote>
+            </section>
+            <section className="account-section">
+              <h2>Correct your details</h2>
+              <p className="account-copy">Update your profile yourself. For a payment, visit or membership record that looks wrong, ask the front desk.</p>
+              <button type="button" className="account-text-link" onClick={() => navigate('/member/profile/edit')}>Edit profile</button>
             </section>
             <DeleteAccount who="member" />
           </>
         )}
         {section === 'language' && (
           <>
-            <section className="membership-page-section">
-              <SectionHead title={t('Language')} />
+            <section className="account-intro">
+              <span className="account-kicker">Make it yours</span>
+              <h2>Set your preferences</h2>
+              <p className="account-copy">Choose your language and screen appearance. Both preferences follow your account.</p>
+            </section>
+            <section className="account-section">
+              <h2>{t('Language')}</h2>
               {/* English or Filipino for the main screens (lib/i18n.ts, 0095). Saved
                   to the member's row, so it follows them to a new phone. */}
-              <div className="flex" style={{ gap: 8, marginTop: 10 }}>
+              <fieldset className="account-choices" aria-label={t('Language')} aria-busy={languageBusy}>
                 {([['en', 'English'], ['fil', 'Filipino']] as [Lang, string][]).map(([code, name]) => (
-                  <Chip key={code} label={name} on={lang === code} onClick={() => void chooseLanguage(code)} />
+                  <label className="account-choice" key={code}>
+                    <input type="radio" name="account-language" value={code} checked={lang === code} disabled={languageBusy} onChange={() => void chooseLanguage(code)} />
+                    <span className="account-choice-head">{name}{lang === code && <Check size={15} weight="bold" aria-hidden />}</span>
+                    <small>{code === 'en' ? 'Your app, in English' : 'Ang app mo, sa Filipino'}</small>
+                  </label>
                 ))}
-              </div>
+              </fieldset>
+              {languageBusy && <p className="account-caption" role="status">Saving language…</p>}
+              {languageError && <p className="account-error" role="alert">{languageError}</p>}
               <p style={{ fontSize: 12, marginTop: 8, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
                 {lang === 'fil'
                   ? 'Naka-Filipino ang mga pangunahing screen. Nasa English pa ang ibang bahagi.'
                   : 'Filipino covers the main screens — navigation, check-in and Settings. The rest stays in English for now.'}
               </p>
             </section>
-            <Appearance />
+            <Appearance enhanced />
           </>
         )}
         {section === 'account' && (

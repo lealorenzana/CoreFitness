@@ -1,12 +1,14 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useState } from 'react';
-import { showSuccessToast, showErrorToast } from '../utils/errorHandler';
+import { showSuccessToast } from '../utils/errorHandler';
 import { supabase } from '../lib/supabaseClient';
 import { errorMessage } from '../utils/errorMessage';
 import { Page, PageTitle } from '../components/ui/page';
 import { Field } from '../components/ui/Field';
 import { Eyebrow, NocButton } from '../components/ui/noc';
 import { PasswordInput, PasswordStrength } from '../components/auth/PasswordFields';
+import './membership-page-theme.css';
+import './account-settings.css';
 
 /**
  * Change password — against real Supabase Auth (Nocturne redesign).
@@ -36,7 +38,7 @@ export default function ChangePassword() {
   // One screen, two shells. Sending a trainer back to /member/settings drops
   // them into a member layout they have no session role for.
   const isTrainer = location.pathname.startsWith('/trainer');
-  const backTo = isTrainer ? '/trainer/settings' : '/member/settings';
+  const backTo = isTrainer ? '/trainer/settings' : '/member/settings?section=signin';
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -44,26 +46,30 @@ export default function ChangePassword() {
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const mismatch = confirmPassword.length > 0 && newPassword !== confirmPassword;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
+    setError(null);
 
     if (!currentPassword || !newPassword || !confirmPassword) {
-      showErrorToast({ type: 'validation', message: 'Please fill in all fields' });
+      setError('Please fill in all fields.');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      showErrorToast({ type: 'validation', message: 'New passwords do not match' });
+      setError('New passwords do not match.');
       return;
     }
 
     if (newPassword.length < 8) {
-      showErrorToast({ type: 'validation', message: 'Password must be at least 8 characters' });
+      setError('Password must be at least 8 characters.');
       return;
     }
+    if (newPassword === currentPassword) { setError('Choose a different password from your current one.'); return; }
 
     setIsLoading(true);
     try {
@@ -78,7 +84,7 @@ export default function ChangePassword() {
         password: currentPassword,
       });
       if (checkError) {
-        showErrorToast({ type: 'validation', message: 'Your current password is not correct' });
+        setError('Your current password is not correct.');
         return;
       }
 
@@ -88,46 +94,56 @@ export default function ChangePassword() {
       showSuccessToast('Password changed');
       navigate(backTo);
     } catch (err) {
-      showErrorToast({ type: 'validation', message: errorMessage(err, 'Could not change your password') });
+      setError(errorMessage(err, 'Could not change your password'));
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <Page>
+    <Page className="member-compact-page membership-themed-page account-settings-page">
       <PageTitle back fallback={backTo} title="Change password" subtitle="You will stay signed in on this phone" />
+      <section className="account-intro">
+        <span className="account-kicker">Account security</span>
+        <h2>A fresh password</h2>
+        <p className="account-copy">Confirm your current password, then choose a new one with at least 8 characters.</p>
+      </section>
 
-      <form onSubmit={handleSubmit} className="flex flex-col" style={{ gap: 18 }}>
+      <form onSubmit={handleSubmit} className="account-form" aria-busy={isLoading}>
+        <fieldset disabled={isLoading}><legend className="sr-only">Change password details</legend>
         <Field label="Current password" as="div">
-          <PasswordInput value={currentPassword} onChange={setCurrentPassword} shown={showCurrent}
+          <PasswordInput label="Current password" value={currentPassword} onChange={setCurrentPassword} shown={showCurrent}
             onToggle={() => setShowCurrent((v) => !v)} placeholder="Your password now" autoComplete="current-password" />
         </Field>
+        <button type="button" className="account-text-link" onClick={() => navigate('/forgot-password')}>Forgot your current password?</button>
 
         <div className="rule" />
 
         <Field label="New password" hint="At least 8 characters." as="div">
-          <PasswordInput value={newPassword} onChange={setNewPassword} shown={showNew}
+          <PasswordInput label="New password" value={newPassword} onChange={setNewPassword} shown={showNew}
             onToggle={() => setShowNew((v) => !v)} placeholder="Choose a new one" autoComplete="new-password" />
         </Field>
 
         <PasswordStrength password={newPassword} />
 
         <Field label="Confirm new password" as="div">
-          <PasswordInput value={confirmPassword} onChange={setConfirmPassword} shown={showConfirm}
+          <PasswordInput label="Confirm new password" value={confirmPassword} onChange={setConfirmPassword} shown={showConfirm}
             onToggle={() => setShowConfirm((v) => !v)} placeholder="Type it again" autoComplete="new-password" />
           {mismatch && (
             <span className="block" role="alert" style={{ fontSize: 12.5, marginTop: 6, color: 'var(--color-secondary)' }}>
               Passwords do not match
             </span>
           )}
+          {confirmPassword && !mismatch && <span className="account-inline-status" role="status" style={{ marginTop: 6 }}>Passwords match</span>}
         </Field>
+        </fieldset>
+        {error && <p className="account-error" role="alert">{error}</p>}
 
         <NocButton
           type="submit"
-          variant="action"
+          variant="fill"
           className="w-full"
-          disabled={isLoading || !currentPassword || !newPassword || !confirmPassword || newPassword !== confirmPassword}
+          disabled={isLoading || !currentPassword || newPassword.length < 8 || !confirmPassword || newPassword !== confirmPassword || newPassword === currentPassword}
         >
           {isLoading ? 'Updating…' : 'Change password'}
         </NocButton>
@@ -137,7 +153,7 @@ export default function ChangePassword() {
         <Eyebrow mark>Keeping it safe</Eyebrow>
         <ul className="flex flex-col" style={{ gap: 6, marginTop: 10, fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
           <li>Use a password you do not use anywhere else.</li>
-          <li>Longer beats cleverer — a short sentence is easy to remember.</li>
+          <li>A longer phrase is easier to remember and harder to guess.</li>
           <li>Leave out birthdays and names.</li>
         </ul>
       </section>
