@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { ArrowUpRight, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { EVERYTHING, visibleDestinations, type Destination } from './memberNav';
-import MoreTileArt, { moreTileDesign } from './MoreTileArt';
+import MoreTileArt, { moreTileScene } from './MoreTileArt';
 import { useGymApp } from '../../hooks/useGymApp';
 import { getUnreadCount } from '../../lib/api/notifications';
 import { storedSession } from '../../lib/offlineReads';
@@ -67,18 +67,18 @@ export default function EverythingSheet({ open, onClose, onGo }: { open: boolean
     .filter(({ items }) => items.length > 0);
   const tile = (d: Destination, wide: boolean) => {
     const current = d.path === here;
-    const design = moreTileDesign(d.path, d.icon);
+    const scene = moreTileScene(d.path);
     return (
       <button type="button" key={d.path} onClick={() => go(d)} aria-current={current ? 'page' : undefined}
-        data-more-row data-tone={design.tone} data-scene={design.scene} data-wide={wide || undefined} className="mb-tile">
+        data-more-row data-scene={scene} data-wide={wide || undefined} className="mb-tile">
+        <MoreTileArt scene={scene} />
         <span className="mb-label">{t(d.label)}</span>
-        {design.scene === 'inbox' && unread > 0 && (
+        {scene === 'inbox' && unread > 0 && (
           <span className="mb-unread">
             <span aria-hidden="true">{unread > 99 ? '99+' : unread}</span>
             <span className="sr-only">{unread} {t('Unread').toLowerCase()}</span>
           </span>
         )}
-        <MoreTileArt design={design} />
         <span className="mb-arrow" aria-hidden="true">
           <ArrowUpRight size={15} weight="bold" />
         </span>
