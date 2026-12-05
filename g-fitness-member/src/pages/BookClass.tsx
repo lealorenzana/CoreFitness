@@ -887,7 +887,6 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
           {showMatrix && filter === 'classes' && (
             <section className="classes-calendar-card" aria-label="Choose a class date">
               <ClassCalendar appearance="gym" month={calendarMonth} label="Class calendar" selected={dayKey}
-                {...(mode === 'classes' ? { sessions: visibleClasses, onClassSelect: (c: BookableClass) => { setTicketId(c.id); classTicket.show(); } } : {})}
                 canPrevious={calendarMonth.getFullYear() > new Date().getFullYear() || (calendarMonth.getFullYear() === new Date().getFullYear() && calendarMonth.getMonth() > new Date().getMonth())}
                 onMonthChange={(month) => {
                   setCalendarMonth(month);

@@ -12,8 +12,8 @@ const extra=String.raw`
   DB.public_trainers=[COACH_ROW];DB.class_availability=[];DB.bookings=[];
   await go('/member/book-class?tab=classes',ME);
   await page.waitForTimeout(2500);
-  if(!await page.locator('.class-day-date[aria-label*="2 classes"]').count()){await page.getByRole('button',{name:'Next week',exact:true}).click();await page.waitForTimeout(500);}
-  await page.locator('.class-day-date[aria-label*="2 classes"]').click();
+  if(!await page.locator('.notebook-week > button[aria-label*="2 classes"]').count()){await page.getByRole('button',{name:'Next week',exact:true}).click();await page.waitForTimeout(500);}
+  await page.locator('.notebook-week > button[aria-label*="2 classes"]').click();
   await page.locator('.class-ticket-summary').filter({hasText:'Morning HIIT'}).waitFor({timeout:15000});
   const card=page.locator('.class-ticket-summary').filter({hasText:'Morning HIIT'});
   if((await card.boundingBox()).height>180)throw Error('List ticket is not compact');
