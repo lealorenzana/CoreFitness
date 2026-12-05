@@ -1,15 +1,17 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, LockKeyhole, Shield, Sparkles, TrendingUp, Trophy, type LucideIcon } from 'lucide-react';
+import { ArrowRight, LockKeyhole, Shield, Sparkles, Target, TrendingUp, Trophy, type LucideIcon } from 'lucide-react';
 import CenteredDialog from '../ui/CenteredDialog';
 import { SkeletonList } from '../ui/Skeleton';
 import { tierStyle, type AchievementDef } from '../../data/achievements';
 import {
-  catalogFor, getProgression, LEVEL_ACCENT, levelLabel, listUnlocks, loadCatalogue, type Progression,
+  catalogFor, getAchievementProgress, getProgression, LEVEL_ACCENT, levelLabel, listUnlocks, loadCatalogue,
+  progressFraction, type AchievementProgress, type Progression,
 } from '../../lib/api/achievements';
 import { personalRecords, recordValue, type Record_ } from '../../lib/api/records';
 import { storedSession } from '../../lib/offlineReads';
 import { useGymApp } from '../../hooks/useGymApp';
+import { usePointsOn } from '../../hooks/usePointsOn';
 import { moduleOn } from '../../lib/gymApp';
 import './trophy-room.css';
 
@@ -20,6 +22,11 @@ type Badge = { def: AchievementDef; unlockedOn?: string };
 type Filter = 'earned' | 'locked';
 
 const badgeTitle = ({ def, unlockedOn }: Badge) => def.secret && !unlockedOn ? 'Secret badge' : def.title;
+const badgeMetal = (badge: Badge) => {
+  if (badge.unlockedOn) return tierStyle(badge.def.tier).ring;
+  if (badge.def.secret) return '#677287';
+  return `color-mix(in srgb, ${tierStyle(badge.def.tier).ring} 48%, #677287)`;
+};
 
 function Coin({ icon: Icon, metal, spin = false }: { icon: LucideIcon; metal: string; spin?: boolean }) {
   return (
@@ -36,13 +43,14 @@ function Coin({ icon: Icon, metal, spin = false }: { icon: LucideIcon; metal: st
 }
 
 function BadgeCoin({ badge, spin }: { badge: Badge; spin?: boolean }) {
-  return <Coin icon={badge.unlockedOn ? badge.def.icon : LockKeyhole}
-    metal={badge.unlockedOn ? tierStyle(badge.def.tier).ring : '#677287'} spin={spin} />;
+  return <Coin icon={badge.def.secret && !badge.unlockedOn ? LockKeyhole : badge.def.icon} metal={badgeMetal(badge)} spin={spin} />;
 }
 
 function BadgeShelf() {
   const navigate = useNavigate();
+  const pointsOn = usePointsOn();
   const [badges, setBadges] = useState<Badge[] | null>();
+  const [progress, setProgress] = useState<Map<string, AchievementProgress> | null>(null);
   const [records, setRecords] = useState<Record_[]>([]);
   const [filter, setFilter] = useState<Filter>();
   const [detail, setDetail] = useState<Badge | null>(null);
@@ -56,6 +64,7 @@ function BadgeShelf() {
       const dates = new Map(unlocks.map(row => [row.achievement_key, row.unlocked_on]));
       setBadges(catalogFor('member').map(def => ({ def, unlockedOn: dates.get(def.key) })));
     }, () => { if (alive) setBadges(null); });
+    void getAchievementProgress().then(rows => { if (alive) setProgress(rows); }, () => {});
     void personalRecords(uid).then(rows => {
       if (!alive) return;
       const names = new Set<string>();
@@ -76,20 +85,16 @@ function BadgeShelf() {
   const active = filter ?? (earned.length ? 'earned' : 'locked');
   const visible = active === 'earned' ? earned : locked;
   const featured = earned[0] ?? locked.find(badge => !badge.def.secret) ?? locked[0];
+  const objectives = locked.filter(badge => !badge.def.secret && badge.def.ruleKind !== 'manual')
+    .map(badge => ({ badge, fraction: progressFraction(progress?.get(badge.def.key)) }))
+    .sort((a, b) => (b.fraction ?? -1) - (a.fraction ?? -1)).slice(0, 2);
+  const completion = badges?.length ? Math.round(100 * earned.length / badges.length) : 0;
   const hiddenDetail = detail?.def.secret && !detail.unlockedOn;
 
   return (
     <div className="trophy-room" data-trophy-room>
       <section className="trophy-stage" aria-label="Trophy room">
-        <div className="trophy-stage-copy">
-          <h2>Trophy room</h2>
-          {badges ? (
-            <>
-              <p className="trophy-earned"><strong>{earned.length}</strong><span>of {badges.length}<br /> badges earned</span></p>
-              {badges.length > 0 && <progress className="trophy-meter" value={earned.length} max={badges.length} aria-label="Badge collection progress" />}
-            </>
-          ) : <p className="trophy-meta">Badges could not be loaded.</p>}
-        </div>
+        <h2>Trophy room</h2>
         <div className="trophy-display">
           {featured ? (
             <button type="button" className="trophy-featured" onClick={() => setDetail(featured)}>
@@ -99,7 +104,38 @@ function BadgeShelf() {
             </button>
           ) : <Coin icon={Trophy} metal="var(--color-primary)" spin />}
         </div>
+        <div className="trophy-stage-copy">
+          {badges?.length ? (
+            <>
+              <div className="trophy-dial" aria-hidden="true" style={{ '--completion': `${completion}%` } as CSSProperties}>
+                <strong>{completion}<small>%</small></strong>
+              </div>
+              <p className="trophy-earned"><strong>{earned.length} / {badges.length}</strong><span>Badges earned</span></p>
+            </>
+          ) : <p className="trophy-meta">{badges ? 'No badges yet' : 'Badges could not be loaded.'}</p>}
+        </div>
       </section>
+
+      {objectives.length > 0 && (
+        <section className="trophy-objectives" aria-label="Next to unlock">
+          <div className="trophy-section-head"><h2><Target size={19} aria-hidden /> Next to unlock</h2></div>
+          {objectives.map(({ badge, fraction }) => (
+            <div key={badge.def.key} className="trophy-objective" style={{ '--objective-metal': tierStyle(badge.def.tier).ring } as CSSProperties}>
+              <button type="button" onClick={() => setDetail(badge)}>
+                <span className="trophy-objective-icon"><badge.def.icon size={21} aria-hidden /></span>
+                <span className="trophy-objective-copy"><strong>{badge.def.title}</strong><span>{badge.def.requirement}</span></span>
+                <ArrowRight size={16} aria-hidden />
+              </button>
+              {fraction != null && (
+                <div className="trophy-objective-progress">
+                  <progress className="trophy-meter" value={Math.max(0, fraction)} max={1} aria-label={`${badge.def.title} progress`} />
+                  <span aria-hidden="true">{Math.round(100 * Math.max(0, fraction))}%</span>
+                </div>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
 
       <section className="trophy-collection" aria-label="Badge collection">
         <div className="trophy-section-head">
@@ -115,7 +151,7 @@ function BadgeShelf() {
             <ul className="trophy-shelf">
               {visible.slice(0, PREVIEW_COUNT).map(badge => (
                 <li key={badge.def.key}>
-                  <button type="button" className="trophy-tile" onClick={() => setDetail(badge)}>
+                  <button type="button" className="trophy-tile" data-earned={!!badge.unlockedOn} style={{ '--tile-metal': badgeMetal(badge) } as CSSProperties} onClick={() => setDetail(badge)}>
                     <BadgeCoin badge={badge} />
                     <strong>{badgeTitle(badge)}</strong>
                     <span>{badge.def.secret && !badge.unlockedOn ? 'Hidden' : tierStyle(badge.def.tier).label}</span>
@@ -152,6 +188,9 @@ function BadgeShelf() {
             <BadgeCoin badge={detail} spin />
             <p className="trophy-detail-status">{hiddenDetail ? 'Locked' : `${detail.unlockedOn ? 'Earned' : 'Locked'} · ${tierStyle(detail.def.tier).label}`}</p>
             <p>{hiddenDetail ? 'The badge and its requirements will be revealed when you earn it.' : detail.unlockedOn ? detail.def.description : detail.def.requirement}</p>
+            {!hiddenDetail && pointsOn && (detail.def.points ?? 0) > 0 && (
+              <p className="trophy-reward">{detail.def.points} points {detail.unlockedOn ? 'earned' : 'on unlock'}</p>
+            )}
             {detail.unlockedOn && <p className="trophy-meta">Unlocked {new Date(detail.unlockedOn).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>}
           </div>
         )}
