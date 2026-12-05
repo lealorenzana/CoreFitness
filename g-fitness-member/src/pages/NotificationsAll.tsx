@@ -20,6 +20,10 @@ import { supabase } from '../lib/supabaseClient';
 import { Page, PageTitle } from '../components/ui/page';
 import { TextTabs } from '../components/ui/noc';
 import Modal from '../components/ui/Modal';
+import './sessions.css';
+import './profile-record.css';
+import './inbox-record.css';
+import NotificationSwipeActions from '../components/ui/NotificationSwipeActions';
 
 /**
  * Every notification the user has, including the ones swiped out of the bell.
@@ -54,6 +58,7 @@ export default function NotificationsAll() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   /** Folded rows the member opened ("Checked in ×4" → each one). */
   const [openFolds, setOpenFolds] = useState<Set<string>>(new Set());
+  const [swipeRow, setSwipeRow] = useState<{id: string; side: -1|1} | null>(null);
   const gymApp = useGymApp();
   // What the gym posts lives on its own page (/member/events); the tab goes there. Off with push (0141).
   const gymTab = !isTrainer && moduleOn(gymApp, 'push');
@@ -155,7 +160,7 @@ export default function NotificationsAll() {
   };
 
   const openDetail = (n: Notification) => {
-    setDetail(n);
+    setDetail({ ...n, read: true });
     if (!n.read) {
       patch([n.id], { read: true });
       void notificationService.setRead([n.id], true);
@@ -182,8 +187,18 @@ export default function NotificationsAll() {
     await notificationService.markAllAsRead(userId).catch(() => load());
   };
 
+  const renderRow = (n: Notification) => {
+    const row = <NotificationListItem notification={n} selectable={selecting} selected={selected.has(n.id)} onToggleSelect={() => toggleSelect(n.id)} onClick={() => openDetail(n)} />;
+    if (isTrainer) return <div key={n.id}>{row}</div>;
+    return <NotificationSwipeActions key={n.id} name={n.title} read={n.read} archived={n.archived} disabled={selecting}
+      open={swipeRow?.id===n.id?swipeRow.side:0}
+      onReveal={side=>setSwipeRow(side?{id:n.id,side}:null)}
+      onRead={()=>toggleRead(n)} onArchive={()=>toggleArchive(n)}
+      onDelete={()=>{setSelected(new Set([n.id]));setConfirmDelete(true);}}>{row}</NotificationSwipeActions>;
+  };
+
   return (
-    <Page>
+    <Page className={isTrainer ? undefined : 'sessions-page profile-record-page inbox-record-page'}>
       {/* Back undoes the last step. It hardcoded Home — the rule in CLAUDE.md,
           broken here — so opening Updates from Train and pressing back landed
           somewhere the member had not been. A trainer falls back to theirs. */}
@@ -212,6 +227,11 @@ export default function NotificationsAll() {
         ) : undefined}
       />
 
+      {!isTrainer && <header className="inbox-document-head">
+        <p className="pr-kind">Notifications & records</p>
+        <p className="pr-intro">Booking decisions, payment receipts and updates from your gym. Open an update to read its details.</p>
+      </header>}
+
       {tab !== 'archived' && (
         <TextTabs<RowTab>
           label="Notifications"
@@ -238,6 +258,7 @@ export default function NotificationsAll() {
         </div>
       )}
 
+      {!isTrainer && !selecting && visible.length > 0 && <p className="inbox-swipe-hint">Swipe either way or tap ··· for read, archive and delete actions.</p>}
       {loading ? (
         <SkeletonList count={5} />
       ) : visible.length === 0 ? (
@@ -249,7 +270,7 @@ export default function NotificationsAll() {
               : 'Nothing yet. Booking decisions, payment receipts and gym announcements land here.'}
         </p>
       ) : (
-        <div style={{
+        <div className="inbox-record-list" style={{
           margin: '0 calc(var(--card-pad) * -1)',
           // Room for the action bar so the last row is never trapped under it.
           marginBottom: selecting && selected.size > 0 ? '5rem' : undefined,
@@ -257,26 +278,14 @@ export default function NotificationsAll() {
           {pinned.length > 0 && paged.page === 1 && (
             <div data-pinned>
               <p className="eyebrow" style={{ padding: '14px var(--card-pad) 4px' }}>Pinned · from the gym</p>
-              {pinned.map((n) => (
-                <NotificationListItem key={n.id} notification={n} selectable={selecting} selected={selected.has(n.id)}
-                  onToggleSelect={() => toggleSelect(n.id)} onClick={() => openDetail(n)} />
-              ))}
+              {pinned.map(renderRow)}
             </div>
           )}
           {buckets.map(([label, items]) => (
             <div key={label}>
               <p className="eyebrow" style={{ padding: '14px var(--card-pad) 4px' }}>{label}</p>
               {foldNotifications(items).map((e) => {
-                const row = (n: Notification) => (
-                  <NotificationListItem
-                    key={n.id}
-                    notification={n}
-                    selectable={selecting}
-                    selected={selected.has(n.id)}
-                    onToggleSelect={() => toggleSelect(n.id)}
-                    onClick={() => openDetail(n)}
-                  />
-                );
+                const row = renderRow;
                 if (e.kind === 'single') return row(e.item);
                 // Selecting works on each notice, so a fold opens while selecting.
                 const open = selecting || openFolds.has(`${label}:${e.key}`);
@@ -344,7 +353,7 @@ export default function NotificationsAll() {
           This was an inline `fixed` overlay inside the scroller. */}
       <Modal
         isOpen={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
+        onClose={() => { setConfirmDelete(false); if (!selecting) setSelected(new Set()); }}
         title={`Delete ${selected.size} notification${selected.size === 1 ? '' : 's'}`}
         subtitle="This cannot be undone. Archiving keeps them out of the way without removing the record."
         cancelLabel="Keep them"
@@ -355,6 +364,7 @@ export default function NotificationsAll() {
       </Modal>
 
       <NotificationDetail
+        presentation={isTrainer ? 'sheet' : 'page'}
         notification={detail}
         onClose={() => setDetail(null)}
         onToggleRead={toggleRead}

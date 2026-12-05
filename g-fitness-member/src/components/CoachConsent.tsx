@@ -1,4 +1,4 @@
-import GlassSheet from './ui/GlassSheet';
+import AssistantDialog from './ui/AssistantDialog';
 import { NocButton } from './ui/noc';
 
 /**
@@ -8,7 +8,7 @@ import { NocButton } from './ui/noc';
  */
 export default function CoachConsent({ open, onChoose }: { open: boolean; onChoose: (yes: boolean) => void }) {
   return (
-    <GlassSheet open={open} onClose={() => onChoose(false)} title="Before the assistant answers">
+    <AssistantDialog open={open} onClose={() => onChoose(false)} title="Before the assistant answers">
       <div style={{ fontSize: 13.5, lineHeight: 1.6, color: 'var(--color-text-secondary)' }}>
         <p>The assistant is an AI. What you type is sent to Anthropic, the company that runs it, to be answered.</p>
         <p style={{ marginTop: 10 }}>It gives better advice if it can see your training: your goals, your routines,
@@ -21,6 +21,6 @@ export default function CoachConsent({ open, onChoose }: { open: boolean; onChoo
         <NocButton variant="fill" onClick={() => onChoose(true)}>Yes, use my training</NocButton>
         <NocButton variant="ghost" onClick={() => onChoose(false)}>No, just answer questions</NocButton>
       </div>
-    </GlassSheet>
+    </AssistantDialog>
   );
 }

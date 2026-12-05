@@ -4,11 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { useT } from '../lib/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PaperPlaneRight, Trash, Plus, ChatsCircle, SlidersHorizontal, Sparkle, X } from '@phosphor-icons/react';
-import { TodayCompanion } from '../components/home/TodayStory';
 import './assistant.css';
+import './assistant-reference.css';
 import RichText from '../components/ui/RichText';
 import { PageTitle } from '../components/ui/page';
-import { Chip } from '../components/ui/noc';
+import Avatar from '../components/ui/Avatar';
 import { getCurrentMemberId } from '../services/bookingService';
 import { getMemberHome } from '../services/memberHomeService';
 import { listPlans } from '../lib/api/membershipPlans';
@@ -133,6 +133,7 @@ function Assistant() {
   const ctx: AssistantContext = { ...baseCtx, setup };
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
+  const [portrait, setPortrait] = useState<string | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   /** What the coach is doing for a reply still being written (its status events), by message id. */
   const [working, setWorking] = useState<Record<string, string | null>>({});
@@ -186,6 +187,22 @@ function Assistant() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const historyPanel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!historyOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    historyPanel.current?.querySelector<HTMLButtonElement>('[aria-label="Close saved chats"]')?.focus({ preventScroll: true });
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); setHistoryOpen(false); return; }
+      if (event.key !== 'Tab') return;
+      const controls = Array.from(historyPanel.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('keydown', key); if (previous?.isConnected) previous.focus(); };
+  }, [historyOpen]);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [loadingThread, setLoadingThread] = useState(false);
@@ -243,6 +260,8 @@ function Assistant() {
       ]);
       if (cancelled) return;
 
+      setPortrait(home?.photoUrl ?? null);
+
       const next: AssistantContext = home
         ? {
             firstName: home.firstName,
@@ -296,8 +315,8 @@ function Assistant() {
   }, [messages, isTyping, working, cards]);
 
   const stored = messages.filter((m) => m.id !== GREETING_ID);
-  const setupOpen = !!coach?.allowed && coach.consent !== null && (
-    redoSetup || (coach.onboarded === false && !setupSkipped && stored.length === 0));
+  const needsSetup = !!coach?.allowed && coach.consent !== null && coach.onboarded === false && !setupSkipped;
+  const setupOpen = !!coach?.allowed && coach.consent !== null && redoSetup;
   const showSuggestions = stored.length === 0 && !setupOpen;
 
   /**
@@ -519,14 +538,17 @@ function Assistant() {
   return (
     // flex-1 against Layout's page column; min-h-0 is what lets the transcript
     // scroll rather than stretching the page and stranding the composer.
-    <div className="flex-1 min-h-0 flex flex-col relative member-assistant">
-      <div className="assistant-backdrop" aria-hidden="true"><i /><span /><div className="assistant-brand-art"><TodayCompanion /></div></div>
+    <div className="flex-1 min-h-0 flex flex-col relative member-assistant assistant-reference" data-welcome={showSuggestions}>
+      <div className="assistant-backdrop" aria-hidden="true" />
       <div className="flex-shrink-0 assistant-header" style={{ paddingBottom: 10 }}>
         {/* Rule-based first, and says so: it answers from a fixed set of topics
             plus your own membership data — calling that "AI" oversells it. */}
         <div className="assistant-title-area"><PageTitle back hub={false} title="Assistant"
           subtitle={coach?.allowed ? 'Gym answers from the app · training help from the assistant' : 'Answers about your account and the gym'} />
           </div>
+        <button type="button" className="assistant-profile-link" aria-label="Open your profile" onClick={() => navigate('/member/profile')}>
+          <Avatar photoUrl={portrait} name={ctx.firstName || 'Member'} size={32} zoom={false} />
+        </button>
         <div className="flex flex-wrap items-center assistant-tools" style={{ columnGap: 18, rowGap: 0, marginTop: 10, fontSize: 13 }}>
           <button onClick={startNew} style={{ height: 32, color: 'var(--color-secondary)' }}><Plus size={15} aria-hidden="true" />New chat</button>
           <button onClick={() => { setConfirmDelete(null); setHistoryOpen(true); }}
@@ -562,8 +584,14 @@ function Assistant() {
           const el = e.currentTarget;
           atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}>
+        {showSuggestions && <div className="assistant-welcome">
+          <p>Hello {ctx.firstName || 'there'}</p>
+          <h2>How can I help you?</h2>
+          <span>Membership, training and your gym.</span>
+          {needsSetup && <button type="button" className="assistant-setup-start" onClick={() => { setSetupFailed(false); setRedoSetup(true); }}>Personalize training help</button>}
+        </div>}
         <AnimatePresence initial={false}>
-          {messages.map((m) => (
+          {messages.filter(m => !showSuggestions || m.id !== GREETING_ID).map((m) => (
             <motion.div
               key={m.id}
               initial={{ opacity: 0, y: 8 }}
@@ -637,15 +665,16 @@ function Assistant() {
         {showSuggestions && (
           // Personal suggestions only appear when the data behind them loaded —
           // never a chip that leads to "I couldn't load that".
-          <div className="flex overflow-x-auto scrollbar-hide" style={{ gap: 8, paddingBottom: 10 }}>
+          <div className="assistant-prompts" aria-label="Suggested questions">
             {suggestionsFor(ctx).map((q) => (
-              <Chip key={q} label={q} onClick={() => send(q)} />
+              <button type="button" key={q} onClick={() => send(q)}><span>{q}</span><Sparkle size={16} aria-hidden /></button>
             ))}
           </div>
         )}
 
         <div className="flex items-center assistant-input-row" style={{ gap: 8 }}>
-          <input
+          <textarea
+            rows={2}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -655,9 +684,10 @@ function Assistant() {
               }
             }}
             aria-label="Your question"
-            placeholder="Ask about your membership, booking…"
+            placeholder="Ask about your gym…"
             className="field-input flex-1"
           />
+          <span className="assistant-composer-label"><Sparkle size={13} aria-hidden />Core Fitness assistant</span>
           {/* Amber: sending is the next thing to do. */}
           <button
             onClick={() => send(input)}
@@ -685,7 +715,7 @@ function Assistant() {
           props, so putting `pointerEvents` on the child leaves an invisible
           click-eating layer over the whole screen once it has been opened. */}
       <div
-        className="absolute inset-0 z-30"
+        className="absolute inset-0 z-30 assistant-history-overlay"
         style={{ pointerEvents: historyOpen ? 'auto' : 'none' }}
         aria-hidden={!historyOpen}
       >
@@ -702,7 +732,8 @@ function Assistant() {
                 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 30 }}
                 role="dialog" aria-modal="true" aria-label="Saved conversations"
-                className="absolute left-0 right-0 bottom-0 max-h-[75%] flex flex-col assistant-history-panel"
+                ref={historyPanel}
+                className="relative flex flex-col assistant-history-panel assistant-floating-panel"
                 style={{
                   ...GLASS,
                   borderBottom: 'none',

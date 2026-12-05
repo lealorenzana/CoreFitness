@@ -12,6 +12,7 @@ import NotificationDetail from './ui/NotificationDetail';
 import SwipeRow from './ui/SwipeRow';
 import { TextTabs } from './ui/noc';
 import './notifications-tray.css';
+import '../pages/inbox-record.css';
 
 /**
  * The notification bell — a worktray, not the archive.
@@ -136,7 +137,7 @@ export default function Notifications() {
   };
 
   const openDetail = (n: Notification) => {
-    setDetail(n);
+    setDetail({ ...n, read: true });
     if (!n.read) {
       setNotifications((list) => list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
       void notificationService.setRead([n.id], true);
@@ -170,7 +171,7 @@ export default function Notifications() {
   }, [isOpen, detail]);
 
   const panel = (
-    <div className="ntr" role="dialog" aria-modal="true" aria-label="Notifications" data-notif-tray>
+    <div className="ntr inbox-record-page" role="dialog" aria-modal="true" aria-label="Notifications" data-notif-tray>
       <header className="ntr-head">
         <button type="button" className="ntr-icon" onClick={close} aria-label="Close"><CaretLeft size={20} weight="bold" /></button>
         <div className="ntr-title">
@@ -300,6 +301,7 @@ export default function Notifications() {
       {overlayRoot && isOpen ? createPortal(panel, overlayRoot) : null}
 
       <NotificationDetail
+        presentation="page"
         notification={detail}
         onClose={() => setDetail(null)}
         onToggleRead={toggleRead}

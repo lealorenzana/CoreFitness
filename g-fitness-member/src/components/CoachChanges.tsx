@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import SkelRows from './ui/SkelRows';
-import GlassSheet from './ui/GlassSheet';
+import AssistantDialog from './ui/AssistantDialog';
 import { Eyebrow } from './ui/noc';
 import ProposalCard from './ProposalCard';
 import { listProposals, type Proposal, type ProposalNames, type ProposalStatus } from '../lib/api/aiProposals';
@@ -57,7 +57,7 @@ export default function CoachChanges({
   const statusOf = (p: Proposal): ProposalStatus => decided[p.id] ?? p.status;
 
   return (
-    <GlassSheet open={open} onClose={onClose} title={t('Changes from the assistant')}
+    <AssistantDialog open={open} onClose={onClose} title={t('Changes from the assistant')}
       subtitle={t('Nothing changes until you tap Apply')}>
       {error ? (
         <p role="alert" style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{error}</p>
@@ -86,6 +86,6 @@ export default function CoachChanges({
           })}
         </div>
       )}
-    </GlassSheet>
+    </AssistantDialog>
   );
 }

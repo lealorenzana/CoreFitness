@@ -18,6 +18,10 @@ import { NocButton, ProgressBar, StatusPill, TextTabs } from '../components/ui/n
 // The closing line's style lives with PageHero.
 import '../components/ui/page-hero.css';
 import './events.css';
+import './sessions.css';
+import './profile-record.css';
+import './inbox-record.css';
+import './events-record.css';
 
 /**
  * Gym events — the real `events` table (migration 0014).
@@ -180,7 +184,7 @@ export default function Events() {
     const start = new Date(event.starts_at);
     const closed = status === 'Completed' || status === 'Cancelled';
     return (
-      <Page className="ev-page ev-detail">
+      <Page className="sessions-page profile-record-page inbox-record-page ev-page ev-detail ev-record-page">
         <PageTitle back hub={false} fallback="/member/events" title="Event" />
         <section className="ev-poster ev-detail-hero" data-photo={event.image_url ? '' : undefined}
           style={event.image_url ? { '--ev-photo': `url("${event.image_url}")` } as CSSProperties : undefined}>
@@ -248,7 +252,7 @@ export default function Events() {
   }
 
   return (
-    <Page className="ev-page">
+    <Page className="sessions-page profile-record-page inbox-record-page ev-page ev-record-page">
       <PageTitle back hub={false} fallback="/member/notifications" title="Gym events"
         action={
           // The other half of "what has the gym told me" — see NotificationsAll.
@@ -257,6 +261,7 @@ export default function Events() {
           </button>
         } />
 
+      <header className="inbox-document-head"><p className="pr-kind">Gym events</p><p className="pr-intro">Discover what is coming up, check your registrations and revisit past events.</p></header>
       <TextTabs<Tab> label="Events" active={tab} onChange={setTab}
         tabs={[
           // No number until the rows are in: a zero while loading would be a claim.
