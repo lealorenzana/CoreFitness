@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowCounterClockwise, Camera, CaretRight, EnvelopeSimple, Key, Lifebuoy } from '@phosphor-icons/react';
 import { toast } from '../components/ui/Toast';
 import { errorMessage } from '../utils/errorMessage';
@@ -49,6 +49,7 @@ const EMPTY: Form = {
 
 export default function EditProfile() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [memberId, setMemberId] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [saved, setSaved] = useState<Form | null>(null);
@@ -58,6 +59,12 @@ export default function EditProfile() {
   const [saving, setSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!saved || params.get('field') !== 'phone') return;
+    const input = document.getElementById('profile-contact-phone');
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [saved, params]);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,7 +72,8 @@ export default function EditProfile() {
       try {
         const profile = await getMyProfile();
         if (!profile) throw new Error('Your profile could not be loaded.');
-        const member = await getMemberProfile(profile.id).catch(() => null);
+        // A failed read must not turn saved personal fields into blank values on save.
+        const member = await getMemberProfile(profile.id);
         if (cancelled) return;
         const m = member?.member;
         const loaded: Form = {
@@ -200,7 +208,8 @@ export default function EditProfile() {
     return (
       <Page>
         <PageTitle back fallback="/member/profile" title="Edit profile" />
-        <p style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{loadError}</p>
+        <p role="alert" style={{ fontSize: 13, color: 'var(--color-secondary)' }}>{loadError}</p>
+        <NocButton variant="ghost" onClick={() => navigate(0)}>Try again</NocButton>
       </Page>
     );
   }
@@ -291,7 +300,7 @@ export default function EditProfile() {
         <SectionHead title="Contact" />
         <div>
           <Field label="Phone number" hint="The desk uses it for your membership — renewals, freezes, a class moved.">
-            <TextInput type="tel" autoComplete="tel" inputMode="tel" value={form.phone} placeholder="0917 123 4567"
+            <TextInput id="profile-contact-phone" type="tel" autoComplete="tel" inputMode="tel" value={form.phone} placeholder="0917 123 4567"
               onChange={(e) => set('phone', e.target.value)} style={edge('phone')} />
           </Field>
           {errors.phone && <FieldError>{errors.phone}</FieldError>}
