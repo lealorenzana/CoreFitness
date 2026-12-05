@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CaretLeft, CaretRight, Check, Clock, CrownSimple, Diamond, HandCoins, IdentificationCard, Lightning, Lock, PaperPlaneTilt, Sparkle, X } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, CaretRight, Check, Clock, CrownSimple, Diamond, HandCoins, IdentificationCard, Lightning, Lock, PaperPlaneTilt, Sparkle, X } from '@phosphor-icons/react';
 import { toast } from '../components/ui/Toast';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { errorMessage } from '../utils/errorMessage';
@@ -22,6 +22,7 @@ import './renew-membership.css';
 import './sessions.css';
 import './profile-record.css';
 import './renewal-record.css';
+import './renewal-reference.css';
 import PayChooser from '../components/payments/PayChooser';
 import PayMongoPay from '../components/payments/PayMongoPay';
 import RenewalReceipt from '../components/payments/RenewalReceipt';
@@ -135,7 +136,6 @@ export default function RenewMembership() {
   const [current, setCurrent] = useState<MembershipWithPlan | null>(null);
   const [trialUsed, setTrialUsed] = useState(false);
   const [browseId, setBrowseId] = useState<string | null>(null);
-  const [browseDirection, setBrowseDirection] = useState(1);
   const [showBenefits, setShowBenefits] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -263,7 +263,6 @@ export default function RenewMembership() {
   const browse = (step: number) => {
     const next = plans[focusedIndex + step];
     if (!next) return;
-    setBrowseDirection(step);
     setBrowseId(next.id);
   };
 
@@ -576,9 +575,8 @@ export default function RenewMembership() {
   }
 
   return (
-    <Page className="sessions-page profile-record-page renewal-picker renewal-record-page">
+    <Page className="sessions-page profile-record-page renewal-picker renewal-record-page renewal-reference">
       <PageTitle back hub={false} fallback="/member/membership" title="Membership plans" />
-      <header className="renewal-document-head"><p className="pr-kind">Membership & renewal</p><h2>Choose the plan that works for you</h2><p className="pr-intro">Review the price, term and included access before choosing how to pay. Your membership updates after a confirmed payment or when the front desk completes your request.</p></header>
       {/* Just today (0194): a day pass, for someone without a running membership. */}
       {dayPass?.today && (
         <div className="mt-3" data-day-pass-today><Panel>
@@ -674,21 +672,12 @@ export default function RenewMembership() {
             </Panel>
           ) : null}
 
-          <fieldset className="renewal-plan-options">
-            <legend>01 · Choose a plan</legend>
-            {plans.map(plan => <label key={plan.id} data-selected={focused?.id === plan.id}>
-              <input type="radio" name="renewal-plan" value={plan.id} checked={focused?.id === plan.id} onChange={() => setBrowseId(plan.id)} />
-              <span><strong>{plan.name}</strong><small>{describeTerm(plan)}{plan.id === currentPlan?.id ? ' · Current plan' : ''}</small></span>
-              <b>{Number(plan.price) === 0 ? 'Free' : peso(Number(plan.price))}</b>
-            </label>)}
-          </fieldset>
           {focused && (() => {
             const isCurrent = focused.id === currentPlan?.id;
             const locked = lockedReason(focused);
             const choice = actionFor(focused);
-            const highlights = focusedAccess?.included.slice(0, 3) ?? [];
             const price = Number(focused.price);
-            const Sigil = TIER_SIGIL[focused.tier];
+
             return (
               <section aria-label="Browse membership plans" className="renewal-carousel"
                 onTouchStart={event => {
@@ -704,47 +693,35 @@ export default function RenewMembership() {
                   const dx = point.clientX - start.x;
                   if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(point.clientY - start.y) * 1.4) browse(dx < 0 ? 1 : -1);
                 }}>
-                {plans.length > 1 && (
-                  <div className="renewal-pager">
-                    <button type="button" aria-label="Previous plan" disabled={focusedIndex === 0} onClick={() => browse(-1)}><CaretLeft size={17} /></button>
-                    <span aria-live="polite">Plan {focusedIndex + 1} of {plans.length}</span>
-                    <button type="button" aria-label="Next plan" disabled={focusedIndex === plans.length - 1} onClick={() => browse(1)}><CaretRight size={17} /></button>
+                <article className="renewal-offer" aria-labelledby="renewal-plan-name">
+                  <div className="renewal-offer-hero">
+                    <span id="renewal-plan-name" className="renewal-offer-badge">{focused.name}</span>
+                    <h2>Keep showing up.<br />Keep moving forward.</h2>
+                    <p>Make time for your training with a membership that works for you.</p>
+                    <ul className="renewal-offer-benefits">
+                      {(focusedAccess?.included.slice(0, 4) ?? []).map(item => <li key={item}><Check size={13} aria-hidden /><span>{item}</span></li>)}
+                    </ul>
+                    {focusedAccess && <button type="button" className="renewal-benefits" onClick={() => setShowBenefits(true)}>View all plan benefits <CaretRight size={13} aria-hidden /></button>}
                   </div>
-                )}
-                <article className="renewal-plan" key={focused.id} data-current={isCurrent} data-tier={focused.tier}
-                  data-direction={browseDirection > 0 ? 'next' : 'previous'} aria-labelledby="renewal-plan-name">
-                  <div className="renewal-plan-hero">
-                    <div className="renewal-plan-sigil" aria-hidden="true">
-                      <span className="renewal-plan-orbit" />
-                      <Sigil size={38} weight="duotone" />
-                    </div>
-                    <div className="renewal-plan-identity">
-                      {(isCurrent || focused.tier === 'freemium') && <span className="renewal-plan-status">{isCurrent ? 'Your current plan' : 'One trial per member'}</span>}
-                      <h2 id="renewal-plan-name">{focused.name}</h2>
-                      <p className="renewal-plan-price">
-                        {(price !== 0 || focused.name.trim().toLowerCase() !== 'free') && <strong>{price === 0 ? 'Free' : peso(price)}</strong>}
-                        <span>{describeTerm(focused)}</span>
-                      </p>
-                      {perMonth(focused) && <p className="renewal-plan-rate">{perMonth(focused)} equivalent</p>}
-                    </div>
-                  </div>
-                  <div className="renewal-plan-body">
-                    {focused.description && <p className="renewal-plan-description">{focused.description}</p>}
-                    <AccessList included={highlights} excluded={[]} />
-                    {(focused.description || (focusedAccess && (focusedAccess.excluded.length > 0 || focusedAccess.included.length > highlights.length))) && (
-                      <button type="button" className="renewal-benefits" onClick={() => setShowBenefits(true)}>Plan details <CaretRight size={14} /></button>
-                    )}
-                    {locked && <p className="renewal-plan-note"><Lock size={14} />{locked}</p>}
-                    {choice.note && <p className="renewal-plan-note">{choice.note}</p>}
-                    <button type="button" className="renewal-plan-cta" disabled={!!locked || !choice.enabled}
-                      onClick={() => {
-                        setSelectedId(focused.id);
-                        if (requests) openCheckout(focused.id);
-                        else setConfirmed(true);
-                      }}>
-                      {locked ? 'Trial unavailable' : !choice.enabled ? choice.label : isCurrent ? 'Renew this plan' : 'Choose this plan'}
-                      {!locked && choice.enabled && <ArrowRight size={17} />}
-                    </button>
+                  <div className="renewal-offer-purchase">
+                    <fieldset className="renewal-plan-options">
+                      <legend>Choose your membership</legend>
+                      <div className="renewal-offer-plans">{plans.map(plan => <label key={plan.id} data-selected={focused.id === plan.id}>
+                        <input type="radio" name="renewal-plan" value={plan.id} checked={focused.id === plan.id} onChange={() => setBrowseId(plan.id)} />
+                        <span><strong>{plan.name}</strong><small>{describeTerm(plan)}</small></span>
+                      </label>)}</div>
+                    </fieldset>
+                    <p className="renewal-offer-price"><strong>{price === 0 ? 'Free' : peso(price)}</strong><span>{describeTerm(focused)}</span></p>
+                    {perMonth(focused) && <p className="renewal-offer-rate">{perMonth(focused)} equivalent · {peso(price)} total</p>}
+                    {isCurrent && <p className="renewal-offer-current">Your current plan</p>}
+                    {locked && <p className="renewal-offer-note"><Lock size={13} aria-hidden />{locked}</p>}
+                    {choice.note && <p className="renewal-offer-note">{choice.note}</p>}
+                    <button type="button" className="renewal-plan-cta" disabled={!!locked || !choice.enabled} onClick={() => {
+                      setSelectedId(focused.id);
+                      if (requests) openCheckout(focused.id); else setConfirmed(true);
+                    }}>{locked ? 'Trial unavailable' : !choice.enabled ? choice.label : isCurrent ? 'Renew this plan' : 'Choose this plan'}{!locked && choice.enabled && <ArrowRight size={16} aria-hidden />}</button>
+                    <p className="renewal-offer-disclaimer">Choose your payment method next. Your membership updates after payment confirmation or desk approval.</p>
+                    <div className="renewal-offer-links"><button type="button" onClick={() => navigate('/member/payments')}>Payment history</button><button type="button" onClick={() => navigate('/terms')}>Terms of service</button></div>
                   </div>
                 </article>
               </section>

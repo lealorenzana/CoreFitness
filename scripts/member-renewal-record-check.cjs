@@ -17,11 +17,11 @@ const extra=String.raw`
     for(const width of [320,393]){
       await page.setViewportSize({width,height:852});
       if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Overflow '+mode+width);
-      const sigil=await page.locator('.renewal-plan-sigil').evaluate(e=>getComputedStyle(e).display);if(sigil!=='none')throw Error('Decorative sigil still visible');
+      if(await page.locator('.renewal-offer-hero').count()!==1||await page.locator('.renewal-offer-purchase').count()!==1)throw Error('Offer layout missing');
       await page.screenshot({path:'.tmp-shots/renewal-record-'+mode+width+'.png'});
     }
   }
-  await page.getByRole('radio',{name:/Quarterly/}).check();
+  await page.getByRole('radio',{name:/Quarterly/}).locator('..').click();
   if(await page.locator('#renewal-plan-name').innerText()!=='Quarterly')throw Error('Selection did not update');
   await page.locator('.renewal-benefits').click();await page.getByRole('dialog').waitFor();
   await page.keyboard.press('Escape');

@@ -1,0 +1,39 @@
+/* Membership offer: emerald light above a clear, paper-white purchase area. */
+.member-clean-shell main:has(.renewal-reference) { background: #001c1c !important; }
+.renewal-reference { --color-text-primary: #f1f6f3; --color-text-secondary: #bbceca; --color-text-muted: #8faeaa; }
+.member-clean-shell .renewal-reference > .member-page-header { background: #001c1c !important; border-bottom: 0; }
+.renewal-reference .renewal-carousel { margin-inline: calc(-1 * var(--gutter)); }
+.renewal-offer { overflow: hidden; background: #001c1c; }
+.renewal-offer-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; min-height: 390px; padding: 26px 24px 46px; text-align: center; color: #edf6f0; background: radial-gradient(ellipse at -9% -8%, #dfec19 0%, #8fab1240 18%, transparent 39%), radial-gradient(ellipse at 112% 105%, #e4ef12 0%, #8cbd134f 21%, transparent 43%), linear-gradient(150deg,#00392c,#00171d 52%,#00282a); }
+.renewal-offer-hero::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg,#00cddc,transparent 45%,#e8ef16); z-index: -1; }
+.renewal-offer-badge { display: inline-flex; max-width: 100%; padding: 5px 11px; border-radius: 20px; background: #e9f8e8; color: #1b4a38; font-size: 10px; font-weight: 650; overflow-wrap: anywhere; box-shadow: 0 0 14px #c7f78e18; }
+.renewal-offer-hero h2 { margin-top: 24px; font-size: clamp(25px,7.3vw,35px); line-height: 1.16; font-weight: 550; letter-spacing: -.04em; text-wrap: balance; }
+.renewal-offer-hero > p { max-width: 29ch; margin-top: 15px; font-size: 12px; line-height: 1.5; color: #c2d1cd; }
+.renewal-offer-benefits { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-top: 23px; padding: 0; list-style: none; width: 100%; }
+.renewal-offer-benefits li { display: inline-flex; align-items: center; justify-content: center; gap: 7px; max-width: 100%; padding: 6px 11px; border-radius: 18px; background: #ffffff07; color: #c7dad2; font-size: 11px; line-height: 1.35; }
+.renewal-offer-benefits svg { flex-shrink: 0; color: #a8c6b9; }
+.renewal-reference .renewal-benefits { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-top: 12px; color: #d8e8df; font-size: 11px; }
+.renewal-offer-purchase { --color-text-primary:#171e1b; --color-text-secondary:#53635b; --color-text-muted:#66776e; --color-bg:#fbfcf9; --color-hairline:#172b201c; --color-primary-300:#086547; color: #171e1b; background: #fbfcf9; padding: 0 22px 22px; text-align: center; }
+.renewal-reference .renewal-plan-options { position: relative; padding: 0; margin: 0 0 15px; transform: translateY(-17px); border: 0; min-width: 0; }
+.renewal-reference .renewal-plan-options legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.renewal-offer-plans { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: fit-content; max-width: 100%; padding: 4px; margin-inline: auto; background: #536c59; border: 1px solid #ffffff45; border-radius: 20px; box-shadow: 0 5px 14px #17351b18; }
+.renewal-reference .renewal-plan-options label { display: flex; align-items: center; justify-content: center; position: relative; gap: 4px; min-height: 39px; padding: 5px 12px; border: 0; border-radius: 15px; color: #eaf3e9; }
+.renewal-reference .renewal-plan-options input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.renewal-reference .renewal-plan-options label:has(:focus-visible) { outline: 2px solid #152c20; outline-offset: 3px; }
+.renewal-reference .renewal-plan-options label[data-selected='true'] { background: #f5fbef; color: #19432b; }
+.renewal-reference .renewal-plan-options strong { color: inherit; font-size: 11px; font-weight: 650; }
+.renewal-reference .renewal-plan-options small { color: inherit; font-size: 9px; opacity: .8; }
+.renewal-reference .renewal-plan-options label > span { gap: 2px; }
+.renewal-offer-price { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 7px; margin-top: -17px; }
+.renewal-offer-price strong { font-size: clamp(29px,9vw,39px); font-weight: 650; letter-spacing: -.045em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.renewal-offer-price > span { color: #607268; font-size: 12px; }
+.renewal-offer-rate { margin-top: 5px; color: #65776c; font-size: 10px; }
+.renewal-offer-current { margin-top: 8px; font-size: 10px; color: #286345; font-weight: 650; }
+.renewal-offer-note { display: flex; justify-content: center; align-items: start; gap: 5px; margin-top: 10px; font-size: 11px; color: #5f6f65; line-height: 1.5; }
+.renewal-offer-note svg { flex-shrink: 0; margin-top: 2px; }
+.renewal-reference .renewal-plan-cta { margin-top: 15px; min-height: 43px; border-radius: 24px; background: #171c19; color: #f7fbf6; font-size: 12px; font-weight: 600; box-shadow: 0 6px 13px #18231a18; }
+.renewal-offer-disclaimer { margin-top: 11px; font-size: 10px; line-height: 1.5; color: #64756b; }
+.renewal-offer-links { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 13px; }
+.renewal-offer-links button { min-height: 32px; border: 1px solid #172b2017; border-radius: 18px; color: #607167; font-size: 10px; }
+.renewal-reference .renewal-account-panel { padding-bottom: 16px; }
+@media(min-width:700px) { .renewal-reference .renewal-carousel { margin-inline: auto; width: min(100%,540px); } .renewal-offer { border-radius: 24px; } }
