@@ -16,6 +16,8 @@ import { getGymSettings, type GymSettingsRow } from '../lib/api/settings';
 import { getCurrentMemberId } from '../services/bookingService';
 import { Page, PageTitle } from '../components/ui/page';
 import './membership-page-theme.css';
+import '../components/layout/more-bento.css';
+import './settings-widgets.css';
 import { Chip, LineRow, NocButton, SectionHead } from '../components/ui/noc';
 import Avatar from '../components/ui/Avatar';
 import Modal from '../components/ui/Modal';
@@ -402,23 +404,17 @@ export default function Settings() {
     ['Version', APP_VERSION],
   ].filter((r): r is [string, string] => Boolean(r[1]));
 
-  // ── The list (redesign, 2026-10-26): each section is one row saying its state, and opens on
-  // its own (`?section=`, a step Back undoes) with exactly the switches and words it had. ──
   const sharedCount = SHARE_ROWS.filter((r) => share[r.key]).length;
   const kindsOn = categoryRows.filter((r) => prefs[r.key]).length;
   const titles: Record<Section, string> = {
     notifications: 'Notifications', coaches: 'What your trainer sees', ai: 'Assistant', signin: 'Sign-in',
     data: 'Your data', language: 'Language and look', account: 'Account & app', gym: gym?.gym_name ?? 'Your gym',
   };
-  const listRows: { id: Section; icon: Icon; tone?: 'mine' | 'act' | 'info'; meta: string }[] = [
-    { id: 'notifications', icon: Bell, tone: 'mine', meta: `${unavailableReason ? 'Push not available here' : pushOn ? 'Push on' : 'Push off'} · ${kindsOn} of ${categoryRows.length} kinds` },
-    { id: 'coaches', icon: Eye, tone: 'mine', meta: `${sharedCount} of ${SHARE_ROWS.length} shared${coaches ? ` · ${coaches.length} ${coaches.length === 1 ? 'coach' : 'coaches'}` : ''}` },
-    ...(coachOn !== null ? [{ id: 'ai' as Section, icon: Sparkle, tone: 'mine' as const, meta: coachOn ? 'Can read your training' : 'Cannot read your training' }] : []),
+  const listRows: { id: Section; icon: Icon; meta: string }[] = [
     { id: 'signin', icon: Key, meta: 'How you sign in, and linking Google' },
     { id: 'language', icon: Translate, meta: lang === 'fil' ? 'Filipino' : 'English' },
     { id: 'data', icon: DownloadSimple, meta: 'Download everything the gym holds' },
     { id: 'account', icon: UserGear, meta: 'Interests, email, password, help and legal' },
-    { id: 'gym', icon: Buildings, meta: [hours ? `Open ${hours}` : null, gym?.phone || gym?.email ? 'call or email' : null].filter(Boolean).join(' · ') || 'Hours and contact' },
   ];
 
   if (section) {
@@ -675,9 +671,48 @@ export default function Settings() {
     <Page className="member-compact-page membership-themed-page">
       <PageTitle back fallback="/member/profile" title={t('Settings')} subtitle={t('Alerts, privacy and your account')} />
 
+      <div className="settings-widgets">
+        <button type="button" className="mb-inbox settings-notifications" onClick={() => openSection('notifications')}>
+          <span className="mb-inbox-count">
+            <span className="mb-inbox-head"><Bell size={16} aria-hidden />{t(titles.notifications)}</span>
+            <strong>{kindsOn}<span> / {categoryRows.length}</span></strong>
+            <small>{t('Alert types enabled')}</small>
+          </span>
+          <span className="settings-push-status">
+            <BellRinging size={20} aria-hidden />
+            <span>{t(unavailableReason ? 'Push not available here' : pushOn ? 'Push on' : 'Push off')}</span>
+          </span>
+        </button>
+
+        <button type="button" className="mb-count settings-sharing" data-tone="light" data-wide={coachOn === null || undefined}
+          onClick={() => openSection('coaches')}>
+          <span className="mb-widget-head"><span className="mb-count-icon"><Eye size={15} aria-hidden /></span>{t(titles.coaches)}</span>
+          <strong>{sharedCount}<span> / {SHARE_ROWS.length}</span></strong>
+          <small>{t('Data types shared')}{coaches && ` · ${coaches.length} ${t(coaches.length === 1 ? 'coach' : 'coaches')}`}</small>
+        </button>
+
+        {coachOn !== null && (
+          <button type="button" className="mb-count settings-assistant" data-tone="dark" onClick={() => openSection('ai')}>
+            <span className="mb-widget-head"><span className="mb-count-icon"><Sparkle size={15} aria-hidden /></span>{t(titles.ai)}</span>
+            <span className="settings-assistant-state">{t(coachOn ? 'Access on' : 'Access off')}</span>
+            <small>{t(coachOn ? 'Can read your training' : 'Cannot read your training')}</small>
+          </button>
+        )}
+
+        <button type="button" className="mb-help settings-gym" onClick={() => openSection('gym')}>
+          <span className="mb-help-icon"><Buildings size={20} aria-hidden /></span>
+          <span className="mb-help-copy">
+            {gym?.gym_name && <small>{t('Your gym')}</small>}
+            <strong>{t(titles.gym)}</strong>
+            {!hours && <small>{t(gym?.phone || gym?.email ? 'Hours and contact' : 'Gym details')}</small>}
+          </span>
+          {hours && <span className="settings-gym-hours">{hours}</span>}
+        </button>
+      </div>
+
       <section className="membership-page-section" aria-label={t('Settings')} data-settings-list>
         {listRows.map((r) => (
-          <LineRow key={r.id} icon={r.icon} tone={r.tone ?? 'info'} title={t(titles[r.id])} meta={r.meta}
+          <LineRow key={r.id} icon={r.icon} tone="info" title={t(titles[r.id])} meta={r.meta}
             onClick={() => openSection(r.id)} />
         ))}
         {/* Where the assistant sits (0213) — the member's own choice, saved to their account. */}
