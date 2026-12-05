@@ -1,0 +1,36 @@
+.class-ticket-summary { display:grid; grid-template-columns:52px minmax(0,1fr) 42px; width:100%; gap:13px; margin:10px 0; padding:15px 12px; border:1px solid var(--color-hairline); border-radius:15px; background:color-mix(in srgb,var(--color-primary) 9%,var(--color-bg)); color:var(--color-text-primary); text-align:left; }
+.class-ticket-date { display:grid; align-content:center; justify-items:center; gap:3px; border-right:1px dashed var(--color-hairline); padding-right:10px; }
+.class-ticket-date small { font-size:10px; color:var(--color-text-muted); }
+.class-ticket-date strong { font-size:29px; font-weight:650; line-height:1; }
+.class-ticket-summary-copy { display:grid; gap:5px; min-width:0; }
+.class-ticket-summary-copy > small { font-size:10px; color:var(--color-primary-300); }
+.class-ticket-summary-copy > strong { font-size:16px; font-weight:650; line-height:1.25; overflow-wrap:anywhere; }
+.class-ticket-summary-copy > span { display:flex; align-items:center; gap:4px; font-size:11px; color:var(--color-text-secondary); }
+.class-ticket-summary-end { display:flex; flex-direction:column; justify-content:space-between; align-items:center; padding-left:8px; border-left:1px dashed var(--color-hairline); }
+.class-ticket-summary-end small { font-size:10px; text-align:center; color:var(--color-text-muted); }
+.class-ticket-summary:focus-visible { outline:2px solid var(--color-primary-300); outline-offset:2px; }
+.class-ticket-page { position:absolute; inset:0; pointer-events:auto; z-index:75; display:flex; flex-direction:column; background:linear-gradient(155deg,var(--color-primary-700),#042d32 70%); color:#fff; padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
+.class-ticket-page > header { display:flex; align-items:center; gap:12px; padding:12px 18px; flex:none; }
+.class-ticket-page > header button { display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:#ffffff0c; }
+.class-ticket-page > header h1 { flex:1; font-size:18px; font-weight:550; }
+.class-ticket-page > header > span { color:#ffffffa6; font-size:10px; }
+.class-ticket-page-scroll { flex:1; overflow-y:auto; min-height:0; padding:6px 20px 18px; }
+.class-ticket-paper { color:#182726; background:#fff; border-radius:24px; padding:10px 10px 0; overflow:hidden; max-width:480px; margin-inline:auto; }
+.class-ticket-cover { display:grid; place-items:center; gap:10px; padding:24px; min-height:150px; border-radius:17px; color:#fff; background:repeating-linear-gradient(120deg,#ffffff08 0 20px,transparent 20px 70px),linear-gradient(130deg,#057b80,#49cda2 55%,#c0db42); }
+.class-ticket-cover span { font-size:11px; text-transform:capitalize; font-weight:600; letter-spacing:.04em; }
+.class-ticket-paper-title { text-align:center; padding:20px 10px 18px; }
+.class-ticket-paper-title p { color:#6b7b77; font-size:10px; }
+.class-ticket-paper-title h2 { font-size:23px; line-height:1.2; font-weight:650; margin-top:5px; overflow-wrap:anywhere; }
+.class-ticket-paper-title > span { display:block; margin-top:8px; font-size:12px; color:#60706b; }
+.class-ticket-paper-facts { display:grid; grid-template-columns:1fr 1fr; gap:17px 15px; position:relative; border-top:1px dashed #769c9a66; padding:20px 12px; }
+.class-ticket-paper-facts::before,.class-ticket-paper-facts::after { content:''; position:absolute; top:-9px; width:18px; height:18px; border-radius:50%; background:#075252; }
+.class-ticket-paper-facts::before { left:-19px; }.class-ticket-paper-facts::after { right:-19px; }
+.class-ticket-paper-facts dt { color:#83948f; font-size:10px; margin-bottom:5px; }
+.class-ticket-paper-facts dd { font-size:12px; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
+.class-ticket-stub { border-top:1px dashed #769c9a66; padding:17px 12px 21px; text-align:center; }
+.class-ticket-stub strong { font-size:12px; color:#087057; }
+.class-ticket-stub p { color:#6b7d75; font-size:11px; line-height:1.5; margin-top:7px; }
+.class-ticket-page-note { max-width:480px; margin:14px auto 0; font-size:12px; color:#fff; line-height:1.5; }
+.class-ticket-page > footer { flex:none; padding:12px 20px 18px; }
+.class-ticket-page > footer button { display:flex; justify-content:center; align-items:center; gap:10px; width:100%; max-width:480px; margin:auto; min-height:48px; border-radius:25px; background:var(--color-secondary); color:var(--on-secondary,#14220c); font-size:13px; font-weight:650; }
+.class-ticket-page > footer button:disabled { background:#ffffff18; color:#ffffff80; }

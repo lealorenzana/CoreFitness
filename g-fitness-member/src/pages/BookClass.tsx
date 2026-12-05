@@ -41,6 +41,8 @@ import { CoachTarotDeck, CoachTimesTarot, TarotFrame } from '../components/booki
 import ArtCalendar from '../components/ui/ArtCalendar';
 import NotebookClassCalendar from './train/NotebookClassCalendar';
 import NotebookClassCard from './train/NotebookClassCard';
+import ClassTicketDetail from './train/ClassTicketDetail';
+import { useHistorySheet } from '../hooks/useHistorySheet';
 import { Chip, LineRow, NocButton, Panel, ProgressBar, SectionHead, TextTabs } from '../components/ui/noc';
 
 /**
@@ -372,6 +374,8 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   const [levelDismissed, setLevelDismissed] = useState(false);
   const [recommendedOnly, setRecommendedOnly] = useState(false);
   const [confirmClass, setConfirmClass] = useState<BookableClass | null>(null);
+  const [ticketId, setTicketId] = useState<string | null>(null);
+  const classTicket = useHistorySheet('class-ticket');
   /** A full class whose waitlist sheet is open (0096). */
   const [waitClass, setWaitClass] = useState<BookableClass | null>(null);
 
@@ -436,7 +440,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
 
   // Approval happens on the coach's screen, not this one — without a refresh
   // the member would sit looking at a stale "Pending".
-  useLiveData(() => load(true), { enabled: !confirmClass && !confirmSlot });
+  useLiveData(() => load(true), { enabled: !confirmClass && !confirmSlot && !classTicket.open });
 
   const chooseLevel = async (chosen: ExperienceLevel) => {
     if (!memberId) return;
@@ -883,6 +887,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
           {showMatrix && filter === 'classes' && (
             <section className="classes-calendar-card" aria-label="Choose a class date">
               <ClassCalendar appearance="gym" month={calendarMonth} label="Class calendar" selected={dayKey}
+                {...(mode === 'classes' ? { sessions: visibleClasses, onClassSelect: (c: BookableClass) => { setTicketId(c.id); classTicket.show(); } } : {})}
                 canPrevious={calendarMonth.getFullYear() > new Date().getFullYear() || (calendarMonth.getFullYear() === new Date().getFullYear() && calendarMonth.getMonth() > new Date().getMonth())}
                 onMonthChange={(month) => {
                   setCalendarMonth(month);
@@ -960,11 +965,8 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
                   <div className="noc-rows">
                     {dayClasses.map((c, i) => {
                       const a = classAction(c, classBlock !== null);
-                      const onAction = a.mine ? () => navigate('/member/sessions')
-                        : a.bookable ? () => setConfirmClass(c)
-                          : c.spotsLeft === 0 && c.waitlistOpen ? () => setWaitClass(c) : undefined;
-                      if (mode === 'classes') return <NotebookClassCard key={c.id} session={c} action={a.word} level={LEVEL_LABEL[c.level]} onAction={onAction} order={i}
-                        instant={classInstant} onPeel={a.bookable ? () => submitClassBooking(c) : undefined} />;
+                      if (mode === 'classes') return <NotebookClassCard key={c.id} session={c} action={a.word} level={LEVEL_LABEL[c.level]} order={i}
+                        onOpen={() => { setTicketId(c.id); classTicket.show(); }} />;
                       return (
                         <LineRow
                           key={c.id}
@@ -1055,6 +1057,16 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
       )}
 
       {/* Confirm — group class */}
+      {classTicket.open && ticketId && (() => {
+        const session = classes.find(c => c.id === ticketId);
+        if (!session) return null;
+        const a = classAction(session, classBlock !== null);
+        const action = a.mine ? 'View booking' : a.bookable ? classInstant ? 'Join class' : 'Ask to join' : a.word;
+        const onAction = a.mine ? () => classTicket.go('/member/sessions') : a.bookable ? () => setConfirmClass(session)
+          : session.spotsLeft === 0 && session.waitlistOpen ? () => setWaitClass(session) : undefined;
+        return <ClassTicketDetail session={session} level={LEVEL_LABEL[session.level]} action={action} note={classBlock}
+          onClose={classTicket.close} onAction={onAction} />;
+      })()}
       <Modal
         isOpen={confirmClass !== null}
         onClose={() => !busy && setConfirmClass(null)}

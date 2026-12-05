@@ -1,0 +1,17 @@
+.class-day-strips { position:relative; display:grid; gap:8px; max-height:348px; overflow-y:auto; padding:3px; }
+.class-day-strip { display:grid; grid-template-columns:95px minmax(0,1fr); gap:10px; min-height:111px; border-radius:15px; padding:12px 10px; background:#c6bdd8; color:#433650; }
+.class-day-strip[data-tone='1'] { background:#ddb5b8; color:#693e44; }.class-day-strip[data-tone='2'] { background:#a1d1cc; color:#245f60; }.class-day-strip[data-tone='3'] { background:#cbd6a1; color:#485634; }
+.class-day-strip[data-selected='true'] { outline:2px solid currentColor; outline-offset:-3px; }
+.class-day-strip[data-disabled='true'] { opacity:.45; }
+.class-day-date { display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; text-align:left; color:inherit; min-width:0; }
+.class-day-date > small { display:flex; align-items:center; gap:4px; font-size:10px; line-height:1.3; }
+.class-day-date > strong { display:flex; flex-direction:column; font-size:31px; font-weight:550; line-height:.95; letter-spacing:-.055em; }
+.class-day-date > strong > span { font-size:25px; font-weight:500; line-height:1.1; letter-spacing:-.04em; }
+.class-day-timeline { display:flex; gap:9px; overflow-x:auto; min-width:0; align-items:stretch; padding-top:17px; }
+.class-day-timeline > button { flex:0 0 88px; display:flex; flex-direction:column; align-items:flex-start; gap:7px; min-width:0; padding-left:7px; border-left:1px solid currentColor; color:inherit; text-align:left; }
+.class-day-timeline time { font-size:9px; opacity:.8; }.class-day-timeline > button > span { font-size:10px; line-height:1.3; padding:6px; border-radius:6px; color:#fff; background:#433650b0; max-width:100%; overflow-wrap:anywhere; }
+.class-day-strip[data-tone='1'] .class-day-timeline > button > span { background:#75434cbf; }.class-day-strip[data-tone='2'] .class-day-timeline > button > span { background:#246d69c9; }.class-day-strip[data-tone='3'] .class-day-timeline > button > span { background:#526b33c9; }
+.class-day-timeline > button > small { font-size:9px; opacity:.8; margin-top:auto; }.class-day-timeline > p { align-self:center; font-size:11px; opacity:.7; line-height:1.4; }
+.class-day-strip button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.notebook-week-controls .class-calendar-today { width:auto; padding:0 10px; font-size:11px; }
+@media(max-width:350px) { .class-day-strip { grid-template-columns:75px minmax(0,1fr); gap:7px; } .class-day-date > strong { font-size:29px; } }
