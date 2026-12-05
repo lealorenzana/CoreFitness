@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { ArrowUpRight, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { CaretRight, X } from '@phosphor-icons/react';
 import { EVERYTHING, visibleDestinations, type Destination } from './memberNav';
-import MoreTileArt, { moreTileScene } from './MoreTileArt';
 import { useGymApp } from '../../hooks/useGymApp';
-import { getUnreadCount } from '../../lib/api/notifications';
-import { storedSession } from '../../lib/offlineReads';
 import { GLASS } from '../ui/glass';
 import { useT } from '../../lib/i18n';
 import './more-bento.css';
@@ -20,21 +17,11 @@ import './more-bento.css';
  */
 export default function EverythingSheet({ open, onClose, onGo }: { open: boolean; onClose: () => void; onGo: (path: string) => void }) {
   const [query, setQuery] = useState('');
-  const [unread, setUnread] = useState(0);
   const dialog = useRef<HTMLDivElement>(null);
   const gymApp = useGymApp();
   const t = useT();
   const location = useLocation();
 
-  useEffect(() => {
-    if (!open) return;
-    setUnread(0);
-    const userId = storedSession()?.user.id;
-    if (!userId) return;
-    let active = true;
-    void getUnreadCount(userId).then(count => { if (active) setUnread(count); }, () => {});
-    return () => { active = false; };
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -65,23 +52,21 @@ export default function EverythingSheet({ open, onClose, onGo }: { open: boolean
     .map(({ group, items }) => ({ group, items: visibleDestinations(items, gymApp) }))
     .map(({ group, items }) => ({ group, items: items.filter((item) => `${t(item.label)} ${item.blurb ? t(item.blurb) : ''}`.toLowerCase().includes(query.trim().toLowerCase())) }))
     .filter(({ items }) => items.length > 0);
-  const tile = (d: Destination, wide: boolean) => {
+  const tones = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'];
+  const glows = ['rim', 'fill', 'corner', 'top', 'fill'];
+  const tile = (d: Destination, index: number, wide: boolean) => {
+    const Icon = d.icon;
     const current = d.path === here;
-    const scene = moreTileScene(d.path);
     return (
       <button type="button" key={d.path} onClick={() => go(d)} aria-current={current ? 'page' : undefined}
-        data-more-row data-scene={scene} data-wide={wide || undefined} className="mb-tile">
-        <MoreTileArt scene={scene} />
-        <span className="mb-label">{t(d.label)}</span>
-        {scene === 'inbox' && unread > 0 && (
-          <span className="mb-unread">
-            <span aria-hidden="true">{unread > 99 ? '99+' : unread}</span>
-            <span className="sr-only">{unread} {t('Unread').toLowerCase()}</span>
-          </span>
-        )}
-        <span className="mb-arrow" aria-hidden="true">
-          <ArrowUpRight size={15} weight="bold" />
+        data-more-row data-tone={tones[index % tones.length]} data-glow={glows[index % glows.length]}
+        data-wide={wide || undefined} className="mb-tile">
+        {Icon && <span className="mb-icon" aria-hidden="true"><Icon size={18} weight="bold" /></span>}
+        <span className="min-w-0">
+          <span className="mb-label">{t(d.label)}</span>
+          {d.blurb && <span className="mb-blurb">{t(d.blurb)}</span>}
         </span>
+        <CaretRight size={14} weight="bold" aria-hidden className="mb-arrow" />
       </button>
     );
   };
@@ -103,25 +88,27 @@ export default function EverythingSheet({ open, onClose, onGo }: { open: boolean
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}
     >
-      <div className="mb-header flex-none">
+      <div className="flex-none" style={{ padding: '18px var(--gutter) 10px' }}>
         <div className="flex items-center justify-between">
           <h2 className="screen-title">{t('More')}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="mb-close">
+          <button type="button" onClick={onClose} aria-label="Close" className="grid place-items-center" style={{
+            width: 34, height: 34, borderRadius: 8, border: '1px solid rgb(var(--hair-rgb, 233 233 237) / 0.14)', color: 'var(--color-text-secondary)',
+          }}>
             <X size={16} />
           </button>
         </div>
       </div>
 
-      <div className="mb-search">
-        <MagnifyingGlass size={17} aria-hidden />
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find something..." aria-label="Search more features" />
-      </div>
-      <div className="mb-content flex-1 overflow-y-auto scrollbar-hide">
+      <div style={{ padding: '0 8px 12px' }}><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find something..." aria-label="Search more features" /></div>
+      <div className="flex-1 overflow-y-auto scrollbar-hide" style={{ padding: '4px 8px var(--stack)' }}>
         {groups.length === 0 && <p style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>No matches. Try another word.</p>}
-        {groups.map(({ group, items }) => (
+        {groups.map(({ group, items }, groupIndex) => (
           <section key={group} aria-label={t(group)}>
             <h3 className="mb-group">{t(group)}</h3>
-            <div className="mb-grid">{items.map((d, index) => tile(d, index === 0 && items.length % 2 === 1))}</div>
+            <div className="mb-grid">{items.map((d, index) => tile(
+              d, groups.slice(0, groupIndex).reduce((count, previous) => count + previous.items.length, 0) + index,
+              index === 0 && items.length % 2 === 1,
+            ))}</div>
           </section>
         ))}
       </div>
