@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { CaretRight, X } from '@phosphor-icons/react';
+import { ArrowUpRight, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { EVERYTHING, visibleDestinations, type Destination } from './memberNav';
+import MoreTileArt, { moreTileDesign } from './MoreTileArt';
 import { useGymApp } from '../../hooks/useGymApp';
+import { getUnreadCount } from '../../lib/api/notifications';
+import { storedSession } from '../../lib/offlineReads';
 import { GLASS } from '../ui/glass';
 import { useT } from '../../lib/i18n';
+import './more-bento.css';
 
 /**
- * More — ten entries, each with an icon and a line saying what it is for
- * (simplify, 2026-10-28; it was every screen, grouped, with a search box and
- * tiles — about thirty-five rows). Everything else lives on a tab.
- *
  * Portalled into `#phone-overlay-root`, which is `pointer-events: none` like
  * every portal root in the chassis — so this sets `pointer-events-auto` itself,
  * or it paints perfectly and cannot be tapped (shipped three times before).
@@ -20,10 +20,21 @@ import { useT } from '../../lib/i18n';
  */
 export default function EverythingSheet({ open, onClose, onGo }: { open: boolean; onClose: () => void; onGo: (path: string) => void }) {
   const [query, setQuery] = useState('');
+  const [unread, setUnread] = useState(0);
   const dialog = useRef<HTMLDivElement>(null);
   const gymApp = useGymApp();
   const t = useT();
   const location = useLocation();
+
+  useEffect(() => {
+    if (!open) return;
+    setUnread(0);
+    const userId = storedSession()?.user.id;
+    if (!userId) return;
+    let active = true;
+    void getUnreadCount(userId).then(count => { if (active) setUnread(count); }, () => {});
+    return () => { active = false; };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -54,30 +65,23 @@ export default function EverythingSheet({ open, onClose, onGo }: { open: boolean
     .map(({ group, items }) => ({ group, items: visibleDestinations(items, gymApp) }))
     .map(({ group, items }) => ({ group, items: items.filter((item) => `${t(item.label)} ${item.blurb ? t(item.blurb) : ''}`.toLowerCase().includes(query.trim().toLowerCase())) }))
     .filter(({ items }) => items.length > 0);
-  // Colour and motion (the owner, 2026-11-07: "moving icons with colors"): each tile is a step on a scale
-  // from the gym's main colour to its second (never a fixed hue), and its icon has its own idle motion.
-  const total = groups.reduce((n, g) => n + g.items.length, 0);
-  const MOTIONS = ['ring', 'bob', 'pulse', 'tilt'] as const;
-  const row = (d: Destination, key: string, i: number) => {
-    const Icon = d.icon;
+  const tile = (d: Destination, wide: boolean) => {
     const current = d.path === here;
+    const design = moreTileDesign(d.path, d.icon);
     return (
-      <button key={key} onClick={() => go(d)} aria-current={current ? 'page' : undefined} data-more-row
-        className="w-full flex items-center text-left noc-row"
-        style={{ gap: 12, padding: '10px 0', borderBottom: '1px solid var(--color-separator)' }}>
-        {Icon && (
-          <span aria-hidden className="more-tile flex-none grid place-items-center" data-more-tile
-            style={{ ['--i' as string]: i, ['--k' as string]: `${total > 1 ? Math.round((i / (total - 1)) * 100) : 0}%` }}>
-            <span className={`more-tile__icon more-move--${MOTIONS[i % MOTIONS.length]}`}><Icon size={18} weight="bold" /></span>
+      <button type="button" key={d.path} onClick={() => go(d)} aria-current={current ? 'page' : undefined}
+        data-more-row data-tone={design.tone} data-scene={design.scene} data-wide={wide || undefined} className="mb-tile">
+        <span className="mb-label">{t(d.label)}</span>
+        {design.scene === 'inbox' && unread > 0 && (
+          <span className="mb-unread">
+            <span aria-hidden="true">{unread > 99 ? '99+' : unread}</span>
+            <span className="sr-only">{unread} {t('Unread').toLowerCase()}</span>
           </span>
         )}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate" style={{ fontSize: 15, fontWeight: 600, color: current ? 'var(--color-primary-300)' : 'var(--color-text-primary)' }}>
-            {t(d.label)}
-          </span>
-          {d.blurb && <span className="block truncate" style={{ fontSize: 12, marginTop: 1, color: 'var(--color-text-muted)' }}>{t(d.blurb)}</span>}
+        <MoreTileArt design={design} />
+        <span className="mb-arrow" aria-hidden="true">
+          <ArrowUpRight size={15} weight="bold" />
         </span>
-        <CaretRight size={14} aria-hidden style={{ color: 'var(--color-text-muted)', flex: 'none' }} />
       </button>
     );
   };
@@ -99,24 +103,25 @@ export default function EverythingSheet({ open, onClose, onGo }: { open: boolean
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}
     >
-      <div className="flex-none" style={{ padding: '18px var(--gutter) 10px' }}>
+      <div className="mb-header flex-none">
         <div className="flex items-center justify-between">
           <h2 className="screen-title">{t('More')}</h2>
-          <button onClick={onClose} aria-label="Close" className="grid place-items-center" style={{
-            width: 34, height: 34, borderRadius: 8, border: '1px solid rgb(var(--hair-rgb, 233 233 237) / 0.14)', color: 'var(--color-text-secondary)',
-          }}>
+          <button type="button" onClick={onClose} aria-label="Close" className="mb-close">
             <X size={16} />
           </button>
         </div>
       </div>
 
-      <div style={{ padding: '0 var(--gutter) 12px' }}><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find something..." aria-label="Search more features" /></div>
-      <div className="flex-1 overflow-y-auto scrollbar-hide" style={{ padding: '4px var(--gutter) var(--stack)' }}>
+      <div className="mb-search">
+        <MagnifyingGlass size={17} aria-hidden />
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find something..." aria-label="Search more features" />
+      </div>
+      <div className="mb-content flex-1 overflow-y-auto scrollbar-hide">
         {groups.length === 0 && <p style={{ color: 'var(--color-text-secondary)', fontSize: 13 }}>No matches. Try another word.</p>}
         {groups.map(({ group, items }) => (
           <section key={group} aria-label={t(group)}>
-            <h3 style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)', marginTop: 18, marginBottom: 4 }}>{t(group)}</h3>
-            {items.map((d) => row(d, d.path, groups.slice(0, groups.findIndex((g) => g.group === group)).reduce((n, g) => n + g.items.length, 0) + items.indexOf(d)))}
+            <h3 className="mb-group">{t(group)}</h3>
+            <div className="mb-grid">{items.map((d, index) => tile(d, index === 0 && items.length % 2 === 1))}</div>
           </section>
         ))}
       </div>
