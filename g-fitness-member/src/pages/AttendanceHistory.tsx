@@ -12,6 +12,7 @@ import { addDays, dateKey, localDateKey, monthKey, weekRangeLabel } from '../uti
 import { loadCalendarBookings } from '../services/todayCalendar';
 import { Page, PageTitle } from '../components/ui/page';
 import { LineRow, SectionHead, SeeAll } from '../components/ui/noc';
+import { RecordHead, RecordRow } from '../components/account/record';
 import GymTrafficCard from '../components/ui/GymTrafficCard';
 import DayWorkoutsSheet from '../components/ui/DayWorkoutsSheet';
 import { useGymApp } from '../hooks/useGymApp';
@@ -241,6 +242,9 @@ export default function AttendanceHistory() {
             </button>
           ))}
         </div>
+        <RecordHead kind="Attendance record" title={["Your calendar", "Attendance summary", "At your gym", "Visit history"][panel]}>
+          {["Check-ins, workouts and your training schedule in one place.", "A clear view of your visits and training patterns.", "See when your gym is usually busiest.", "Your latest check-ins, recorded by date and time."][panel]}
+        </RecordHead>
         <div className="attendance-panel-deck"
           onTouchStart={event => {
             const touch = event.touches[0];
@@ -343,16 +347,21 @@ export default function AttendanceHistory() {
             {records === undefined ? <SkeletonList count={2} /> : <>
               <section className="attendance-overview">
                 <div className="attendance-overview-title">
-                  <SectionHead title="Attendance stats" />
+                  <SectionHead title="At a glance" />
                 </div>
-                <dl className="attendance-stat-grid">
-                  <div><dt>Visit days · last 30 days</dt><dd>{records ? last30 : '—'}</dd></div>
-                  <div><dt>Total check-ins</dt><dd>{records?.length ?? '—'}</dd></div>
-                  <div><dt>Check-ins · {month.toLocaleDateString('en-US', { month: 'short' })}</dt><dd>{records ? monthCheckins : '—'}</dd></div>
-                  {streaksOn && <div><dt>Longest visit streak</dt><dd>{records ? streaks.best : '—'} <small>days</small></dd></div>}
-                  <div><dt>Workout days · {month.toLocaleDateString('en-US', { month: 'short' })}</dt><dd>{data?.workouts?.size ?? '—'}</dd></div>
-                  <div><dt>Days without a workout log</dt><dd>{elapsedWithoutWorkout ?? '—'}</dd></div>
+                <div className="attendance-key-stats">
+                  <div><span>Visit days</span><strong>{records ? last30 : '�'}</strong><small>Last 30 days; one count per day</small></div>
+                  <div><span>Total check-ins</span><strong>{records?.length ?? '�'}</strong><small>All recorded visits</small></div>
+                </div>
+                <p className="attendance-kicker attendance-period">{month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</p>
+                <dl className="pr-fields">
+                  <RecordRow label="Check-ins" value={records ? monthCheckins : 'Unavailable'} />
+                  <RecordRow label="Workout days" value={data?.workouts?.size ?? 'Unavailable'} />
+                  <RecordRow label="Without a log" value={elapsedWithoutWorkout ?? 'Unavailable'} note="Past days this month with no workout logged. A check-in can still be recorded." />
+                  {streaksOn && <RecordRow label="Longest visit run" value={records ? `${streaks.best} ${streaks.best === 1 ? 'day' : 'days'}` : 'Unavailable'} note="Consecutive check-in days, across your history. Your gym streak is tracked separately by week." />}
                 </dl>
+                {records === null && <p className="attendance-muted">Attendance could not be loaded. <button type="button" onClick={() => { setRecords(undefined); setLoadAttempt(count => count + 1); }}>Try again</button></p>}
+
               </section>
               {records && (
                 <section className="attendance-visit-trend">
