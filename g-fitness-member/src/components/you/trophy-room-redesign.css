@@ -48,3 +48,12 @@
 @media (min-width:650px) { .trophy-stage.achievements-hero { grid-template-columns: minmax(0,1fr) 160px; padding: 26px; } .achievement-highlight .trophy-coin { width: 112px; height: 112px; } .trophy-shelf { grid-template-columns: repeat(4,minmax(0,1fr)); } }
 
 .achievement-retry { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 12px; font-weight: 650; }
+
+/* Use the same open document and label/value rows as Profile. */
+.achievement-record-document.pr-document { border-top-width: 1px; }
+.achievement-record-document .pr-section-head h2 > span { display: none; }
+.achievement-record-document .pr-section:first-of-type { margin-top: 0; padding-top: 20px; }
+.achievement-record-document .pr-row { grid-template-columns: minmax(0,1.5fr) minmax(80px,1fr); }
+.achievement-record-document .pr-row dd { text-align: right; }
+.achievement-level-document { margin-top: 24px; }
+.achievement-level-document .trophy-level-meter { margin-top: 16px; }

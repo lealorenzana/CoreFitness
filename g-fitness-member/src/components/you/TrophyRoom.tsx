@@ -1,11 +1,12 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Dumbbell, Shield, Sparkles, Target, Timer, TrendingUp, Trophy } from 'lucide-react';
+import { ArrowRight, Target, Trophy } from 'lucide-react';
+import { RecordRow, RecordSection } from '../account/record';
 import CenteredDialog from '../ui/CenteredDialog';
 import { SkeletonList } from '../ui/Skeleton';
 import { tierStyle, type AchievementDef } from '../../data/achievements';
 import {
-  catalogFor, getAchievementProgress, getProgression, LEVEL_ACCENT, levelLabel, listUnlocks, loadCatalogue,
+  catalogFor, getAchievementProgress, getProgression, levelLabel, listUnlocks, loadCatalogue,
   progressFraction, type AchievementProgress, type Progression,
 } from '../../lib/api/achievements';
 import { personalRecords, recordValue, type Record_ } from '../../lib/api/records';
@@ -13,7 +14,7 @@ import { storedSession } from '../../lib/offlineReads';
 import { useGymApp } from '../../hooks/useGymApp';
 import { usePointsOn } from '../../hooks/usePointsOn';
 import { moduleOn } from '../../lib/gymApp';
-import { AchievementCoin, achievementMetal, Coin } from './AchievementCoin';
+import { AchievementCoin, achievementMetal } from './AchievementCoin';
 import './reward-theme.css';
 import './trophy-room.css';
 import './trophy-room-redesign.css';
@@ -152,25 +153,15 @@ function BadgeShelf() {
       </section>
 
       {records.length > 0 && (
-        <section className="trophy-records" aria-label="Personal records">
-          <div className="trophy-section-head">
-            <h2>Personal records</h2>
-            <button type="button" className="trophy-link" onClick={() => navigate('/member/records/all')}>View all <ArrowRight size={15} aria-hidden /></button>
-          </div>
-          <dl>
-            {records.map(row => (
-              <div key={row.id} data-kind={row.kind}>
-                <dt>
-                  <span className="trophy-record-icon">
-                    {row.kind === 'weight' ? <Dumbbell size={17} aria-hidden /> : <Timer size={17} aria-hidden />}
-                  </span>
-                  <span>{row.exerciseName}</span>
-                </dt>
-                <dd>{recordValue(row.kind, row.value)}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <div className="achievement-record-document pr-document">
+          <RecordSection id="achievement-records" number="01" title="Personal records" action={{ label: 'View all', to: '/member/records/all' }}>
+            <dl className="pr-fields">
+              {records.map(row => (
+                <RecordRow key={row.id} label={row.exerciseName} value={recordValue(row.kind, row.value)} />
+              ))}
+            </dl>
+          </RecordSection>
+        </div>
       )}
 
       <CenteredDialog open={!!detail} onClose={() => setDetail(null)} className="trophy-dialog" title={detail ? badgeTitle(detail) : ''}>
@@ -201,27 +192,26 @@ function TrainingLevel() {
   }, []);
 
   if (!prog) return null;
-  const icon = prog.level === 'advanced' ? Sparkles : prog.level === 'intermediate' ? Shield : TrendingUp;
   const requirements = prog.nextLevel ? [
     { label: 'Training days', have: prog.trainingDays, need: prog.nextDays },
     { label: 'Consistent weeks', have: prog.consistentWeeks, need: prog.nextWeeks },
   ] : [];
 
   return (
-    <section className="trophy-level" aria-label="Training level">
-      <div className="trophy-level-heading">
-        <Coin icon={icon} metal={LEVEL_ACCENT[prog.level]} />
-        <div><h2>{levelLabel(prog.level)}</h2><p className="trophy-meta">Training level</p></div>
-        <button type="button" className="trophy-link" onClick={() => navigate('/member/achievements')}>Level details <ArrowRight size={15} aria-hidden /></button>
-      </div>
-      {prog.nextLevel && <p className="trophy-meta">Next level · {levelLabel(prog.nextLevel)}</p>}
+    <div className="achievement-record-document achievement-level-document pr-document">
+      <RecordSection id="achievement-level" number="02" title="Training level" action={{ label: 'Level details', onClick: () => navigate('/member/achievements') }}>
+        <dl className="pr-fields">
+          <RecordRow label="Current level" value={levelLabel(prog.level)} />
+          {prog.nextLevel && <RecordRow label="Next level" value={levelLabel(prog.nextLevel)} />}
+        </dl>
       {requirements.map(({ label, have, need }) => need != null && need > 0 && (
         <div className="trophy-level-meter" key={label}>
           <span>{label}</span><span>{have} / {need}</span>
           <progress className="trophy-meter" value={Math.min(have, need)} max={need} aria-label={label} />
         </div>
       ))}
-    </section>
+      </RecordSection>
+    </div>
   );
 }
 
