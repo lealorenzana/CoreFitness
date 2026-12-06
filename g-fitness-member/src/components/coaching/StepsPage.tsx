@@ -47,7 +47,15 @@ export default function StepsPage({ open, pull = null, onClose, steps, today, co
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    strip.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    // Scroll only the date strip. Safari's scrollIntoView can also scroll the
+    // viewport toward this panel while it is still translated offscreen.
+    const days = strip.current;
+    const selected = days?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (days && selected) {
+      const left = selected.getBoundingClientRect().left - days.getBoundingClientRect().left
+        + days.scrollLeft - (days.clientWidth - selected.offsetWidth) / 2;
+      days.scrollTo({ left: Math.max(0, left), behavior: 'instant' });
+    }
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose, chosen]);
 
@@ -73,7 +81,8 @@ export default function StepsPage({ open, pull = null, onClose, steps, today, co
   const gutter = (s: Step, live: boolean) => s.time ?? (s.state === 'done' ? 'Done' : live && chosen === today ? 'Now' : 'Due');
 
   return createPortal(
-    <div className={`sp-slide ${root ? 'absolute' : 'fixed'} inset-0`} data-moving={moving || undefined} style={{ transform }}
+    <div className={`sp-viewport ${root ? 'absolute' : 'fixed'} inset-0`}>
+    <div className="sp-slide absolute inset-0" data-moving={moving || undefined} style={{ transform }}
       onTransitionEnd={(e) => { if (e.target === e.currentTarget && !open && pull === null) setMounted(false); }}>
     {/* The edge tab rides on the page's left edge while it slides (owner, 2026-12-06), so the finger keeps hold of it. */}
     <span className="sp-handle" aria-hidden><CaretLeft size={14} weight="bold" /></span>
@@ -167,6 +176,7 @@ export default function StepsPage({ open, pull = null, onClose, steps, today, co
         )}
         {seeAll && <button type="button" className="pj-line-more" onClick={seeAll}>See every step in your package <CaretRight size={13} aria-hidden /></button>}
       </div>
+    </div>
     </div>
     </div>,
     root ?? document.body,

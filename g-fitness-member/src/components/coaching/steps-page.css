@@ -91,3 +91,9 @@
 .sp-handle { position: absolute; left: -22px; top: 50%; display: grid; place-items: center; width: 22px; height: 96px; margin-top: -48px;
   border-radius: 14px 0 0 14px; color: #fff; background: var(--fill-primary, var(--color-primary-700, var(--color-primary))); box-shadow: -6px 6px 18px rgb(0 0 0 / .28); }
 .pj-edge-tab[data-riding] { opacity: 0; }
+
+/* Safari includes translated offscreen children in horizontal scroll overflow.
+   Clip the animation inside a stationary viewport instead of relying on overflow: clip. */
+.sp-viewport { z-index: 120; overflow: hidden; contain: layout paint; isolation: isolate; pointer-events: none; }
+.steps-page { touch-action: pan-y; overscroll-behavior-x: none; }
+.steps-page .sp-strip { touch-action: pan-x; overscroll-behavior-x: contain; }
