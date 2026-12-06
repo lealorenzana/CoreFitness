@@ -78,6 +78,7 @@ const BookTime = lazyPage(() => import('./pages/BookTime'));
 const Help = lazyPage(() => import('./pages/Help'));
 const GymMap = lazyPage(() => import('./pages/GymMap'));
 const Equipment = lazyPage(() => import('./pages/Equipment'));
+const MemberEquipment = lazyPage(() => import('./pages/EquipmentReferencePage'));
 const BookingHistory = lazyPage(() => import('./pages/BookingHistory'));
 const CoachingHistory = lazyPage(() => import('./pages/CoachingHistory'));
 const CoachingPackage = lazyPage(() => import('./pages/CoachingPackage'));
@@ -392,7 +393,7 @@ function App() {
           <Route path="coaching-packages/:trainerId" element={<CoachingPackage />} />
           {/* Your coach, My bookings and Rooms became Train → Coach (simplify, 2026-10-28). */}
           <Route path="coach" element={<ToCoachTab />} />
-          <Route path="equipment" element={<Equipment />} />
+          <Route path="equipment" element={<MemberEquipment />} />
           <Route path="book-class" element={<TrainPage />} />
           <Route path="booking-history" element={<ToCoachTab />} />
           <Route path="sessions" element={<BookingHistory />} />
