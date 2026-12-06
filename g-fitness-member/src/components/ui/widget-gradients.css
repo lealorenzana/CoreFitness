@@ -1,4 +1,5 @@
 @import './training-reference-colors.css';
+@import './account-theme-gradients.css';
 /* More's layered material, with bounded theme saturation for bright gym palettes. */
 :root[data-mode] .membership-pass,
 .member-train[data-train-tab="classes"] .notebook-intro {

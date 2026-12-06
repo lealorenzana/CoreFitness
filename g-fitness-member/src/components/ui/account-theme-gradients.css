@@ -1,0 +1,15 @@
+/* Account paint only: distinct gradients from the gym theme, with a visible lower glow. */
+:root[data-mode] .membership-pass { color: #fff; background: var(--training-hero-paint) !important; }
+:root[data-mode] .membership-pass :is(.membership-pass-top,.membership-pass-copy,.membership-pass-term) { color: inherit; }
+:root[data-mode] .membership-pass :is(.membership-pass-status,.membership-renew) { color: #fff; background: #00000020; }
+:root[data-mode] .membership-shortcut:nth-child(1) { color: #fff; background: var(--training-bookings-paint) !important; }
+:root[data-mode] .membership-shortcut:nth-child(2) { color: #211f24; background: var(--training-events-paint) !important; }
+:root[data-mode] .membership-shortcut:nth-child(3) { color: #fff; background: var(--training-package-paint) !important; }
+:root[data-mode] .membership-shortcut:nth-child(n) .membership-shortcut-icon { color: inherit; background: #ffffff20; }
+:root[data-mode] .membership-circle-actions > :is(a,button) > span { color: #fff; background: var(--training-session-paint) !important; }
+:root[data-mode] .membership-circle-actions > :nth-child(2) > span { color: #211f24; background: var(--training-events-paint) !important; }
+:root[data-mode] .plab-streak-open .streak-summary-widget { color: #fff; background: var(--training-ticket-paint) !important; }
+:root[data-mode] .plab-streak-open .streak-summary-widget .streak-summary-stats { background: transparent !important; border-top-color: #ffffff30; }
+:root[data-mode] .plab-streak-open .streak-summary-widget .streak-summary-stats > div + div { border-left-color: #ffffff30; }
+:root[data-mode] .plab :is(.plab-sample,.plab-pad) { --w-ink: #fff; color: #fff !important; background: var(--training-session-paint) !important; }
+:root[data-mode] .plab :is(.plab-sample,.plab-pad):nth-child(even) { --w-ink: #fff; background: var(--training-package-paint) !important; }
