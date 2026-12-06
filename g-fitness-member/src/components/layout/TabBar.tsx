@@ -63,10 +63,10 @@ export default function TabBar() {
         className="flex-none flex items-stretch relative z-40"
         style={{
           height: 'var(--bar-height)',
-          // Frosted glass over the ambient colours (2026-11-07).
-          background: 'var(--bar-glass)',
-          backdropFilter: 'blur(20px) saturate(160%)',
-          WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+          // A solid black dock stays consistent across every member page.
+          background: '#000',
+          backdropFilter: 'none',
+          WebkitBackdropFilter: 'none',
           borderTop: '1px solid rgb(var(--hair-rgb, 233 233 237) / 0.12)',
           padding: '0 14px 8px',
         }}
@@ -94,7 +94,7 @@ export default function TabBar() {
               style={{
                 gap: 5,
                 paddingTop: 9,
-                color: isActive ? 'var(--color-primary-400)' : 'var(--color-text-muted)',
+                color: isActive ? 'var(--color-primary-400)' : '#9999a8',
               }}
             >
               {/* The mark scales open on the tab you land on and closes on the
@@ -126,7 +126,7 @@ export default function TabBar() {
           }}
           aria-current={menuOpen ? 'page' : undefined}
           className="flex-1 flex flex-col items-center justify-start noc-press"
-          style={{ gap: 5, paddingTop: 9, color: menuOpen ? 'var(--color-primary-400)' : 'var(--color-text-muted)' }}
+          style={{ gap: 5, paddingTop: 9, color: menuOpen ? 'var(--color-primary-400)' : '#9999a8' }}
         >
           <span aria-hidden className="noc-mark" style={{ width: 16, height: 2, borderRadius: 1, background: 'var(--color-primary)', transform: menuOpen ? 'scaleX(1)' : 'scaleX(0)' }} />
           <DotsNine size={20} weight={menuOpen ? 'fill' : 'regular'} />
