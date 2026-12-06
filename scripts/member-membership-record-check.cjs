@@ -3,9 +3,13 @@ const checks=String.raw`
   DB.payments=[{id:'pay-test',member_id:MEMBER,amount:1500,method:'cash',status:'completed',paid_on:dstr(-2),created_at:iso(-2,10),invoice_number:'LAB-TEST',plan_name:'Premium'}];
   DB.membership_events=[{id:'freeze-1',member_id:MEMBER,kind:'freeze',reason:'Travel',created_at:iso(-10,10)}];
   await page.addInitScript(()=>window.__CF_NO_TOURS=true);await go('/member/membership',ME);
-  has('one Records shortcut',await page.getByRole('link',{name:/Records Payments/}).count()===1);
+  has('one Records shortcut',await page.locator('.membership-payment-widget').count()===1);
+  has('payment snapshot uses recorded payment',await page.locator('.membership-payment-widget').getByText('Last payment',{exact:true}).count()===1&&await page.locator('.membership-payment-amount').innerText()!=='' );
   has('shortcut boxes equal size',await page.locator('.membership-shortcuts').evaluate(e=>{const a=[...e.children].map(x=>x.getBoundingClientRect());return a.every(x=>Math.abs(x.height-a[0].height)<1&&Math.abs(x.width-a[0].width)<1)}));
   has('Training style account tabs',await page.locator('.membership-tabs [role=tablist]').evaluate(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(e).borderRadius==='0px'));
+  has('calendar week uses seven dates',await page.locator('.membership-mini-calendar > span').count()===7);
+  has('waiver widget present',await page.locator('.membership-waiver-widget .membership-waiver-status').count()===1);
+  await page.screenshot({path:'.tmp-shots/membership-widgets.png'});
   has('bottom details removed',await page.locator('.membership-options-record').count()===0);
   await page.getByRole('button',{name:'Details',exact:true}).click();
   const record=page.locator('.membership-options-record');await record.waitFor();
@@ -21,6 +25,7 @@ const checks=String.raw`
   has('membership history available',await page.getByText('Membership frozen',{exact:true}).count()===1);
   await go('/member/payments',ME);await page.waitForURL('**/member/activity?filter=payments');has('old payments link reaches records',true);
   await go('/member/pause-or-cancel?kind=freeze',ME);has('pause form opens directly',await page.getByRole('textbox').count()>0);
+  DB.payments=[];await go('/member/membership',ME);has('no payments state',await page.locator('.membership-payment-widget').getByText('No payments yet',{exact:true}).count()===1&&await page.locator('.membership-payment-amount').count()===0);
   has('no runtime errors',errs.length===0,errs.join(';'));console.log(out.join('\n'));if(out.some(s=>s.includes('MISSING')))throw Error('Membership record check failed');
 `;
 (async()=>{let browser;const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5221','--strictPort'],{cwd:'g-fitness-member',stdio:'ignore',windowsHide:true});try{await new Promise(r=>setTimeout(r,2500));browser=await chromium.launch({headless:true,channel:'chrome'});const context=await browser.newContext({serviceWorkers:'block'});await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await eval('('+fixture+checks+'\n})')(await context.newPage());}finally{await browser?.close();server.kill();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -7,7 +7,7 @@ import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  CaretRight, Check, Minus, Receipt, CalendarDots, FileText, Info, Pause, X, IdentificationCard, ChartLineUp, Trophy,
+  CaretRight, Check, Minus, Receipt, CalendarDots, FileText, Info, Pause, X, IdentificationCard, ChartLineUp, Trophy, ArrowUpRight, ArrowRight,
 } from '@phosphor-icons/react';
 import { Page } from '../components/ui/page';
 import '../components/ui/page-hero.css';
@@ -202,11 +202,35 @@ export default function MembershipHub() {
       <section aria-label="Membership shortcuts" data-you-rows>
         <div className="membership-shortcuts">
           {youRows.map(({ path, icon: Icon, label, meta }) => (
-            <Link key={path} to={path} title={meta} className="membership-shortcut">
-              <span className="membership-shortcut-icon"><Icon size={22} weight="fill" aria-hidden="true" /></span>
-              <span className="membership-shortcut-label">{label}</span>
-              <small>{tileNote[path]}</small>
-              <b>{tileValue[path]}</b>
+            <Link key={path} to={path} title={meta} className={`membership-shortcut${path === '/member/activity' ? ' membership-payment-widget' : path === '/member/attendance-history' ? ' membership-calendar-widget' : path === '/member/waiver' ? ' membership-waiver-widget' : ''}`}>
+              {path === '/member/activity' ? <>
+                <span className="membership-payment-top"><span className="membership-shortcut-icon"><Icon size={20} weight="fill" aria-hidden /></span><ArrowUpRight size={18} aria-hidden /></span>
+                <span className="membership-payment-caption">{hub.paymentsFailed ? 'Payments unavailable' : hub.lastPayment ? 'Last payment' : 'No payments yet'}</span>
+                {hub.lastPayment && !hub.paymentsFailed && <>
+                  <strong className="membership-payment-amount">{new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 }).format(hub.lastPayment.amount)}</strong>
+                  <small className="membership-payment-meta">{new Date(`${hub.lastPayment.paidOn}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} &middot; {({ cash: 'Cash', gcash: 'GCash', maya: 'Maya', card: 'Card', bank_transfer: 'Bank transfer', bank: 'Bank transfer', paymongo: 'PayMongo', qrph: 'QR Ph' } as Record<string,string>)[hub.lastPayment.method.toLowerCase()] ?? hub.lastPayment.method}</small>
+                </>}
+                <span className="membership-payment-link">View records <ArrowRight size={14} aria-hidden /></span>
+              </> : path === '/member/attendance-history' ? <>
+                <span className="membership-calendar-heading"><span>Attendance</span><ArrowUpRight size={17} aria-hidden /></span>
+                <span className="membership-calendar-month">{new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}<small>This week</small></span>
+                <span className="membership-mini-calendar" aria-label="This week's visit days">
+                  {weekDays.map(({ key, letter, today }) => <span key={key} data-today={today || undefined} data-visit={hub.weekVisits?.includes(key) || undefined} aria-label={`${key}${hub.weekVisits?.includes(key) ? ', visited' : ''}${today ? ', today' : ''}`}><small>{letter}</small><i>{Number(key.slice(-2))}</i></span>)}
+                </span>
+                <span className="membership-calendar-total"><strong>{t ? `${t.visitDays} ${t.visitDays === 1 ? 'visit' : 'visits'}` : 'View visits'}</strong><small>{t ? 'This membership' : 'Attendance history'}</small></span>
+                {hub.weekVisits === null && <small>Weekly visits unavailable</small>}
+              </> : path === '/member/waiver' ? <>
+                <span className="membership-payment-top"><span className="membership-shortcut-icon"><FileText size={20} weight="fill" aria-hidden /></span><ArrowUpRight size={18} aria-hidden /></span>
+                <span className="membership-payment-caption">Your waiver</span>
+                <strong className="membership-waiver-status">{waiver?.acceptedAt ? <><Check size={19} weight="bold" aria-hidden /> Signed</> : waiver ? 'Ready to sign' : 'None published'}</strong>
+                <small className="membership-waiver-note">{waiver?.acceptedAt ? new Date(waiver.acceptedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : waiver ? (waiver.required ? 'Required before booking' : 'Review and sign your waiver') : 'Your gym has no waiver to sign'}</small>
+                <span className="membership-payment-link">{waiver && !waiver.acceptedAt ? 'Review waiver' : 'View waiver'} <ArrowRight size={14} aria-hidden /></span>
+              </> : <>
+                <span className="membership-shortcut-icon"><Icon size={22} weight="fill" aria-hidden="true" /></span>
+                <span className="membership-shortcut-label">{label}</span>
+                <small>{tileNote[path]}</small>
+                <b>{tileValue[path]}</b>
+              </>}
             </Link>
           ))}
           <div className="membership-circle-actions" aria-label="Manage membership">
@@ -242,8 +266,8 @@ export default function MembershipHub() {
         <section className="membership-stats" aria-label="Your activity this membership">
           {/* The reference's chart (owner, 2026-12-04): the four counts the desk also reads, as bars to scale. */}
           <div className="membership-stats-band">
-            <strong>Your activity</strong>
-            <span>{t.elapsedDays} {t.elapsedDays === 1 ? 'day' : 'days'} in</span>
+            <h2>Your activity</h2>
+            <span>This membership &middot; {t.elapsedDays} {t.elapsedDays === 1 ? 'day' : 'days'}</span>
           </div>
           {hub.weekVisits && (
             <div className="membership-week" aria-label={`This week: ${hub.weekVisits.length} ${hub.weekVisits.length === 1 ? 'visit' : 'visits'}`}>
@@ -257,24 +281,16 @@ export default function MembershipHub() {
               </div>
             </div>
           )}
-          <div className="membership-bars">
+          <dl className="membership-activity-figures">
             {([
               [t.visitDays, t.visitDays === 1 ? 'Visit day' : 'Visit days'],
               [t.classes, t.classes === 1 ? 'Class' : 'Classes'],
               [t.sessions, '1-on-1'],
               [t.workouts, t.workouts === 1 ? 'Workout' : 'Workouts'],
-            ] as const).map(([value, label], _i, all) => {
-              const most = Math.max(...all.map(([v]) => v));
-              return (
-                <div key={label} className="membership-bar">
-                  <span style={{ height: `${most ? Math.max(30, (value / most) * 100) : 30}%` }}>
-                    <b><CountNumber value={value} /></b>
-                    <small>{label}</small>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+            ] as const).map(([value, label]) => (
+              <div key={label}><dt>{label}</dt><dd><CountNumber value={value} /></dd></div>
+            ))}
+          </dl>
           {rate != null && (
             <p className="membership-rate">
               You came in on {Math.round(rate * 100)}% of the days so far

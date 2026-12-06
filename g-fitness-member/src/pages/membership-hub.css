@@ -180,3 +180,45 @@
 .membership-shortcuts { grid-auto-rows: 1fr; }
 .membership-shortcuts > :is(.membership-shortcut,.membership-circle-actions) { min-height: 180px; height: 100%; box-sizing: border-box; }
 @media (max-width: 350px) { .member-clean-shell main .membership-tabs [role="tab"] { font-size: 11px; } .membership-tabs [role="tab"] > span { gap: 3px !important; } }
+
+.membership-payment-widget { gap: 0; }
+.membership-payment-top { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 14px; }
+.membership-payment-top .membership-shortcut-icon { width: 36px; height: 36px; margin: 0; }
+.membership-payment-caption { font-size: 12px; font-weight: 600; line-height: 1.4; }
+.membership-payment-amount { display: block; margin-top: 4px; font-size: clamp(23px,6vw,29px); font-weight: 750; letter-spacing: -.035em; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.membership-payment-meta { margin-top: 5px; font-size: 11px; line-height: 1.4; }
+.membership-payment-link { display: inline-flex; align-items: center; gap: 5px; margin-top: auto; padding-top: 14px; font-size: 11px; font-weight: 650; }
+
+.membership-calendar-widget { gap: 0; }
+.membership-calendar-heading { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 12px; font-weight: 700; }
+.membership-calendar-month { display: flex; justify-content: space-between; gap: 4px; width: 100%; margin-top: 16px; font-size: 10px; font-weight: 650; }
+.membership-calendar-month small { font-size: 9px; font-weight: 400; }
+.membership-mini-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; width: 100%; margin: 10px 0 14px; }
+.membership-mini-calendar > span { display: grid; justify-items: center; gap: 5px; min-width: 0; }
+.membership-mini-calendar small { font-size: 9px; }
+.membership-mini-calendar i { display: grid; place-items: center; width: 19px; height: 23px; border-radius: 6px; font-size: 10px; font-style: normal; font-weight: 650; }
+.membership-mini-calendar [data-visit] i { background: var(--on-secondary); color: var(--color-secondary); }
+.membership-mini-calendar [data-today] i { outline: 1px solid currentColor; outline-offset: 1px; }
+.membership-calendar-total { display: flex; flex-direction: column; gap: 2px; width: 100%; margin-top: auto; padding-top: 10px; border-top: 1px solid currentColor; }
+.membership-calendar-total strong { font-size: 20px; line-height: 1.1; font-weight: 750; }
+.membership-calendar-total small { font-size: 10px; }
+
+.membership-waiver-widget { gap: 0; }
+.membership-waiver-widget .membership-payment-top .membership-shortcut-icon { border-radius: 9px; }
+.membership-waiver-status { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 23px; line-height: 1.2; letter-spacing: -.02em; font-weight: 750; }
+.membership-waiver-note { margin-top: 6px; font-size: 11px; line-height: 1.4; }
+
+/* Activity follows the Attendance record's measured, flat statistics. */
+.membership-dashboard .membership-stats { border-radius: 0; border: 0; border-top: 3px solid var(--color-primary); padding-top: 20px; background: transparent; box-shadow: none; animation: none; }
+:root[data-mode] .membership-stats-band { display: flex; align-items: flex-start; flex-direction: column; gap: 5px; padding: 0 0 18px; background: transparent; }
+.membership-stats-band h2 { font-size: 20px; font-weight: 720; letter-spacing: -.025em; }
+.membership-stats-band span { padding: 0; border-radius: 0; color: var(--color-text-muted); background: transparent; font-size: 12px; font-weight: 400; }
+.membership-stats .membership-week { padding: 15px 0 18px; border-block: 1px solid var(--color-separator); }
+.membership-stats .membership-week i { width: 26px; height: 26px; }
+.membership-activity-figures { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 20px 0 0; }
+.membership-activity-figures > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 0 18px 20px 0; }
+.membership-activity-figures > div:nth-child(even) { padding-left: 20px; padding-right: 0; border-left: 1px solid var(--color-separator); }
+.membership-activity-figures > div:nth-child(n+3) { padding-top: 20px; border-top: 1px solid var(--color-separator); }
+.membership-activity-figures dt { color: var(--color-text-secondary); font-size: 12px; }
+.membership-activity-figures dd { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.membership-stats .membership-rate { margin-top: 0; padding: 16px 0 0; border-top: 1px solid var(--color-separator); font-size: 12px; line-height: 1.6; }
