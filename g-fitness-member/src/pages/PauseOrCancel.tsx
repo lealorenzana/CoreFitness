@@ -1,9 +1,10 @@
-import { ArrowsLeftRight, CaretRight, PauseCircle, XCircle } from '@phosphor-icons/react';
+import { ArrowsLeftRight } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import { Page, PageTitle } from '../components/ui/page';
-import { PageHero } from '../components/ui/PageHero';
-import { LineRow, NocButton, SectionHead, StatusPill } from '../components/ui/noc';
+import { RecordHead, RecordSection } from '../components/account/record';
+import './pause-record.css';
+import { LineRow, NocButton, StatusPill } from '../components/ui/noc';
 import { Field, TextInput } from '../components/ui/Field';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
@@ -134,14 +135,14 @@ export default function PauseOrCancel() {
   const word = (k: 'freeze' | 'cancel') => (k === 'freeze' ? 'pause' : 'cancellation');
 
   return (
-    <Page className="has-page-hero cf-panels">
+    <Page className="member-compact-page profile-record-page pause-record-page">
       <PageTitle
         back
         fallback="/member/membership"
         title="Pause or cancel"
       />
-      <PageHero label="Pause or cancel" kicker="Your membership" lead="Pause it," accent="or end it."
-        text="Ask the desk. They make the change, and you see their answer here." art="/images/pause-hero.png" />
+      <article className="pr-document">
+        <RecordHead kind="Your membership" title="Membership requests">Ask the desk to pause or end your membership. Your membership changes only when the desk approves and processes your request.</RecordHead>
 
       {/* Nothing to ask about. Said plainly rather than showing a form that
           would be refused by the database a second later. */}
@@ -154,8 +155,7 @@ export default function PauseOrCancel() {
       {/* An ask already in flight. The member can take it back; they cannot
           grant it, and neither can this screen. */}
       {open && (
-        <section>
-          <SectionHead title="You asked" />
+        <RecordSection id="pause-request" number="01" title="Your request">
           <LineRow
             title={open.kind === 'freeze'
               ? `Pause for ${open.requestedDays} days`
@@ -172,72 +172,46 @@ export default function PauseOrCancel() {
             onClick={() => void withdraw()} disabled={busy}>
             Withdraw this
           </NocButton>
-        </section>
+        </RecordSection>
       )}
 
       {/* The desk's answer, kept: the reason they gave is the whole point of
           having recorded the ask at all. */}
       {request && request.status === 'declined' && (
-        <section>
-          <SectionHead title="The desk replied" />
+        <RecordSection id="pause-reply" number="01" title="The desk replied">
           <LineRow
             title={`Your ${word(request.kind)} request was not granted`}
             meta={request.closeNote ?? 'No reason given.'}
             action={<StatusPill label="Closed" tone="muted" />}
             last
           />
-        </section>
+        </RecordSection>
       )}
 
       {request && request.status === 'granted' && (
-        <section>
-          <SectionHead title="Done" />
+        <RecordSection id="pause-done" number="01" title="Request completed">
           <LineRow
             title={request.kind === 'freeze' ? 'Your membership was paused' : 'Your membership was cancelled'}
             meta={request.closedAt ? stamp(request.closedAt) : ''}
             action={<StatusPill label="Granted" tone="structure" />}
             last
           />
-        </section>
+        </RecordSection>
       )}
 
       {/* The two asks. Hidden while one is open: a second ask would replace the
           first (0118 does that deliberately), but offering it here would read
           as "ask twice, get answered twice". */}
       {membership && !open && (
-        <section>
-          <SectionHead title="What do you need?" />
+        <RecordSection id="membership-change" number="01" title={kind === 'freeze' ? 'Request a pause' : kind === 'cancel' ? 'Request a cancellation' : 'What do you need?'}>
+          <nav className="pr-section-picker" aria-label="Membership request type">
+            <button type="button" aria-pressed={kind==='freeze'} disabled={membership.status==='frozen'||busy} onClick={()=>{setKind('freeze');setReason('');}}>Pause for a while</button>
+            <button type="button" aria-pressed={kind==='cancel'} disabled={busy} onClick={()=>{setKind('cancel');setReason('');}}>Cancel my membership</button>
+          </nav>
+          {membership.status==='frozen' && <p className="pr-section-note">Already paused. Ask the desk to restart your membership.</p>}
 
-          {kind === null && (
-            <>
-              <LineRow
-                icon={PauseCircle} tone="info"
-                action={membership.status === 'frozen' ? undefined : <CaretRight size={14} />} actionTone="muted"
-                title="Pause for a while"
-                meta={membership.status === 'frozen'
-                  ? 'Already paused — ask the desk to restart it'
-                  : 'Away, injured, or short of money for a month'}
-                dim={membership.status === 'frozen'}
-                onClick={membership.status === 'frozen' ? undefined : () => { setKind('freeze'); setReason(''); }}
-              />
-              <LineRow
-                icon={XCircle} tone="info" action={<CaretRight size={14} />} actionTone="muted"
-                title="Cancel my membership"
-                meta="Stop it for good. You may be owed part of this term back."
-                onClick={() => { setKind('cancel'); setReason(''); }}
-                last={!canTransfer}
-              />
-              {canTransfer && (
-                <LineRow
-                  icon={ArrowsLeftRight} tone="info" action={<CaretRight size={14} />} actionTone="muted"
-                  title="Transfer to someone"
-                  meta="Give your remaining days to another person"
-                  onClick={() => navigate('/member/transfer')}
-                  last
-                />
-              )}
-            </>
-          )}
+          {kind===null && <p className="pr-section-note">Choose a request above. The desk will review the reason and get back to you.</p>}
+          {canTransfer && <button type="button" className="pr-link pause-transfer-link" onClick={()=>navigate('/member/transfer')}><ArrowsLeftRight size={15} aria-hidden />Transfer to someone</button>}
 
           {kind === 'freeze' && (
             <div style={{ marginTop: 8 }}>
@@ -324,8 +298,9 @@ export default function PauseOrCancel() {
               </NocButton>
             </div>
           )}
-        </section>
+        </RecordSection>
       )}
+      </article>
     </Page>
   );
 }

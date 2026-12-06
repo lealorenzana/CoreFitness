@@ -1,0 +1,7 @@
+.pause-record-page .pr-section-head h2 > span { display:none; }
+.pause-record-page .pr-section-picker { margin:12px 0 18px; }
+.pause-record-page .pr-section-picker button:disabled { opacity:.45; cursor:default; }
+.pause-record-page .pause-transfer-link { margin-bottom:14px; }
+.pause-record-page .noc-row { background:transparent; border-radius:0; }
+.pause-record-page .pr-section > div:has(.field-input) { display:grid; gap:14px; }
+.pause-record-page .member-page-header { --member-page-header-bg:var(--color-bg); background:var(--color-bg); }

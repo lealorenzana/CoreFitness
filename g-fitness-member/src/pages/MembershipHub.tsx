@@ -7,7 +7,7 @@ import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  CaretRight, Check, ClockCounterClockwise, Gear, Minus, UserCircle, Receipt, CalendarDots, FileText,
+  CaretRight, Check, ClockCounterClockwise, Minus, Receipt, CalendarDots, FileText,
 } from '@phosphor-icons/react';
 import { Page } from '../components/ui/page';
 import '../components/ui/page-hero.css';
@@ -63,7 +63,7 @@ export default function MembershipHub() {
   const gymApp = useGymApp();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [detail, setDetail] = useState<'plan'|'history'|'account'>('plan');
+  const [detail, setDetail] = useState<'plan'|'history'>('plan');
   const offered: YouTab[] = [
     ...(moduleOn(gymApp, 'progress') ? ['progress' as const] : []),
     ...(moduleOn(gymApp, 'engagement') ? ['badges' as const] : []),
@@ -166,11 +166,7 @@ export default function MembershipHub() {
     '/member/attendance-history': t ? 'This membership' : 'Month by month', '/member/waiver': 'Status',
   };
 
-  const account: { label: string; icon: typeof Gear; to: string }[] = [
-    { label: 'Profile', icon: UserCircle, to: '/member/profile' },
-    // Password and email are inside Settings → Account & app.
-    { label: 'Settings', icon: Gear, to: '/member/settings' },
-  ];
+
 
   return (
     <Page className={tab === 'membership' ? 'membership-dashboard' : undefined}>
@@ -294,7 +290,6 @@ export default function MembershipHub() {
         <nav className="pr-section-picker" aria-label="Membership detail sections">
           {home.access && <button type="button" aria-pressed={detail==='plan'} onClick={()=>setDetail('plan')}>Plan includes</button>}
           {hub.events.length>0 && <button type="button" aria-pressed={detail==='history'} onClick={()=>setDetail('history')}>History {hub.events.length}</button>}
-          <button type="button" aria-pressed={detail==='account'||detail==='plan'&&!home.access} onClick={()=>setDetail('account')}>Account</button>
         </nav>
         {home.access && (
           <RecordSection id="membership-plan" number="01" title={`What ${home.planName ?? 'your plan'} includes`} hidden={detail!=='plan'}>
@@ -339,16 +334,7 @@ export default function MembershipHub() {
           </RecordSection>
         )}
 
-        <RecordSection id="membership-account" number="03" title="Account" hidden={detail!=='account'&&(detail!=='plan'||!!home.access)}>
-          {account.map(({ label, icon: Icon, to }) => (
-            <button key={to} onClick={() => navigate(to)} className="w-full flex items-center text-left noc-press-soft"
-              style={{ gap: 12, padding: '12px 0', borderBottom: '1px solid var(--color-separator)', fontSize: 14, color: 'var(--color-text-primary)' }}>
-              <Icon size={17} style={{ color: 'var(--color-primary-300)' }} aria-hidden />
-              <span className="flex-1">{label}</span>
-              <CaretRight size={14} style={{ color: 'var(--color-text-muted)' }} aria-hidden />
-            </button>
-          ))}
-        </RecordSection>
+
       </article>
       </>)}
 

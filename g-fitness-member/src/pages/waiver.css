@@ -6,10 +6,10 @@
 .wv-sheet {
   display: grid; padding: 22px 20px 20px; border-radius: 8px;
   border: 1px solid var(--wv-hair); border-top: 3px solid var(--fill-primary, var(--color-primary));
-  background: var(--raised-solid, var(--color-surface));
-  box-shadow: 0 18px 40px -30px rgb(0 0 0 / .7);
+  background: transparent;
+  box-shadow: none;
 }
-:root[data-mode="light"] .wv-sheet { background: var(--surface-solid, #fff); box-shadow: 0 12px 30px -24px rgb(20 20 40 / .35); }
+:root[data-mode="light"] .wv-sheet { background: transparent; box-shadow: none; }
 
 /* ── head ── */
 .wv-head { display: grid; gap: 6px; }
