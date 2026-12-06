@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ArrowCounterClockwise, ArrowLeft, CalendarBlank, Check, Flame, PencilSimple, Trophy } from '@phosphor-icons/react';
 import GlassSheet from '../ui/GlassSheet';
 import { NocButton } from '../ui/noc';
@@ -18,7 +18,7 @@ const REASON: Record<string, string> = { sick: 'sick', injury: 'injury', gym_clo
 const shortDate = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
 
 /**
- * The streak (0151/0152): a compact summary with activity, target and history views.
+ * Weekly consistency, followed by a training calendar and focused target/history views.
  * Counts and restore eligibility remain the server’s decision.
  */
 export default function StreakSheet({
@@ -32,6 +32,11 @@ export default function StreakSheet({
 }) {
   const id = useId();
   const [section, setSection] = useState<'activity'|'target'|'history'>('activity');
+  const contentRef = useRef<HTMLDivElement>(null);
+  const navigate = (next: typeof section) => {
+    setSection(next);
+    contentRef.current?.parentElement?.scrollTo({ top: 0, behavior: 'instant' });
+  };
   const sections = [{key:'activity',label:'Activity'},{key:'target',label:'Target'},{key:'history',label:'History'}] as const;
   const [target, setTarget] = useState(card.target);
   const [nudges, setNudges] = useState(card.nudges);
@@ -65,25 +70,7 @@ export default function StreakSheet({
     <GlassSheet open={open} onClose={onClose} className="streak-settings-sheet" title="Your gym streak"
       leading={<button type="button" className="streak-page-back" aria-label="Back" onClick={onClose}><ArrowLeft size={20}/></button>}
       footer={section==='target'?<NocButton variant="fill" className="w-full" onClick={() => void save()} disabled={saving}>{saving ? 'Saving…' : 'Save target'}</NocButton>:undefined}>
-      <div className="streak-story streak-settings-content">
-        <section className="streak-summary-widget" aria-label="Current streak">
-          <div className="streak-summary-heading"><Flame size={15} weight="fill" aria-hidden />Current streak<span>{card.frozen?'Paused':TIER_LABEL[tier]}</span></div>
-          <div className="streak-summary-main">
-            <div><strong className="streak-summary-number">{card.current}</strong><span>{card.current===1?'week in a row':'weeks in a row'}</span></div>
-            <button type="button" className="streak-story-art" data-state={card.frozen ? 'frozen' : card.current > 0 || card.daysThisWeek >= card.target ? 'lit' : 'resting'}
-              aria-label="Play the streak mascot animation" onClick={event => {
-                setReaction(value => value + 1);
-                if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) event.currentTarget.animate([
-                  { transform: 'scale(1)' }, { transform: 'scale(1.12,.88)', offset: .18 },
-                  { transform: 'translateY(-9px) scale(.94,1.08)', offset: .48 },
-                  { transform: 'translateY(0) scale(1.04,.96)', offset: .8 }, { transform: 'scale(1)' },
-                ], { duration: 650, easing: 'ease-in-out' });
-              }}>
-              <picture key={reaction}><source media="(prefers-reduced-motion: reduce)" srcSet="/images/streak-flame-companion.png" /><img src="/images/streak-flame-idle.gif" alt="" /></picture>
-            </button>
-          </div>
-          <div className="streak-summary-stats"><button type="button" className="streak-best-widget" onClick={()=>setSection('history')}><Trophy size={14}/><span>Best streak</span><strong>{best} {best===1?'week':'weeks'}</strong></button><button type="button" onClick={()=>setSection('target')}><CalendarBlank size={14}/><span>Target</span><strong>{card.target} days</strong></button></div>
-        </section>
+      <div ref={contentRef} className="streak-story streak-settings-content">
       {offer && (
         <section className="streak-restore-notice" aria-label="Restore your streak">
           <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)' }}>
@@ -107,32 +94,57 @@ export default function StreakSheet({
           const keys=['ArrowLeft','ArrowRight','Home','End'];if(!keys.includes(event.key))return;
           event.preventDefault();const at=sections.findIndex(s=>s.key===section);
           const next=event.key==='Home'?0:event.key==='End'?2:(at+(event.key==='ArrowRight'?1:2))%3;
-          setSection(sections[next].key);(event.currentTarget.querySelectorAll('[role="tab"]')[next] as HTMLButtonElement)?.focus();
-        }}>{sections.map(s=><button key={s.key} type="button" id={`${id}-${s.key}`} role="tab" aria-selected={section===s.key} aria-controls={`${id}-panel`} tabIndex={section===s.key?0:-1} onClick={()=>setSection(s.key)}>{s.label}</button>)}</div>
+          navigate(sections[next].key);(event.currentTarget.querySelectorAll('[role="tab"]')[next] as HTMLButtonElement)?.focus();
+        }}>{sections.map(s=><button key={s.key} type="button" id={`${id}-${s.key}`} role="tab" aria-selected={section===s.key} aria-controls={`${id}-panel`} tabIndex={section===s.key?0:-1} onClick={()=>navigate(s.key)}>{s.label}</button>)}</div>
         <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${section}`} className="streak-section-content">
         {section==='activity'&&<>
+        <section className="streak-summary-widget" aria-label="Current streak">
+          <div className="streak-summary-heading"><Flame size={15} weight="fill" aria-hidden />YOUR CONSISTENCY<span>{card.frozen?'Paused':TIER_LABEL[tier]}</span></div>
+          <div className="streak-summary-main">
+            <div><strong className="streak-summary-number">{card.current}</strong><span>{card.current===1?'week in a row':'weeks in a row'}</span></div>
+            <button type="button" className="streak-story-art" data-state={card.frozen ? 'frozen' : card.current > 0 || card.daysThisWeek >= card.target ? 'lit' : 'resting'}
+              aria-label="Play the streak mascot animation" onClick={event => {
+                setReaction(value => value + 1);
+                if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) event.currentTarget.animate([
+                  { transform: 'scale(1)' }, { transform: 'scale(1.12,.88)', offset: .18 },
+                  { transform: 'translateY(-9px) scale(.94,1.08)', offset: .48 },
+                  { transform: 'translateY(0) scale(1.04,.96)', offset: .8 }, { transform: 'scale(1)' },
+                ], { duration: 650, easing: 'ease-in-out' });
+              }}>
+              <picture key={reaction}><source media="(prefers-reduced-motion: reduce)" srcSet="/images/streak-flame-companion.png" /><img src="/images/streak-flame-idle.gif" alt="" /></picture>
+            </button>
+          </div>
+          <p className="streak-summary-caption">{card.frozen ? 'Your progress is safe while your membership is frozen.' : card.current > 0 ? 'One week at a time. Keep showing up for yourself.' : 'Your next chapter starts with this week.'}</p>
+          <div className="streak-summary-stats"><button type="button" className="streak-best-widget" onClick={()=>navigate('history')}><Trophy size={14}/><span>Best streak</span><strong>{best} {best===1?'week':'weeks'}</strong></button><button type="button" onClick={()=>navigate('target')}><CalendarBlank size={14}/><span>Target</span><strong>{card.target} days</strong></button></div>
+        </section>
           <section className="streak-week-overview" aria-label="This week">
-            <div className="streak-week-heading"><h3>This week</h3><span><strong>{card.daysThisWeek}</strong> / {card.target} training days</span><button type="button" aria-label="Edit weekly target" onClick={()=>setSection('target')}><PencilSimple size={14}/></button></div>
+            <p className="streak-chapter">01 / KEEP IT GOING</p>
+            <div className="streak-week-heading"><h3>This week</h3><span><strong>{card.daysThisWeek}</strong> / {card.target} training days</span><button type="button" aria-label="Edit weekly target" onClick={()=>navigate('target')}><PencilSimple size={14}/></button></div>
             <div className="streak-story-days" aria-label="Your training days this week">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((day,i)=><div key={day} data-done={!!card.week[i]} data-today={i===card.todayIndex} aria-label={`${day}${card.week[i]?', trained':''}${i===card.todayIndex?', today':''}`}><small>{day.slice(0,1)}</small><span>{card.week[i]?<Check size={15} weight="bold"/>:Number(addDays(todayKey(),i-card.todayIndex).slice(8))}</span></div>)}</div>
             <p className="streak-week-advice" data-tone={line.tone}>{line.text}</p>
+            <div className="streak-week-progress" role="progressbar" aria-label="Weekly training target" aria-valuemin={0} aria-valuemax={card.target} aria-valuenow={Math.min(card.daysThisWeek,card.target)}><span style={{width:`${Math.min(card.daysThisWeek/card.target,1)*100}%`}} /></div>
+            <p className="streak-count-explainer">Meet your {card.target} day target to add one week to your streak. A check-in or logged workout counts as a training day.</p>
           </section>
       <section style={{ marginTop: 22 }} aria-label="Your training calendar">
+        <p className="streak-chapter">02 / EVERY DAY ADDS UP</p>
         <p className="eyebrow">Training calendar</p>
         <StreakCalendar key={`${card.current}:${card.daysThisWeek}:${card.restores.length}`} />
       </section>
 
         </>}
         {section==='target'&&<>      <section className="streak-target-settings" aria-label="Your weekly target">
-        <p className="eyebrow">Your weekly target</p>
-        <p className="streak-target-help">Choose how many days you want to train each week.</p>
+        <p className="streak-chapter">MAKE IT YOURS</p>
+        <p className="eyebrow">Find your rhythm</p>
+        <p className="streak-target-help">Choose a weekly target that fits your life. Consistency starts with a pace you can keep.</p>
         <div className="streak-target-options" role="group" aria-label="Days a week">{[2,3,4,5].map(n=><button key={n} type="button" aria-label={`${n} days`} aria-pressed={target===n} onClick={()=>setTarget(n)}><strong>{n}</strong><span>days</span>{target===n&&<Check size={12} weight="bold" aria-hidden/>}</button>)}</div>
         {planTarget&&planTarget!==target&&<button type="button" onClick={()=>setTarget(planTarget)} className="streak-plan-hint">Your training plan has {card.planDays} days a week. <b>Use {planTarget} days</b></button>}
-        <label className="streak-reminder-setting"><span><strong>Remind me before it breaks</strong><small>One message in a week, on the day you need every day left to keep it.</small></span><input type="checkbox" role="switch" checked={nudges} onChange={event=>setNudges(event.target.checked)}/></label>
-        <div className="streak-target-rules"><h3>How it works</h3><ul className="streak-rules"><li>Check in or log a workout on {card.target} days, Monday to Sunday.</li><li>Rest days never break it. Frozen weeks pause it.</li><li>Missed a week? Restore it the next day.</li></ul>{card.closedDays.length>0&&<p>The gym is closed on {closedDaysLabel(card.closedDays)}, so those days never count as days left.</p>}</div>
+        <label className="streak-reminder-setting"><span><strong>Remind me before it breaks</strong><small>One reminder when you need every remaining day to meet your weekly target.</small></span><input type="checkbox" role="switch" checked={nudges} onChange={event=>setNudges(event.target.checked)}/></label>
+        <div className="streak-target-rules"><h3>How it works</h3><ul className="streak-rules"><li>Check in or log a workout on {card.target} days, Monday to Sunday.</li><li>Rest days never break it. Frozen weeks pause it.</li><li>If a restore is available after a missed week, you can use it the next day.</li></ul>{card.closedDays.length>0&&<p>The gym is closed on {closedDaysLabel(card.closedDays)}, so those days never count as days left.</p>}</div>
       </section>
         </>}
         {section==='history'&&<>      {card.history.length > 0 && (
         <section style={{ marginTop: 22 }} aria-label="Your last twelve weeks">
+          <p className="streak-chapter">YOUR JOURNEY</p>
           <p className="eyebrow">Last 12 weeks</p>
           <StreakWeeks weeks={card.history} words={STATE_WORDS} dates />
         </section>
@@ -157,7 +169,7 @@ export default function StreakSheet({
         </div>
         <p style={{ marginTop: 26, fontSize: 12.5, color: next ? 'var(--color-secondary)' : 'var(--color-primary-300)' }}>
           {next
-            ? `${next - best} more ${next - best === 1 ? 'week' : 'weeks'} to ${next} weeks${prev ? ` — ${prev} already reached` : ''}.`
+            ? `${next - best} more ${next - best === 1 ? 'week' : 'weeks'} to ${next} weeks${prev ? ` · ${prev} already reached` : ''}.`
             : 'Every milestone reached. A whole year of showing up.'}
         </p>
       </section>

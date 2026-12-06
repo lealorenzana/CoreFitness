@@ -26,10 +26,25 @@ const extra=String.raw`
   await go('/member/home',ME);await open();
   const pane=page.locator('.streak-settings-sheet');
   has('full-height Settings-style view',await pane.evaluate(e=>e.getBoundingClientRect().height>=innerHeight*.96));has('Activity Target History sections',await page.getByRole('tablist',{name:'Streak sections'}).getByRole('tab').count()===3);
-  has('hero is compact',await page.locator('.streak-summary-widget').evaluate(e=>e.getBoundingClientRect().height<175));
+  has('focused weekly hero',await page.locator('.streak-summary-widget').evaluate(e=>e.getBoundingClientRect().height>250));has('weeks clearly explained',await page.getByText(/Meet your 3 day target to add one week/).count()===1);
   has('real current and best streak',await page.locator('.streak-summary-number').textContent()==='0'&&(await page.locator('.streak-best-widget').textContent()).includes('12 weeks'));
   has('weekly target progress retained',await page.locator('.streak-story-days > div').count()===7);
   for(const mode of ['dark','light']){await page.evaluate(async m=>(await import('/src/lib/colorMode.ts')).previewColorMode(m),mode);await page.evaluate(async()=>(await import('/src/lib/gymTheme.ts')).applyAccent('emerald','lime'));for(const width of [320,393]){await page.setViewportSize({width,height:852});await page.waitForTimeout(500);has('streak fits '+mode+width,await pane.evaluate(e=>e.scrollWidth<=e.clientWidth));has('Activity shows calendar without irrelevant footer '+mode+width,await pane.getByRole('button',{name:'Save target',exact:true}).count()===0&&await pane.locator('[data-streak-calendar]').count()===1);if(width===393)await page.screenshot({path:'.tmp-shots/streak-settings-'+mode+'.png'});}}
+  for(const mode of ['dark','light']) {
+    await page.evaluate(async m=>(await import('/src/lib/colorMode.ts')).previewColorMode(m),mode);
+    for(const section of ['History','Target','Activity']) {
+      await page.getByRole('tab',{name:section,exact:true}).click();
+      await page.waitForTimeout(300);
+      has(section+' fits '+mode,await pane.evaluate(e=>e.scrollWidth<=e.clientWidth));
+      await page.screenshot({path:'.tmp-shots/streak-'+section.toLowerCase()+'-'+mode+'.png'});
+    }
+    await pane.locator('[data-streak-calendar]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await page.screenshot({path:'.tmp-shots/streak-calendar-'+mode+'.png'});
+    has('flame training markers '+mode,await pane.locator('.streak-cal__day.is-checkin svg,.streak-cal__day.is-logged svg').count()===2);
+    await pane.getByRole('tab',{name:'Activity',exact:true}).click();
+    await page.locator('.streak-summary-widget').scrollIntoViewIfNeeded();
+  }
   await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('.streak-story-art img')?.currentSrc.includes('companion.png'));has('mascot respects reduced motion',await page.locator('.streak-story-art img').evaluate(e=>e.currentSrc.includes('companion.png')));
   await page.getByRole('button',{name:'Play the streak mascot animation',exact:true}).click();has('mascot interaction retained',true);
   await page.getByRole('button',{name:/Best streak/}).click();has('best widget opens History section',await page.getByRole('tab',{name:'History',exact:true}).getAttribute('aria-selected')==='true'&&await page.locator('[aria-label="Your last twelve weeks"]').count()===1);
@@ -44,10 +59,13 @@ const extra=String.raw`
   failSave=true;await pane.getByRole('button',{name:'Save target',exact:true}).click();await page.waitForTimeout(250);has('failed save keeps dialog',await pane.count()===1);
   failSave=false;await pane.getByRole('button',{name:'Save target',exact:true}).click();await pane.waitFor({state:'detached'});
   const saved=requests.filter(r=>r[0]==='set_streak_target').at(-1)[1];has('target and reminder saved through existing API',saved.p_target===4&&saved.p_nudges===false);
-  await open();has('saved target used on reopen',await page.getByRole('button',{name:'4 days',exact:true}).getAttribute('aria-pressed')==='true');await close();
-  streak={...streak,current:4,days_this_week:2,needed:1,target:3,frozen:true};await go('/member/home',ME);await open();has('frozen protection shown',await pane.getByText(/Paused while your membership is frozen/).count()===1);await close();
+  await open();await page.getByRole('tab',{name:'Target',exact:true}).click();has('saved target used on reopen',await page.getByRole('button',{name:'4 days',exact:true}).getAttribute('aria-pressed')==='true');await close();
+  streak={...streak,current:4,days_this_week:2,needed:1,target:3,week:[true,false,true,false,false,false,false],frozen:true};await go('/member/home',ME);await open();has('frozen protection shown',await pane.getByText(/Paused while your membership is frozen/).count()===1);await page.screenshot({path:'.tmp-shots/streak-frozen.png'});await close();
   streak={...streak,current:0,frozen:false,restore:{week:dstr(-7),lost:6,restored_to:5,until:dstr(0),allowance:2,used:1,left:1}};await go('/member/home',ME);await open();await pane.getByRole('button',{name:'Restore 5 weeks',exact:true}).click();await page.waitForTimeout(250);has('restore action preserved',requests.some(r=>r[0]==='restore_my_streak')&&await page.locator('.streak-summary-number').textContent()==='5');
   await page.keyboard.press('Escape');has('close by Escape retained',await pane.count()===0);
+  streak={...streak,current:5,restore:null,lapse:{ended_on:dstr(-1),renew_by:dstr(5),in_grace:true,grace_weeks:1},restores:[{week:dstr(-14),kind:'member',reason:null}]};
+  await go('/member/home',ME);await open();has('membership lapse guidance preserved',await pane.getByText(/Paused. Renew by/).count()===1);
+  await page.getByRole('tab',{name:'History',exact:true}).click();has('restore history preserved',await pane.getByText(/Week of .* by you/).count()===1);await close();
   has('no runtime errors',errs.length===0,errs.join(';'));
   console.log(out.join('\n'));if(out.some(s=>s.includes('MISSING')))throw Error('Streak Settings checks failed');
 `;

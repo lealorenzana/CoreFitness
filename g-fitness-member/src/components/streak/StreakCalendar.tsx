@@ -72,7 +72,8 @@ export default function StreakCalendar() {
               return (
                 <span key={key} role="gridcell" className={`streak-cal__day ${cls}${key === today ? ' is-today' : ''}`}
                   aria-label={`${key}${day?.checkin ? ', checked in' : day?.logged ? ', workout logged' : ''}`}>
-                  {inMonth ? Number(key.slice(8)) : ''}
+                  {inMonth && (day?.checkin || day?.logged) && <Flame size={17} weight={day.checkin ? 'fill' : 'regular'} aria-hidden />}
+                  <span>{inMonth ? Number(key.slice(8)) : ''}</span>
                 </span>
               );
             })}
