@@ -38,7 +38,7 @@ const TrainerHub = lazyPage(() => import('./pages/trainer/TrainerHub'));
 const TrainerSetup = lazyPage(() => import('./pages/trainer/TrainerSetup'));
 const ProgressPhotos = lazyPage(() => import('./pages/ProgressPhotos'));
 const CoachPlaceRedirect = lazyPage(() => import('./pages/CoachPlaceRedirect'));
-const ShopMenu = lazyPage(() => import('./pages/ShopMenu'));
+const ShopMenu = lazyPage(() => import('./pages/ShopReferencePage'));
 const PlanBuilder = lazyPage(() => import('./pages/PlanBuilder'));
 const WorkoutTracker = lazyPage(() => import('./pages/WorkoutTracker'));
 const Routines = lazyPage(() => import('./pages/Routines'));
