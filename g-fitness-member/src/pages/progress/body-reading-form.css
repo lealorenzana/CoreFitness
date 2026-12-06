@@ -1,10 +1,16 @@
-/* Focused reading form: open black surfaces, no tinted question cards. */
-:root:not([data-mode="light"]) #phone-overlay-root [role="dialog"]:has(.body-reading-input) { background:#000 !important; }
-#phone-overlay-root [role="dialog"]:has(.body-reading-input) .flow-question { background:transparent !important; border:0 !important; box-shadow:none !important; }
-.body-reading-input { padding-block:20px; }
-#phone-overlay-root [role="dialog"]:has(.body-reading-input) .flow-bmi { background:transparent; border-top:1px solid var(--color-hairline); border-radius:0; padding:16px 0; margin-top:24px; }
-#phone-overlay-root [role="dialog"]:has(.body-reading-input) input { font-variant-numeric:tabular-nums; }
-
-#phone-overlay-root [role="dialog"]:has(.body-reading-input) [data-flow-q] { background:transparent !important; border:0 !important; box-shadow:none !important; padding:8px 0 20px !important; border-bottom:1px solid var(--color-hairline) !important; border-radius:0 !important; }
-#phone-overlay-root [role="dialog"]:has(.body-reading-input) [data-flow-q]::before, #phone-overlay-root [role="dialog"]:has(.body-reading-input) [data-flow-q]::after { display:none !important; }
-#phone-overlay-root [role="dialog"]:has(.body-reading-input) [data-flow-body] > div { background:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; }
+/* Body reading is an open form, including its final review step. */
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) { background:var(--color-bg) !important; }
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) [data-flow-q] { padding:18px 0 20px !important; margin-top:0 !important; border:0 !important; border-bottom:1px solid var(--color-hairline) !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; }
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) [data-flow-q]::before, .member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) [data-flow-q]::after { display:none !important; }
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) [data-flow-q] h2 { font-size:25px !important; font-weight:650 !important; letter-spacing:-.025em; }
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) [data-flow-q] p { font-size:13px !important; line-height:1.6 !important; color:var(--color-text-secondary) !important; }
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) [data-flow-body] { margin-top:18px !important; padding:0 0 20px !important; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; }
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) [data-choice] { min-height:56px !important; padding:14px 0 !important; border:0 !important; border-bottom:1px solid var(--color-hairline) !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; }
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) [data-choice][aria-pressed="true"] { color:var(--color-primary-300); }
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) .flow-bmi { margin-top:28px; padding:16px 0; border-top:1px solid var(--color-hairline); border-radius:0; background:transparent; }
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) .flow-review { margin-top:22px; border-top:1px solid var(--color-hairline); }
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) .flow-review > div { padding:16px 0; font-size:14px; }
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) .flow-warn { padding:12px 0; border:0; border-radius:0; background:transparent; color:var(--color-text-secondary); font-size:12px; line-height:1.6; }
+.member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) input { font-variant-numeric:tabular-nums; }
+.body-reading-input { padding-block:24px; }
+:root:not([data-mode="light"]) .member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) { background:#000 !important; }
