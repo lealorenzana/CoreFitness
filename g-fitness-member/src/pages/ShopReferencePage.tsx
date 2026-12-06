@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Barbell, Check, Drop, Heart, MagnifyingGlass, Minus, Plus, SlidersHorizontal, ShoppingBag, Storefront, TShirt } from '@phosphor-icons/react';
 import { Page } from '../components/ui/page';
-import Avatar from '../components/ui/Avatar';
 import CataloguePhoto from '../components/ui/CataloguePhoto';
 import { SkeletonList } from '../components/ui/Skeleton';
 import ShopCheckout from '../components/shop/ShopCheckout';
 import MyShopOrders from '../components/shop/MyShopOrders';
 import { supabase } from '../lib/supabaseClient';
-import { getMyProfile } from '../lib/api/profiles';
 import { myCoachPicks, myShopOrders, shopSettings, type CoachPick, type ShopOrder, type ShopSettings } from '../lib/api/shop';
 import { waitForPayment } from '../lib/api/paymongo';
 import { toast } from '../components/ui/Toast';
@@ -30,7 +28,6 @@ export default function ShopReferencePage() {
   const [params,setParams]=useSearchParams();
   const [products,setProducts]=useState<Product[]>([]),[settings,setSettings]=useState<ShopSettings|null>(null);
   const [orders,setOrders]=useState<ShopOrder[]|null>([]),[picks,setPicks]=useState<CoachPick[]>([]);
-  const [profile,setProfile]=useState<{name:string;photo:string|null}>({name:'Member',photo:null});
   const [loading,setLoading]=useState(true),[error,setError]=useState(false),[basket,setBasket]=useState<Record<string,number>>({});
   const [saved,setSaved]=useState<Set<string>>(new Set()),[query,setQuery]=useState(''),[category,setCategory]=useState('All');
   const [filters,setFilters]=useState(false),[availableOnly,setAvailableOnly]=useState(false),[savedOnly,setSavedOnly]=useState(false),[sort,setSort]=useState('default');
@@ -45,7 +42,7 @@ export default function ShopReferencePage() {
       setSettings(s);setOrders(o);setPicks(p);
     } catch {setError(true);}finally{setLoading(false);}
   },[]);
-  useEffect(()=>{void load();void getMyProfile().then(p=>{if(p)setProfile({name:p.first_name||'Member',photo:p.photo_url});}).catch(()=>{});},[load]);
+  useEffect(()=>{void load();},[load]);
   useEffect(()=>waitForPayment(state=>{if(state==='paid'){toast.success('Paid. Pick it up at the front desk.');void load();}else if(state==='slow')toast.error('Payment is not confirmed yet. Your order updates once it is confirmed.');}),[load]);
   useEffect(()=>{document.querySelector('main')?.scrollTo({top:0});},[view,productId]);
   const go=(next:string,id?:string)=>{const p=new URLSearchParams();if(next!=='home')p.set('view',next);if(id)p.set('product',id);setParams(p);};
@@ -89,7 +86,7 @@ export default function ShopReferencePage() {
   if(view==='orders')return <Page className="shop-reference">{header('Your orders')}{orders===null?<p className="sr-message">Your orders could not be loaded. Try again.</p>:orders.length===0?<p className="sr-message">You have no shop orders yet.</p>:settings?<MyShopOrders orders={orders} cancelPaid={settings.cancel_paid} onChanged={()=>void load()}/>:<p className="sr-message">Purchases are handled at the front desk.</p>}<button className="sr-text-link" onClick={()=>go('history')}>Order history <ArrowRight size={14}/></button></Page>;
   const home=view==='home'&&!query&&!savedOnly&&category==='All';
   return <Page className="shop-reference">
-    <header className="sr-home-header"><Link to="/member/profile" className="sr-greeting"><Avatar name={profile.name} photoUrl={profile.photo} size={30} zoom={false}/><span>Hey, {profile.name}</span></Link><button type="button" className="sr-icon" aria-label="Your shop orders" onClick={()=>go('orders')}><Storefront size={18}/></button>{ordering&&cartButton}</header>
+    <header className="sr-home-header"><h1>Shop</h1><button type="button" className="sr-icon" aria-label="Your shop orders" onClick={()=>go('orders')}><Storefront size={18}/></button>{ordering&&cartButton}</header>
     <div className="sr-search-row"><label><MagnifyingGlass size={17}/><input type="search" placeholder="Search products…" aria-label="Search products" value={query} onChange={e=>setQuery(e.target.value)}/></label><button type="button" className="sr-icon" aria-label="Product filters" aria-expanded={filters} onClick={()=>setFilters(v=>!v)}><SlidersHorizontal size={19}/></button></div>
     {filters&&<section className="sr-filters" aria-label="Product filters"><label><input type="checkbox" checked={availableOnly} onChange={e=>setAvailableOnly(e.target.checked)}/>Available only</label><label><input type="checkbox" checked={savedOnly} onChange={e=>setSavedOnly(e.target.checked)}/>Saved this visit</label><label>Sort<select aria-label="Sort products" value={sort} onChange={e=>setSort(e.target.value)}><option value="default">Default</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label></section>}
     {!home&&<div className="sr-category-tabs" role="group" aria-label="Product categories">{['All',...categories].map(c=><button key={c} aria-pressed={category===c} onClick={()=>setCategory(c)}>{c}</button>)}</div>}
