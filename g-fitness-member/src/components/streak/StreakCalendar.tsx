@@ -54,7 +54,7 @@ export default function StreakCalendar() {
 
       <div className="streak-cal__grid" role="grid" aria-label={`Training days, ${title}`} style={{ marginTop: 10 }}>
         {DOW.map((d, i) => <span key={i} className="streak-cal__dow" aria-hidden>{d}</span>)}
-        <span className="streak-cal__dow" aria-hidden />
+        <span className="streak-cal__dow" aria-hidden>Wk</span>
         {data === 'failed' && loadedFor === month ? (
           <p className="streak-cal__note">Could not load this month.</p>
         ) : !ready ? (
@@ -89,6 +89,7 @@ export default function StreakCalendar() {
         ))}
       </div>
 
+      {ready && <div className="streak-cal-summary"><span><strong>{new Set(ready.days.filter(d=>(d.checkin||d.logged)&&d.d.slice(0,7)===month).map(d=>d.d)).size}</strong> training days this month</span>{!isThisMonth&&<button type="button" onClick={()=>setMonth(monthKey())}>This month</button>}</div>}
       <p className="flex flex-wrap items-center streak-cal__legend">
         <span><i className="streak-cal__key is-checkin" /> Check-in</span>
         <span><i className="streak-cal__key is-logged" /> Workout</span>

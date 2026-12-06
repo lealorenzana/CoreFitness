@@ -10,10 +10,11 @@ const weekLabel = (iso: string) =>
  * Which week counted is SQL's call; this only draws it. Tokens scale in
  * but are never hidden waiting for an animation (CLAUDE.md, motion).
  */
-export default function StreakWeeks({ weeks, words }: {
+export default function StreakWeeks({ weeks, words, dates = false }: {
   weeks: StreakWeek[];
   /** What each state means, in this context ("Target reached", "Frozen — …"). */
   words: Partial<Record<StreakWeek['state'], string>>;
+  dates?: boolean;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   if (weeks.length === 0) return null;
@@ -33,6 +34,7 @@ export default function StreakWeeks({ weeks, words }: {
               : w.state === 'paused' ? <Pause size={12} weight="fill" />
               : w.state === 'current' ? <span className="streak-week__dot" />
               : null}
+            {dates && <span className="streak-week-date">{weekLabel(w.week)}</span>}
           </button>
         ))}
       </div>
