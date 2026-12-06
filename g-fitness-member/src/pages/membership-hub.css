@@ -236,3 +236,5 @@
 :root[data-mode="light"] .member-clean-shell:has(.membership-tabs) { --account-header-bg: var(--color-bg); }
 
 .member-clean-shell main .membership-tabs::before { content: ""; position: absolute; inset: -8px 0 auto; height: 8px; background: var(--account-header-bg); pointer-events: none; }
+
+.member-clean-shell:has(.membership-tabs) .membership-identity { margin-inline: calc(-1 * var(--gutter)); padding-inline: calc(var(--gutter) + 2px); background: var(--account-header-bg); box-shadow: 0 -12px 0 var(--account-header-bg), 0 18px 0 var(--account-header-bg); border-radius: 0; }
