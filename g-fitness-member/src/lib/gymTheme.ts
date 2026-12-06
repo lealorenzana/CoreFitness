@@ -159,8 +159,8 @@ export function applyAccent(accent: string | null | undefined, action?: string |
   s.setProperty('--color-primary-deep', ramp.deep);
   s.setProperty('--color-primary-light', light ? `color-mix(in srgb, ${ramp.base} 13%, #ffffff)` : ramp.light);
   s.setProperty('--color-primary-200', light ? ramp.c800 : ramp.c200);
-  s.setProperty('--color-primary-300', light ? ramp.c700 : ramp.c300);
-  s.setProperty('--color-primary-400', light ? ramp.c600 : ramp.c400);
+  s.setProperty('--color-primary-300', light ? (accent === 'amber' ? '#806000' : ramp.c700) : ramp.c300);
+  s.setProperty('--color-primary-400', light ? (accent === 'amber' ? '#806000' : ramp.c600) : ramp.c400);
   s.setProperty('--color-primary-600', ramp.c600);
   s.setProperty('--color-primary-700', ramp.c700);
   s.setProperty('--color-primary-800', ramp.c800);
@@ -178,14 +178,14 @@ export function applyAccent(accent: string | null | undefined, action?: string |
     return;
   }
   const act = rampFor(action, 'amber');
-  // On white, the action colour is used one shade deeper — as text and as a button behind white words, both 4.5:1.
-  s.setProperty('--color-secondary', light ? act.c700 : act.base);
-  if (light) s.removeProperty('--on-secondary');
-  else s.setProperty('--on-secondary', contrast(act.base, '#000000') >= contrast(act.base, '#ffffff') ? '#000000' : '#ffffff');
-  s.setProperty('--color-secondary-hover', light ? act.c800 : act.hover);
+  // Keep the gym's fill in both modes; use a separate deeper shade for small text.
+  const actionFill = action ? act.base : '#F59E0B';
+  s.setProperty('--color-secondary', actionFill);
+  s.setProperty('--on-secondary', contrast(actionFill, '#000000') >= contrast(actionFill, '#ffffff') ? '#000000' : '#ffffff');
+  s.setProperty('--color-secondary-hover', act.hover);
   s.setProperty('--color-secondary-light', light ? `color-mix(in srgb, ${act.base} 15%, #ffffff)` : act.light);
   s.setProperty('--color-secondary-200', light ? act.c800 : act.c200);
-  s.setProperty('--color-secondary-300', light ? act.c700 : act.c300);
+  s.setProperty('--color-secondary-300', light ? (!action || action === 'amber' ? '#806000' : act.c700) : act.c300);
   s.setProperty('--color-secondary-700', act.c700);
   if (action) document.documentElement.dataset.accentAction = action;
   else delete document.documentElement.dataset.accentAction;

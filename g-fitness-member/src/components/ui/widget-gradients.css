@@ -29,3 +29,15 @@
 .member-train[data-train-tab="classes"] .classes-widgets > .mb-count[data-tone="soft"] { color: #18191c; background: linear-gradient(145deg, color-mix(in srgb, var(--color-secondary) 48%, #fff9ec), color-mix(in srgb, var(--color-secondary) 66%, #f1dfb6)); box-shadow: inset 0 1px #ffffff80; }
 .member-train[data-train-tab="classes"] .classes-widgets .mb-count[data-tone="secondary"] .mb-count-icon { color: #fff; background: #ffffff18; }
 .member-train[data-train-tab="classes"] .classes-widgets .mb-count[data-tone="soft"] .mb-count-icon { color: #fff; background: #242629; }
+
+/* Light surfaces keep the brand hue as a pastel instead of turning into a deep fill. */
+:root[data-mode="light"] { --widget-light-color: var(--color-primary); }
+:root[data-mode="light"][data-accent="amber"] { --widget-light-color: var(--color-secondary); }
+:root[data-mode="light"] :is(.membership-pass,.membership-shortcut:nth-child(1),.membership-shortcut:nth-child(3)),
+:root[data-mode="light"] .member-train[data-train-tab="classes"] :is(.notebook-intro,.classes-widgets > .mb-count[data-tone="secondary"]) {
+  color: #211e18; background: linear-gradient(145deg, color-mix(in srgb, var(--widget-light-color) 20%, #fff), color-mix(in srgb, var(--widget-light-color) 46%, #fff8e8)); box-shadow: inset 0 1px #ffffffa0, inset 0 0 0 1px #0000000d;
+}
+:root[data-mode="light"] .membership-pass :is(.membership-pass-top,.membership-pass-copy,.membership-pass-term) { color: #211e18; }
+:root[data-mode="light"] .membership-pass :is(.membership-pass-status,.membership-renew) { color: #211e18; background: #ffffff80; }
+:root[data-mode="light"] .member-train[data-train-tab="classes"] .notebook-intro :is(h2,.notebook-eyebrow) { color: #211e18; }
+:root[data-mode="light"] .membership-shortcut:nth-child(n) .membership-shortcut-icon { color: inherit; background: #0000000d; }

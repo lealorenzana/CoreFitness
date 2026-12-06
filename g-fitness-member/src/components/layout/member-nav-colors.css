@@ -1,0 +1,2 @@
+:root { --member-nav-bg: #000; --member-nav-muted: #9999a8; }
+:root[data-mode="light"] { --member-nav-bg: #fff; --member-nav-muted: #666675; }
