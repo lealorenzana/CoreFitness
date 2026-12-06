@@ -40,6 +40,8 @@ export default defineConfig({
         globPatterns: [
           '**/*.{js,css,html,svg,ico,woff,woff2}',
           'pwa-*.png',
+          // Small first-party shortcut art must work in an installed iOS app, even offline.
+          'images/quick-actions/*.png',
           'maskable-icon-*.png',
           'apple-touch-icon-*.png',
         ],

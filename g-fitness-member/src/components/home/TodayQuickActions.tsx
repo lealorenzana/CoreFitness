@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Bell, Ruler, Camera, CalendarDots, ClockCounterClockwise } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { useT } from '../../lib/i18n';
 import { moduleOn, type GymApp } from '../../lib/gymApp';
@@ -22,6 +23,7 @@ export default function TodayQuickActions({ gymApp }: { gymApp: GymApp | null })
   const activePointer = useRef<number | null>(null);
   const resumeTimer = useRef<number | undefined>(undefined);
   const [paused, setPaused] = useState(false);
+  const [failedArt, setFailedArt] = useState<Set<string>>(() => new Set());
   const [pressedCard, setPressedCard] = useState<string>();
   const [reduce, setReduce] = useState(() => window.matchMedia(reducedMotion).matches);
   const available = actions.filter(({ path }) => {
@@ -111,13 +113,17 @@ export default function TodayQuickActions({ gymApp }: { gymApp: GymApp | null })
           if (paused && activePointer.current === null) scheduleResume();
         }}>
         {available.map(({ title, detail, art, path, suffix }) => {
-          const image = `/images/quick-actions/${art}.webp`;
+          const image = `/images/quick-actions/${art}.png`;
+          const FallbackIcon = ({ reminder: Bell, reading: Ruler, photo: Camera, plan: CalendarDots, history: ClockCounterClockwise } as Record<string, typeof Bell>)[art] ?? CalendarDots;
           return (
             <Link className="today-quick-action" key={title} to={path + (suffix ?? '')}
               data-shortcut={art} data-pressed={pressedCard === art || undefined}>
               <span className="today-quick-action-art" aria-hidden="true">
-                <img src={image} alt="" draggable={false} />
-                <span className="today-quick-action-tint" style={{ '--quick-art': `url(${image})` } as CSSProperties} />
+                {failedArt.has(art) ? <FallbackIcon className="today-quick-action-fallback" size={48} weight="duotone" /> : <>
+                  <img src={image} alt="" draggable={false} width={370} height={360}
+                    onError={() => setFailedArt(previous => new Set(previous).add(art))} />
+                  <span className="today-quick-action-tint" style={{ '--quick-art': `url(${image})` } as CSSProperties} />
+                </>}
               </span>
               <strong>{t(title)}</strong>
               <span className="today-quick-action-detail">{t(detail)}</span>
