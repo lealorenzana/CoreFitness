@@ -20,6 +20,8 @@ export interface CropOptions {
   title?: string;
   /** The longest side of the file produced, in px. */
   maxSide?: number;
+  /** Let the photo zoom out until all of it shows, the space around it white (a shop product, 2026-12-06). */
+  fit?: boolean;
 }
 
 interface Job { file: File; opts: CropOptions; url: string; resolve: (f: File | null) => void }
@@ -60,7 +62,7 @@ export function PhotoCropperHost() {
 }
 
 function Cropper({ job: j }: { job: Job }) {
-  const { aspect, shape = 'square', title = 'Frame your photo', maxSide = 1600 } = j.opts;
+  const { aspect, shape = 'square', title = 'Frame your photo', maxSide = 1600, fit = false } = j.opts;
   const fw = aspect >= 1 ? FRAME : Math.round(FRAME * aspect);
   const fh = aspect >= 1 ? Math.round(FRAME / aspect) : FRAME;
   const [img, setImg] = useState<HTMLImageElement | null>(null);
@@ -73,9 +75,10 @@ function Cropper({ job: j }: { job: Job }) {
 
   useEffect(() => {
     const el = new Image();
-    el.onload = () => setImg(el);
+    // A product starts whole in the frame; anything else starts covering it.
+    el.onload = () => { setImg(el); if (fit) setZoom(Math.min(fw / el.naturalWidth, fh / el.naturalHeight) / Math.max(fw / el.naturalWidth, fh / el.naturalHeight)); };
     el.src = j.url;
-  }, [j.url]);
+  }, [j.url, fit, fw, fh]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') finish(null); };
@@ -83,17 +86,18 @@ function Cropper({ job: j }: { job: Job }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // At zoom 1 the photo just covers the frame; the drawn size grows with zoom.
+  // At zoom 1 the photo just covers the frame; the drawn size grows with zoom. With `fit` it may shrink to `least`, all of it in view.
   const base = img ? Math.max(fw / img.naturalWidth, fh / img.naturalHeight) : 1;
+  const least = img && fit ? Math.min(fw / img.naturalWidth, fh / img.naturalHeight) / base : 1;
   const w = img ? img.naturalWidth * base * zoom : 0;
   const h = img ? img.naturalHeight * base * zoom : 0;
-  // Keep the frame covered: the photo's edge never comes inside it.
+  // A photo bigger than the frame keeps it covered; a smaller one (zoomed out) stays inside it.
   const clamp = (p: { x: number; y: number }, ww = w, hh = h) => ({
-    x: Math.min(Math.max(p.x, (fw - ww) / 2), (ww - fw) / 2),
-    y: Math.min(Math.max(p.y, (fh - hh) / 2), (hh - fh) / 2),
+    x: Math.min(Math.max(p.x, -Math.abs(ww - fw) / 2), Math.abs(ww - fw) / 2),
+    y: Math.min(Math.max(p.y, -Math.abs(hh - fh) / 2), Math.abs(hh - fh) / 2),
   });
   const setZoomClamped = (z: number) => {
-    const nz = Math.min(4, Math.max(1, z));
+    const nz = Math.min(4, Math.max(least, z));
     setZoom(nz);
     if (img) setPos((p) => clamp(p, img.naturalWidth * base * nz, img.naturalHeight * base * nz));
   };
@@ -143,9 +147,11 @@ function Cropper({ job: j }: { job: Job }) {
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('This browser cannot crop photos.');
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      if (fit) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      // The whole photo, placed where the frame shows it (a zoomed out photo leaves white around it).
+      ctx.drawImage(img, -sx * k, -sy * k, img.naturalWidth * k, img.naturalHeight * k);
       // A PNG keeps its transparency (a logo); anything else becomes a JPEG.
-      const type = j.file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+      const type = j.file.type === 'image/png' && !fit ? 'image/png' : 'image/jpeg';
       const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, type, 0.9));
       if (!blob) throw new Error('The photo could not be cropped.');
       const name = j.file.name.replace(/\.[^.]+$/, '') + (type === 'image/png' ? '.png' : '.jpg');
@@ -162,12 +168,12 @@ function Cropper({ job: j }: { job: Job }) {
       <div style={{ width: 'min(100%, 380px)', borderRadius: 20, padding: 18, background: 'var(--color-surface, #14141F)',
         border: '1px solid var(--color-border, rgba(255,255,255,0.1))', color: 'var(--color-text-primary, #fff)' }}>
         <p style={{ fontSize: 16, fontWeight: 700 }}>{title}</p>
-        <p style={{ fontSize: 12.5, marginTop: 2, color: 'var(--color-text-muted, #8b8ba0)' }}>Drag to move it · zoom with the slider</p>
+        <p style={{ fontSize: 12.5, marginTop: 2, color: 'var(--color-text-muted, #8b8ba0)' }}>{fit ? 'Drag to move it · zoom out to fit the whole product' : 'Drag to move it · zoom with the slider'}</p>
         <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
           onWheel={(e) => setZoomClamped(zoom - e.deltaY * 0.0015)}
           data-crop-frame
           style={{ position: 'relative', width: fw, height: fh, margin: '14px auto 0', overflow: 'hidden', touchAction: 'none', cursor: 'grab',
-            borderRadius: shape === 'round' ? '50%' : 14, background: '#000',
+            borderRadius: shape === 'round' ? '50%' : 14, background: fit ? '#fff' : '#000',
             boxShadow: '0 0 0 2px var(--color-primary, #7C3AED)' }}>
           {img && (
             <img src={j.url} alt="" draggable={false}
@@ -177,7 +183,7 @@ function Cropper({ job: j }: { job: Job }) {
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14, fontSize: 12.5, color: 'var(--color-text-secondary, #a1a1b5)' }}>
           Zoom
-          <input type="range" min={1} max={4} step={0.01} value={zoom} aria-label="Zoom"
+          <input type="range" min={least} max={4} step={0.01} value={zoom} aria-label="Zoom"
             onChange={(e) => setZoomClamped(Number(e.target.value))} style={{ flex: 1, accentColor: 'var(--color-primary, #7C3AED)' }} />
         </label>
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>

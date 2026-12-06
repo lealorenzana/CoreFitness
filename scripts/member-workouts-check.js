@@ -50,7 +50,7 @@ async (page) => {
       const fn = path.split('/rest/v1/rpc/')[1];
       CALLS.push(fn);
       if (fn === 'my_gym_context') return json([{ gym_id: 'gym-1', gym_name: 'G Fitness', slug: 'g-fitness',
-        role: 'member', status: 'active', lock_reason: null, short_name: null, logo_url: null, accent: 'violet', gym_count: 1 }]);
+        role: 'member', status: 'active', lock_reason: null, short_name: null, logo_url: null, accent: globalThis.__accent || 'violet', gym_count: 1 }]);
       // The member's plan includes the tracker (routines), unless a step says otherwise.
       if (fn === 'my_features') return json([{ key: 'workout_tracker', label: 'Workout tracker', description: '', enabled: STATE.tracker },
         { key: 'premium_programs', label: 'Premium programs', description: '', enabled: true }]);
@@ -76,6 +76,7 @@ async (page) => {
     await page.waitForTimeout(1500);
   };
   await page.setViewportSize({ width: 393, height: 852 });
+  if (globalThis.__mode) await page.emulateMedia({ colorScheme: globalThis.__mode });
 
   // ---- first visit: the three steps ----
   await go('/member/workouts/today');
@@ -104,6 +105,7 @@ async (page) => {
   await go('/member/track');
   t = await text();
   out.push("a coach's edit is labelled: " + (/Edited by Coach Ben/.test(t) ? 'yes' : 'MISSING ' + t.slice(0, 300)));
+  await page.screenshot({ path: `shots/member-track-${globalThis.__accent || 'violet'}-${globalThis.__mode || 'dark'}.png` });
 
   // ---- a plan without the tracker sees routines locked, not offered ----
   STATE.tracker = false;

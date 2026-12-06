@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CaretRight, Check, Clock, CrownSimple, Diamond, HandCoins, IdentificationCard, Lightning, Lock, PaperPlaneTilt, Sparkle, X } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, CaretLeft, CaretRight, Check, Clock, CrownSimple, Diamond, HandCoins, IdentificationCard, Lightning, Lock, PaperPlaneTilt, Sparkle, X } from '@phosphor-icons/react';
 import { toast } from '../components/ui/Toast';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { errorMessage } from '../utils/errorMessage';
@@ -19,10 +19,6 @@ import { Chip, Eyebrow, NocButton, Panel, SectionHead, StatusPill } from '../com
 import Disclosure from '../components/ui/Disclosure';
 import CenteredDialog from '../components/ui/CenteredDialog';
 import './renew-membership.css';
-import './sessions.css';
-import './profile-record.css';
-import './renewal-record.css';
-import './renewal-reference.css';
 import PayChooser from '../components/payments/PayChooser';
 import PayMongoPay from '../components/payments/PayMongoPay';
 import RenewalReceipt from '../components/payments/RenewalReceipt';
@@ -136,6 +132,7 @@ export default function RenewMembership() {
   const [current, setCurrent] = useState<MembershipWithPlan | null>(null);
   const [trialUsed, setTrialUsed] = useState(false);
   const [browseId, setBrowseId] = useState<string | null>(null);
+  const [browseDirection, setBrowseDirection] = useState(1);
   const [showBenefits, setShowBenefits] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -175,14 +172,14 @@ export default function RenewMembership() {
     setConfirming(state);
     if (state === 'paid') {
       setPaidLine(row ? `Paid ${row.description}` : null);
-      toast.success(row?.purpose === 'day_pass' ? 'Payment received — your day pass is ready' : 'Payment received — your membership is renewed');
+      toast.success(row?.purpose === 'day_pass' ? 'Payment received. Your day pass is ready' : 'Payment received. Your membership is renewed');
     }
   }), []);
   // A renewal paid earlier but not yet recorded (a late webhook, a closed phone) is checked with PayMongo on opening.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('paid')) return;
     void reconcilePending('membership').then((paid) => {
-      if (paid.length) { setConfirming('paid'); setPaidLine(`Paid ${paid[0].description}`); toast.success('Payment received — your membership is renewed'); }
+      if (paid.length) { setConfirming('paid'); setPaidLine(`Paid ${paid[0].description}`); toast.success('Payment received. Your membership is renewed'); }
     });
   }, []);
 
@@ -244,7 +241,7 @@ export default function RenewMembership() {
       if (plan.tier !== 'freemium') return null;
       if (plan.id === currentPlan?.id) return null;
       if (!trialUsed) return null;
-      return 'Trial already used — one per member';
+      return 'Trial already used. One per member';
     },
     [trialUsed, currentPlan]
   );
@@ -263,6 +260,7 @@ export default function RenewMembership() {
   const browse = (step: number) => {
     const next = plans[focusedIndex + step];
     if (!next) return;
+    setBrowseDirection(step);
     setBrowseId(next.id);
   };
 
@@ -279,14 +277,14 @@ export default function RenewMembership() {
         return {
           label: 'This plan never expires',
           enabled: false,
-          note: 'There is nothing to renew — it keeps running until you change it.',
+          note: 'There is nothing to renew. It keeps running until you change it.',
         };
       }
       return { label: `Renew ${selected.name}`, enabled: true };
     }
     if (Number(selected.price) === 0) return { label: `Switch to ${selected.name}`, enabled: true };
     return {
-      label: `${move === 'downgrade' ? 'Switch to' : 'Upgrade to'} ${selected.name} — ${peso(Number(selected.price))}`,
+      label: `${move === 'downgrade' ? 'Switch to' : 'Upgrade to'} ${selected.name}, ${peso(Number(selected.price))}`,
       enabled: true,
     };
   };
@@ -349,7 +347,7 @@ export default function RenewMembership() {
     await reload();
     if (window.location.pathname === location.pathname && window.location.search === location.search) closeCheckout(true);
     setSelectedId(null);
-    toast.success(paid ? 'Sent — waiting for the desk to approve your payment' : 'Sent — the front desk knows you are coming');
+    toast.success(paid ? 'Sent. Waiting for the desk to approve your payment' : 'Sent. The front desk knows you are coming');
   };
 
   const withdraw = async () => {
@@ -378,7 +376,7 @@ export default function RenewMembership() {
     const Sigil = TIER_SIGIL[selected.tier];
     const price = Number(selected.price);
     return (
-      <Page className="sessions-page profile-record-page renewal-picker renewal-record-page">
+      <Page className="member-compact-page renewal-picker">
         <header className="member-page-header">
           <button type="button" className="renewal-checkout-back" aria-label="Back to membership plans" onClick={() => closeCheckout()}>
             <ArrowLeft size={18} aria-hidden />
@@ -423,8 +421,8 @@ export default function RenewMembership() {
               } : null}
               desk={{
                 next: Number(selected.price) > 0
-                  ? `Bring ${peso(Number(selected.price))} in cash — your plan changes when the desk records it.`
-                  : 'Nothing to pay — the desk moves you when you come in.',
+                  ? `Bring ${peso(Number(selected.price))} in cash. Your plan changes when the desk records it.`
+                  : 'Nothing to pay. The desk moves you when you come in.',
                 button: openRequest ? 'Replace my request' : Number(selected.price) > 0 ? 'I’ll pay at the desk' : 'Tell the desk I am coming',
                 choose: async () => { await requestRenewal(selected.id, when ? `Coming ${when.toLowerCase()}` : undefined); await sent(false); },
                 body: (
@@ -452,8 +450,8 @@ export default function RenewMembership() {
           {payMongo && switchMidTerm && current && Number(current.membership_plans?.price ?? 0) > 0 && (
             <div className="renewal-checkout-alternate" data-renew-current-instead>
               <PayMongoPay purpose="membership" details={{ plan_id: current.plan_id }} amount={peso(Number(current.membership_plans?.price ?? 0))}
-                label={`Renew ${current.membership_plans?.name} instead — pay ${peso(Number(current.membership_plans?.price ?? 0))} now`}
-                returnPath="/member/renew" note={`Renews ${current.membership_plans?.name} instead — it runs on from your end date. GCash, Maya, card or QRPh, straight to the gym.`} />
+                label={`Renew ${current.membership_plans?.name} instead, pay ${peso(Number(current.membership_plans?.price ?? 0))} now`}
+                returnPath="/member/renew" note={`Renews ${current.membership_plans?.name} instead. It runs on from your end date. GCash, Maya, card or QRPh, straight to the gym.`} />
             </div>
           )}
           <button type="button" className="renewal-checkout-help" onClick={() => {
@@ -471,21 +469,21 @@ export default function RenewMembership() {
     const steps = [
       `Visit the front desk${gym?.gym_name ? ` at ${gym.gym_name}` : ''}.`,
       free ? `Ask to be moved to ${selected.name}.` : `Hand over ${peso(Number(selected.price))} in cash for ${selected.name}.`,
-      'Staff record it on the spot — that is what activates the change.',
+      'Staff record it on the spot. That is what activates the change.',
       // Named because it is the most common reason a member waits until the
       // last day, which is exactly when a lapse happens. recordPayment() carries
       // unused days forward.
       'Your access updates immediately, and any days already paid for carry over.',
     ];
     return (
-      <Page className="sessions-page profile-record-page renewal-record-page">
+      <Page>
         {/* Back returns to the plan list, not to the previous screen: this is a
             step of this screen, not a page of its own. */}
         <button onClick={() => setConfirmed(false)} className="self-start"
           style={{ fontSize: 13, height: 44, marginBottom: -12, color: 'var(--color-primary-300)' }}>
           ← Plans
         </button>
-        <PageTitle title={free ? 'At the front desk' : 'How to pay'} subtitle={free ? 'Nothing is charged in the app' : `Every way ${gym?.gym_name ?? 'the gym'} takes it — pick one`} />
+        <PageTitle title={free ? 'At the front desk' : 'How to pay'} subtitle={free ? 'Nothing is charged in the app' : `Every way ${gym?.gym_name ?? 'the gym'} takes it. Pick one`} />
 
         {/* Deliberately not a tick in a circle. Nothing has been paid or
             recorded, and the membership is exactly as it was a second ago. */}
@@ -507,7 +505,7 @@ export default function RenewMembership() {
             <ol className="flex flex-col" style={{ gap: 10, marginTop: 12 }}>
               {[
                 'Open payment options below.',
-                'Choose Pay online — GCash, Maya, card or QR Ph.',
+                'Choose Pay online: GCash, Maya, card or QR Ph.',
                 `Pay ${peso(Number(selected.price))}. It is confirmed the moment it goes through, and your plan changes by itself.`,
               ].map((s, i) => (
                 <li key={i} className="flex" style={{ gap: 12, fontSize: 13.5, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
@@ -525,7 +523,7 @@ export default function RenewMembership() {
                 `Send exactly ${peso(Number(selected.price))} to one of these:`,
                 'Keep the reference number from your receipt (a screenshot helps).',
                 'Open payment options, choose Send to the gym, and enter the reference.',
-                'The desk checks it reached them and approves — your plan changes then.',
+                'The desk checks it reached them and approves. Your plan changes then.',
               ].map((s, i) => (
                 <li key={i} className="flex" style={{ gap: 12, fontSize: 13.5, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
                   <span className="flex-none" style={{ width: 18, color: 'var(--color-primary-300)' }}>{i + 1}</span>{s}
@@ -575,7 +573,7 @@ export default function RenewMembership() {
   }
 
   return (
-    <Page className="sessions-page profile-record-page renewal-picker renewal-record-page renewal-reference">
+    <Page className="member-compact-page renewal-picker">
       <PageTitle back hub={false} fallback="/member/membership" title="Membership plans" />
       {/* Just today (0194): a day pass, for someone without a running membership. */}
       {dayPass?.today && (
@@ -602,13 +600,13 @@ export default function RenewMembership() {
           {confirming === 'paid' ? (
             <div className="flex items-center" style={{ gap: 10 }}>
               <Check size={18} weight="bold" style={{ color: 'var(--color-primary-300)' }} />
-              <span className="flex-1" style={{ fontSize: 13.5, color: 'var(--color-text-primary)' }}>Payment received{paidLine ? ` — ${paidLine.replace(/^Paid /, '')}` : ''}.{/^Paid Day pass/.test(paidLine ?? '') ? '' : ' Your membership is renewed.'}</span>
+              <span className="flex-1" style={{ fontSize: 13.5, color: 'var(--color-text-primary)' }}>Payment received{paidLine ? `: ${paidLine.replace(/^Paid /, '')}` : ''}.{/^Paid Day pass/.test(paidLine ?? '') ? '' : ' Your membership is renewed.'}</span>
               <NocButton variant="ghost" onClick={() => navigate('/member/payments?receipt=latest')} data-see-receipt>Sign receipt</NocButton>
               <NocButton variant="ghost" onClick={() => navigate('/member/membership')}>See it</NocButton>
             </div>
           ) : (
             <p style={{ fontSize: 13.5, color: 'var(--color-text-secondary)' }}>
-              {confirming === 'waiting' ? 'Confirming your payment with PayMongo…' : 'PayMongo has not confirmed it yet. If you were charged, it shows on your membership shortly — or ask the desk.'}
+              {confirming === 'waiting' ? 'Confirming your payment with PayMongo…' : 'PayMongo has not confirmed it yet. If you were charged, it shows on your membership shortly, or ask the desk.'}
             </p>
           )}
         </Panel></div>
@@ -644,8 +642,8 @@ export default function RenewMembership() {
               </p>
               <p style={{ fontSize: 12.5, marginTop: 8, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
                 {openRequest.paid
-                  ? 'Waiting for the desk to approve it: they check it reached the gym’s account, then record it — your plan changes then. If they turn it down, the reason shows here.'
-                  : 'It closes by itself once staff record your payment — your plan changes then, not before.'}
+                  ? 'Waiting for the desk to approve it: they check it reached the gym’s account, then record it. Your plan changes then. If they turn it down, the reason shows here.'
+                  : 'It closes by itself once staff record your payment. Your plan changes then, not before.'}
               </p>
               {openRequest.paid && (
                 <NocButton variant="action" className="w-full" style={{ marginTop: 12 }} onClick={() => setReceiptFor(openRequest.id)} data-open-receipt>
@@ -663,8 +661,8 @@ export default function RenewMembership() {
               </Eyebrow>
               <p style={{ fontSize: 14, marginTop: 8, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
                 {lastClosed.status === 'fulfilled'
-                  ? `${lastClosed.planName ?? 'Your plan'} — the desk recorded your payment on ${new Date(lastClosed.closedAt as string).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.`
-                  : `${lastClosed.planName ?? 'Your request'} — ${lastClosed.closeNote ? `the reason: ${lastClosed.closeNote}` : 'no reason was given; ask at the desk'}.`}
+                  ? `${lastClosed.planName ?? 'Your plan'}: the desk recorded your payment on ${new Date(lastClosed.closedAt as string).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.`
+                  : `${lastClosed.planName ?? 'Your request'}: ${lastClosed.closeNote ? `the reason: ${lastClosed.closeNote}` : 'no reason was given; ask at the desk'}.`}
               </p>
               {lastClosed.status === 'fulfilled' && lastClosed.paid && (
                 <NocButton variant="ghost" className="w-full" style={{ marginTop: 12 }} onClick={() => setReceiptFor(lastClosed.id)}>See your receipt</NocButton>
@@ -676,8 +674,9 @@ export default function RenewMembership() {
             const isCurrent = focused.id === currentPlan?.id;
             const locked = lockedReason(focused);
             const choice = actionFor(focused);
+            const highlights = focusedAccess?.included.slice(0, 3) ?? [];
             const price = Number(focused.price);
-
+            const Sigil = TIER_SIGIL[focused.tier];
             return (
               <section aria-label="Browse membership plans" className="renewal-carousel"
                 onTouchStart={event => {
@@ -693,35 +692,47 @@ export default function RenewMembership() {
                   const dx = point.clientX - start.x;
                   if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(point.clientY - start.y) * 1.4) browse(dx < 0 ? 1 : -1);
                 }}>
-                <article className="renewal-offer" aria-labelledby="renewal-plan-name">
-                  <div className="renewal-offer-hero">
-                    <span id="renewal-plan-name" className="renewal-offer-badge">{focused.name}</span>
-                    <h2>Keep showing up.<br />Keep moving forward.</h2>
-                    <p>Make time for your training with a membership that works for you.</p>
-                    <ul className="renewal-offer-benefits">
-                      {(focusedAccess?.included.slice(0, 4) ?? []).map(item => <li key={item}><Check size={13} aria-hidden /><span>{item}</span></li>)}
-                    </ul>
-                    {focusedAccess && <button type="button" className="renewal-benefits" onClick={() => setShowBenefits(true)}>View all plan benefits <CaretRight size={13} aria-hidden /></button>}
+                {plans.length > 1 && (
+                  <div className="renewal-pager">
+                    <button type="button" aria-label="Previous plan" disabled={focusedIndex === 0} onClick={() => browse(-1)}><CaretLeft size={17} /></button>
+                    <span aria-live="polite">Plan {focusedIndex + 1} of {plans.length}</span>
+                    <button type="button" aria-label="Next plan" disabled={focusedIndex === plans.length - 1} onClick={() => browse(1)}><CaretRight size={17} /></button>
                   </div>
-                  <div className="renewal-offer-purchase">
-                    <fieldset className="renewal-plan-options">
-                      <legend>Choose your membership</legend>
-                      <div className="renewal-offer-plans">{plans.map(plan => <label key={plan.id} data-selected={focused.id === plan.id}>
-                        <input type="radio" name="renewal-plan" value={plan.id} checked={focused.id === plan.id} onChange={() => setBrowseId(plan.id)} />
-                        <span><strong>{plan.name}</strong><small>{describeTerm(plan)}</small></span>
-                      </label>)}</div>
-                    </fieldset>
-                    <p className="renewal-offer-price"><strong>{price === 0 ? 'Free' : peso(price)}</strong><span>{describeTerm(focused)}</span></p>
-                    {perMonth(focused) && <p className="renewal-offer-rate">{perMonth(focused)} equivalent · {peso(price)} total</p>}
-                    {isCurrent && <p className="renewal-offer-current">Your current plan</p>}
-                    {locked && <p className="renewal-offer-note"><Lock size={13} aria-hidden />{locked}</p>}
-                    {choice.note && <p className="renewal-offer-note">{choice.note}</p>}
-                    <button type="button" className="renewal-plan-cta" disabled={!!locked || !choice.enabled} onClick={() => {
-                      setSelectedId(focused.id);
-                      if (requests) openCheckout(focused.id); else setConfirmed(true);
-                    }}>{locked ? 'Trial unavailable' : !choice.enabled ? choice.label : isCurrent ? 'Renew this plan' : 'Choose this plan'}{!locked && choice.enabled && <ArrowRight size={16} aria-hidden />}</button>
-                    <p className="renewal-offer-disclaimer">Choose your payment method next. Your membership updates after payment confirmation or desk approval.</p>
-                    <div className="renewal-offer-links"><button type="button" onClick={() => navigate('/member/payments')}>Payment history</button><button type="button" onClick={() => navigate('/terms')}>Terms of service</button></div>
+                )}
+                <article className="renewal-plan" key={focused.id} data-current={isCurrent} data-tier={focused.tier}
+                  data-direction={browseDirection > 0 ? 'next' : 'previous'} aria-labelledby="renewal-plan-name">
+                  <div className="renewal-plan-hero">
+                    <div className="renewal-plan-sigil" aria-hidden="true">
+                      <span className="renewal-plan-orbit" />
+                      <Sigil size={38} weight="duotone" />
+                    </div>
+                    <div className="renewal-plan-identity">
+                      {(isCurrent || focused.tier === 'freemium') && <span className="renewal-plan-status">{isCurrent ? 'Your current plan' : 'One trial per member'}</span>}
+                      <h2 id="renewal-plan-name">{focused.name}</h2>
+                      <p className="renewal-plan-price">
+                        {(price !== 0 || focused.name.trim().toLowerCase() !== 'free') && <strong>{price === 0 ? 'Free' : peso(price)}</strong>}
+                        <span>{describeTerm(focused)}</span>
+                      </p>
+                      {perMonth(focused) && <p className="renewal-plan-rate">{perMonth(focused)} equivalent</p>}
+                    </div>
+                  </div>
+                  <div className="renewal-plan-body">
+                    {focused.description && <p className="renewal-plan-description">{focused.description}</p>}
+                    <AccessList included={highlights} excluded={[]} />
+                    {(focused.description || (focusedAccess && (focusedAccess.excluded.length > 0 || focusedAccess.included.length > highlights.length))) && (
+                      <button type="button" className="renewal-benefits" onClick={() => setShowBenefits(true)}>Plan details <CaretRight size={14} /></button>
+                    )}
+                    {locked && <p className="renewal-plan-note"><Lock size={14} />{locked}</p>}
+                    {choice.note && <p className="renewal-plan-note">{choice.note}</p>}
+                    <button type="button" className="renewal-plan-cta" disabled={!!locked || !choice.enabled}
+                      onClick={() => {
+                        setSelectedId(focused.id);
+                        if (requests) openCheckout(focused.id);
+                        else setConfirmed(true);
+                      }}>
+                      {locked ? 'Trial unavailable' : !choice.enabled ? choice.label : isCurrent ? 'Renew this plan' : 'Choose this plan'}
+                      {!locked && choice.enabled && <ArrowRight size={17} />}
+                    </button>
                   </div>
                 </article>
               </section>
@@ -781,7 +792,7 @@ export default function RenewMembership() {
                     // No date and not a lifetime plan: never activated. Saying
                     // nothing is how this used to render as a blank card.
                     <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-                      Not activated yet — the front desk starts it when you first pay.
+                      Not activated yet. The front desk starts it when you first pay.
                     </p>
                   )}
 

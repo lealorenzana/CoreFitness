@@ -4,20 +4,16 @@
 .train-program-trigger:active:not(:disabled) { border-color: var(--color-primary-300); }
 .train-program-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .train-program-sheet .cf-sheet-head h2 { font-size: 23px; letter-spacing: -.6px; }
-.train-program-summary { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 18px; padding: 18px; margin-bottom: 20px; border: 1px solid var(--color-hairline); border-radius: 18px; background: var(--color-primary-light); }
-.train-program-summary strong { font-size: 30px; line-height: 1; font-weight: 800; letter-spacing: -1px; color: var(--color-primary-300); }
-.train-program-summary strong > span { color: var(--color-text-muted); font-size: 17px; font-weight: 500; }
-.train-program-summary small { display: block; margin-top: 7px; font-size: 11px; color: var(--color-text-secondary); }
-.train-program-summary > span { border: 1px solid var(--color-hairline); border-radius: 99px; padding: 6px 9px; font-size: 11px; color: var(--color-primary-300); }
-.train-program-summary > div:last-child { grid-column: 1 / -1; }
-.train-program-next-label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 12px; font-size: 13px; font-weight: 700; color: var(--color-text-primary); }
-.train-program-next-label > span { font-size: 10px; font-weight: 400; color: var(--color-text-muted); }
-.train-program-details { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding-block: 16px; margin-top: 8px; text-align: left; color: var(--color-primary-300); }
-.train-program-details strong { display: block; font-size: 14px; font-weight: 650; }
-.train-program-details small { display: block; margin-top: 5px; font-size: 11px; color: var(--color-text-muted); }
 .train-program-note, .train-program-empty p { margin-bottom: 16px; color: var(--color-text-secondary); font-size: 13px; line-height: 1.65; }
 .train-program-empty { padding: 12px 4px; text-align: center; }
 .train-program-empty > svg { color: var(--color-primary-300); margin-inline: auto; }
 .train-program-empty h3 { margin-block: 16px 10px; font-size: 22px; font-weight: 750; color: var(--color-text-primary); }
 .train-program-sheet button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: -3px; }
 @media (prefers-reduced-motion: reduce) { .train-program-sheet * { animation: none !important; transition: none !important; } }
+
+/* The program page's ground (owner 2026-12-06): one solid colour, no glass, no glow, no rainbow rule under the title. */
+.train-program-sheet.cf-sheet { background: var(--color-bg) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .10) !important; border-bottom: 0 !important; }
+.train-program-sheet.cf-sheet::before { display: none; }
+.train-program-sheet > .cf-sheet-head + div[aria-hidden] { background: rgb(var(--hair-rgb, 255 255 255) / .09) !important; opacity: 1 !important; }
+.train-program-sheet .prg-sheet .pr-document, .train-program-sheet .prg-sheet .pr-section { background: transparent; }

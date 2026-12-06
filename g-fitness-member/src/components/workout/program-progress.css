@@ -1,0 +1,150 @@
+/* A program, in the Settings build (owner 2026-12-06): widgets on top (settings-widgets.css is the model), then a
+   numbered record (profile-record.css). Shared by the program page and the Train program sheet. */
+.prg-widgets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+/* The progress widget: the gym's colour, like Settings → Notifications */
+.prg-hero { grid-column: 1 / -1; position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 12px;
+  padding: 15px 16px 0; border-radius: 22px; color: #fff;
+  background:
+    radial-gradient(ellipse at 55% 115%, color-mix(in srgb, var(--color-primary-300) 65%, transparent), transparent 65%),
+    linear-gradient(130deg, var(--fill-primary, var(--color-primary-700)), color-mix(in srgb, var(--color-primary) 55%, #071c20));
+  box-shadow: inset 0 1px 0 #ffffff35, inset 0 0 0 1px #ffffff12; }
+.prg-hero:not(:has(.prg-hero-strip)) { padding-bottom: 16px; }
+.prg-hero::before, .prg-tile::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .12;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.75' d='M0 0h160v160H0z'/%3E%3C/svg%3E"); }
+.prg-hero-head { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; }
+.prg-pill { margin-inline-start: auto; padding: 4px 9px; border-radius: 99px; background: #ffffff24; font-size: 11px; font-weight: 650; }
+.prg-hero-summary { display: flex; align-items: center; gap: 18px; min-width: 0; padding-bottom: 2px; }
+.prg-hero-summary > strong { flex-shrink: 0; font-size: 42px; font-weight: 750; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.prg-hero-summary strong span, .prg-tile strong span { font-size: .5em; letter-spacing: 0; }
+.prg-hero-caption { display: grid; gap: 9px; min-width: 0; flex: 1; font-size: 12px; font-weight: 550; line-height: 1.3; }
+.prg-meter { display: flex; gap: 5px; width: 100%; }
+.prg-meter i { flex: 1; height: 3px; border-radius: 3px; background: #ffffff30; }
+.prg-meter i[data-on="true"] { background: #fff; }
+.prg-meter--bar { height: 3px; border-radius: 3px; background: #ffffff30; overflow: hidden; }
+.prg-meter--bar i { display: block; flex: none; height: 100%; background: #fff; }
+.prg-hero-strip { display: flex; align-items: center; gap: 10px; min-width: 0; margin-inline: -16px; padding: 11px 16px 12px;
+  border-top: 1px solid #ffffff24; background: linear-gradient(110deg, #061b1b2e, #061b1b12); font-size: 12px; font-weight: 600; }
+.prg-hero-strip > span { min-width: 0; flex: 1; }
+.prg-hero-strip small { display: block; font-size: 11px; font-weight: 500; opacity: .8; }
+.prg-hero-strip strong { display: block; margin-top: 2px; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.prg-strip-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 40px; padding: 0 16px; border-radius: 99px;
+  background: #fff; color: var(--fill-primary, var(--color-primary-700)); font-size: 13px; font-weight: 700; }
+.prg-strip-btn:disabled { opacity: .6; }
+
+/* The two small widgets: light and dark, like Settings → What your trainer sees / Assistant */
+.prg-tile { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: space-between; gap: 9px;
+  min-height: 140px; padding: 13px; border-radius: 22px; }
+.prg-tile-head { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; line-height: 1.25; }
+.prg-tile-head > span { display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; }
+.prg-tile strong { font-size: 34px; font-weight: 750; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.prg-tile small { font-size: 11px; line-height: 1.35; }
+.prg-tile--light { color: #15131c; box-shadow: inset 0 1px 0 #ffffffa0;
+  background: radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--color-primary-300) 50%, transparent), transparent 75%), linear-gradient(145deg, #f7f6fa, #e3e5ed); }
+.prg-tile--light .prg-tile-head > span { background: var(--fill-primary, var(--color-primary-700)); color: #fff; }
+.prg-tile--light small { color: #15131cb0; }
+.prg-tile--light .prg-meter i { background: #15131c18; }
+.prg-tile--light .prg-meter i[data-on="true"] { background: var(--fill-primary, var(--color-primary-700)); }
+.prg-tile--dark { color: #fff; box-shadow: inset 0 1px 0 #ffffff25, inset 0 0 0 1px #ffffff12;
+  background: linear-gradient(145deg, #303033 0%, #171719 45%, #09090b 100%); }
+.prg-tile--dark .prg-tile-head > span { background: #ffffff1a; color: var(--color-primary-300); }
+.prg-tile--dark strong { font-size: clamp(18px, 5.6vw, 22px); letter-spacing: -.035em; line-height: 1.1; }
+.prg-tile--dark small { color: #ffffffa8; }
+
+/* The record: the cover, the week picker as the record's section picker, and the sheet's sections */
+.prg-cover { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; margin: 10px 0 4px; }
+.prg-weeks { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 12px; }
+.prg-weeks::-webkit-scrollbar { display: none; }
+.prg-weeks button { flex: none; gap: 5px; }
+.prg-sheet { --pr-line: rgb(var(--hair-rgb, 255 255 255) / .18); --pr-hair: rgb(var(--hair-rgb, 255 255 255) / .09); }
+.prg-sheet .pr-section:first-of-type { margin-top: 20px; }
+.prg-sheet .pr-row:last-child { border-bottom: 0; }
+
+/* Routines (owner 2026-12-06): the same widgets as tappable tiles, a second line under the count, and a quiet strip link */
+button.prg-tile { width: 100%; text-align: left; justify-items: start; transition: transform 180ms ease; }
+button.prg-tile:active { transform: scale(.98); }
+button.prg-tile:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
+.prg-tile--word strong { font-size: clamp(18px, 5.6vw, 22px); letter-spacing: -.035em; line-height: 1.1; }
+.prg-hero-caption > small { font-size: 11px; font-weight: 500; line-height: 1.45; opacity: .85; }
+.prg-hero-caption > small b { font-weight: 700; }
+.prg-strip-link { flex: none; min-height: 40px; padding: 0 4px; font-size: 12px; font-weight: 650; color: #ffffffcc; }
+.prg-strip-link[data-confirm] { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.prg-weeks small { margin-inline-start: 6px; opacity: .75; font-size: 11px; }
+/* A workout in progress: its name on its own line, the two actions under it (a long name was squeezed to a column) */
+.prg-hero-strip--stack { flex-wrap: wrap; row-gap: 8px; }
+.prg-hero-strip--stack > span { flex-basis: 100%; }
+.prg-hero-strip--stack .prg-strip-btn { margin-inline-start: auto; }
+
+/* Square home screen widgets (Routines, owner 2026-12-06): 2 by 2, an icon, one big value, a short label. */
+.prg-squares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.prg-hero + .prg-squares { margin-top: -8px; }
+.prg-sq { position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 1 / 1; display: grid; grid-template-rows: auto 1fr auto;
+  align-items: end; justify-items: start; gap: 4px; padding: 14px; border-radius: 26px; text-align: left; width: 100%; }
+.prg-sq::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .12;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.75' d='M0 0h160v160H0z'/%3E%3C/svg%3E"); }
+.prg-sq-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; align-self: start; width: 100%; }
+.prg-sq-top > svg { opacity: .6; }
+.prg-sq-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; }
+.prg-sq strong { font-size: 46px; font-weight: 750; line-height: .95; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.prg-sq strong.prg-sq-word { font-size: clamp(19px, 5.6vw, 23px); line-height: 1.1; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.prg-sq small { font-size: 11.5px; line-height: 1.35; font-weight: 550; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.prg-sq .prg-pill { margin: 0; }
+button.prg-sq { transition: transform 180ms ease; }
+button.prg-sq:active { transform: scale(.97); }
+button.prg-sq:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
+.prg-sq--brand { color: #fff; box-shadow: inset 0 1px 0 #ffffff35, inset 0 0 0 1px #ffffff12;
+  background: radial-gradient(ellipse at 60% 120%, color-mix(in srgb, var(--color-primary-300) 65%, transparent), transparent 65%),
+    linear-gradient(135deg, var(--fill-primary, var(--color-primary-700)), color-mix(in srgb, var(--color-primary) 55%, #071c20)); }
+.prg-sq--brand .prg-sq-icon { background: #ffffff24; }
+.prg-sq--brand small { color: #ffffffd0; }
+.prg-sq--dark { color: #fff; box-shadow: inset 0 1px 0 #ffffff25, inset 0 0 0 1px #ffffff12; background: linear-gradient(145deg, #303033 0%, #171719 45%, #09090b 100%); }
+.prg-sq--dark .prg-sq-icon { background: #ffffff1a; color: var(--color-primary-300); }
+.prg-sq--dark small { color: #ffffffa8; }
+.prg-sq--light { color: #15131c; box-shadow: inset 0 1px 0 #ffffffa0;
+  background: radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--color-primary-300) 50%, transparent), transparent 75%), linear-gradient(145deg, #f7f6fa, #e3e5ed); }
+.prg-sq--light .prg-sq-icon { background: var(--fill-primary, var(--color-primary-700)); color: #fff; }
+.prg-sq--light small { color: #15131cb0; }
+.prg-sq--soft { color: #15131c; box-shadow: inset 0 1px 0 #ffffff60;
+  background: radial-gradient(ellipse at 100% 0%, #ffffff70, transparent 75%), linear-gradient(115deg, var(--color-primary-300), color-mix(in srgb, var(--color-primary-300) 75%, var(--color-primary))); }
+.prg-sq--soft .prg-sq-icon { background: #15131c; color: #fff; }
+.prg-sq--soft small { color: #15131cc0; }
+/* Light mode: the gym's colour is darker, so words on it are white */
+:root[data-mode="light"] .prg-sq--soft { color: #fff; }
+:root[data-mode="light"] .prg-sq--soft small { color: #ffffffd0; }
+:root[data-mode="light"] .prg-sq--soft .prg-sq-icon { background: #fff; color: var(--fill-primary, var(--color-primary-700)); }
+
+/* Routines (owner 2026-12-06): the two actions as pills, and each top square says a little more in its middle. */
+.prg-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: -8px; }
+.prg-pill-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 14px; border-radius: 999px;
+  font-size: 14px; font-weight: 700; transition: transform 180ms ease; }
+.prg-pill-btn:active { transform: scale(.97); }
+.prg-pill-btn:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
+.prg-pill-btn--light { color: #15131c; background: #f4f3f7; box-shadow: inset 0 1px 0 #ffffffa0; }
+.prg-pill-btn--light svg { color: var(--fill-primary, var(--color-primary-700)); }
+.prg-pill-btn--soft { color: #15131c; background: var(--color-primary-300); box-shadow: inset 0 1px 0 #ffffff60; }
+:root[data-mode="light"] .prg-pill-btn--light { background: #fff; box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 0 0 0) / .14); }
+:root[data-mode="light"] .prg-pill-btn--soft { color: #fff; background: var(--fill-primary, var(--color-primary-700)); }
+
+.prg-sq-mid { align-self: center; }
+/* One mark per saved routine (first twelve): the member's own are solid, the rest outlined. */
+.prg-sq-stack { display: flex; flex-wrap: wrap; gap: 5px; max-width: 120px; }
+.prg-sq-stack i { width: 16px; height: 22px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px #ffffff70; }
+.prg-sq-stack i[data-mine] { background: #fff; box-shadow: none; }
+/* The last seven days, a dot lit for each day a routine was finished. */
+.prg-sq-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; width: 100%; }
+.prg-sq-week > span { display: grid; justify-items: center; gap: 5px; font-size: 10px; font-weight: 650; color: #ffffff70; }
+.prg-sq-week i { width: 100%; max-width: 14px; aspect-ratio: 1; border-radius: 50%; background: #ffffff14; }
+.prg-sq-week > span[data-on] i { background: var(--color-primary-300); box-shadow: 0 0 10px -2px var(--color-primary-300); }
+.prg-sq-week > span[data-today] { color: #fff; }
+
+/* One routine (owner 2026-12-06): Edit and Delete as pills, then the exercises as flat rows. */
+.prg-pill-btn:disabled { opacity: .55; }
+.prg-pill-btn--quiet { color: var(--color-text-primary); background: transparent; box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .18); }
+.rv3-list { margin: 0; padding: 0; list-style: none; }
+.rv3-list li { display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--pr-hair); }
+.rv3-list li:last-child { border-bottom: 0; }
+.rv3-num { flex: 0 0 auto; min-width: 26px; font-size: 13px; font-weight: 750; color: var(--color-primary-300); font-variant-numeric: tabular-nums; padding-top: 2px; }
+:root[data-mode="light"] .rv3-num { color: var(--fill-primary, var(--color-primary-700)); }
+.rv3-list strong { display: block; font-size: 15px; font-weight: 700; color: var(--color-text-primary); }
+.rv3-list p { margin-top: 3px; font-size: 13.5px; color: var(--color-text-secondary); }
+.rv3-list small { display: block; margin-top: 2px; font-size: 12px; color: var(--color-text-muted); }

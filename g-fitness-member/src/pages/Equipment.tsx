@@ -1,23 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ImagePlus } from 'lucide-react';
+import { createElement, useEffect, useMemo, useState } from 'react';
+import { ImagePlus, Search, Wrench, X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { Barbell, Bicycle, Armchair, Gear, PersonSimpleRun, type Icon } from '@phosphor-icons/react';
-
-/** A photo-less machine's tile icon, from its category (2026-11-07). */
-const kindIcon = (cat: string): Icon => {
-  const c = cat.toLowerCase();
-  if (/cardio|tread|bike|row/.test(c)) return /bike/.test(c) ? Bicycle : PersonSimpleRun;
-  if (/bench|rack/.test(c)) return Armchair;
-  if (/free|weight|dumb|barbell|plate/.test(c)) return Barbell;
-  return Gear;
-};
 import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
 import { Field, TextInput } from '../components/ui/Field';
 import GlassSheet from '../components/ui/GlassSheet';
 import { Page, PageTitle } from '../components/ui/page';
-import './membership-page-theme.css';
-import { LineRow, NocButton, Panel, SectionHead, StatusPill } from '../components/ui/noc';
+import '../components/shop/shop.css';
+import './equipment.css';
+import { Chip, NocButton, Panel, StatusPill } from '../components/ui/noc';
 import { errorMessage } from '../utils/errorMessage';
 import {
   CATEGORY_WORDS, listEquipment, myOpenReports, reportEquipment, STATUS_WORDS, type EquipmentItem,
@@ -25,10 +17,20 @@ import {
 import { ZoomImg } from '../components/ui/PhotoViewer';
 import { CameraButton } from '../components/ui/CameraCapture';
 
+/** A photo-less machine's tile icon, from its kind and name (2026-11-07; the name since 2026-12-06, so a bike reads as one). */
+const kindIcon = (words: string): Icon => {
+  const c = words.toLowerCase();
+  if (/bike|cycle/.test(c)) return Bicycle;
+  if (/cardio|tread|row|run/.test(c)) return PersonSimpleRun;
+  if (/bench|rack/.test(c)) return Armchair;
+  if (/free|weight|dumb|barbell|plate|kettle/.test(c)) return Barbell;
+  return Gear;
+};
+
 /**
- * The gym's equipment (0184): what there is, how many, where in the gym, and
- * what is under repair. Tap one for the exercises that use it and to report a
- * problem — once per item until the desk fixes it. Shared by members and
+ * The gym's equipment (0184), as a floor guide (owner 2026-12-06): a header that stays put, search by machine, place or
+ * exercise, kind chips that filter, what is not ready to use, then each kind as a box of photo tiles. Tap one for
+ * the exercises that use it and to report a problem, once per item until the desk fixes it. Shared by members and
  * coaches (/member/equipment, /trainer/equipment).
  */
 export default function Equipment() {
@@ -36,6 +38,8 @@ export default function Equipment() {
   const [items, setItems] = useState<EquipmentItem[] | null | undefined>(undefined);
   const [reported, setReported] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<EquipmentItem | null>(null);
+  const [query, setQuery] = useState('');
+  const [kind, setKind] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
@@ -65,56 +69,103 @@ export default function Equipment() {
     }
   };
 
+  const q = query.trim().toLowerCase();
+  const matches = (i: EquipmentItem) => (!kind || i.category === kind) && (!q
+    || [i.name, i.locationNote ?? '', CATEGORY_WORDS[i.category] ?? i.category, ...i.exercises.map((e) => e.name)].some((w) => w.toLowerCase().includes(q)));
+  const kinds = new Map<string, number>();
+  for (const i of items ?? []) kinds.set(i.category, (kinds.get(i.category) ?? 0) + 1);
   const groups = new Map<string, EquipmentItem[]>();
-  for (const i of items ?? []) groups.set(i.category, [...(groups.get(i.category) ?? []), i]);
+  for (const i of (items ?? []).filter(matches)) groups.set(i.category, [...(groups.get(i.category) ?? []), i]);
+  const notReady = (items ?? []).filter((i) => i.status !== 'available');
+
+  const tile = (i: EquipmentItem, n: number) => (
+    <button key={i.id} type="button" className="shop-tile2 eq-tile" data-dim={i.status !== 'available' || undefined}
+      data-equipment-item={i.name} style={{ ['--n' as string]: n }} onClick={() => setOpen(i)}
+      aria-label={[i.name, i.quantity > 1 ? `${i.quantity} of them` : null, i.status === 'available' ? null : STATUS_WORDS[i.status], i.locationNote].filter(Boolean).join(', ')}>
+      <span className="shop-tile2__art">
+        {/* The owner's photo of the machine (admin Equipment → Photo); none yet, its kind's mark on a tile in the gym's colours. */}
+        {i.photoUrl
+          ? <span className="shop-art"><img src={i.photoUrl} alt="" loading="lazy" data-equipment-photo /></span>
+          : <span aria-hidden className="shop-art more-tile shop-tile" data-equipment-tile style={{ ['--k' as string]: `${(n * 41) % 100}%` }}>
+              {createElement(kindIcon(`${i.category} ${i.name}`), { size: 30, weight: 'duotone' })}
+              {createElement(kindIcon(`${i.category} ${i.name}`), { size: 150, weight: 'thin', className: 'shop-art__ghost' })}
+            </span>}
+        {i.status !== 'available'
+          ? <span className="shop-card__tag"><StatusPill label={STATUS_WORDS[i.status]} tone="action" /></span>
+          : i.quantity > 1 && <span className="shop-card__tag eq-qty">×{i.quantity}</span>}
+      </span>
+      <span className="shop-tile2__name">{i.name}</span>
+      {i.locationNote && <span className="shop-card__sub">{i.locationNote}</span>}
+      {i.exercises.length > 0 && <span className="shop-tile2__foot"><span className="eq-uses">{i.exercises.length} exercise{i.exercises.length === 1 ? '' : 's'}</span></span>}
+    </button>
+  );
 
   return (
-    <Page className={trainer ? undefined : 'member-compact-page membership-themed-page'}>
+    <Page className="member-compact-page">
       <PageTitle title="Equipment" subtitle="Find equipment and see how to use it." back fallback={trainer ? '/trainer/home' : '/member/home'} />
       {items === undefined ? <SkeletonList count={4} />
-        : items === null ? <Panel className={trainer ? undefined : "membership-page-section"}><p style={{ fontSize: 13.5, color: 'var(--color-secondary)' }}>The equipment list could not be loaded.</p></Panel>
-        : items.length === 0 ? <Panel className={trainer ? undefined : "membership-page-section"}><p style={{ fontSize: 13.5, color: 'var(--color-text-secondary)' }}>Your gym has not listed its equipment yet.</p></Panel>
-        : [...groups.entries()].map(([cat, list]) => (
-          <div key={cat} className={trainer ? undefined : 'membership-page-section'} data-equipment-group={cat}>
-            <SectionHead title={CATEGORY_WORDS[cat] ?? cat} meta={String(list.length)} />
-            {list.map((i, n) => (
-              <LineRow key={i.id} last={n === list.length - 1}
-                // The owner's photo of the machine (admin Equipment → Photo), large; none yet, a tile with the kind's icon
-                // in the gym's colours (2026-11-07: "it should show the picture of the actual machine").
-                gutter={i.photoUrl
-                  ? <img src={i.photoUrl} alt="" width={64} height={64} data-equipment-photo style={{ width: 64, height: 64, borderRadius: 14, objectFit: 'cover', display: 'block' }} />
-                  : (() => { const K = kindIcon(i.category); return (
-                    <span aria-hidden className="more-tile shop-tile grid place-items-center" data-equipment-tile
-                      style={{ width: 64, height: 64, borderRadius: 14, ['--k' as string]: `${(n * 41) % 100}%`, animation: 'none' }}>
-                      <K size={28} weight="duotone" />
-                    </span>); })()}
-                gutterWidth={76}
-                title={i.quantity > 1 ? `${i.name} ×${i.quantity}` : i.name}
-                meta={[i.locationNote, i.exercises.length ? `${i.exercises.length} exercise${i.exercises.length === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ') || undefined}
-                action={i.status === 'available' ? undefined : <StatusPill label={STATUS_WORDS[i.status]} tone="action" />}
-                dim={i.status !== 'available'}
-                onClick={() => setOpen(i)} />
+        : items === null ? <Panel><p style={{ fontSize: 13.5, color: 'var(--color-secondary)' }}>The equipment list could not be loaded.</p></Panel>
+        : items.length === 0 ? <Panel><p style={{ fontSize: 13.5, color: 'var(--color-text-secondary)' }}>Your gym has not listed its equipment yet.</p></Panel>
+        : (
+          <>
+            <label className="eq-search">
+              <Search size={17} aria-hidden />
+              <TextInput type="search" aria-label="Search equipment" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a machine or exercise" />
+              {query && <button type="button" className="eq-search__clear" aria-label="Clear the search" onClick={() => setQuery('')}><X size={16} /></button>}
+            </label>
+            {kinds.size > 1 && (
+              <div className="shop-chips" data-equipment-kinds>
+                <Chip label={`All ${items.length}`} on={kind === null} onClick={() => setKind(null)} />
+                {[...kinds.entries()].map(([k, n]) => <Chip key={k} label={`${CATEGORY_WORDS[k] ?? k} ${n}`} on={kind === k} onClick={() => setKind(kind === k ? null : k)} />)}
+              </div>
+            )}
+            {notReady.length > 0 && !q && !kind && (
+              <section className="eq-alert" data-equipment-not-ready>
+                <p className="eq-alert__head"><Wrench size={15} aria-hidden />Not ready to use</p>
+                {notReady.map((i) => (
+                  <button key={i.id} type="button" className="eq-alert__row" onClick={() => setOpen(i)}>
+                    <span className="min-w-0 flex-1">
+                      <span className="eq-alert__name">{i.name}</span>
+                      <span className="eq-alert__meta">{[i.quantity > 1 ? `All ${i.quantity}` : null, i.locationNote].filter(Boolean).join(' · ') || (CATEGORY_WORDS[i.category] ?? i.category)}</span>
+                    </span>
+                    <StatusPill label={STATUS_WORDS[i.status]} tone="action" />
+                  </button>
+                ))}
+              </section>
+            )}
+            {groups.size === 0 ? (
+              <p className="eq-empty" data-equipment-none>Nothing here matches{q ? ` "${query.trim()}"` : ''}.</p>
+            ) : [...groups.entries()].map(([cat, list]) => (
+              <section key={cat} className="shop-reveal shop-anchor" data-equipment-group={cat}>
+                <div className="eq-kind"><h2>{CATEGORY_WORDS[cat] ?? cat}</h2><span>{list.length}</span></div>
+                <div className="shop-grid">{list.map(tile)}</div>
+              </section>
             ))}
-          </div>
-        ))}
+          </>
+        )}
 
       <GlassSheet open={open !== null} onClose={() => { setOpen(null); setNote(''); setPhoto(null); }}
-        title={open?.name ?? ''} subtitle={open ? [STATUS_WORDS[open.status], open.locationNote, open.quantity > 1 ? `${open.quantity} of them` : null].filter(Boolean).join(' · ') : undefined}
+        title={open?.name ?? ''} subtitle={open ? CATEGORY_WORDS[open.category] ?? open.category : undefined}
         footer={open && !reported.has(open.id) ? (
           <NocButton className="w-full" disabled={busy || note.trim().length < 3} onClick={() => void send()}>Report a problem</NocButton>
         ) : undefined}>
         {open && (
-          <div className="flex flex-col" style={{ gap: 12 }}>
-            {open.photoUrl && <ZoomImg src={open.photoUrl} alt="" label={open.name} style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 16 }} />}
+          <div className="flex flex-col" style={{ gap: 14 }}>
+            {open.photoUrl && <ZoomImg src={open.photoUrl} alt="" label={open.name} style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 16 }} />}
+            <dl className="eq-facts" data-equipment-facts>
+              <div className="eq-fact"><dt>Status</dt><dd>{STATUS_WORDS[open.status]}</dd></div>
+              <div className="eq-fact"><dt>How many</dt><dd>{open.quantity}</dd></div>
+              <div className="eq-fact"><dt>Where</dt><dd>{open.locationNote ?? 'Ask the desk'}</dd></div>
+            </dl>
             {open.notes && <p style={{ fontSize: 13.5, color: 'var(--color-text-secondary)' }}>{open.notes}</p>}
             {open.exercises.length > 0 && (
               <div>
                 <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-primary-300)' }}>Exercises that use it</p>
-                <p style={{ fontSize: 13.5, marginTop: 4, color: 'var(--color-text-primary)' }}>{open.exercises.map((e) => e.name).join(' · ')}</p>
+                <div className="eq-ex">{open.exercises.map((e) => <span key={e.id}>{e.name}</span>)}</div>
               </div>
             )}
             {reported.has(open.id) ? (
-              <p data-reported style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>You reported a problem with this — the desk has it, and you will be told when it is fixed.</p>
+              <p data-reported style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>You reported a problem with this. The desk has it, and you will be told when it is fixed.</p>
             ) : (
               <>
                 <Field label="Something wrong with it?">

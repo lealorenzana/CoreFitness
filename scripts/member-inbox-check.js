@@ -82,7 +82,7 @@ async (page) => {
       let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch { /* none */ }
       CALLS.push([fn, body]);
       if (fn === 'my_gym_context') return json([{ gym_id: 'gym-1', gym_name: 'Core Fitness Lab', slug: 'lab', role: me.role, status: 'active',
-        lock_reason: null, short_name: null, logo_url: null, accent: 'violet', gym_count: 1 }]);
+        lock_reason: null, short_name: null, logo_url: null, accent: globalThis.__accent || 'violet', gym_count: 1 }]);
       if (fn === 'set_my_checkin_pick') {
         const row = DB.checkin_picks[0];
         row.today = body.p_activity; row.today_on = dstr(0);
@@ -105,6 +105,7 @@ async (page) => {
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message.slice(0, 160)));
   await page.setViewportSize({ width: 393, height: 852 });
+  if (globalThis.__mode) await page.emulateMedia({ colorScheme: globalThis.__mode });
   const go = async (p, who) => {
     await page.evaluate(([k, s, trainer]) => {
       localStorage.setItem(k, JSON.stringify(s));
@@ -159,7 +160,7 @@ async (page) => {
   say('each kind has its own tile', (await page.locator('[data-notification-kind="attendance"]').count()) > 0
     && (await page.locator('[data-notification-kind="system"]').count()) > 0 && (await page.locator('[data-notification-kind="booking"]').count()) > 0);
   say('the pager counts real notifications (36 in the inbox → two pages)', /36 notifications/.test(m) || /page 1 of 2/i.test(m), m.slice(-160));
-  await page.screenshot({ path: 'shots/member-inbox.png' });
+  await page.screenshot({ path: `shots/member-inbox${globalThis.__mode ? '-' + globalThis.__mode : ''}.png` });
 
   await page.locator('[data-fold="Checked in"]').getByRole('button').first().click();
   await page.waitForTimeout(500);

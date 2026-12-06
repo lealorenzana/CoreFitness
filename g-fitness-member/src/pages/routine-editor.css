@@ -118,3 +118,106 @@
 @media (prefers-reduced-motion: reduce) {
   .member-routine-editor, .member-routine-editor * { animation: none !important; transition: none !important; }
 }
+
+/* Easy mode (owner 2026-12-06): the Routines page's build. Name card, pills, then rows that open into big steppers. */
+.re3 { padding-bottom: 24px; }
+.re3 .re3-hero input.re3-name { width: 100%; min-height: 0; height: auto; margin: 2px 0 0; padding: 4px 0 8px !important; border: 0 !important;
+  border-bottom: 1.5px solid #ffffff50 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+  color: #fff !important; font-size: 28px !important; font-weight: 750; letter-spacing: -.03em; outline: none; }
+.re3 .re3-hero input.re3-name::placeholder { color: #ffffff85; }
+.re3 .re3-hero input.re3-name:focus { border-bottom-color: #fff !important; }
+.re3-add { position: relative; display: grid; }
+.re3-add button[aria-haspopup="dialog"] { position: absolute; inset: 0; z-index: 1; opacity: 0; min-height: 0; }
+.re3-add:focus-within .prg-pill-btn { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
+.re3-add .prg-pill-btn { pointer-events: none; }
+
+.re3-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.re3-item { border-bottom: 1px solid var(--pr-hair); }
+.re3-item:last-child { border-bottom: 0; }
+.re3-row { display: flex; align-items: flex-start; gap: 14px; width: 100%; padding: 14px 0; text-align: left; }
+.re3-row-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.re3-row-text strong { font-size: 15px; font-weight: 700; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.re3-row-text small { font-size: 13px; color: var(--color-text-secondary); }
+.re3-row-text small + small { font-size: 12px; color: var(--color-text-muted); }
+.re3-caret { flex: none; margin-top: 3px; color: var(--color-text-muted); transition: transform 180ms ease; }
+.re3-item[data-open] .re3-caret { transform: rotate(180deg); }
+.re3-row:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; border-radius: 8px; }
+
+/* An open exercise (owner 2026-12-06): an indented list under the name, a thin line in the gym colour on its left,
+   one setting per line. No cards. */
+.re3-edit { display: grid; gap: 4px; margin: -4px 0 14px 4px; padding: 2px 0 2px 16px; border-left: 2px solid var(--color-primary-300); }
+:root[data-mode="light"] .re3-edit { border-left-color: var(--fill-primary, var(--color-primary-700)); }
+.re3-lines { display: grid; }
+.re3-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
+.re3-line .re3-tile-label { display: grid; gap: 1px; min-width: 0; font-size: 15px; font-weight: 650; color: var(--color-text-primary); }
+.re3-line .re3-tile-label small { font-size: 11.5px; font-weight: 500; color: var(--color-text-muted); }
+.re3-tile-row { flex: none; display: grid; grid-template-columns: 34px 76px 34px; align-items: center; }
+.re3-tile-row > button { width: 34px; height: 34px; border-radius: 999px; font-size: 19px; line-height: 1; color: var(--color-text-primary);
+  box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .18); }
+.re3-tile-row > button:disabled { opacity: .3; }
+.re3-tile-row > button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.re3-tile-value { display: flex; align-items: baseline; justify-content: center; gap: 2px; min-width: 0; color: var(--color-text-primary); }
+.re3 .re3-tile-value input { width: auto; min-width: 0; max-width: 100%; min-height: 0; height: auto; border: 0 !important; padding: 0 !important;
+  background: transparent !important; box-shadow: none !important; color: inherit !important; text-align: center;
+  font-size: 17px !important; font-weight: 750; line-height: 1.2; outline: none; font-variant-numeric: tabular-nums; }
+.re3 .re3-tile-value input::placeholder { color: var(--color-text-muted); font-size: 13px; font-weight: 600; }
+.re3-tile-value span { font-size: 11.5px; font-weight: 650; color: var(--color-text-muted); }
+.re3-tile-value:focus-within input { text-decoration: underline 2px var(--color-primary-300); text-underline-offset: 4px; }
+.re3-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.re3-tools button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 42px; height: 40px; border-radius: 999px;
+  font-size: 13px; font-weight: 650; color: var(--color-text-primary); box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .16); }
+.re3-tools button:disabled { opacity: .3; }
+.re3-tools .re3-remove { margin-left: auto; padding: 0 14px; box-shadow: none; color: var(--color-secondary-300, var(--color-secondary)); }
+:root[data-mode="light"] .re3-tools .re3-remove { color: var(--fill-action, var(--color-secondary)); }
+.re3 .re3-tools button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.re3-save { position: sticky; bottom: 0; z-index: 2; padding: 10px 0 4px; background: var(--color-bg); border-top: 1px solid var(--pr-hair); }
+@media (prefers-reduced-motion: reduce) { .re3-caret { transition: none; } }
+
+/* The editor's sheets (owner 2026-12-06): the page's solid ground, no glass or glow; pills and flat rows inside. */
+.re3-sheet { background: var(--color-bg) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .10) !important; border-bottom: 0 !important; }
+.re3-sheet.cf-sheet::before { display: none; }
+.re3-sheet > .cf-sheet-head + div[aria-hidden] { background: rgb(var(--hair-rgb, 255 255 255) / .09) !important; opacity: 1 !important; }
+
+/* Add weight */
+.rw3-amount { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; gap: 8px; color: #fff; }
+.rw3-amount > button { height: 52px; border-radius: 999px; font-size: 26px; line-height: 1; color: #fff; background: #ffffff1f; box-shadow: inset 0 0 0 1px #ffffff40; }
+.rw3-amount > button:disabled { opacity: .35; }
+.rw3-amount > button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.rw3-amount label { display: flex; align-items: baseline; justify-content: center; gap: 6px; min-width: 0; }
+.rw3-amount input { width: 4ch; field-sizing: content; min-width: 2ch; max-width: 100%; border: 0; padding: 0; background: transparent; color: #fff; font-size: 44px;
+  font-weight: 750; letter-spacing: -.04em; line-height: 1.05; text-align: center; outline: none; font-variant-numeric: tabular-nums; }
+.rw3-amount label span { font-size: 20px; font-weight: 700; opacity: .8; }
+.rw3-amount label:focus-within input { text-decoration: underline 2px #ffffff80; text-underline-offset: 6px; }
+.rw3-presets { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rw3-presets button { min-height: 38px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; box-shadow: inset 0 0 0 1px #ffffff55; }
+.rw3-presets button[aria-pressed="true"] { background: #fff; color: var(--fill-primary, var(--color-primary-700)); box-shadow: none; }
+.rw3-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 20px; }
+.rw3-head strong { font-size: 17px; font-weight: 720; color: var(--color-text-primary); }
+.rw3-head > span { display: flex; gap: 6px; }
+.rw3-head button { min-height: 32px; padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 650; color: var(--color-text-primary);
+  box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .18); }
+.rw3-note { margin-top: 8px; font-size: 12.5px; line-height: 1.55; color: var(--color-text-muted); }
+.rw3-list { margin-top: 6px; }
+.rw3-list label { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .09); cursor: pointer; }
+.rw3-list label[data-timed] { opacity: .5; cursor: default; }
+.rw3-list input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rw3-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.rw3-text strong { font-size: 15px; font-weight: 700; color: var(--color-text-primary); }
+.rw3-text small { font-size: 12.5px; color: var(--color-text-secondary); }
+.rw3-check { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--hair-rgb, 255 255 255) / .25); }
+.rw3-list label[data-on] .rw3-check { background: var(--fill-primary, var(--color-primary-700)); box-shadow: none; }
+.rw3-list label:has(input:focus-visible) .rw3-check { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+
+/* Drag to reorder (owner 2026-12-06) */
+.re3-item { position: relative; }
+.re3-head { display: flex; align-items: flex-start; }
+.re3-grip { flex: none; display: grid; place-items: center; width: 34px; height: 48px; margin: 6px 4px 0 -8px; color: var(--color-text-muted);
+  touch-action: none; cursor: grab; border-radius: 10px; }
+.re3-grip:active { cursor: grabbing; }
+.re3-grip:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: -2px; }
+.re3-head .re3-row { flex: 1; min-width: 0; }
+.re3-item[data-dragging] { z-index: 3; background: var(--color-bg); border-radius: 16px; border-bottom-color: transparent;
+  box-shadow: 0 14px 30px -12px rgb(0 0 0 / .55), inset 0 0 0 1px var(--pr-line); }
+.re3-item[data-dragging] .re3-grip { color: var(--color-primary-300); }

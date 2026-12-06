@@ -83,6 +83,8 @@ export function PageTitle({
   action,
   fallback = '/member/home',
   hub = true,
+  className,
+  decor,
 }: {
   title: string;
   subtitle?: string;
@@ -92,12 +94,16 @@ export function PageTitle({
   fallback?: string;
   /** False when the page draws its section's tabs itself, in its own one row (Inbox, 2026-10-26). */
   hub?: boolean;
+  /** A page that dresses its header (the shop's shelves, 2026-12-06): a class, and decoration drawn behind the title. */
+  className?: string;
+  decor?: ReactNode;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
   const artwork = useMemberArtwork();
   return (
-    <header className="flex flex-col member-page-header">
+    <header className={`flex flex-col member-page-header${className ? ` ${className}` : ''}`}>
+      {decor}
       {back && (
         <button
           onClick={() => {

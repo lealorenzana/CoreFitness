@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Barbell, Lightning, PencilSimple, Play, Trash } from '@phosphor-icons/react';
 import './routines.css';
+import './membership-page-theme.css';
+import '../components/workout/program-progress.css';
+import { RecordRow, RecordSection } from '../components/account/record';
 import { supabase } from '../lib/supabaseClient';
 import { agoLabel as ago } from '../utils/dates';
 import { SkeletonList } from '../components/ui/Skeleton';
@@ -98,12 +101,12 @@ export default function RoutineView() {
     }
   };
 
-  const title = <PageTitle back fallback="/member/track" title="Routine" />;
+  const title = <PageTitle back fallback="/member/track" title={routine?.name ?? 'Routine'} subtitle={routine ? routineSourceLabel(routine, trainerWord) : undefined} />;
   const stats = routine && routine.exercises.length ? routineStats(routine) : null;
 
   return (
     <FeatureLock feature="workout_tracker" context={<Page>{title}</Page>}>
-      <Page className="member-routines rt2 rv2">
+      <Page className="member-compact-page membership-themed-page profile-record-page member-routines rt2 rv3">
         {title}
         {error && <p role="alert" className="rt2-note">{error}</p>}
         {loading ? <SkeletonList count={3} /> : !routine ? (!error && (
@@ -114,34 +117,35 @@ export default function RoutineView() {
           </section>
         )) : (
           <>
-            <section className="rv2-hero" aria-labelledby="rv2-name">
-              <span className="rv2-dots" aria-hidden="true" />
-              <span className="rv2-icon" aria-hidden="true"><Barbell size={22} weight="duotone" /></span>
-              <p className="rv2-kicker">{routineSourceLabel(routine, trainerWord)}</p>
-              <h2 id="rv2-name">{routine.name}</h2>
-              <ul className="rv2-facts" aria-label="About this routine">
-                {stats ? <>
-                  <li>{routine.exercises.length} {routine.exercises.length === 1 ? 'exercise' : 'exercises'}</li>
-                  <li>{stats.sets} {stats.sets === 1 ? 'set' : 'sets'}</li>
-                  <li>About {stats.minutes} min</li>
-                </> : <li>No exercises yet</li>}
-                {lastDone && <li>Last done {ago(lastDone)}</li>}
-              </ul>
-              {routine.editedByName && <p className="rv2-edited">Edited by {trainerWord} {routine.editedByName}</p>}
-              {stats && (
-                <button type="button" className="rv2-start" disabled={!!open || starting} onClick={() => void start()}>
-                  <Play size={17} weight="fill" aria-hidden="true" />{starting ? 'Starting…' : 'Start workout'}
-                </button>
-              )}
-            </section>
-
+            {/* The Routines page's build (owner 2026-12-06): square widgets, pill actions, then the record. */}
             {open && (
-              <section className="rt2-card rv2-open">
-                <Lightning size={18} weight="fill" aria-hidden="true" />
-                <p><strong>{open.activity ?? 'A workout'} is still open.</strong> Finish or discard it before you start another.</p>
-                <NocButton variant="ghost" onClick={() => navigate(open.routineId || open.gymWorkoutId ? `/member/track/session/${open.logId}` : '/member/track/log')}>Resume it</NocButton>
+              <section className="prg-hero" aria-label="Workout in progress">
+                <span className="prg-hero-head"><Lightning size={16} weight="fill" aria-hidden />In progress</span>
+                <div className="prg-hero-strip">
+                  <span><small>Finish or discard it before you start another</small><strong>{open.activity ?? 'A workout'}</strong></span>
+                  <button type="button" className="prg-strip-btn" onClick={() => navigate(open.routineId || open.gymWorkoutId ? `/member/track/session/${open.logId}` : '/member/track/log')}>Resume</button>
+                </div>
               </section>
             )}
+            {/* One wide card, like the program page's Progress (owner 2026-12-06): what it holds, then when it was last done and Start. */}
+            <section className="prg-hero" data-routine-summary aria-label="About this routine">
+              <span className="prg-hero-head"><Barbell size={16} aria-hidden />This routine{stats && <span className="prg-pill">About {stats.minutes} min</span>}</span>
+              <span className="prg-hero-summary">
+                <strong>{routine.exercises.length}<span> {routine.exercises.length === 1 ? 'exercise' : 'exercises'}</span></strong>
+                <span className="prg-hero-caption">
+                  <span>{stats ? `${stats.sets} ${stats.sets === 1 ? 'set' : 'sets'} in all` : 'Nothing to run yet'}</span>
+                  {stats && routine.exercises.length <= 16 && <span className="prg-meter" aria-hidden>{routine.exercises.map((e, i) => <i key={e.id ?? i} data-on />)}</span>}
+                </span>
+              </span>
+              <div className="prg-hero-strip">
+                <span><small>Last done</small><strong>{lastDone ? ago(lastDone) : stats ? 'Not yet' : 'Add exercises in Edit'}</strong></span>
+                {stats && (
+                  <button type="button" className="prg-strip-btn" disabled={!!open || starting} onClick={() => void start()}>
+                    <Play size={13} weight="fill" aria-hidden />{starting ? 'Starting…' : 'Start'}
+                  </button>
+                )}
+              </div>
+            </section>
 
             {confirm ? (
               <div ref={confirmRef} className="rt2-card rv2-confirm" role="group" aria-labelledby="rv2-del">
@@ -153,34 +157,40 @@ export default function RoutineView() {
                 </div>
               </div>
             ) : (
-              <div className="rv2-pair" role="group" aria-label="Routine actions">
-                <button type="button" className="rt2-pill" onClick={() => navigate(`/member/track/routine/${routine.id}`)}>
-                  <PencilSimple size={17} aria-hidden="true" />Edit
+              <div className="prg-pills" role="group" aria-label="Routine actions">
+                <button type="button" className="prg-pill-btn prg-pill-btn--light" onClick={() => navigate(`/member/track/routine/${routine.id}`)}>
+                  <PencilSimple size={15} aria-hidden />Edit
                 </button>
-                <button type="button" className="rt2-pill rt2-pill--quiet" onClick={() => setConfirm(true)}>
-                  <Trash size={17} aria-hidden="true" />Delete
+                <button type="button" className="prg-pill-btn prg-pill-btn--quiet" onClick={() => setConfirm(true)}>
+                  <Trash size={15} aria-hidden />Delete
                 </button>
               </div>
             )}
 
-            <section className="rv2-ex" aria-labelledby="rv2-ex-h">
-              <h3 id="rv2-ex-h" className="rt2-head">Exercises <span>{routine.exercises.length}</span></h3>
-              {routine.exercises.length === 0 ? <p className="rt2-note">No exercises yet. Add your first one in Edit.</p> : (
-                <ol className="rt2-card">
-                  {routine.exercises.map((e, i) => (
-                    <li key={e.id ?? `${e.exerciseId}:${i}`}>
-                      <span className="rv2-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                      <div>
-                        <strong>{e.name}</strong>
-                        <p>{target(e)}</p>
-                        <small>{rest(e.restSeconds)}</small>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              {routine.notes && <p className="rt2-card rv2-notes">{routine.notes}</p>}
-            </section>
+            <article className="pr-document" aria-label={routine.name}>
+              <RecordSection id="exercises" number="01" title="Exercises">
+                {routine.exercises.length === 0 ? <p className="pr-section-note">No exercises yet. Add your first one in Edit.</p> : (
+                  <ol className="rv3-list">
+                    {routine.exercises.map((e, i) => (
+                      <li key={e.id ?? `${e.exerciseId}:${i}`}>
+                        <span className="rv3-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                        <div>
+                          <strong>{e.name}</strong>
+                          <p>{target(e)}</p>
+                          <small>{rest(e.restSeconds)}</small>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </RecordSection>
+              <RecordSection id="about" number="02" title="About this routine">
+                <dl className="pr-fields">
+                  <RecordRow label="Made by" value={routineSourceLabel(routine, trainerWord)} note={routine.editedByName ? `Edited by ${trainerWord} ${routine.editedByName}` : undefined} />
+                  {routine.notes && <RecordRow label="Notes" value={routine.notes} />}
+                </dl>
+              </RecordSection>
+            </article>
           </>
         )}
       </Page>

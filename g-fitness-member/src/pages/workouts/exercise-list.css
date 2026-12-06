@@ -24,7 +24,7 @@
 @media(max-width:350px) { .exercise-list-document .learning-guide-thumb { width:40px; height:40px; }.exercise-list-document .learning-guide-row { gap:9px; } }
 
 /* The exercise guide (owner 2026-12-06): the same solid ground as the program sheet, no glass or glow. */
-.exercise-guide-sheet.cf-centered-dialog { background: var(--color-bg) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+.cf-dialog-overlay.is-fullscreen > .exercise-guide-sheet.cf-centered-dialog, .exercise-guide-sheet.cf-centered-dialog { background: var(--color-bg) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
   border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .10) !important; box-shadow: none !important; }
 .exercise-guide-sheet.cf-centered-dialog::before, .exercise-guide-sheet.cf-centered-dialog::after { display: none; }
 .exercise-guide-sheet .cf-dialog-header { border-bottom-color: rgb(var(--hair-rgb, 255 255 255) / .09); }
@@ -35,15 +35,23 @@
 
 /* See-through controls (owner 2026-12-06): the search, the filter button and the muscle chips let the blurred
    ground show; only a line draws them. The chosen chip keeps its fill. */
-.exercise-record-page .learning-guide-search-row > label,
-.exercise-record-page .learning-guide-search-row input,
-.exercise-record-page .learning-filter-button,
-.exercise-record-page .exercise-muscle-filters button:not([aria-pressed="true"]),
-.exercise-record-page .learning-kind-filters button:not([aria-pressed="true"]) {
+.exercise-record-page.member-learning-library .learning-guide-search-row > label,
+.exercise-record-page.member-learning-library .learning-guide-search-row input,
+.exercise-record-page.member-learning-library .learning-filter-button,
+.exercise-record-page.member-learning-library .exercise-muscle-filters button:not([aria-pressed="true"]),
+.exercise-record-page.member-learning-library .learning-kind-filters button:not([aria-pressed="true"]) {
   background: transparent !important; box-shadow: none !important; }
-.exercise-record-page .learning-guide-search-row > label,
-.exercise-record-page .learning-filter-button,
-.exercise-record-page .exercise-muscle-filters button:not([aria-pressed="true"]),
-.exercise-record-page .learning-kind-filters button:not([aria-pressed="true"]) {
+.exercise-record-page.member-learning-library .learning-guide-search-row > label,
+.exercise-record-page.member-learning-library .learning-filter-button,
+.exercise-record-page.member-learning-library .exercise-muscle-filters button:not([aria-pressed="true"]),
+.exercise-record-page.member-learning-library .learning-kind-filters button:not([aria-pressed="true"]) {
   border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .16) !important; }
-.exercise-record-page .exercise-muscle-filters button:not([aria-pressed="true"]) small { background: rgb(var(--hair-rgb, 255 255 255) / .08); }
+.exercise-record-page.member-learning-library .exercise-muscle-filters button:not([aria-pressed="true"]) small { background: rgb(var(--hair-rgb, 255 255 255) / .08); }
+
+/* Resources and Saved (owner 2026-12-06): every card and the search are see-through like the exercise list;
+   a line draws them, the blurred ground shows through. Pictures and the bookmark keep their own fill.
+   Doubled class: learning-library.css may load after this file. */
+.exercise-record-page.member-learning-library :is(.pick-card, .learning-resource-row, .learning-search-row > label, .learning-search-row input) {
+  background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.exercise-record-page.member-learning-library :is(.pick-card, .learning-resource-row, .learning-search-row > label) {
+  border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .16) !important; }

@@ -2,20 +2,27 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Barbell, CaretDown, CaretLeft, CaretRight, Check, ClockCounterClockwise, ListBullets, Play, Plus, Timer, Trash, Trophy } from '@phosphor-icons/react';
 import './workout-tracker.css';
+import './routines.css';
+import './membership-page-theme.css';
+import '../components/workout/program-progress.css';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { Field, TextInput } from '../components/ui/Field';
 import ExercisePicker from '../components/ui/ExercisePicker';
+import QuickWorkoutList from '../components/workout/QuickWorkoutList';
+import { quickSets, type QuickRow } from '../components/workout/quickWorkout';
+import { RecordSection } from '../components/account/record';
 import { Page, PageTitle } from '../components/ui/page';
 import { NocButton, SectionHead } from '../components/ui/noc';
 import WorkoutCompletion, { type WorkoutFinishSummary } from '../components/workout/WorkoutCompletion';
 import WorkoutRest from '../components/workout/WorkoutRest';
 import { beatLast } from '../components/workout/workoutResults';
-import { getSession, lastSetsFor, type LastSet, type Routine } from '../lib/api/routines';
+import { discardSession, getSession, lastSetsFor, type LastSet, type Routine } from '../lib/api/routines';
 import { setWasRecord } from '../lib/api/records';
 import { dropManualWorkoutDraft, manualExerciseKey, readManualWorkoutDraft, saveManualWorkoutDraft, type ManualExerciseChoice, type ManualSetDraft } from '../lib/manualWorkoutDraft';
 import { Confetti, WorkoutBackdrop } from '../components/workout/WorkoutParts';
 import { glassCard, iconFor } from '../components/workout/workoutFx';
 import Modal from '../components/ui/Modal';
+import { toast } from '../components/ui/Toast';
 import FeatureLock from '../components/ui/FeatureLock';
 import { getCurrentMemberId } from '../services/bookingService';
 import {
@@ -63,6 +70,8 @@ export default function WorkoutTracker() {
   const [performedOn, setPerformedOn] = useState(today);
   const [duration, setDuration] = useState('');
   const [batchCount, setBatchCount] = useState('1');
+  /** Already finished: the list being filled in, saved in one go (owner 2026-12-06). */
+  const [quickRows, setQuickRows] = useState<QuickRow[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const [restUntil, setRestUntil] = useState<number | null>(null);
   const [restTotal, setRestTotal] = useState(60);
@@ -71,6 +80,7 @@ export default function WorkoutTracker() {
   const [choices, setChoices] = useState<ManualExerciseChoice[]>([]);
   const [drafts, setDrafts] = useState<Record<string, ManualSetDraft>>({});
   const [confirmFinish, setConfirmFinish] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [records, setRecords] = useState<{ name: string; line: string }[]>([]);
   const [completion, setCompletion] = useState<{ summary: WorkoutFinishSummary; routine: Routine; last: Map<string, LastSet[]>; compared: boolean; durationKnown: boolean } | null>(null);
@@ -237,32 +247,62 @@ export default function WorkoutTracker() {
     }
   };
 
-  const completeWorkout = async (finishedAt: number) => {
-    if (!logId || !sets.length || busy) return;
+  const completeWorkout = async (finishedAt: number, given?: { id: string; rows: WorkoutSet[] }) => {
+    const logIdNow = given?.id ?? logId; const setsNow = given?.rows ?? sets;
+    if (!logIdNow || !setsNow.length || (busy && !given)) return;
     setBusy(true); setError(null);
     try {
       // Read previous completed-session results before closing this one.
       let compared = true;
-      const last = await lastSetsFor([...new Set(sets.map(set => set.exerciseId).filter((id): id is string => !!id))]).catch(() => { compared = false; return new Map<string, LastSet[]>(); });
+      const last = await lastSetsFor([...new Set(setsNow.map(set => set.exerciseId).filter((id): id is string => !!id))]).catch(() => { compared = false; return new Map<string, LastSet[]>(); });
       let start = startedAt;
       if (start === null) {
-        const session = await getSession(logId).catch(() => null);
+        const session = await getSession(logIdNow).catch(() => null);
         if (session?.startedAt && Number.isFinite(Date.parse(session.startedAt))) start = Date.parse(session.startedAt);
       }
       const workoutMinutes = mode === 'quick' ? (duration.trim() ? Number(duration) : null) : start === null ? null : Math.max(1, Math.round((finishedAt - start) / 60000));
       if (workoutMinutes !== null && (!Number.isFinite(workoutMinutes) || workoutMinutes <= 0 || workoutMinutes > 1440)) throw new Error('Enter a workout duration between 1 and 1440 minutes.');
-      const how = await completeSession(logId, workoutMinutes);
+      const how = await completeSession(logIdNow, workoutMinutes);
       const now = new Date().toISOString();
-      const summaryRoutine: Routine = { id: logId, name: 'Your workout', notes: null, position: 0, updatedAt: now, source: 'member', authorName: null, editedByName: null, editedAt: null,
-        exercises: [...grouped].filter(([, group]) => group.rows.length > 0).map(([key, group]) => { const recent = group.rows[group.rows.length - 1]; const known = exercises.find(ex => ex.id === recent.exerciseId); return {
+      const groups = given ? groupRows([], given.rows) : grouped;
+      const summaryRoutine: Routine = { id: logIdNow, name: 'Your workout', notes: null, position: 0, updatedAt: now, source: 'member', authorName: null, editedByName: null, editedAt: null,
+        exercises: [...groups].filter(([, group]) => group.rows.length > 0).map(([key, group]) => { const recent = group.rows[group.rows.length - 1]; const known = exercises.find(ex => ex.id === recent.exerciseId); return {
           exerciseId: recent.exerciseId, customName: recent.customName, name: group.name, isTimed: recent.durationSeconds !== null,
           targetSets: group.rows.length, targetReps: recent.reps, targetWeightKg: recent.weightKg, targetSeconds: recent.durationSeconds,
           restSeconds: 0, muscleGroup: known?.muscleGroup, equipment: known?.equipment, id: key,
         }; }) };
-      const beat = sets.filter(set => set.exerciseId && beatLast(set, last.get(set.exerciseId)?.find(previous => previous.setNumber === set.setNumber))).length;
-      setCompletion({ routine: summaryRoutine, last, compared, durationKnown: workoutMinutes !== null, summary: { minutes: workoutMinutes ?? 0, sets: sets.length, volume: sets.reduce((sum, set) => sum + (set.weightKg ?? 0) * (set.reps ?? 0), 0), beat, waiting: how === 'queued' } });
-      if (memberId) dropManualWorkoutDraft(memberId, logId);
+      const beat = setsNow.filter(set => set.exerciseId && beatLast(set, last.get(set.exerciseId)?.find(previous => previous.setNumber === set.setNumber))).length;
+      setCompletion({ routine: summaryRoutine, last, compared, durationKnown: workoutMinutes !== null, summary: { minutes: workoutMinutes ?? 0, sets: setsNow.length, volume: setsNow.reduce((sum, set) => sum + (set.weightKg ?? 0) * (set.reps ?? 0), 0), beat, waiting: how === 'queued' } });
+      if (memberId) dropManualWorkoutDraft(memberId, logIdNow);
     } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); }
+  };
+
+  const quickReady = quickSets(quickRows);
+  const saveQuick = async () => {
+    if (!memberId || busy || quickReady.length === 0) return;
+    setBusy(true); setError(null);
+    try {
+      const id = await startSession(memberId, null, performedOn);
+      const saved: WorkoutSet[] = [];
+      for (const row of quickReady) saved.push({ id: await addSet(id, row), ...row, exerciseId: row.exerciseId ?? null, customName: row.customName ?? null,
+        reps: row.reps ?? null, weightKg: row.weightKg ?? null, durationSeconds: row.durationSeconds ?? null, distanceM: null });
+      setLogId(id); setSets(saved);
+      setBusy(false);
+      // An already finished workout's length is the Duration field, never the clock, so the finish time is unused.
+      await completeWorkout(0, { id, rows: saved });
+    } catch (err) { setError(errorMessage(err)); setBusy(false); }
+  };
+
+  /** Discard (owner 2026-12-06): throw the open workout away, its sets with it, and go back to Routines. */
+  const discard = async () => {
+    if (!logId || busy) return;
+    setBusy(true); setError(null);
+    try {
+      await discardSession(logId);
+      if (memberId) dropManualWorkoutDraft(memberId, logId);
+      toast.success('Workout discarded.');
+      navigate('/member/track', { replace: true });
+    } catch (err) { setError(errorMessage(err)); setBusy(false); }
   };
 
   const finish = (finishedAt: number) => {
@@ -272,19 +312,23 @@ export default function WorkoutTracker() {
     void completeWorkout(finishedAt);
   };
 
-  const grouped = new Map<string, { name: string; rows: WorkoutSet[] }>();
-  for (const choice of choices) {
-    grouped.set(manualExerciseKey(choice), { name: exercises.find(ex => ex.id === choice.exerciseId)?.name ?? choice.customName ?? 'Unavailable exercise', rows: [] });
-  }
-  for (const set of sets) {
-    const key = set.exerciseId ?? `custom:${set.customName}`;
-    const group = grouped.get(key);
-    if (group) group.rows.push(set);
-    else grouped.set(key, {
-      name: exercises.find(exercise => exercise.id === set.exerciseId)?.name ?? set.customName ?? 'Exercise',
-      rows: [set],
-    });
-  }
+  const groupRows = (picked: ManualExerciseChoice[], rows: WorkoutSet[]) => {
+    const out = new Map<string, { name: string; rows: WorkoutSet[] }>();
+    for (const choice of picked) {
+      out.set(manualExerciseKey(choice), { name: exercises.find(ex => ex.id === choice.exerciseId)?.name ?? choice.customName ?? 'Unavailable exercise', rows: [] });
+    }
+    for (const set of rows) {
+      const key = set.exerciseId ?? `custom:${set.customName}`;
+      const group = out.get(key);
+      if (group) group.rows.push(set);
+      else out.set(key, {
+        name: exercises.find(exercise => exercise.id === set.exerciseId)?.name ?? set.customName ?? 'Exercise',
+        rows: [set],
+      });
+    }
+    return out;
+  };
+  const grouped = groupRows(choices, sets);
 
   const activeRows = grouped.get(activeKey)?.rows ?? [];
   const exerciseOrder = [...grouped.keys()];
@@ -341,29 +385,47 @@ export default function WorkoutTracker() {
   return (
     <FeatureLock feature="workout_tracker" context={<Page>{title}</Page>}>
       <div inert={mode === 'live' && restLeft > 0 && !restMin ? true : undefined} className="manual-page-frame">
-      <Page className={`workout-log${logId ? ' is-manual-active' : ''}`}>
+      <Page className={`workout-log${logId ? ' is-manual-active' : ' member-compact-page membership-themed-page profile-record-page member-routines rt2 wl3-page'}`}>
         {!logId && title}
         {Err}
 
         {!logId ? (
-          <section className="workout-log-launch" aria-labelledby="workout-launch-title">
-            <div className="workout-log-launch-art" aria-hidden="true" />
-            <div className="workout-log-launch-copy">
-              <h2 id="workout-launch-title">Your workout. Your way.</h2>
-              <p>{mode === 'live' ? 'Train one exercise at a time. No routine needed.' : 'Already trained? Record what you did in a few taps.'}</p>
+          <section className="wl3" aria-label="Log a workout">
+            {/* Routines' build (owner 2026-12-06): the two ways to log as square widgets, no picture. */}
+            <div className="prg-squares wl3-modes" role="group" aria-label="Logging mode">
+              <button type="button" className={`prg-sq ${mode === 'live' ? 'prg-sq--brand' : 'prg-sq--dark'}`} aria-pressed={mode === 'live'} onClick={() => setMode('live')}>
+                <span className="prg-sq-top"><span className="prg-sq-icon"><Play size={16} weight="fill" aria-hidden /></span>{mode === 'live' && <Check size={16} weight="bold" aria-hidden />}</span>
+                <strong className="prg-sq-word">Train now</strong>
+                <small>Log each set as you go</small>
+              </button>
+              <button type="button" className={`prg-sq ${mode === 'quick' ? 'prg-sq--brand' : 'prg-sq--dark'}`} aria-pressed={mode === 'quick'} onClick={() => setMode('quick')}>
+                <span className="prg-sq-top"><span className="prg-sq-icon"><ClockCounterClockwise size={16} aria-hidden /></span>{mode === 'quick' && <Check size={16} weight="bold" aria-hidden />}</span>
+                <strong className="prg-sq-word">Already finished</strong>
+                <small>Record it in a few taps</small>
+              </button>
             </div>
-            <div className="manual-mode-picker" role="group" aria-label="Logging mode">
-              <button type="button" aria-pressed={mode === 'live'} onClick={() => setMode('live')}><Play size={18} /><span>Train now<small>Log as you go</small></span></button>
-              <button type="button" aria-pressed={mode === 'quick'} onClick={() => setMode('quick')}><ClockCounterClockwise size={20} /><span>Already finished<small>Quick entry</small></span></button>
-            </div>
-            {mode === 'quick' && <div className="manual-quick-details">
+            <p className="wl3-note">{mode === 'live' ? 'Train one exercise at a time. No routine needed.' : 'Already trained? Record what you did in a few taps.'}</p>
+            {mode === 'quick' && <div className="manual-quick-details wl3-quick">
               <Field label="Workout date"><TextInput type="date" value={performedOn} max={today} onChange={event => setPerformedOn(event.target.value)} /></Field>
               <Field label="Duration (min)"><TextInput inputMode="numeric" placeholder="Optional" value={duration} onChange={event => setDuration(event.target.value)} /></Field>
             </div>}
-            <NocButton variant="fill" icon={<Play size={15} weight="fill" aria-hidden="true" />} onClick={() => void begin()} disabled={busy || !memberId || mode === 'quick' && (!/^\d{4}-\d{2}-\d{2}$/.test(performedOn) || performedOn > today || !!duration && (!/^\d+$/.test(duration) || Number(duration) < 1 || Number(duration) > 1440))} className="workout-log-launch-button w-full">
-              {busy ? 'Starting…' : mode === 'quick' ? 'Log completed workout' : 'Start workout'}
-            </NocButton>
-            <p className="workout-log-autosave"><Check size={16} weight="bold" aria-hidden="true" />Each set saves as you go, so you can pick up where you left off.</p>
+            {mode === 'quick' ? <>
+              {/* Already finished (owner 2026-12-06): a list to fill in, saved in one go. No player, no timer. */}
+              <article className="pr-document" aria-label="What you did">
+                <RecordSection id="quick" number="01" title="What you did">
+                  <QuickWorkoutList exercises={exercises} rows={quickRows} onChange={setQuickRows} />
+                </RecordSection>
+              </article>
+              <NocButton variant="fill" icon={<Check size={15} weight="bold" aria-hidden="true" />} onClick={() => void saveQuick()} disabled={busy || !memberId || quickReady.length === 0 || !/^\d{4}-\d{2}-\d{2}$/.test(performedOn) || performedOn > today || !!duration && (!/^\d+$/.test(duration) || Number(duration) < 1 || Number(duration) > 1440)} className="w-full">
+                {busy ? 'Saving…' : quickReady.length ? `Save workout · ${quickReady.length} ${quickReady.length === 1 ? 'set' : 'sets'}` : 'Save workout'}
+              </NocButton>
+              <p className="wl3-note wl3-autosave"><Check size={15} weight="bold" aria-hidden="true" />Empty sets are skipped. Nothing is saved until you tap Save workout.</p>
+            </> : <>
+              <NocButton variant="fill" icon={<Play size={15} weight="fill" aria-hidden="true" />} onClick={() => void begin()} disabled={busy || !memberId} className="w-full">
+                {busy ? 'Starting…' : 'Start workout'}
+              </NocButton>
+              <p className="wl3-note wl3-autosave"><Check size={15} weight="bold" aria-hidden="true" />Each set saves as you go, so you can pick up where you left off.</p>
+            </>}
           </section>
         ) : (
           <section className={`manual-workout${exerciseName ? ' has-exercise' : ''}`} aria-label="Manual workout session">
@@ -433,6 +495,7 @@ export default function WorkoutTracker() {
               {mode === 'quick' && sets.length > 0 && <Field label="Workout duration (min)"><TextInput inputMode="numeric" placeholder="Optional" value={duration} onChange={event => setDuration(event.target.value)} /></Field>}
               {exerciseName && <NocButton variant={entryOpen ? "ghost" : "fill"} className="w-full" icon={<Plus size={17} />} disabled={busy} onClick={addExercise}>Add exercise</NocButton>}
               {sets.length > 0 && <NocButton variant="structure" className="w-full" disabled={busy} onClick={() => finish(Date.now())} icon={<Check size={16} />}>{busy ? 'Finishing…' : 'Finish workout'}</NocButton>}
+              <button type="button" className="manual-discard" disabled={busy} onClick={() => setConfirmDiscard(true)}><Trash size={15} aria-hidden="true" />Discard workout</button>
             </footer>
             </div>
           </section>
@@ -440,6 +503,9 @@ export default function WorkoutTracker() {
         <Modal isOpen={confirmFinish} onClose={() => setConfirmFinish(false)} title="Finish with your saved sets?"
           subtitle="You have unlogged set entries. Return to log them, or finish with the sets already saved."
           confirmLabel="Finish workout" cancelLabel="Keep logging" onConfirm={() => { setConfirmFinish(false); void completeWorkout(Date.now()); }}><span /></Modal>
+        <Modal isOpen={confirmDiscard} onClose={() => setConfirmDiscard(false)} title="Discard this workout"
+          subtitle={sets.length ? `The ${sets.length} ${sets.length === 1 ? 'set' : 'sets'} you logged go with it. This cannot be undone.` : 'Nothing has been logged yet.'}
+          confirmLabel="Discard" cancelLabel="Keep training" onConfirm={() => { setConfirmDiscard(false); void discard(); }}><span /></Modal>
       </Page>
       </div>
       {mode === 'live' && restLeft > 0 && !restMin && <WorkoutRest left={restLeft} total={restTotal}

@@ -141,6 +141,7 @@ async (page) => {
   });
 
   await page.setViewportSize({ width: 393, height: 852 });
+  if (globalThis.__mode) await page.emulateMedia({ colorScheme: globalThis.__mode });
   const out = [];
   const shot = async (name) => page.screenshot({ path: `shots/routines-${name}.png` });
   const go = async (p) => {

@@ -81,3 +81,5 @@
 .settings-record .pr-section + .pr-section { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--pr-line); }
 .settings-record .pr-fields > .pr-row:last-child { border-bottom: 0; }
 .pr-end .account-text-link { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-primary-300); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+/* No "Section 01, 02…" over the titles on these pages (owner 2026-12-06): the title alone. Profile keeps its numbers. */
+:is(.settings-page, .gym-visits-page, .member-program-detail, .prg-sheet, .rt2) .pr-section-head h2 > span { display: none; }

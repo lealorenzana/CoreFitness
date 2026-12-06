@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import './routines.css';
-import { agoLabel as ago } from '../utils/dates';
+import { addDays, agoLabel as ago, localDateKey, todayKey } from '../utils/dates';
 import { supabase } from '../lib/supabaseClient';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, Lightning, ListBullets, Plus } from '@phosphor-icons/react';
+import { Barbell, ClockCounterClockwise, Lightning, ListBullets, Plus } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { Page, PageTitle } from '../components/ui/page';
-import { NocButton } from '../components/ui/noc';
+import { RecordSection } from '../components/account/record';
+import './membership-page-theme.css';
+import '../components/workout/program-progress.css';
 import FeatureLock from '../components/ui/FeatureLock';
 import RoutineSwipeRow, { type RoutineSwipeSide } from './RoutineSwipeRow';
 import { toast } from '../components/ui/Toast';
@@ -35,6 +37,8 @@ export default function Routines() {
   const [loading, setLoading] = useState(true);
   /** When each routine was last finished (wave 2): routine id → ISO time. */
   const [lastDone, setLastDone] = useState<Map<string, string>>(new Map());
+  /** Local days a routine was finished, for the last-seven-days strip. */
+  const [doneDays, setDoneDays] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
   /** Discarding the open workout takes a second tap — its sets go with it. */
@@ -62,10 +66,12 @@ export default function Routines() {
           supabase.from('workout_logs').select('routine_id, completed_at').eq('member_id', id)
             .not('routine_id', 'is', null).not('completed_at', 'is', null).order('completed_at', { ascending: false }).limit(200)]);
         const last = new Map<string, string>();
+        const days = new Set<string>();
         for (const l of ((logs.error ? [] : logs.data) ?? []) as { routine_id: string; completed_at: string }[]) {
           if (!last.has(l.routine_id)) last.set(l.routine_id, l.completed_at);
+          days.add(localDateKey(l.completed_at));
         }
-        if (alive) setLastDone(last);
+        if (alive) { setLastDone(last); setDoneDays(days); }
         if (!alive) return;
         setMemberId(id);
         setRoutines(list);
@@ -124,60 +130,74 @@ export default function Routines() {
     const at = lastDone.get(r.id);
     return at && (!best || at > best.at) ? { name: r.name, at } : best;
   }, null);
+  const today = todayKey();
+  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const counts = { all: routines.length, member: 0, trainer: 0, coach: 0 } as Record<string, number>;
   for (const r of routines) counts[r.source] += 1;
 
   return (
     <FeatureLock feature="workout_tracker" context={<Page>{title}</Page>}>
-      <Page className="member-routines rt2">
+      <Page className="member-compact-page membership-themed-page profile-record-page member-routines rt2">
         {title}
 
         {error && <p role="alert" className="rt2-note">{error}</p>}
 
         {loading ? <SkeletonList count={3} /> : (
           <>
-            <header className="rt2-intro">
-              <p className="rt2-kicker">Your routines</p>
-              <h2 className="rt2-display">{routines.length === 0 ? 'No routines yet.' : `${routines.length} ${routines.length === 1 ? 'routine' : 'routines'}.`}</h2>
-              <p className="rt2-lede">{lastRoutine ? <>Last done: <b>{lastRoutine.name}</b>, {ago(lastRoutine.at)}.</>
-                : 'Build a workout once, then run it set by set.'}</p>
-            </header>
-
-            {/* A workout already under way comes first: it is the one thing
-                the member most likely came back for. */}
+            {/* Settings' build (owner 2026-12-06): widgets on top, then a numbered record. */}
+            {/* A workout already under way comes first: it is the one thing the member most likely came back for.
+                Two actions, so a workout that cannot run (no exercises, routine deleted) can still be closed here. */}
             {open && (
-              <section className="rv2-hero rt2-live" aria-label="Workout in progress">
-                <span className="rv2-dots" aria-hidden="true" />
-                <p className="rv2-kicker"><Lightning size={14} weight="fill" aria-hidden="true" /> In progress</p>
-                <h2>{open.activity ?? 'Workout'}</h2>
-                {/* Two actions, so the card is not one button: a workout that cannot
-                    run (no exercises, routine deleted) must still be closable here. */}
-                <div className="rt2-live-row" data-open-workout>
-                  <button type="button" className="rv2-start" onClick={() => navigate(open.routineId || open.gymWorkoutId
-                    ? `/member/track/session/${open.logId}` : '/member/track/log')}>Resume workout</button>
-                  <button type="button" className="rt2-live-discard" data-confirm={confirmDiscard || undefined} onClick={() => void discardOpen()}>
+              <section className="prg-hero" aria-label="Workout in progress">
+                <span className="prg-hero-head"><Lightning size={16} weight="fill" aria-hidden />In progress</span>
+                <div className="prg-hero-strip prg-hero-strip--stack" data-open-workout>
+                  <span><strong>{open.activity ?? 'Workout'}</strong></span>
+                  <button type="button" className="prg-strip-link" data-confirm={confirmDiscard || undefined} onClick={() => void discardOpen()}>
                     {confirmDiscard ? 'Tap again to discard' : 'Discard'}
                   </button>
+                  <button type="button" className="prg-strip-btn" onClick={() => navigate(open.routineId || open.gymWorkoutId
+                    ? `/member/track/session/${open.logId}` : '/member/track/log')}>Resume workout</button>
                 </div>
               </section>
             )}
-
-            <div className="rt2-actions" role="group" aria-label="Workout actions">
-              <NocButton variant={open ? 'action' : 'fill'} icon={<Plus size={16} weight="bold" aria-hidden="true" />}
-                onClick={() => navigate('/member/track/routine/new')}>New routine</NocButton>
-              <button type="button" className="rt2-pill" onClick={() => navigate('/member/track/log')}>
-                <ListBullets size={17} aria-hidden="true" />Log a workout
+            {/* Square home screen widgets (owner 2026-12-06): an icon, one big value, a short label. */}
+            <div className="prg-squares" data-routines-summary>
+              <div className="prg-sq prg-sq--brand">
+                <span className="prg-sq-top"><span className="prg-sq-icon"><Barbell size={16} aria-hidden /></span>{counts.member > 0 && <span className="prg-pill">{counts.member} yours</span>}</span>
+                {routines.length > 0 && (
+                  <span className="prg-sq-mid prg-sq-stack" aria-hidden>
+                    {routines.slice(0, 12).map(r => <i key={r.id} data-mine={r.source === 'member' || undefined} />)}
+                  </span>
+                )}
+                <strong>{routines.length}</strong>
+                <small>{routines.length === 0 ? 'No routines yet.' : routines.length === 1 ? 'Routine saved' : 'Routines saved'}</small>
+              </div>
+              <div className="prg-sq prg-sq--dark">
+                <span className="prg-sq-top"><span className="prg-sq-icon"><ClockCounterClockwise size={16} aria-hidden /></span></span>
+                <span className="prg-sq-mid prg-sq-week" role="img" aria-label={`Routines finished on ${week.filter(d => doneDays.has(d)).length} of the last 7 days`}>
+                  {week.map(d => <span key={d} data-on={doneDays.has(d) || undefined} data-today={d === today || undefined}>
+                    <i />{'SMTWTFS'[new Date(`${d}T12:00:00`).getDay()]}</span>)}
+                </span>
+                <strong className="prg-sq-word">{lastRoutine ? ago(lastRoutine.at) : 'Not yet'}</strong>
+                <small>{lastRoutine ? `Last done: ${lastRoutine.name}` : 'Finish a routine to see it here'}</small>
+              </div>
+            </div>
+            <div className="prg-pills" data-routines-actions>
+              <button type="button" className="prg-pill-btn prg-pill-btn--light" onClick={() => navigate('/member/track/routine/new')}>
+                <Plus size={15} weight="bold" aria-hidden />New routine
+              </button>
+              <button type="button" className="prg-pill-btn prg-pill-btn--soft" onClick={() => navigate('/member/track/log')}>
+                <ListBullets size={15} aria-hidden />Log a workout
               </button>
             </div>
 
             {routines.length === 0 ? (
-              <section className="rt2-card rt2-empty">
-                <span className="rv2-icon" aria-hidden="true"><Barbell size={22} weight="duotone" /></span>
-                <p>Save the exercises, sets, reps and weight for a workout you want to repeat.</p>
-              </section>
+              <article className="pr-document"><RecordSection id="routines" number="01" title="Saved routines">
+                <p className="pr-section-note">Save the exercises, sets, reps and weight for a workout you want to repeat.</p>
+              </RecordSection></article>
             ) : (
-              <section className="rt2-list-wrap" aria-label="Saved routines">
-                <div className="rt2-chips" role="group" aria-label="Routine categories">
+              <article className="pr-document"><RecordSection id="routines" number="01" title="Saved routines">
+                <div className="pr-section-picker prg-weeks" role="group" aria-label="Routine categories">
                   {([['all', 'All'], ['member', 'Yours'], ['trainer', 'Coaches'], ['coach', 'Assistant']] as const).map(([key, label]) => (
                     <button key={key} type="button" aria-pressed={source === key} aria-label={`${label}, ${counts[key]}`}
                       onClick={() => { setSource(key); setRevealed(null); }}>
@@ -185,7 +205,7 @@ export default function Routines() {
                     </button>
                   ))}
                 </div>
-                <ul className="routines-swipe-list rt2-card" aria-label="Routines">
+                <ul className="routines-swipe-list" aria-label="Routines">
                   {visibleRoutines.map(routine => {
                     const completed = lastDone.get(routine.id);
                     const exerciseCount = routine.exercises.length;
@@ -218,8 +238,8 @@ export default function Routines() {
                     );
                   })}
                 </ul>
-                {visibleRoutines.length === 0 && <p className="rt2-note">No routines in this category yet.</p>}
-              </section>
+                {visibleRoutines.length === 0 && <p className="pr-section-note">No routines in this category yet.</p>}
+              </RecordSection></article>
             )}
           </>
         )}

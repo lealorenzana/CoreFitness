@@ -95,3 +95,8 @@
 @keyframes workout-buddy-hop { 0%, 55%, 100% { transform: translateY(0) rotate(-5deg); } 65% { transform: translateY(2px) scale(1.08, .9) rotate(-5deg); } 76% { transform: translateY(-7px) scale(.95, 1.06) rotate(8deg); } 86% { transform: translateY(1px) scale(1.04, .96) rotate(-4deg); } }
 @keyframes workout-buddy-blink { 0%, 43%, 47%, 100% { transform: scaleY(1); } 45% { transform: scaleY(.12); } }
 @keyframes workout-pip-charge { 0%, 100% { opacity: .2; } 45%, 65% { opacity: .65; } }
+
+/* Routines, one routine, its editor and Track a workout (owner 2026-12-06): the drifting bolts stay, but soft and out of
+   focus. A filter on the bolts themselves does nothing (the mask is applied after it), so the content area blurs what
+   is behind it instead. */
+.member-clean-shell #phone-screen:has(.rt2) main { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }

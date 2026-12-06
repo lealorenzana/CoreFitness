@@ -403,7 +403,7 @@ export default function Settings() {
 
   if (section) {
     return (
-      <Page className={section === 'signin' || section === 'account' || section === 'gym' ? 'sessions-page profile-record-page account-settings-page' : `member-compact-page membership-themed-page${['language', 'data'].includes(section) ? ' account-settings-page' : ''}`}>
+      <Page className={section === 'signin' || section === 'account' || section === 'gym' ? 'sessions-page profile-record-page account-settings-page settings-page' : `member-compact-page membership-themed-page settings-page${['language', 'data'].includes(section) ? ' account-settings-page' : ''}`}>
         <PageTitle back fallback="/member/settings" title={t(titles[section])} />
         {section === 'notifications' && (
           <>
@@ -635,7 +635,7 @@ export default function Settings() {
   }
 
   return (
-    <Page className="member-compact-page membership-themed-page">
+    <Page className="member-compact-page membership-themed-page settings-page">
       <PageTitle back fallback="/member/profile" title={t('Settings')} subtitle={t('Alerts, privacy and your account')} />
 
       <div className="settings-widgets">

@@ -20,3 +20,35 @@
 .exercise-category:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 1px; }
 @media (hover: hover) { .exercise-category:hover { border-color: var(--color-primary-300); color: var(--color-primary-300); } }
 @media (prefers-reduced-motion: reduce) { .exercise-category { transition: none; } }
+
+/* The exercise picker (owner 2026-12-06): the page's solid ground, a pill search, muscle groups as chips, rows with an add mark.
+   Shared by the routine editor and Track a workout. Overrides the inline glass style, hence !important. */
+.cf-exercise-picker { background: var(--color-bg) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .10) !important; border-bottom: 0 !important; }
+.cf-exercise-picker input[aria-label="Search exercises"] { border-radius: 999px !important; min-height: 48px;
+  background: color-mix(in srgb, var(--color-primary) 16%, var(--surface-solid)) !important; border-color: transparent !important; }
+.cf-exercise-picker .exercise-category-grid { display: flex !important; flex-wrap: wrap; gap: 6px; }
+.cf-exercise-picker .exercise-category { display: inline-flex !important; align-items: center; gap: 6px; width: auto !important; min-height: 36px !important;
+  padding: 0 12px !important; border-radius: 999px !important; border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .16) !important;
+  background: transparent !important; box-shadow: none !important; }
+.cf-exercise-picker .exercise-category[aria-pressed="true"] { background: var(--fill-primary, var(--color-primary-700)) !important; border-color: transparent !important; color: #fff; }
+.cf-exercise-picker .exercise-category[aria-pressed="true"] :is(.exercise-category-name, .exercise-category-count) { color: #fff !important; }
+.cf-exercise-picker .exercise-category-check { display: none; }
+.cf-exercise-picker .exercise-category-count { font-size: 11.5px; opacity: .75; }
+.cf-exercise-picker .eyebrow { color: var(--color-primary-300); }
+:root[data-mode="light"] .cf-exercise-picker .eyebrow { color: var(--fill-primary, var(--color-primary-700)); }
+.cf-exercise-picker button.noc-row::after { content: '+'; flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px;
+  font-size: 18px; font-weight: 600; color: var(--color-text-primary); box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .18); }
+
+/* Choosing several (owner 2026-12-06): a round mark per row, filled when chosen, and one Add button at the foot. */
+.cf-exercise-picker.is-multi button.noc-row::after { content: none; }
+.cf-pick-mark { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--hair-rgb, 255 255 255) / .28); }
+.cf-exercise-picker button.noc-row[aria-pressed="true"] .cf-pick-mark { background: var(--fill-primary, var(--color-primary-700)); box-shadow: none; }
+.cf-pick-foot { flex: none; padding: 10px var(--gutter) 14px; border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / .09); }
+
+/* Add your own exercise (owner 2026-12-06): the first row of the list, the search text as its name. */
+.cf-exercise-picker .cf-pick-custom { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 14px; text-align: left; background: color-mix(in srgb, var(--color-primary) 12%, transparent); border: 1px dashed color-mix(in srgb, var(--color-primary-300) 55%, transparent); color: var(--color-text-primary); }
+.cf-exercise-picker .cf-pick-custom strong { font-size: 14.5px; font-weight: 700; }
+.cf-exercise-picker .cf-pick-custom small { font-size: 12px; margin-top: 2px; color: var(--color-text-muted); }
+.cf-exercise-picker .cf-pick-custom-mark { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--fill-primary, var(--color-primary-700)); color: #fff; }

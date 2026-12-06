@@ -2,6 +2,8 @@
  * 0184 on the member's side: the gym's equipment grouped by kind, where each
  * item is, what is under repair; an item's exercises; Report a problem (once,
  * then it says the desk has it); and an exercise saying where the gym has it.
+ * The floor guide (2026-12-06): search by machine, place or exercise, kind chips that filter, a strip of what is
+ * not ready to use. `globalThis.__accent` / `__mode` pick the theme for screenshots.
  *
  * Fixture from member-coach-term-check.js.
  */
@@ -105,6 +107,17 @@ async (page) => {
         status: 'available', notes: null, sort_order: 0, equipment_exercises: [{ exercise_id: 'e2', exercises: { id: 'e2', name: 'Leg Press' } }] },
       { id: 'q2', name: 'Treadmill', category: 'cardio', photo_url: null, quantity: 4, location_note: 'Ground floor',
         status: 'repair', notes: null, sort_order: 0, equipment_exercises: [] },
+      { id: 'q3', name: 'Squat rack', category: 'benches_racks', photo_url: 'https://ifwxtekyjgeljerslnzr.supabase.co/storage/v1/object/public/media/gyms/g1/content/rack.jpg', quantity: 2, location_note: 'Ground floor, back wall',
+        status: 'available', notes: 'Safety bars set to your height before you load it.', sort_order: 0,
+        equipment_exercises: [{ exercise_id: 'e1', exercises: { id: 'e1', name: 'Barbell Squat' } }] },
+      { id: 'q4', name: 'Flat bench', category: 'benches_racks', photo_url: null, quantity: 3, location_note: 'Ground floor',
+        status: 'available', notes: null, sort_order: 1, equipment_exercises: [] },
+      { id: 'q5', name: 'Spin bike', category: 'cardio', photo_url: null, quantity: 6, location_note: 'Ground floor, by the windows',
+        status: 'available', notes: null, sort_order: 1, equipment_exercises: [] },
+      { id: 'q6', name: 'Dumbbells 2 to 30 kg', category: 'free_weights', photo_url: null, quantity: 1, location_note: 'Ground floor, mirror wall',
+        status: 'available', notes: null, sort_order: 0, equipment_exercises: [] },
+      { id: 'q7', name: 'Cable crossover', category: 'machines', photo_url: null, quantity: 1, location_note: '2nd floor, machines',
+        status: 'soon', notes: null, sort_order: 1, equipment_exercises: [] },
     ],
     equipment_exercises: [{ exercise_id: 'e2', gym_equipment: { id: 'q1', name: 'Leg press', location_note: '2nd floor, machines', status: 'available' } }],
     equipment_reports: [],
@@ -193,11 +206,22 @@ async (page) => {
       { exercise_id: 'e1', set_number: 2, reps: 8, weight_kg: 50, duration_seconds: null }],
   };
 
+  const RACK = Buffer.from(await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 600; c.height = 600; const x = c.getContext('2d');
+    x.fillStyle = '#f4f4f2'; x.fillRect(0, 0, 600, 600);
+    x.fillStyle = '#2b2b2b'; x.fillRect(150, 90, 26, 440); x.fillRect(424, 90, 26, 440); x.fillRect(150, 90, 300, 22);
+    x.fillStyle = '#9a9a9a'; x.fillRect(100, 250, 400, 12);
+    x.fillStyle = '#1a1a1a'; x.fillRect(110, 200, 30, 110); x.fillRect(460, 200, 30, 110);
+    x.fillStyle = '#555'; x.fillRect(120, 520, 360, 20);
+    return c.toDataURL('image/png').split(',')[1];
+  }), 'base64');
   await page.route(`**://${REF}.supabase.co/**`, async (route) => {
     const req = route.request();
     const after = req.url().replace(/^https?:\/\/[^/]+/, '');
     const qi = after.indexOf('?');
     const path = qi === -1 ? after : after.slice(0, qi);
+    // An equipment photo: a drawn squat rack on white.
+    if (path.startsWith('/storage/v1/object/public/')) return route.fulfill({ status: 200, contentType: 'image/png', body: RACK });
     const params = (qi === -1 ? '' : after.slice(qi + 1)).split('&').filter(Boolean).map((kv) => {
       const eq = kv.indexOf('=');
       return eq === -1 ? [decodeURIComponent(kv), ''] : [decodeURIComponent(kv.slice(0, eq)), decodeURIComponent(kv.slice(eq + 1))];
@@ -229,9 +253,9 @@ async (page) => {
           } catch { return null; }
         })();
         const me = rows.find((p) => p.id === sub) || rows[0];
-        return json(me ? [{ gym_id: 'gym-1', gym_name: 'Core Fitness', slug: 'core-fitness',
+        return json(me ? [{ gym_id: 'gym-1', gym_name: 'Core Fitness Lab', slug: 'lab',
           role: me.role, status: me.status, lock_reason: null, short_name: null, logo_url: null,
-          accent: 'violet', gym_count: 1 }] : []);
+          accent: globalThis.__accent || 'violet', gym_count: 1 }] : []);
       }
       if (fn in FN) { const b = JSON.parse(req.postData() || '{}'); CALLS[fn] = b; return json(FN[fn](b)); }
       return json(fn in RPC ? RPC[fn] : null); }
@@ -297,11 +321,54 @@ async (page) => {
     .map((b) => b.innerText.trim()), hub);
   const tap = async (name) => { await page.getByRole('button', { name, exact: true }).first().click(); await page.waitForTimeout(1200); };
 
+  const MODE = globalThis.__mode || 'dark';
+  const TAG = (globalThis.__accent || 'violet') + '-' + MODE;
+  await page.emulateMedia({ colorScheme: MODE });
+  const shown = async () => page.evaluate(() => [...document.querySelectorAll('[data-equipment-item]')].map((e) => e.getAttribute('data-equipment-item')));
   await go('/member/equipment');
   let t = await text();
   out.push('grouped by kind, with where each item is: ' + (/Machines/.test(t) && /Cardio/.test(t) && /2nd floor, machines/.test(t) ? 'yes' : 'MISSING'));
   out.push('under repair is said: ' + (/Under repair/.test(t) ? 'yes' : 'MISSING'));
-  await page.getByText('Leg press ×2').click();
+  const notReady = await page.locator('[data-equipment-not-ready]').innerText().catch(() => '');
+  out.push('the not ready strip lists the treadmill and the cable: ' + (/Treadmill/.test(notReady) && /Cable crossover/.test(notReady) && !/Leg press/.test(notReady) ? 'yes' : 'MISSING ' + notReady));
+  out.push('a quantity shows on its tile: ' + (/×2/.test(await page.locator('[data-equipment-item="Leg press"]').innerText()) ? 'yes' : 'MISSING'));
+  await page.screenshot({ path: `shots/member-equipment-top-${TAG}.png` });
+  await page.evaluate(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 520; });
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `shots/member-equipment-scrolled-${TAG}.png` });
+  await page.evaluate(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; });
+
+  const search = page.getByLabel('Search equipment');
+  await search.fill('barbell squat');
+  await page.waitForTimeout(300);
+  let s1 = await shown();
+  out.push('searching an exercise finds the machine for it: ' + (s1.length === 1 && s1[0] === 'Squat rack' ? 'yes' : 'MISSING ' + JSON.stringify(s1)));
+  await search.fill('2nd floor');
+  await page.waitForTimeout(300);
+  s1 = await shown();
+  out.push('searching a place finds what is there: ' + (s1.length === 2 && s1.includes('Leg press') && s1.includes('Cable crossover') ? 'yes' : 'MISSING ' + JSON.stringify(s1)));
+  await search.fill('zzz');
+  await page.waitForTimeout(300);
+  out.push('nothing found says so: ' + ((await page.locator('[data-equipment-none]').count()) === 1 && (await shown()).length === 0 ? 'yes' : 'MISSING'));
+  await page.getByRole('button', { name: 'Clear the search' }).click();
+  await page.locator('[data-equipment-kinds]').getByRole('button', { name: /^Cardio 2$/ }).click();
+  await page.waitForTimeout(300);
+  s1 = await shown();
+  out.push('a kind chip shows only that kind: ' + (s1.length === 2 && s1.includes('Treadmill') && s1.includes('Spin bike') ? 'yes' : 'MISSING ' + JSON.stringify(s1)));
+  await page.locator('[data-equipment-kinds]').getByRole('button', { name: /^All 7$/ }).click();
+  await page.waitForTimeout(300);
+  out.push('All brings every kind back: ' + ((await shown()).length === 7 ? 'yes' : 'MISSING'));
+
+  await page.locator('[data-equipment-item="Squat rack"]').click();
+  await page.waitForTimeout(700);
+  t = await text();
+  out.push('the sheet says status, how many and where: ' + (/Status/.test(t) && /How many/.test(t) && /Ground floor, back wall/.test(t) ? 'yes' : 'MISSING'));
+  await page.screenshot({ path: `shots/member-equipment-sheet-${TAG}.png` });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  if (await page.getByLabel('What is wrong').isVisible().catch(() => false)) { await page.mouse.click(196, 60); await page.waitForTimeout(500); }
+
+  await page.locator('[data-equipment-item="Leg press"]').click();
   await page.waitForTimeout(600);
   t = await text();
   out.push('an item lists the exercises that use it: ' + (/Exercises that use it/.test(t) && /Leg Press/.test(t) ? 'yes' : 'MISSING'));

@@ -39,6 +39,7 @@ const TrainerSetup = lazyPage(() => import('./pages/trainer/TrainerSetup'));
 const ProgressPhotos = lazyPage(() => import('./pages/ProgressPhotos'));
 const CoachPlaceRedirect = lazyPage(() => import('./pages/CoachPlaceRedirect'));
 const ShopMenu = lazyPage(() => import('./pages/ShopReferencePage'));
+const ShopOrderHistory = lazyPage(() => import('./pages/ShopOrderHistory'));
 const PlanBuilder = lazyPage(() => import('./pages/PlanBuilder'));
 const WorkoutTracker = lazyPage(() => import('./pages/WorkoutTracker'));
 const Routines = lazyPage(() => import('./pages/Routines'));
@@ -417,6 +418,7 @@ function App() {
           <Route path="progress-photos" element={<ProgressPhotos />} />
           <Route path="coach-notes" element={<CoachPlaceRedirect />} />
           <Route path="shop" element={<ShopMenu />} />
+          <Route path="shop/orders" element={<ShopOrderHistory />} />
           <Route path="rooms" element={<ToCoachTab />} />
           <Route path="rooms/:roomId" element={<Room />} />
           {/* Messages and Coach notes are the 1-on-1 room's Together tab now (0174). */}

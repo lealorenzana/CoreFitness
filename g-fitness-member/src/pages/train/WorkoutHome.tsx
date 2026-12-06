@@ -2,12 +2,14 @@ import WorkoutIgnition from '../../components/workout/WorkoutIgnition';
 import './train.css';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, Books, CalendarCheck, CalendarDots, CaretRight, ListChecks, Lock, Play, type Icon } from '@phosphor-icons/react';
+import { Barbell, Books, CalendarCheck, CalendarDots, CaretRight, Flag, ListChecks, Lock, Play, type Icon } from '@phosphor-icons/react';
 import { agoLabel as ago } from '../../utils/dates';
 import { supabase } from '../../lib/supabaseClient';
-import { NocButton, ProgressBar, SectionHead } from '../../components/ui/noc';
+import { NocButton, SectionHead } from '../../components/ui/noc';
 import GlassSheet from '../../components/ui/GlassSheet';
 import ProgramDayPreview from '../../components/workout/ProgramDayPreview';
+import ProgramProgressCard from '../../components/workout/ProgramProgressCard';
+import { RecordRow, RecordSection } from '../../components/account/record';
 import '../program-detail.css';
 import './program-sheet.css';
 import { SkeletonList } from '../../components/ui/Skeleton';
@@ -25,11 +27,14 @@ import { moduleOn } from '../../lib/gymApp';
 import { errorMessage } from '../../utils/errorMessage';
 import { useT } from '../../lib/i18n';
 
+/** A program day's weekday, as the program page writes it (1 = Monday). */
+const PROGRAM_DAY = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
 interface Plan {
   /** The weekdays the member trains (gym_plans), Monday first; empty when none are set. */
   days: number[];
   /** The gym program they follow (0122): its name, the next day not done, and how many weeks. */
-  program: { id: string; name: string; next: ProgressDay | null; weeks: number; completed: number; total: number } | null;
+  program: { id: string; name: string; next: ProgressDay | null; weeks: number; completed: number; total: number; list: ProgressDay[] } | null;
   /** Today's planned routine, read the same way Today reads it. */
   routine: Routine | null;
   /** A workout already under way — "Continue", not a second start. */
@@ -88,6 +93,7 @@ export default function WorkoutHome() {
             weeks: Math.max(...prog.map((d) => d.week)),
             completed: prog.filter(d => d.done).length,
             total: prog.length,
+            list: prog,
           } : null,
           routine, openLogId: open?.logId ?? null, last: last ? { at: last.completed_at } : null,
           saved: routines ? routines.length : null,
@@ -132,6 +138,8 @@ export default function WorkoutHome() {
   };
 
   const weekTitle = plan && plan.days.length > 0 ? plan.days.map((d) => t(DAY_LABELS[d])).join(' · ') : t('Plan your week');
+  const sheetWeek = next?.week ?? program?.weeks ?? 1;
+  const weekDays = program?.list.filter(d => d.week === sheetWeek) ?? [];
   const weekMeta = program
     ? program.next ? `${t('Week')} ${program.next.week} ${t('of')} ${program.weeks}` : t('every day done')
     : plan && plan.days.length > 0 ? t('Your training days and reminders') : t('Pick your training days and get a reminder');
@@ -243,15 +251,35 @@ export default function WorkoutHome() {
         footer={<NocButton variant="fill" className="w-full" disabled={busy} icon={program && (next || plan?.openLogId) ? <Play size={15} weight="fill" /> : <CalendarDots size={16} />} onClick={() => {
           if (program && (next || plan?.openLogId)) void startProgramWorkout(); else navigate('/member/programs');
         }}>{busy ? 'Starting…' : program && plan?.openLogId ? 'Continue current workout' : next ? 'Start next workout' : program ? 'Explore other programs' : 'Find a program'}</NocButton>}>
-        {program ? <>
-          <div className="train-program-summary"><div><strong>{program.completed}<span> / {program.total}</span></strong><small>workouts complete</small></div><span>{program.weeks} {program.weeks === 1 ? 'week' : 'weeks'}</span><ProgressBar fraction={program.total ? program.completed / program.total : 0} /></div>
+        {program ? <div className="prg-sheet">
+          {/* The program page's build (owner 2026-12-06): the progress widget, then a numbered record. */}
+          {/* The program page's build (owner 2026-12-06): its widgets on the page's own ground, then the record. */}
+          <div className="prg-widgets">
+            <ProgramProgressCard completed={program.completed} total={program.total} weeks={program.weeks} strip={next
+              ? <span><small>Up next · Week {next.week}, {PROGRAM_DAY[next.day]}</small><strong>{next.workoutName}</strong></span>
+              : <span><small>Finished</small><strong>Every workout complete. Well trained.</strong></span>} />
+            <div className="prg-tile prg-tile--light" data-program-week>
+              <span className="prg-tile-head"><span><CalendarCheck size={13} aria-hidden /></span>Week {sheetWeek} of {program.weeks}</span>
+              <strong>{weekDays.filter(d => d.done).length}<span> / {weekDays.length}</span></strong>
+              {weekDays.length > 0 && <span className="prg-meter" aria-hidden>{weekDays.map(d => <i key={d.dayId} data-on={d.done} />)}</span>}
+              <small>Done this week</small>
+            </div>
+            <div className="prg-tile prg-tile--dark">
+              <span className="prg-tile-head"><span><Flag size={13} aria-hidden /></span>To go</span>
+              <strong>{program.total - program.completed}</strong>
+              <small>{program.total - program.completed === 1 ? 'workout left' : 'workouts left'}</small>
+            </div>
+          </div>
           {plan?.openLogId && <p className="train-program-note">A workout is already in progress. Continue it before starting your next program day.</p>}
-          {next ? <>
-            <div className="train-program-next-label">Next in your program <span>Week {next.week} · Day {next.day}</span></div>
-            <ProgramDayPreview key={next.dayId} day={{ id: next.dayId, week: next.week, day: next.day, workoutId: next.workoutId, workoutName: next.workoutName }} open={previewOpen} onToggle={() => setPreviewOpen(value => !value)} done={false} next following={false} busy={busy} onStart={() => void startProgramWorkout()} />
-          </> : <p className="train-program-note">Every workout in this program is complete. You can revisit its details or choose your next program.</p>}
-          <button type="button" className="train-program-details" disabled={busy} onClick={() => navigate(`/member/program/${program.id}`)}><span><strong>View program details</strong><small>All weeks, exercises and your progress</small></span><CaretRight size={18} /></button>
-        </> : <div className="train-program-empty"><CalendarDots size={38} weight="duotone" /><h3>A plan to keep you moving</h3><p>A program connects several weeks of workouts. Choose one to see your next session and track progress across the whole plan.</p></div>}
+          {next && (
+            <RecordSection id="sheet-next" number="01" title="Next in your program">
+              <ProgramDayPreview key={next.dayId} day={{ id: next.dayId, week: next.week, day: next.day, workoutId: next.workoutId, workoutName: next.workoutName }} open={previewOpen} onToggle={() => setPreviewOpen(value => !value)} done={false} next following={false} busy={busy} onStart={() => void startProgramWorkout()} />
+            </RecordSection>
+          )}
+          <RecordSection id="sheet-all" number={next ? '02' : '01'} title="The whole program">
+            <dl className="pr-fields"><RecordRow label="Details" value="All weeks, exercises and your progress" actions={[{ label: 'View program details', onClick: () => navigate(`/member/program/${program.id}`) }]} /></dl>
+          </RecordSection>
+        </div> : <div className="train-program-empty"><CalendarDots size={38} weight="duotone" /><h3>A plan to keep you moving</h3><p>A program connects several weeks of workouts. Choose one to see your next session and track progress across the whole plan.</p></div>}
       </GlassSheet>
     </div>
   );

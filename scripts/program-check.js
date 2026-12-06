@@ -212,7 +212,7 @@ async (page) => {
         const me = rows.find((p) => p.id === sub) || rows[0];
         return json(me ? [{ gym_id: 'gym-1', gym_name: 'Core Fitness', slug: 'core-fitness',
           role: me.role, status: me.status, lock_reason: null, short_name: null, logo_url: null,
-          accent: 'violet', gym_count: 1 }] : []);
+          accent: globalThis.__accent || 'violet', gym_count: 1 }] : []);
       }
       if (fn in FN) { const b = JSON.parse(req.postData() || '{}'); CALLS[fn] = b; return json(FN[fn](b)); }
       return json(fn in RPC ? RPC[fn] : null); }
@@ -247,6 +247,7 @@ async (page) => {
   });
 
   await page.setViewportSize({ width: 393, height: 852 });
+  if (globalThis.__mode) await page.emulateMedia({ colorScheme: globalThis.__mode });
   const out = [];
   const shot = async (name) => page.screenshot({ path: `shots/run-${name}.png` });
   const go = async (p) => {

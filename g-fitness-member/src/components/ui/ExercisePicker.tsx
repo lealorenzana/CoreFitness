@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CaretDown, Check, MagnifyingGlass, X } from '@phosphor-icons/react';
+import { CaretDown, Check, MagnifyingGlass, Plus, X } from '@phosphor-icons/react';
 import type { Exercise } from '../../lib/api/workoutSets';
 import { useSwipeToClose } from '../../lib/useSwipeToClose';
 import { GLASS, SCRIM } from './glass';
 import './exercise-picker.css';
+import { NocButton } from './noc';
 
 /**
  * Choose an exercise — a field that opens a searchable glass sheet.
@@ -28,16 +29,24 @@ export default function ExercisePicker({
   onChange,
   customName,
   autoOpen = false,
+  onChangeMany,
+  onCustom,
 }: {
   exercises: Exercise[];
   value: string;
   onChange: (id: string) => void;
   customName?: string | null;
   autoOpen?: boolean;
+  /** Pick several at once (owner 2026-12-06): rows toggle, a button at the foot adds them in the order tapped. */
+  onChangeMany?: (ids: string[]) => void;
+  /** Not in the catalogue (owner 2026-12-06): the search text becomes the member's own exercise. */
+  onCustom?: (name: string) => void;
 }) {
   const [open, setOpen] = useState(autoOpen);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
+  const multi = !!onChangeMany;
+  const [picked, setPicked] = useState<string[]>([]);
   const categories = useMemo(() => [...new Set(exercises.map((e) => e.muscleGroup || 'Other'))], [exercises]);
   const searchRef = useRef<HTMLInputElement>(null);
   const chosen = exercises.find((e) => e.id === value) ?? null;
@@ -67,9 +76,20 @@ export default function ExercisePicker({
     return [...byGroup.entries()];
   }, [exercises, query, category]);
 
-  const close = () => { setOpen(false); setQuery(''); setCategory(null); };
+  const close = () => { setOpen(false); setQuery(''); setCategory(null); setPicked([]); };
   const swipe = useSwipeToClose(close);
-  const pick = (id: string) => { onChange(id); close(); };
+  const pick = (id: string) => {
+    if (multi) { setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]); return; }
+    onChange(id); close();
+  };
+  const addPicked = () => { if (picked.length) onChangeMany?.(picked); close(); };
+  const typed = query.trim().slice(0, 80);
+  // With nothing typed yet, the row sends the member to the search box to name it.
+  const addCustom = () => {
+    if (!typed) { searchRef.current?.focus(); return; }
+    if (picked.length) onChangeMany?.(picked);
+    onCustom?.(typed); close();
+  };
   const root = document.getElementById('phone-overlay-root');
   const label = (s: string) => {
     const words = s.replace(/_/g, ' ');
@@ -119,7 +139,7 @@ export default function ExercisePicker({
                   role="dialog" aria-modal="true" aria-label="Choose an exercise"
                   initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
                   transition={{ type: 'spring', damping: 32, stiffness: 320 }}
-                  className="absolute inset-x-0 bottom-0 flex flex-col"
+                  className={`absolute inset-x-0 bottom-0 flex flex-col cf-exercise-picker${multi ? ' is-multi' : ''}`}
                   style={{
                     ...GLASS,
                     borderBottom: 'none',
@@ -174,6 +194,15 @@ export default function ExercisePicker({
                   </div>
 
                   <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide" style={{ padding: '0 var(--gutter) 18px' }}>
+                    {onCustom && (
+                      <button type="button" className="cf-pick-custom noc-press-soft" onClick={addCustom}>
+                        <span className="cf-pick-custom-mark" aria-hidden><Plus size={15} weight="bold" /></span>
+                        <span className="min-w-0">
+                          <strong className="block truncate">{typed ? `Add “${typed}” as your own` : 'Add your own exercise'}</strong>
+                          <small className="block truncate">{typed ? 'Not in the list? Use this name.' : 'Type its name in the search box above.'}</small>
+                        </span>
+                      </button>
+                    )}
                     {groups.length === 0 ? (
                       <p style={{ fontSize: 13, padding: '18px 0', color: 'var(--color-text-muted)' }}>
                         No exercise matches “{query}”.
@@ -182,7 +211,7 @@ export default function ExercisePicker({
                       <section key={group} style={{ marginTop: 8 }}>
                         <p className="eyebrow" style={{ padding: '8px 0 4px' }}>{label(group)}</p>
                         {items.map((e, i) => {
-                          const on = e.id === value;
+                          const on = multi ? picked.includes(e.id) : e.id === value;
                           return (
                             <div key={e.id}>
                               <button
@@ -203,7 +232,9 @@ export default function ExercisePicker({
                                     {e.equipment ? label(e.equipment) : 'No equipment'}{e.isTimed ? ' · timed' : ''}
                                   </span>
                                 </span>
-                                {on && <Check size={17} weight="bold" style={{ color: 'var(--color-primary-300)' }} />}
+                                {multi
+                                  ? <span className="cf-pick-mark" aria-hidden>{on && <Check size={14} weight="bold" />}</span>
+                                  : on && <Check size={17} weight="bold" style={{ color: 'var(--color-primary-300)' }} />}
                               </button>
                               {i < items.length - 1 && <div className="hair" />}
                             </div>
@@ -212,6 +243,13 @@ export default function ExercisePicker({
                       </section>
                     ))}
                   </div>
+                  {multi && (
+                    <div className="cf-pick-foot">
+                      <NocButton variant="fill" className="w-full" disabled={picked.length === 0} onClick={addPicked}>
+                        {picked.length === 0 ? 'Tap exercises to choose them' : `Add ${picked.length} ${picked.length === 1 ? 'exercise' : 'exercises'}`}
+                      </NocButton>
+                    </div>
+                  )}
                 </motion.div>
               </>
             )}

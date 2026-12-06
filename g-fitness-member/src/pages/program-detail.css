@@ -1,49 +1,19 @@
 .member-program-detail { max-width: 580px; width: 100%; margin-inline: auto; }
-.program-detail-header { display: flex; align-items: center; gap: 12px; padding-top: 12px; color: var(--color-text-muted); }
-.program-detail-header > button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--color-hairline); background: var(--surface-solid); color: var(--color-text-primary); }
-.program-detail-header > span { flex: 1; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; }
-.program-detail-header > svg { color: var(--color-primary-300); }
-.program-detail-hero { position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--color-hairline); border-radius: 22px; padding: 20px; background: color-mix(in srgb, var(--surface-solid) 85%, transparent); backdrop-filter: blur(22px); }
-.program-detail-cover { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .08; }
-.program-detail-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.program-detail-tags > span { display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 99px; border: 1px solid var(--color-hairline); font-size: 10px; color: var(--color-primary-300); background: var(--color-primary-light); }
-.program-detail-hero h1 { margin-top: 16px; font-size: 32px; line-height: 1.08; letter-spacing: -1px; font-weight: 800; color: var(--color-text-primary); overflow-wrap: anywhere; }
-.program-detail-description { margin-top: 12px; font-size: 13px; line-height: 1.65; color: var(--color-text-secondary); }
-.program-detail-stats { display: flex; gap: 24px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--color-hairline); }
-.program-detail-stats > div { display: grid; gap: 4px; }
-.program-detail-stats strong { color: var(--color-primary-300); font-size: 25px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
-.program-detail-stats span { color: var(--color-text-muted); font-size: 11px; }
-.program-detail-progress { display: grid; gap: 8px; margin-top: 18px; color: var(--color-text-muted); font-size: 11px; }
-.program-detail-progress strong { color: var(--color-text-primary); }
-.program-enrol-button { min-height: 50px; }
-.program-next-day { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid color-mix(in srgb, var(--color-primary) 35%, var(--color-hairline)); border-radius: 16px; background: var(--color-primary-light); }
-.program-next-day > div { flex: 1; min-width: 0; }
-.program-next-day span { display: block; color: var(--color-primary-300); font-size: 11px; }
-.program-next-day strong { display: block; margin-top: 6px; font-size: 17px; font-weight: 750; color: var(--color-text-primary); }
-.program-all-done { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--color-primary-300); }
-.program-schedule-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.program-schedule-heading h2 { font-size: 19px; font-weight: 750; letter-spacing: -.4px; color: var(--color-text-primary); }
-.program-schedule-heading > span { font-size: 11px; color: var(--color-text-muted); }
-.program-week-picker { display: flex; gap: 8px; padding: 14px 1px 12px; overflow-x: auto; scrollbar-width: thin; }
-.program-week-picker > button { position: relative; display: grid; justify-items: start; flex: 0 0 65px; gap: 4px; min-height: 64px; padding: 10px 12px; border: 1px solid var(--color-hairline); border-radius: 12px; color: var(--color-text-muted); background: var(--surface-solid); }
-.program-week-picker > button[aria-pressed="true"] { border-color: var(--color-primary-300); color: var(--color-primary-300); background: var(--color-primary-light); }
-.program-week-picker span { font-size: 10px; }
-.program-week-picker strong { font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; }
-.program-week-picker svg { position: absolute; top: 10px; right: 8px; }
 .program-week-caption { display: flex; justify-content: space-between; gap: 12px; margin-block: 10px 12px; font-size: 12px; color: var(--color-text-muted); }
 .program-week-caption > strong { color: var(--color-text-primary); font-weight: 650; }
-.program-days { display: grid; gap: 10px; }
-.program-day-card { overflow: hidden; border: 1px solid var(--color-hairline); border-radius: 16px; background: var(--surface-solid); }
-.program-day-card[data-open="true"] { border-color: color-mix(in srgb, var(--color-primary-300) 45%, var(--color-hairline)); }
-.program-day-trigger { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 80px; padding: 14px; text-align: left; }
-.program-day-mark { display: grid; place-items: center; flex: none; width: 42px; height: 44px; background: var(--color-primary-light); color: var(--color-primary-300); border-radius: 11px; font-size: 12px; font-weight: 700; }
+.program-days { display: grid; }
+/* A workout is a row of the record (owner 2026-12-06: the Settings build), not a card. */
+.program-day-card { overflow: hidden; border-bottom: 1px solid var(--pr-hair, var(--color-hairline)); }
+.program-day-trigger { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 12px 0; text-align: left; }
+.program-day-mark { display: grid; place-items: center; flex: none; width: 40px; height: 40px; background: color-mix(in srgb, var(--color-primary) 16%, transparent); color: var(--color-primary-300); border-radius: 10px; font-size: 12px; font-weight: 700; }
+.program-day-card[data-next="true"] .program-day-mark { background: var(--fill-primary, var(--color-primary)); color: #fff; }
 .program-day-heading { flex: 1; min-width: 0; }
-.program-day-heading strong { display: block; color: var(--color-text-primary); font-size: 16px; font-weight: 700; }
+.program-day-heading strong { display: block; color: var(--color-text-primary); font-size: 14px; font-weight: 650; }
 .program-day-heading small { display: block; margin-top: 5px; font-size: 11px; line-height: 1.4; color: var(--color-text-muted); }
 .program-day-card[data-next="true"] .program-day-heading small { color: var(--color-primary-300); }
 .program-day-chevron { flex: none; color: var(--color-text-muted); transition: transform 250ms ease; }
 .program-day-card[data-open="true"] .program-day-chevron { transform: rotate(180deg); }
-.program-day-content { padding: 0 14px 14px; }
+.program-day-content { padding: 0 0 14px; }
 .program-exercise-label { display: flex; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--color-hairline); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .program-exercise-list { margin: 0; padding: 0; list-style: none; }
 .program-exercise-list > li { display: flex; align-items: flex-start; gap: 10px; padding-block: 15px; border-bottom: 1px solid var(--color-hairline); }
@@ -56,8 +26,5 @@
 .program-exercise-order { padding-top: 3px; font-size: 10px; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .program-day-message, .program-day-notes, .program-schedule-note { font-size: 12px; line-height: 1.6; color: var(--color-text-muted); padding-block: 12px; }
 .program-day-message button { min-height: 44px; color: var(--color-primary-300); }
-.program-premium-panel h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; }
-.program-premium-panel p { margin-block: 12px 16px; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; }
 .member-program-detail button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: -3px; }
-:root[data-mode="light"] .program-detail-hero { background: var(--surface-solid); }
 @media (prefers-reduced-motion: reduce) { .member-program-detail * { animation: none !important; transition: none !important; } }
