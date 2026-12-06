@@ -78,11 +78,11 @@ const checks = String.raw`
   await go('/member/from-your-gym',ME);await root.locator('.fyg-shop-foot button').click();await page.waitForURL('**/member/shop');has('shop navigation retained',true);
   withPhoto=true;latitude=13.223;longitude=120.596;
   await go('/member/from-your-gym',ME);
-  has('gym image becomes cover',await root.locator('.fyg-cover.has-photo img.fyg-cover-photo').count()===1);
-  has('map follows changed saved pin',await root.locator('.fyg-location-card .fyg-map-open').getAttribute('href').then(v=>v.includes('13.223,120.596')));
+  has('announcement image stays in news only',await root.locator('.fyg-latest > img').count()===1&&await root.locator('.fyg-cover img,.fyg-photo-tray').count()===0);
+  has('map follows changed saved pin',await root.locator('.fyg-cover .fyg-map-open').getAttribute('href').then(v=>v.includes('13.223,120.596')));
   await page.locator('main').evaluate(e=>e.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:'.tmp-shots/gym-photo-cover.png'});
-  await root.locator('.fyg-location-card').scrollIntoViewIfNeeded();await page.waitForTimeout(700);
+  await root.locator('.fyg-cover').scrollIntoViewIfNeeded();await page.waitForTimeout(700);
   await page.screenshot({path:'.tmp-shots/gym-photo-map.png'});
   empty=true;DB.gym_settings[0]={...DB.gym_settings[0],address:null,phone:null,email:null,opening_time:null,closing_time:null};
   await go('/member/from-your-gym',ME);
