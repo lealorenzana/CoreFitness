@@ -225,3 +225,12 @@
 
 /* Keep Account sections reachable while the membership record scrolls. */
 .membership-tabs { position: sticky; top: 0; z-index: 2; background: var(--color-bg); box-shadow: 0 1px 0 var(--color-separator); }
+
+/* Profile and section picker flow into one continuous account header. */
+.member-clean-shell:has(.membership-tabs) { --account-header-bg: #000; }
+.member-clean-shell:has(.membership-tabs) .member-tab-header { background: var(--account-header-bg); border-bottom-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.member-clean-shell main .membership-tabs { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); background: var(--account-header-bg); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 0 var(--member-header-line); }
+.member-clean-shell main .membership-tabs > [role="tablist"] { border-bottom: 0; }
+.member-clean-shell:has(.membership-tabs) .membership-identity { margin-bottom: -8px; }
+
+:root[data-mode="light"] .member-clean-shell:has(.membership-tabs) { --account-header-bg: var(--color-bg); }
