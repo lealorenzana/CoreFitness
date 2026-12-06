@@ -14,3 +14,9 @@
 .member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) input { font-variant-numeric:tabular-nums; }
 .body-reading-input { padding-block:24px; }
 :root:not([data-mode="light"]) .member-clean-shell:has(.membership-themed-body) #phone-overlay-root [role="dialog"]:has([data-flow-steps]) { background:#000 !important; }
+
+/* Keep the reading calendar on the same solid surface as the form. */
+:root:not([data-mode="light"]) .member-clean-shell:has(.membership-themed-body) .cf-sheet:has([data-date-sheet]) { background:#000 !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+.member-clean-shell:has(.membership-themed-body) .cf-sheet:has([data-date-sheet])::before { display:none; }
+.member-clean-shell:has(.membership-themed-body) [data-date-sheet] { padding-inline:0 !important; }
+.member-clean-shell:has(.membership-themed-body) [data-date-days] button { border-radius:999px !important; }

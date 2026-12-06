@@ -1,4 +1,5 @@
 import BodyMap, { type BodyMapData, type BodyRegionKey } from '../../../components/ui/BodyMap';
+import DateField from '../../../components/ui/DateField';
 import { Field, TextInput } from '../../../components/ui/Field';
 import StepFlow, { BigNumberInput, ChoiceTile, type FlowStep } from '../../../components/ui/StepFlow';
 import { addDays, todayKey } from '../../../utils/dates';
@@ -287,7 +288,7 @@ export default function BodyProgressTab({ openLogOnMount = false, editId = null 
           <ChoiceTile label="Another day" selected={otherDay} onClick={() => { setOtherDay(true); setDay(addDays(today, -2)); }} />
           {otherDay && (
             <Field label="Day measured">
-              <TextInput type="date" value={day} max={today} onChange={(e) => setDay(e.target.value)} />
+              <DateField value={day} onChange={setDay} mode="history" max={today} label="Day measured" />
             </Field>
           )}
           {dayTaken && day !== '' && (
