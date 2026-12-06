@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Target, Trophy } from 'lucide-react';
+import { ArrowRight, Shield, Target, Trophy } from 'lucide-react';
 import { RecordRow, RecordSection } from '../account/record';
 import CenteredDialog from '../ui/CenteredDialog';
 import { SkeletonList } from '../ui/Skeleton';
@@ -155,7 +155,8 @@ function BadgeShelf() {
       {records.length > 0 && (
         <div className="achievement-record-document pr-document">
           <RecordSection id="achievement-records" number="01" title="Personal records" action={{ label: 'View all', to: '/member/records/all' }}>
-            <dl className="pr-fields">
+            <div className="achievement-record-columns" aria-hidden="true"><span>Exercise</span><span>Personal best</span></div>
+            <dl className="pr-fields achievement-best-list">
               {records.map(row => (
                 <RecordRow key={row.id} label={row.exerciseName} value={recordValue(row.kind, row.value)} />
               ))}
@@ -200,10 +201,15 @@ function TrainingLevel() {
   return (
     <div className="achievement-record-document achievement-level-document pr-document">
       <RecordSection id="achievement-level" number="02" title="Training level" action={{ label: 'Level details', onClick: () => navigate('/member/achievements') }}>
-        <dl className="pr-fields">
-          <RecordRow label="Current level" value={levelLabel(prog.level)} />
-          {prog.nextLevel && <RecordRow label="Next level" value={levelLabel(prog.nextLevel)} />}
+        <div className="achievement-level-summary">
+          <span className="achievement-level-emblem"><Shield size={25} strokeWidth={1.5} aria-hidden /></span>
+          <div><p>Current level</p><h3>{levelLabel(prog.level)}</h3></div>
+        </div>
+        <dl className="achievement-level-stats">
+          <div><dt>Training days</dt><dd>{prog.trainingDays.toLocaleString()}</dd></div>
+          <div><dt>Consistent weeks</dt><dd>{prog.consistentWeeks.toLocaleString()}</dd></div>
         </dl>
+        {prog.nextLevel && <p className="achievement-next-level">Working toward <strong>{levelLabel(prog.nextLevel)}</strong></p>}
       {requirements.map(({ label, have, need }) => need != null && need > 0 && (
         <div className="trophy-level-meter" key={label}>
           <span>{label}</span><span>{have} / {need}</span>

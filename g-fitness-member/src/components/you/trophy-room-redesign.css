@@ -57,3 +57,23 @@
 .achievement-record-document .pr-row dd { text-align: right; }
 .achievement-level-document { margin-top: 24px; }
 .achievement-level-document .trophy-level-meter { margin-top: 16px; }
+
+/* Quiet editorial hierarchy for the account's achievement records. */
+.achievement-record-document.pr-document { border-top-color: var(--color-separator); }
+.achievement-record-document .pr-section-head { align-items: center; margin-bottom: 16px; }
+.achievement-record-document .pr-link { min-height: 44px; font-size: 12px; }
+.achievement-record-columns { display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--pr-line); color: var(--color-text-muted); font-size: 10px; letter-spacing: .055em; text-transform: uppercase; }
+.achievement-best-list .pr-row { align-items: center; min-height: 66px; padding-block: 15px; }
+.achievement-best-list .pr-row dt { color: var(--color-text-primary); font-size: 13px; font-weight: 550; }
+.achievement-best-list .pr-value { font-size: 20px; font-weight: 700; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.achievement-level-document { margin-top: 28px; }
+.achievement-level-summary { display: flex; align-items: center; gap: 13px; padding: 5px 0 20px; }
+.achievement-level-emblem { display: grid; place-items: center; width: 50px; height: 54px; border-radius: 14px; border: 1px solid color-mix(in srgb,var(--color-primary) 35%,transparent); background: color-mix(in srgb,var(--color-primary) 9%,transparent); color: var(--color-primary-300); }
+.achievement-level-summary p { font-size: 11px; color: var(--color-text-muted); margin-bottom: 4px; }
+.achievement-level-summary h3 { font-size: 25px; line-height: 1.2; letter-spacing: -.035em; font-weight: 700; }
+.achievement-level-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding-block: 17px; border-block: 1px solid var(--pr-hair); }
+.achievement-level-stats > div + div { border-left: 1px solid var(--pr-hair); padding-left: 20px; }
+.achievement-level-stats dt { font-size: 11px; color: var(--color-text-muted); }
+.achievement-level-stats dd { margin-top: 6px; font-size: 23px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.achievement-next-level { margin-top: 18px; font-size: 12px; color: var(--color-text-muted); }
+.achievement-next-level strong { color: var(--color-text-primary); font-weight: 600; }
