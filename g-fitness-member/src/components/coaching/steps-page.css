@@ -1,0 +1,93 @@
+/* Your steps as its own page (owner 2026-12-06, calendar reference): a day strip, then that day's timeline.
+   Reuses the .pj timeline rows; only the page frame, the strip and the pinned rows live here. */
+.steps-page.pj { z-index: 120; display: flex; flex-direction: column; gap: 0; overflow: hidden; background: var(--color-bg);
+  padding-top: env(safe-area-inset-top); }
+.sp-slide { z-index: 120; pointer-events: none; transition: transform .32s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
+.sp-slide[data-moving] { transition: none; }
+@media (prefers-reduced-motion: reduce) { .sp-slide { transition-duration: .01s; } }
+
+.sp-head { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 10px var(--gutter, 18px) 4px 8px; }
+.sp-back { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--color-text-primary); }
+.sp-head h2 { font-size: 22px; font-weight: 750; letter-spacing: -.02em; text-align: center; }
+.sp-with { font-size: 12px; font-weight: 600; color: var(--color-text-muted); }
+
+.sp-month { display: flex; align-items: baseline; justify-content: space-between; padding: 14px var(--gutter, 18px) 10px; }
+.sp-month strong { font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
+.sp-month span { font-size: 13px; color: var(--color-text-muted); }
+
+.sp-strip { display: flex; gap: 8px; overflow-x: auto; padding: 0 var(--gutter, 18px) 14px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.sp-strip::-webkit-scrollbar { display: none; }
+.sp-strip button { position: relative; flex: 0 0 52px; display: grid; place-items: center; gap: 0; height: 80px; padding-bottom: 8px; border-radius: 999px; scroll-snap-align: center;
+  color: var(--color-text-secondary); background: rgb(var(--hair-rgb, 255 255 255) / .06); }
+.sp-strip b { font-size: 18px; font-weight: 700; color: var(--color-text-primary); }
+.sp-strip small { font-size: 12px; font-weight: 600; }
+.sp-strip button[data-today]:not([aria-pressed="true"]) { box-shadow: inset 0 0 0 1.5px var(--color-primary-300); }
+.sp-strip button[data-busy]::after { content: ''; position: absolute; bottom: 9px; width: 5px; height: 5px; border-radius: 50%; background: var(--amber-solid, var(--color-secondary)); }
+.sp-strip button[aria-pressed="true"] { color: #fff; background: var(--fill-primary, var(--color-primary-700, var(--color-primary))); }
+.sp-strip button[aria-pressed="true"] b { color: #fff; }
+.sp-strip button[aria-pressed="true"]::after { background: #fff; }
+
+.sp-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 6px var(--gutter, 18px) calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); }
+.sp-done { display: flex; align-items: center; gap: 8px; padding-top: 12px; font-size: 12.5px; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-done > span { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--color-bg); background: var(--color-primary-300); }
+.sp-done strong { flex: none; font-size: 13px; font-weight: 650; color: var(--color-text-primary); }
+.sp-day { font-size: 15px; font-weight: 700; }
+.sp-day span { margin-left: 4px; font-weight: 500; color: var(--color-text-muted); }
+
+.sp-empty { display: grid; gap: 8px; justify-items: start; padding: 18px 0 6px; font-size: 13px; color: var(--color-text-muted); }
+.sp-empty button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 650; color: var(--color-primary-300); }
+
+.sp-end { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px; margin-top: auto; padding: 12px 16px; border-radius: 18px; text-align: left;
+  background: rgb(var(--hair-rgb, 255 255 255) / .06); }
+.sp-end span { display: grid; gap: 2px; }
+.sp-end strong { font-size: 15px; font-weight: 650; }
+.sp-end small { font-size: 12.5px; color: var(--color-text-muted); }
+.sp-end em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
+
+/* The way in on Coach: one row that says what is next and that a swipe opens it. */
+.pj-steps-open { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 18px; text-align: left; background: rgb(var(--hair-rgb, 255 255 255) / .06); }
+.pj-steps-open > span:first-child { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pj-steps-open strong { font-size: 15px; font-weight: 650; }
+.pj-steps-open small { font-size: 12.5px; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pj-steps-open em { flex: none; display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--color-primary-300); }
+:root[data-mode="light"] .pj-steps-open em, :root[data-mode="light"] .sp-empty button { color: var(--color-primary-700); }
+:root[data-mode="light"] .sp-done > span { background: var(--color-primary-700); color: #fff; }
+
+/* The way in on Coach (owner 2026-12-06): no row, only a tab on the screen's right edge to swipe or tap. */
+.pj-edge-tab { position: absolute; right: 0; top: 50%; z-index: 60; pointer-events: auto; display: grid; place-items: center; width: 22px; height: 96px; margin-top: -48px;
+  border-radius: 14px 0 0 14px; color: #fff; background: var(--fill-primary, var(--color-primary-700, var(--color-primary)));
+  box-shadow: 0 6px 18px rgb(0 0 0 / .28); animation: pj-edge-nudge 2.4s ease-in-out 1s 2; }
+.pj-edge-tab::before { content: ''; position: absolute; inset: 0 0 0 -22px; }
+@keyframes pj-edge-nudge { 0%, 70%, 100% { transform: none; } 80% { transform: translateX(-6px); } 90% { transform: translateX(-2px); } }
+@media (prefers-reduced-motion: reduce) { .pj-edge-tab { animation: none; } }
+
+/* Enhanced (owner 2026-12-06): the day header marked like the reference, done steps quieter, and what comes next. */
+.sp-day { display: flex; align-items: baseline; gap: 6px; padding-bottom: 10px; border-bottom: 1px dashed rgb(var(--hair-rgb, 255 255 255) / .14); }
+.sp-day i { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--fill-primary, var(--color-primary-700, var(--color-primary))); }
+.sp-day em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 600; color: var(--color-text-muted); }
+.steps-page .pj-line-row[data-state="done"] .pj-line-main strong { color: var(--color-text-secondary); }
+.steps-page .pj-line-row[data-state="done"]:not([data-live]) .pj-line-body { opacity: .85; }
+
+.sp-ahead { display: grid; gap: 8px; }
+.sp-ahead h4 { font-size: 13px; font-weight: 700; color: var(--color-text-muted); }
+.sp-ahead button { display: grid; grid-template-columns: 46px minmax(0, 1fr) 14px; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px 8px 8px; border-radius: 16px; text-align: left;
+  color: var(--color-text-muted); background: rgb(var(--hair-rgb, 255 255 255) / .05); }
+.sp-ahead-date { display: grid; place-items: center; height: 46px; border-radius: 12px; background: rgb(var(--hair-rgb, 255 255 255) / .08); }
+.sp-ahead-date b { font-size: 17px; font-weight: 750; line-height: 1; color: var(--color-text-primary); }
+.sp-ahead-date small { font-size: 11px; font-weight: 600; }
+.sp-ahead-text { display: grid; gap: 2px; min-width: 0; }
+.sp-ahead-text strong { font-size: 14px; font-weight: 650; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-ahead-text small { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.sp-end { position: relative; flex-wrap: wrap; overflow: hidden; }
+.sp-end-bar { flex: 0 0 100%; height: 5px; border-radius: 999px; background: linear-gradient(90deg, var(--fill-primary, var(--color-primary-700)) var(--fill), rgb(var(--hair-rgb, 255 255 255) / .1) 0); }
+.sp-body { scrollbar-width: none; }
+.sp-body::-webkit-scrollbar { display: none; }
+.sp-body > * { flex-shrink: 0; }
+.pj-edge-tab { touch-action: none; }
+.steps-page.pj { box-shadow: -16px 0 40px rgb(0 0 0 / .35); }
+
+/* The handle on the sliding page's left edge, the same tab as on Coach. */
+.sp-handle { position: absolute; left: -22px; top: 50%; display: grid; place-items: center; width: 22px; height: 96px; margin-top: -48px;
+  border-radius: 14px 0 0 14px; color: #fff; background: var(--fill-primary, var(--color-primary-700, var(--color-primary))); box-shadow: -6px 6px 18px rgb(0 0 0 / .28); }
+.pj-edge-tab[data-riding] { opacity: 0; }

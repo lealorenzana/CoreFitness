@@ -114,3 +114,219 @@
 :root[data-mode="light"] .pj-next-text small { color: var(--color-primary-700); }
 :root[data-mode="light"] .pj-next-go { color: #fff; background: var(--color-secondary-700); border-color: transparent; }
 
+
+/* ── Redesign (owner's reference, 2026-12-06): dark cards with drawn lines, light cards beside them, a timeline of
+   rings on one line with the time on the right, tall pill dates. The gym's colours throughout. ── */
+.pj { --pj-waves: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='220' viewBox='0 0 400 220' fill='none' stroke='white' stroke-width='.7'><path stroke-opacity='.28' d='M-20 40 C90 -30 190 120 420 10'/><path stroke-opacity='.25' d='M-20 55 C90 -15 190 135 420 25'/><path stroke-opacity='.22' d='M-20 70 C90 0 190 150 420 40'/><path stroke-opacity='.2' d='M-20 85 C90 15 190 165 420 55'/><path stroke-opacity='.18' d='M-20 100 C90 30 190 180 420 70'/><path stroke-opacity='.16' d='M-20 115 C90 45 190 195 420 85'/><path stroke-opacity='.14' d='M-20 130 C90 60 190 210 420 100'/><path stroke-opacity='.12' d='M-20 145 C90 75 190 225 420 115'/><path stroke-opacity='.1' d='M-20 160 C90 90 190 240 420 130'/><path stroke-opacity='.08' d='M-20 175 C90 105 190 255 420 145'/></svg>");
+  --pj-ink: color-mix(in srgb, var(--color-primary-700, var(--color-primary)) 42%, #101012);
+  gap: 28px; }
+.pj .pj-title { font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
+.pj .pj-title-row button { min-height: 44px; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
+
+/* The package deck: slides sideways, the next card peeks. */
+.pj-deck { display: flex; gap: 12px; margin: 0 calc(-1 * var(--gutter, 20px)); padding: 2px var(--gutter, 20px) 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter, 20px); scrollbar-width: none; }
+.pj-deck::-webkit-scrollbar { display: none; }
+.pj-deck > * { flex: 0 0 auto; scroll-snap-align: start; }
+.pj-pack {
+  display: flex; flex-direction: column; gap: 14px; width: 74%; min-height: 228px; padding: 18px; border-radius: 30px; color: #fff;
+  background: var(--pj-waves) right -40px top -10px / 150% auto no-repeat, var(--pj-ink);
+}
+.pj-pack-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.pj-pack-top > :first-child { box-shadow: 0 0 0 3px #fff; border-radius: 50%; }
+.pj .pj-percent { font-size: 26px; font-weight: 750; letter-spacing: -.03em; color: #fff; }
+.pj-pack-text { display: grid; gap: 6px; margin-top: auto; }
+.pj-pack-text strong { font-size: 19px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.pj-pack-text small { font-size: 13px; line-height: 1.45; color: rgb(255 255 255 / .78); }
+.pj-pack-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.pj-pack-foot [role="progressbar"] { height: 5px !important; background: rgb(255 255 255 / .22) !important; }
+.pj-pack-foot [role="progressbar"] > div { background: #fff !important; box-shadow: none !important; }
+.pj-pack-go { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--pj-ink); background: #fff; }
+.pj-pack-go:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.pj .pj-door {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; width: 46%; min-height: 228px;
+  padding: 18px; border-radius: 30px; text-align: left; color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--surface-solid, var(--color-surface))); box-shadow: none;
+}
+.pj .pj-door-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: auto; border-radius: 50%; color: var(--color-text-primary); background: rgb(var(--hair-rgb, 255 255 255) / .1); }
+.pj .pj-door strong { font-size: 17px; font-weight: 700; }
+.pj .pj-door small { font-size: 13px; line-height: 1.4; color: var(--color-text-secondary); }
+.pj .pj-dot { top: 22px; right: 20px; width: 10px; height: 10px; background: var(--color-secondary); }
+
+/* The steps: rings on one line down the left; the step to do now is a dark card with drawn lines. */
+.pj .pj-line { padding: 0; border: 0; background: transparent; }
+.pj .pj-line ol { margin: 0; padding: 0; list-style: none; }
+.pj .pj-line-row { position: relative; display: block; padding: 0 0 22px 36px; }
+.pj .pj-line-row::before { content: ''; position: absolute; left: 8px; top: 20px; bottom: -2px; width: 2px; border-radius: 2px; background: rgb(var(--hair-rgb, 255 255 255) / .22); }
+.pj .pj-line-row:last-child::before { display: none; }
+.pj .pj-line-row:last-child { padding-bottom: 6px; }
+.pj .pj-line-dot { position: absolute; left: 0; top: 2px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: var(--color-bg);
+  background: var(--color-bg); box-shadow: inset 0 0 0 2px rgb(var(--hair-rgb, 255 255 255) / .55); }
+.pj .pj-line-row[data-step="done"] .pj-line-dot { width: 18px; height: 18px; left: 0; top: 2px; color: var(--color-bg); background: var(--color-primary-300); box-shadow: none; }
+.pj .pj-line-row[data-live] .pj-line-dot { top: 18px; background: var(--color-text-primary); box-shadow: 0 0 0 4px var(--color-bg), inset 0 0 0 5px var(--color-bg); outline: 2px solid var(--color-text-primary); outline-offset: -2px; }
+.pj .pj-line-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 14px; align-items: start; padding: 0; border: 0; }
+.pj .pj-line-gutter { grid-column: 2; grid-row: 1; padding-top: 3px; font-size: 13px; color: var(--color-text-muted); white-space: nowrap; }
+.pj .pj-line-main { gap: 4px; }
+.pj .pj-line-main strong { font-size: 19px; font-weight: 650; letter-spacing: -.015em; line-height: 1.25; }
+.pj .pj-line-main span { font-size: 13px; line-height: 1.45; color: var(--color-text-muted); }
+.pj .pj-line-row[data-state="later"] .pj-line-main strong { color: var(--color-text-primary); }
+.pj .pj-line-done strong { font-size: 19px; font-weight: 650; letter-spacing: -.015em; color: var(--color-text-primary); }
+.pj .pj-line-done span { font-size: 13px; white-space: normal; }
+.pj .pj-line-row[data-live] .pj-line-body { padding: 18px; border-radius: 26px; color: #fff; background: var(--pj-waves) right -60px top -30px / 160% auto no-repeat, var(--pj-ink); }
+.pj .pj-line-row[data-live] .pj-line-main strong { font-size: 21px; color: #fff; }
+.pj .pj-line-row[data-live] .pj-line-main span { color: rgb(255 255 255 / .78); }
+.pj .pj-line-row[data-live] .pj-line-gutter { color: #fff; font-weight: 650; }
+.pj .pj-line-go { grid-column: 1 / -1; justify-self: end; min-height: 44px; padding: 0 18px; border-radius: 14px; color: var(--pj-ink); background: #fff; box-shadow: none; }
+.pj .pj-line-row[data-state="todo"][data-live] .pj-line-go { color: var(--pj-ink); background: #fff; }
+.pj .pj-line-more { margin: 4px 0 0; padding-left: 36px; border-top: 0; color: var(--color-text-secondary); }
+
+/* Make time to train: a big title like the reference's "Today", the times as tall pills, the first one filled. */
+.pj .pj-next { padding: 0; gap: 14px; border: 0 !important; border-radius: 0; background: transparent !important; box-shadow: none; }
+.pj .pj-next-text small { font-size: 13px; color: var(--color-text-muted); }
+.pj .pj-next-text strong { font-size: 30px; font-weight: 750; letter-spacing: -.03em; line-height: 1.1; }
+.pj .pj-next-text span { font-size: 13px; }
+.pj .pj-next-go { justify-content: space-between; min-height: 52px; padding: 0 18px; border-radius: 18px; color: var(--color-text-primary); border: 0;
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--surface-solid, var(--color-surface))); }
+.pj .pj-times { padding-top: 4px; border-top: 0; }
+.pj .pj-times [data-suggested-times] h2 { font-size: 17px !important; }
+.pj .pj-times .slot-grid { display: flex; gap: 10px; background: transparent; }
+.pj .pj-times .slot-tile { flex: 1 1 0; gap: 3px; padding: 18px 6px 16px; border: 0; border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .12); }
+.pj .pj-times .slot-tile .slot-day { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-text-muted); }
+.pj .pj-times .slot-tile b { font-size: 24px; color: var(--color-text-primary); }
+.pj .pj-times .slot-tile .slot-time { margin-top: 6px; font-size: 12px; color: var(--color-text-secondary); }
+.pj .pj-times .slot-tile .slot-ask { display: grid; place-items: center; margin-top: 10px; min-height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 650; color: var(--color-text-primary); background: rgb(var(--hair-rgb, 255 255 255) / .1); }
+.pj .pj-times .slot-tile:first-child { color: #fff; background: var(--pj-ink); box-shadow: 0 10px 24px rgb(0 0 0 / .3); }
+.pj .pj-times .slot-tile:first-child :is(.slot-day, .slot-time) { color: rgb(255 255 255 / .8); }
+.pj .pj-times .slot-tile:first-child b { color: #fff; }
+.pj .pj-times .slot-tile:first-child .slot-ask { color: var(--pj-ink); background: #fff; }
+
+/* Light: the dark cards become the gym's solid colour, white words on them; the light cards a soft tint. */
+:root[data-mode="light"] .pj { --pj-ink: var(--fill-primary, var(--color-primary-700)); }
+:root[data-mode="light"] .pj .pj-door { background: color-mix(in srgb, var(--color-primary) 9%, #fff); }
+:root[data-mode="light"] .pj .pj-door-icon { color: #fff; background: var(--fill-primary, var(--color-primary-700)); }
+:root[data-mode="light"] .pj .pj-line-row[data-step="done"] .pj-line-dot { color: #fff; background: var(--color-primary-700); }
+:root[data-mode="light"] .pj .pj-next-go { background: color-mix(in srgb, var(--color-primary) 9%, #fff); }
+:root[data-mode="light"] .pj .pj-times .slot-tile:first-child { box-shadow: 0 10px 24px rgb(0 0 0 / .12); }
+@media (prefers-reduced-motion: reduce) { .pj-deck { scroll-behavior: auto; } }
+.pj-pack-top > :first-child { background: #fff !important; color: var(--pj-ink) !important; }
+.pj .pj-times .slot-tile { flex: 0 0 88px; }
+:root[data-mode="light"] .pj .pj-next-go { color: var(--color-text-primary); }
+
+/* Times, cleaned (owner 2026-12-06): every time that fits the week (up to one per weekday) in one aligned strip that
+   slides sideways; the first pill lines up with the words above, the strip runs to the screen's edge. Equal pills,
+   no button inside a button look: the whole pill is the ask, "Ask" is its last line. Choose your own time comes last. */
+.pj .pj-next { display: flex; flex-direction: column; gap: 18px; }
+.pj .pj-next-top { gap: 6px; }
+.pj .pj-next-text { gap: 6px; }
+.pj .pj-times { order: 1; padding: 0; }
+.pj .pj-next-go { order: 2; min-height: 48px; border-radius: 16px; font-size: 13.5px; }
+.pj .pj-times [data-suggested-times] { display: grid; gap: 4px; }
+.pj .pj-times [data-suggested-times] h2 { font-size: 15px !important; font-weight: 650 !important; }
+.pj .pj-times .slot-note { margin: 0 0 10px !important; font-size: 12.5px; color: var(--color-text-muted); }
+.pj .pj-times .slot-grid {
+  display: flex; gap: 10px; margin-right: calc(-1 * var(--gutter, 20px)); padding: 2px var(--gutter, 20px) 8px 0;
+  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.pj .pj-times .slot-grid::-webkit-scrollbar { display: none; }
+.pj .pj-times .slot-tile {
+  flex: 0 0 74px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 0 14px; scroll-snap-align: start;
+  border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .14); }
+.pj .pj-times .slot-tile .slot-day { font-size: 12px; font-weight: 600; line-height: 1.3; }
+.pj .pj-times .slot-tile b { margin: 2px 0; font-size: 26px; line-height: 1; }
+.pj .pj-times .slot-tile .slot-time { margin-top: 8px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.pj .pj-times .slot-tile .slot-len { font-size: 11px; }
+.pj .pj-times .slot-tile .slot-ask { display: block; min-height: 0; margin-top: 10px; padding: 0; border-radius: 0; background: transparent; font-size: 12px; font-weight: 700; color: var(--color-primary-300); }
+.pj .pj-times .slot-tile:first-child { box-shadow: 0 10px 22px rgb(0 0 0 / .28); }
+.pj .pj-times .slot-tile:first-child .slot-ask { color: #fff; background: transparent; }
+.pj .pj-times .slot-tile:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+:root[data-mode="light"] .pj .pj-times .slot-tile .slot-ask { color: var(--color-primary-700); }
+:root[data-mode="light"] .pj .pj-times .slot-tile:first-child .slot-ask { color: #fff; }
+:root[data-mode="light"] .pj .pj-times .slot-tile:first-child { box-shadow: 0 10px 22px rgb(0 0 0 / .12); }
+
+/* Chat and Classwork as two small buttons under the package card (owner 2026-12-06); the card takes the full width. */
+.pj .pj-deck { display: block; margin: 0; padding: 0; overflow: visible; }
+.pj .pj-pack { width: 100%; min-height: 196px; }
+.pj-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; }
+.pj .pj-quick .pj-door {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; row-gap: 1px; align-items: center;
+  width: auto; min-height: 58px; padding: 10px 12px; border-radius: 18px; }
+.pj .pj-quick .pj-door-icon { grid-row: 1 / 3; width: 36px; height: 36px; margin: 0; }
+.pj .pj-quick .pj-door-icon svg { width: 18px; height: 18px; }
+.pj .pj-quick .pj-door strong { align-self: end; font-size: 14px; font-weight: 650; line-height: 1.2; }
+.pj .pj-quick .pj-door small { align-self: start; overflow: hidden; font-size: 12px; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+.pj .pj-quick .pj-dot { top: 10px; right: 10px; width: 8px; height: 8px; }
+
+/* No drawing behind anything (owner 2026-12-06). The package is More's widget: a solid gym-colour tile. */
+.pj { --pj-waves: none; }
+.pj .pj-pack.mb-count { display: flex; flex-direction: column; gap: 10px; width: 100%; min-height: 0; padding: 16px 16px 18px; border-radius: 22px; background-image: none; }
+.pj-pack-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pj-pack-head > :last-child { box-shadow: 0 0 0 2px #fff; border-radius: 50%; }
+.pj-pack-big { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+.pj .pj-pack-big strong { font-size: 48px; font-weight: 700; line-height: .95; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.pj .pj-pack-big small { font-size: 13px; font-weight: 650; opacity: .8; }
+.pj .pj-pack-text { display: grid; gap: 2px; margin-top: 0; }
+.pj .pj-pack-text b { font-size: 15px; font-weight: 700; }
+.pj .pj-pack-text small { font-size: 12px; font-weight: 600; opacity: .8; color: inherit; }
+.pj-pack-bar { display: block; height: 6px; margin-top: 4px; border-radius: 999px; background: linear-gradient(90deg, #fff var(--fill), rgb(255 255 255 / .25) 0); }
+.pj .pj-line-row[data-live] .pj-line-body { background: var(--fill-primary, var(--color-primary-700, var(--color-primary))); }
+.pj .pj-line-row[data-live] .pj-line-go, .pj .pj-line-row[data-state="todo"][data-live] .pj-line-go { color: var(--fill-primary, var(--color-primary-700)); }
+.pj .pj-times .slot-tile:first-child { background: var(--fill-primary, var(--color-primary-700, var(--color-primary))); }
+.pj-pack-head > :last-child { background: #fff !important; color: var(--fill-primary, var(--color-primary-700)) !important; }
+
+/* Make time to train, the clean pass (owner 2026-12-06): no card, a title row with a quiet link, one line, and
+   the times as small two-line chips (day, then time). The whole chip asks; its label says so. */
+.pj .pj-plan { display: flex; flex-direction: column; gap: 6px; }
+.pj .pj-plan .pj-next-go { display: inline-flex; align-items: center; gap: 4px; width: auto; min-height: 44px; padding: 0; border: 0; border-radius: 0;
+  background: none !important; box-shadow: none; font-size: 13px; font-weight: 600; color: var(--color-text-secondary) !important; order: 0; }
+.pj-plan-line { font-size: 13px; line-height: 1.45; color: var(--color-text-muted); margin-top: -8px; }
+.pj .pj-plan .pj-times { order: 0; margin-top: 8px; }
+.pj .pj-plan [data-suggested-times] > :first-child, .pj .pj-plan .slot-note { display: none; }
+.pj .pj-plan .slot-grid { display: flex; gap: 8px; overflow-x: auto; margin-right: calc(-1 * var(--gutter, 18px)); padding: 0 var(--gutter, 18px) 2px 0; scrollbar-width: none; background: none; border: 0; }
+.pj .pj-plan .slot-grid::-webkit-scrollbar { display: none; }
+.pj .pj-plan .slot-tile { flex: 0 0 auto; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; justify-content: start; align-content: center; column-gap: 4px; row-gap: 3px;
+  min-width: 92px; height: 64px; padding: 0 16px; border-radius: 16px; border: 0; text-align: left;
+  color: var(--color-text-muted); background: rgb(var(--hair-rgb, 255 255 255) / .06) !important; box-shadow: none; }
+.pj .pj-plan .slot-tile > * { margin: 0; }
+.pj .pj-plan .slot-tile .slot-day:first-child { grid-area: 1 / 1; font-size: 12px; font-weight: 600; }
+.pj .pj-plan .slot-tile b { grid-area: 1 / 2; font-size: 12px; font-weight: 600; line-height: inherit; color: inherit; }
+.pj .pj-plan .slot-tile .slot-day:nth-of-type(2), .pj .pj-plan .slot-tile .slot-ask { display: none; }
+.pj .pj-plan .slot-tile .slot-time { grid-area: 2 / 1 / 3 / 3; font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: var(--color-text-primary); }
+.pj .pj-plan .slot-tile .slot-len { grid-area: 2 / 3; align-self: end; font-size: 11px; }
+.pj .pj-plan .slot-tile:first-child { color: rgb(255 255 255 / .85); background: var(--fill-primary, var(--color-primary-700, var(--color-primary))) !important; }
+.pj .pj-plan .slot-tile:first-child .slot-time { color: #fff; }
+.pj .pj-plan .slot-tile { display: flex; flex-wrap: wrap; align-content: center; justify-content: flex-start; column-gap: 4px; row-gap: 2px; }
+.pj .pj-plan .slot-tile .slot-time { flex: 0 0 100%; }
+.pj .pj-plan .slot-tile { flex-direction: row; align-items: baseline; }
+.pj .pj-plan .slot-tile { flex: 0 0 auto !important; width: auto !important; min-width: 100px !important; max-width: none; }
+/* A wrapping flex box sizes to its one-line width; a set width keeps three chips on screen. */
+.pj .pj-plan .slot-tile { width: 108px !important; min-width: 0 !important; }
+
+/* Everything about the package inside its card (owner 2026-12-06): no Details sheet, Chat · Classwork · Manage
+   along the card's foot, and Manage's rows open in place on the card's own colour. */
+.pj .pj-pack.mb-count { cursor: default; }
+.pj-pack-actions { display: flex; gap: 8px; margin-top: 6px; }
+.pj-pack-actions button { position: relative; flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 10px;
+  border-radius: 14px; font-size: 13.5px; font-weight: 650; color: #fff; background: rgb(255 255 255 / .16); white-space: nowrap; }
+.pj-pack-actions button:active { background: rgb(255 255 255 / .26); }
+.pj-pack-actions button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pj-pack-actions em { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-style: normal; font-size: 11.5px; font-weight: 750;
+  color: var(--on-amber, #1a1206); background: var(--amber-solid, var(--color-secondary)); }
+.pj-manage { display: grid; gap: 8px; }
+.pj-manage:empty { display: none; }
+.pj-manage-note { font-size: 12.5px; line-height: 1.5; color: rgb(255 255 255 / .86); }
+.pj-manage-ask { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgb(0 0 0 / .16); }
+.pj-manage-ask p { flex: 1; font-size: 12.5px; line-height: 1.5; color: #fff; }
+.pj-manage-ask button { flex: none; min-height: 36px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 650; color: var(--fill-primary, var(--color-primary-700)); background: #fff; }
+@media (prefers-reduced-motion: reduce) { .pj-manage-rows { animation: none; } }
+.pj-pack-actions svg { flex: none; }
+.pj-pack-actions button { padding: 0 8px; gap: 5px; }
+
+/* The manage buttons always on the card, stacked beside the percent and name (owner 2026-12-06): no Manage toggle, nothing stretches. */
+.pj .pj-pack.mb-count { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head head" "big acts" "text acts" "bar bar" "notes notes" "foot foot"; column-gap: 12px; row-gap: 10px; }
+.pj-pack-head { grid-area: head; } .pj-pack-big { grid-area: big; } .pj .pj-pack-text { grid-area: text; } .pj-pack-bar { grid-area: bar; } .pj-pack-actions { grid-area: foot; }
+.pj-manage-root { display: contents; }
+.pj-manage { grid-area: notes; }
+.pj-manage-acts { grid-area: acts; align-self: center; display: grid; gap: 6px; justify-items: stretch; }
+.pj-manage-acts button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 650; color: #fff; background: rgb(0 0 0 / .18); white-space: nowrap; }
+.pj-manage-acts svg { flex: none; }
+.pj-manage-acts button:not(:disabled):active { background: rgb(0 0 0 / .3); }
+.pj-manage-acts button:disabled { opacity: .72; cursor: default; }
+.pj-manage-acts button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

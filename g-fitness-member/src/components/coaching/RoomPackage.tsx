@@ -1,26 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarBlank, CalendarCheck, CaretRight } from '@phosphor-icons/react';
-import { ProgressBar } from '../ui/noc';
 import ClassworkTab from '../rooms/ClassworkTab';
 import { CoachGiven } from './PackageJourney';
-import { monthsLabel, myCoachings, type Coaching } from '../../lib/api/coaching';
+import { myCoachings, type Coaching } from '../../lib/api/coaching';
 import { coachTimeline, type TimelineItem } from '../../lib/api/coachPlace';
 import { myMealPlan, type MyMealPlan } from '../../lib/api/mealPlans';
 import { getCurrentMemberId, isUpcoming, listMyBookings, type MyBooking } from '../../services/bookingService';
 import { useBookingModes } from '../../hooks/useBookingModes';
 import type { Room } from '../../lib/api/rooms';
 import './package-journey.css';
+import './room-package.css';
 
-const longDay = (ymd: string) => new Date(`${ymd}T12:00:00+08:00`)
-  .toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
 const sessionTime = (iso: string) => new Date(iso)
   .toLocaleString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
 
 /**
  * The member's Package tab in a 1-on-1 room (owner, 2026-12-04: the room holds everything the package holds). The
  * package and how far through it, the classwork (due and past), the sessions, then what the coach gave: notes,
- * routines, programs and the meal plan. Paying, the stand-in and ending stay in Package details on Train → Coach.
+ * routines, programs and the meal plan. The stand-in, a change of coach and cancelling live on the package card on Train → Coach.
  */
 export default function RoomPackage({ room }: { room: Room }) {
   const navigate = useNavigate();
@@ -51,34 +49,11 @@ export default function RoomPackage({ room }: { room: Room }) {
   }, [room.id, room.trainerId, openedAt]);
 
   const first = room.trainerName.split(' ')[0];
-  const frac = pkg?.startsOn && pkg.endsOn
-    ? Math.min(1, Math.max(0, (openedAt - new Date(`${pkg.startsOn}T00:00:00+08:00`).getTime())
-      / (new Date(`${pkg.endsOn}T00:00:00+08:00`).getTime() - new Date(`${pkg.startsOn}T00:00:00+08:00`).getTime())))
-    : null;
   const ask = () => navigate('/member/book-session', { state: { trainerId: pkg?.standin ? undefined : (pkg?.trainerId ?? room.trainerId), onlyTrainers: pkg ? [pkg.trainerId, ...(pkg.standin ? [pkg.standin.trainerId] : [])] : [room.trainerId] } });
 
   return (
     <div className="pj" data-room-package>
-      {pkg && (
-        <div className="pj-head">
-          <div className="pj-who">
-            <div className="pj-who-text">
-              <span>{pkg.status === 'active' ? 'Your package' : 'Your package · ended'}</span>
-              <strong>{monthsLabel(pkg.months)} with {pkg.trainerName}</strong>
-              {pkg.startsOn && pkg.endsOn && <small>{longDay(pkg.startsOn)} to {longDay(pkg.endsOn)}</small>}
-            </div>
-            {frac !== null && pkg.status === 'active' && <b className="pj-percent">{Math.round(frac * 100)}%</b>}
-          </div>
-          {frac !== null && pkg.status === 'active' && <ProgressBar fraction={frac} />}
-          {pkg.status === 'active' && (
-            <button type="button" className="pj-details" onClick={() => navigate('/member/book-class?tab=coach&package=1')}>
-              <span><strong>Package details</strong><small>Payment, stand in coach, switch or end</small></span>
-              <CaretRight size={16} aria-hidden />
-            </button>
-          )}
-        </div>
-      )}
-
+      {/* No package tile here (owner, 2026-12-06): the package card on Train → Coach already shows it and holds its manage buttons. */}
       <div className="pj-block" data-room-classwork>
         <ClassworkTab room={room} mode="member" />
       </div>

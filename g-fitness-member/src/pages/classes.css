@@ -47,3 +47,11 @@
 /* My bookings and Events as widgets at the top of Train's Classes tab (owner, 2026-12-05); the tiles are More's. */
 .classes-widgets { margin-bottom: 4px; }
 .classes-widget-bar { display: block; height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--on-secondary, #1a1206) var(--fill), color-mix(in srgb, var(--on-secondary, #1a1206) 20%, transparent) 0); }
+
+
+/* The drawer widgets' live item (owner 2026-12-06): the next booking or event, one at a time, fading in. */
+.classes-widgets .cw-item { display: grid; gap: 4px; min-width: 0; animation: cw-in .45s cubic-bezier(.33,1,.68,1); }
+.classes-widgets .cw-item b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 19px; font-weight: 750; line-height: 1.15; letter-spacing: -.02em; }
+.classes-widgets .cw-item span { overflow: hidden; font-size: 12px; font-weight: 650; line-height: 1.35; opacity: .8; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+@keyframes cw-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .classes-widgets .cw-item { animation: none; } }

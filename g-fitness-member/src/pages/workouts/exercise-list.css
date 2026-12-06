@@ -1,5 +1,4 @@
 /* Track's plain record layout, adapted to the free exercise catalogue. */
-.member-clean-shell #phone-screen:has(.exercise-record-page)::before { display:none; }
 .member-clean-shell .exercise-record-page { gap:18px !important; }
 .exercise-list-browser { display:grid; gap:16px; min-width:0; }
 .exercise-list-browser .learning-guide-search-row { display:flex; gap:8px; }

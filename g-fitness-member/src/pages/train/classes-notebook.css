@@ -265,3 +265,95 @@ p.cls-ticket-room { display: block; opacity: .8; }
 .notebook-calendar-key { flex-wrap: wrap; column-gap: 12px; }
 .notebook-calendar-key > span { display: inline-flex; align-items: center; gap: 6px; }
 .notebook-calendar-key .cal-going { position: static; width: 14px; height: 14px; border-radius: 50%; box-shadow: none; }
+
+/* ── Timeline (owner's reference, 2026-12-06): no card around the diary, tall day pills, the time in its own column
+   and each class as a rounded card with a round icon, a status pill and the coach. Shapes from the reference,
+   colours from the gym, so it holds in dark, light and every theme. ── */
+.member-train[data-train-tab="classes"] {
+  --tl-card: var(--surface-solid, var(--color-surface));
+  --tl-ring: inset 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .09);
+  --tl-soft: rgb(var(--hair-rgb, 255 255 255) / .08);
+}
+:root[data-mode="light"] .member-train[data-train-tab="classes"] { --tl-card: #fff; --tl-ring: inset 0 0 0 1px rgb(0 0 0 / .06); --tl-soft: color-mix(in srgb, var(--color-primary) 7%, #fff); }
+
+.member-train[data-train-tab="classes"] .classes-calendar-card { overflow: visible; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.member-train[data-train-tab="classes"] .notebook-calendar-heading { margin: 0 0 10px; padding: 0; background: none; }
+.member-train[data-train-tab="classes"] .notebook-calendar-heading h2 { margin: 0; font-size: 26px; font-weight: 750; letter-spacing: -.02em; }
+.member-train[data-train-tab="classes"] .notebook-month-toggle { min-height: 44px; padding: 0 16px; gap: 8px; font-size: 13px; font-weight: 650; color: var(--color-text-primary); background: var(--tl-card); box-shadow: var(--tl-ring); }
+
+.member-train[data-train-tab="classes"] .notebook-week-controls { min-height: 40px; margin-bottom: 10px; font-size: 13px; }
+.member-train[data-train-tab="classes"] .tl-nav { display: flex; gap: 8px; }
+.member-train[data-train-tab="classes"] .tl-nav button { width: 40px; height: 40px; color: var(--color-text-primary); background: var(--tl-card); box-shadow: var(--tl-ring); }
+.member-train[data-train-tab="classes"] .tl-nav button.is-next { color: #fff; background: var(--cls-fill); box-shadow: none; }
+
+.member-train[data-train-tab="classes"] .notebook-week { gap: 5px; }
+.member-train[data-train-tab="classes"] .notebook-week button {
+  position: relative; gap: 4px; min-height: 84px; padding: 12px 0 11px; border-radius: 999px;
+  background: var(--tl-card); box-shadow: var(--tl-ring);
+}
+.member-train[data-train-tab="classes"] .notebook-week button > span { font-size: 12px; color: var(--color-text-secondary); }
+.member-train[data-train-tab="classes"] .notebook-week button > strong { width: auto; height: auto; border-radius: 0; font-size: 21px; font-weight: 650; line-height: 1.1; background: none; box-shadow: none; color: inherit; }
+.member-train[data-train-tab="classes"] .notebook-week button > small { font-size: 12px; color: var(--color-text-muted); }
+.member-train[data-train-tab="classes"] .notebook-week button[aria-current="date"] { box-shadow: inset 0 0 0 1.5px var(--color-primary-300); }
+.member-train[data-train-tab="classes"] .notebook-week button[aria-pressed="true"] { color: #fff; background: var(--cls-fill); box-shadow: none; }
+.member-train[data-train-tab="classes"] .notebook-week button[aria-pressed="true"] > :is(span, small) { color: rgb(255 255 255 / .85); font-weight: 650; }
+.member-train[data-train-tab="classes"] .notebook-week button > .cal-going { top: 4px; right: 2px; }
+.member-train[data-train-tab="classes"] .notebook-week button[aria-pressed="true"] > .cal-going[data-state="yes"] { color: var(--cls-fill); background: #fff; box-shadow: 0 0 0 2px var(--cls-fill); }
+
+.member-train[data-train-tab="classes"] .notebook-pill { color: var(--color-text-primary); background: var(--tl-card); box-shadow: var(--tl-ring); min-height: 44px; }
+.member-train[data-train-tab="classes"] .notebook-pill[aria-pressed="true"] { color: #fff; background: var(--cls-fill); box-shadow: none; }
+
+.member-train[data-train-tab="classes"] .classes-day-sessions > .rule { display: none; }
+.member-train[data-train-tab="classes"] .classes-day-sessions .noc-rows { display: grid; gap: 12px; margin-top: 6px; }
+
+.tl-row { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 8px; align-items: start; }
+.tl-time { display: grid; padding-top: 12px; line-height: 1.15; }
+.tl-time strong { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+.tl-time small { font-size: 12px; color: var(--color-text-muted); }
+.tl-card { display: grid; gap: 12px; width: 100%; padding: 12px 14px 12px 12px; border-radius: 22px; text-align: start; color: var(--color-text-primary); background: var(--tl-card); box-shadow: var(--tl-ring); transition: transform .15s ease; }
+.tl-card:active { transform: scale(.985); }
+.tl-card:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.tl-card-top { display: grid; grid-template-columns: 42px minmax(0, 1fr) 18px; align-items: center; gap: 12px; }
+.tl-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--color-primary-300); background: var(--tl-soft); }
+.tl-copy { display: grid; gap: 2px; min-width: 0; }
+.tl-copy strong { font-size: 16px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.tl-copy small { font-size: 12px; color: var(--color-text-secondary); text-transform: none; }
+.tl-go { color: var(--color-text-muted); }
+.tl-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tl-status { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 650; white-space: nowrap; background: var(--tl-soft); }
+.tl-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-primary-300); }
+.tl-status[data-tone="wait"] i { background: var(--color-text-muted); }
+.tl-status[data-tone="mine"] { color: #fff; background: var(--cls-fill); }
+.tl-status[data-tone="full"] { color: var(--on-amber, #1a1206); background: var(--amber-solid, #f59e0b); }
+.tl-status[data-tone="full"] i { background: currentColor; }
+.tl-coach { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-coach i { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; font-size: 12px; font-style: normal; font-weight: 700; color: var(--color-text-primary); background: var(--tl-soft); }
+/* train.css paints every Train card with !important; the timeline sits on the page itself. */
+.member-train[data-train-tab="classes"] :is(.classes-calendar-card, .classes-day-sessions) { background: none !important; border-color: transparent !important; box-shadow: none !important; padding-inline: 0; }
+
+/* Each class wears the class ticket's look (owner, 2026-12-06, class-ticket-detail.css): the gym's colour, white
+   words, a dashed tear line with two punched notches between the class and its status. Same in light and dark. */
+.tl-card { position: relative; overflow: hidden; color: #fff; box-shadow: none;
+  background: linear-gradient(155deg, var(--fill-primary, var(--color-primary-700)), color-mix(in srgb, var(--color-primary-700) 45%, #000) 92%); }
+.tl-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: repeating-linear-gradient(120deg, #ffffff07 0 18px, transparent 18px 64px); }
+.tl-card-foot { position: relative; padding-top: 12px; border-top: 1px dashed rgb(255 255 255 / .3); }
+.tl-card-foot::before, .tl-card-foot::after { content: ''; position: absolute; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--color-bg); }
+.tl-card-foot::before { left: -21px; }
+.tl-card-foot::after { right: -23px; }
+.tl-icon { color: #fff; background: rgb(255 255 255 / .14); }
+.tl-copy small { color: rgb(255 255 255 / .78); }
+.tl-go { color: rgb(255 255 255 / .8); }
+.tl-status { color: #fff; background: rgb(255 255 255 / .16); }
+.tl-status i, .tl-status[data-tone="wait"] i { background: #fff; }
+.tl-status[data-tone="wait"] { background: rgb(255 255 255 / .1); }
+.tl-status[data-tone="mine"] { color: var(--color-primary-700, var(--color-primary)); background: #fff; }
+.tl-coach { color: rgb(255 255 255 / .85); }
+.tl-coach i { color: #fff; background: rgb(255 255 255 / .16); }
+.tl-card:focus-visible { outline-color: var(--color-text-primary); }
+
+/* Classes per day (owner 2026-12-06: the gym-colour dot matched everything around it): an amber dot before each
+   day's count and the same dot in the key, so the key points at something you can see. */
+.member-train[data-train-tab="classes"] .notebook-week button > small[data-has] { display: inline-flex; align-items: center; gap: 4px; }
+.member-train[data-train-tab="classes"] .notebook-week button > small[data-has]::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--amber-solid, #f59e0b); }
+.member-train[data-train-tab="classes"] .notebook-calendar-key > span:first-child > i { background: var(--amber-solid, #f59e0b); }

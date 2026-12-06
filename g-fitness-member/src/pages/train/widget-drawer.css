@@ -1,0 +1,23 @@
+/* The pull-down drawer over Train's Classes boxes (owner, 2026-12-06). The body clips to its height and the boxes
+   sit on its bottom edge, so opening slides them down from under the tabs rather than unrolling them. */
+.widget-drawer { display: grid; }
+.widget-drawer-body { overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.widget-drawer[data-ready] .widget-drawer-body { transition: height .34s cubic-bezier(.22, 1, .36, 1); }
+.widget-drawer[data-dragging] .widget-drawer-body { transition: none; }
+.widget-drawer-inner { display: grid; gap: 12px; padding-bottom: 6px; }
+.widget-drawer-handle { display: grid; place-items: center; height: 30px; touch-action: none; cursor: grab; }
+.widget-drawer[data-dragging] .widget-drawer-handle { cursor: grabbing; }
+.widget-drawer-handle button { display: grid; place-items: center; width: 72px; height: 30px; border-radius: 999px; }
+.widget-drawer-handle button span { width: 40px; height: 5px; border-radius: 999px; background: rgb(var(--hair-rgb, 255 255 255) / .28); transition: background .2s, width .2s; }
+.widget-drawer[data-dragging] .widget-drawer-handle button span { width: 48px; background: var(--color-primary-300); }
+.widget-drawer-handle button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+:root[data-mode="light"] .widget-drawer-handle button span { background: rgb(0 0 0 / .2); }
+@media (prefers-reduced-motion: reduce) { .widget-drawer[data-ready] .widget-drawer-body { transition: none; } }
+
+/* A shut drawer peeks (owner, 2026-12-06): every few seconds it opens a finger's width and drops back, and the
+   grab bar nudges down with it, so members see there is something to pull. An animation outranks the inline height. */
+@keyframes widget-drawer-peek { 0%, 62%, 100% { height: 0; } 72% { height: 22px; } 80% { height: 9px; } 86% { height: 16px; } }
+@keyframes widget-drawer-nudge { 0%, 62%, 100% { transform: translateY(0); } 72% { transform: translateY(5px); } 80% { transform: translateY(1px); } 86% { transform: translateY(3px); } }
+.widget-drawer[data-ready]:not([data-open]):not([data-dragging]) .widget-drawer-body { animation: widget-drawer-peek 3.6s cubic-bezier(.33, 1, .68, 1) 1s infinite; }
+.widget-drawer[data-ready]:not([data-open]):not([data-dragging]) .widget-drawer-handle button span { animation: widget-drawer-nudge 3.6s cubic-bezier(.33, 1, .68, 1) 1s infinite; background: var(--color-primary-300); }
+@media (prefers-reduced-motion: reduce) { .widget-drawer .widget-drawer-body, .widget-drawer .widget-drawer-handle button span { animation: none !important; } }

@@ -45,7 +45,9 @@ const fmt = (ymd: string | null) => (ymd ? new Date(`${ymd}T00:00:00`).toLocaleD
  * room), how far through it you are, a stand-in when your coach is away,
  * switch or end. No package: where to find a coach.
  */
-export default function MyPackage({ next, onCurrent, hideHistory = false, onPastCount }: {
+export default function MyPackage({ next, onCurrent, hideHistory = false, onPastCount, inline }: {
+  /** Inside the Coach tab's package card (owner, 2026-12-06): its notes and the manage buttons, always shown. */
+  inline?: boolean;
   /** The next session with this coach, already worded — or null for none booked; undefined to say nothing. */
   next?: string | null;
   hideHistory?: boolean;
@@ -136,7 +138,8 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
     try { await fn(); toast.success(done); await load(); } catch (e) { toast.error(errorMessage(e)); } finally { setBusy(false); }
   };
 
-  if (settings === undefined || list === undefined) return <SkeletonList count={2} />;
+  if (settings === undefined || list === undefined) return inline ? null : <SkeletonList count={2} />;
+  if (inline && (list === null || current?.status !== 'active')) return null;
   if (list === null) return <Panel><p>Your coaching could not be loaded.</p><NocButton variant="ghost" onClick={() => void load()}>Try again</NocButton></Panel>;
 
   if (settings === null && !current) {
@@ -150,6 +153,62 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
   const sameSpecialty = coaches.filter((t) => current && t.id !== current.trainerId
     && (!coach?.specialization || t.specialization === coach.specialization));
   const others = sameSpecialty.length > 0 ? sameSpecialty : coaches.filter((t) => current && t.id !== current.trainerId);
+
+  if (inline && current) {
+    const first = current.trainerName.split(' ')[0];
+    return (
+      <div className="pj-manage-root" data-my-package data-manage-inline>
+        <div className="pj-manage">
+        {pause && (
+          <p className="pj-manage-note" data-coaching-paused={pause.decision}>
+            {pause.decision === 'pause'
+              ? `Paused with your membership since ${fmt(pause.frozenOn)}. The end date moves by the days you are away.`
+              : pause.decision === 'pending'
+                ? `Your membership is paused. ${first} is deciding whether your coaching pauses too.`
+                : 'Your membership is paused; your coaching keeps running.'}
+          </p>
+        )}
+        {current.standin ? (
+          <p className="pj-manage-note" data-standin>{current.standin.name} stands in from {fmt(current.standin.from)} to {fmt(current.standin.to)}.</p>
+        ) : coach?.presence && coach.presence !== 'available' && (
+          <p className="pj-manage-note" data-coach-away>{first} is {coach.presence === 'on_leave' ? 'on leave' : 'away'} right now. You can pick a stand-in under Manage.</p>
+        )}
+        {pendingAsk && (
+          <div className="pj-manage-ask" data-cancel-pending>
+            <p>You asked to cancel ({pendingAsk.reason}). The gym is reviewing it; your package runs until they answer.</p>
+            <button type="button" disabled={busy} onClick={() => void run(() => withdrawCoachingCancel(pendingAsk.id), 'Request withdrawn')}>Withdraw</button>
+          </div>
+        )}
+        {ask?.status === 'declined' && (
+          <p className="pj-manage-note" data-cancel-declined>The gym kept your package running{ask.decisionNote ? `: ${ask.decisionNote}` : '.'}</p>
+        )}
+        </div>
+        {/* Always on the card, beside the percent (owner, 2026-12-06): nothing opens or stretches. */}
+        <div className="pj-manage-acts" role="group" aria-label="Manage package" data-manage-sheet>
+          <button type="button" disabled={!!current.standin} onClick={() => setStandinOpen(true)}
+            aria-label={current.standin ? `Stand-in set: ${current.standin.name}` : `Pick a stand-in coach for days ${first} is away`}>
+            <UserSwitch size={15} weight="bold" aria-hidden />{current.standin ? 'Stand-in set' : 'Stand-in'}
+          </button>
+          <button type="button" onClick={() => toast.info('Ask the front desk to arrange a change of coach. A stand-in is only for a while.')}>
+            <ArrowsLeftRight size={15} weight="bold" aria-hidden />Change coach
+          </button>
+          {singles && (
+            <button type="button" data-book-other-coach onClick={() => navigate('/member/book-session')} aria-label="Book a single session with another coach">
+              <CalendarCheck size={15} weight="bold" aria-hidden />Single session
+            </button>
+          )}
+          <button type="button" disabled={!!pendingAsk} onClick={() => setCancelOpen(true)}
+            aria-label={pendingAsk ? 'You asked to cancel. The gym is reviewing it' : coachingIsPaid(current) ? 'Ask to cancel. The gym reviews it and decides your refund' : 'End package. Your chat and its history stay'}>
+            <XCircle size={15} weight="bold" aria-hidden />{pendingAsk ? 'Cancel asked' : coachingIsPaid(current) ? 'Cancel' : 'End package'}
+          </button>
+        </div>
+        <StandinSheet open={standinOpen} onClose={() => setStandinOpen(false)} coaches={others} busy={busy}
+          onPick={(t, from, to) => void run(async () => { await setCoachingStandin(current.id, t, from, to); setStandinOpen(false); }, 'Your stand-in is set')} />
+        <PackageCancelDialog open={cancelOpen} coaching={current} onClose={() => setCancelOpen(false)}
+          onDone={(asked) => { setCancelOpen(false); toast.success(asked ? 'Sent. The gym will review it and tell you.' : 'Package cancelled'); void load(); }} />
+      </div>
+    );
+  }
 
   return (
     <section aria-label="Your package" className="flex flex-col" style={{ gap: 12 }} data-my-package>
@@ -402,22 +461,25 @@ function StandinSheet({ open, onClose, coaches, busy, onPick }: {
   const [from, setFrom] = useState(todayKey());
   const [to, setTo] = useState(addDays(todayKey(), 7));
   return (
-    <GlassSheet open={open} onClose={onClose} title="Pick a stand-in" subtitle="For a stretch of days. Your coach stays yours and sees the history when back."
-      footer={<NocButton className="w-full" disabled={busy || !pick || to < from} onClick={() => pick && onPick(pick, from, to)}>Set stand-in</NocButton>}>
+    <GlassSheet open={open} onClose={onClose} className="ask-sheet" title="Pick a stand-in" subtitle="For the days your coach is away"
+      footer={<NocButton variant="fill" className="w-full" disabled={busy || !pick || to < from} onClick={() => pick && onPick(pick, from, to)}>Set stand-in</NocButton>}>
       {coaches.length === 0
-        ? <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No other coach is free at your gym right now.</p>
-        : coaches.map((t, i) => (
-          <LineRow key={t.id} last={i === coaches.length - 1}
-            gutter={<Avatar name={trainerName(t)} photoUrl={t.photo_url} size={36} />} gutterWidth={48}
-            title={trainerName(t)}
-            meta={[t.specialization, t.presence && t.presence !== 'available' ? (t.presence === 'on_leave' ? 'on leave' : 'away') : null].filter(Boolean).join(' · ') || undefined}
-            action={pick === t.id ? <StatusPill label="Chosen" /> : 'Choose'}
-            onClick={() => setPick(t.id)} />
-        ))}
+        ? <p className="ask-note">No other coach is free at your gym right now.</p>
+        : <div className="ask-choices has-avatar" role="radiogroup" aria-label="Stand-in coach">
+          {coaches.map((t) => (
+            <button key={t.id} type="button" role="radio" aria-checked={pick === t.id} onClick={() => setPick(t.id)}>
+              <Avatar name={trainerName(t)} photoUrl={t.photo_url} size={40} />
+              <strong>{trainerName(t)}</strong>
+              <small>{[t.specialization, t.presence && t.presence !== 'available' ? (t.presence === 'on_leave' ? 'on leave' : 'away') : null].filter(Boolean).join(' · ') || 'Coach'}</small>
+              <i aria-hidden />
+            </button>
+          ))}
+        </div>}
       <div className="grid grid-cols-2" style={{ gap: 8, marginTop: 12 }}>
         <DateField mode="future" label="From" value={from} onChange={setFrom} />
         <DateField mode="future" label="To" value={to} min={from} max={addDays(from, 90)} onChange={setTo} />
       </div>
+      <p className="ask-note" style={{ marginTop: 10 }}>Your coach stays yours and sees the history when back.</p>
     </GlassSheet>
   );
 }

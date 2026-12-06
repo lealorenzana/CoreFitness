@@ -36,3 +36,30 @@
 .message-swipe-actions button + button { border-left: 1px solid var(--color-hairline); }
 .message-row-menu { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 44px; color: var(--color-text-muted); }
 .message-swipe-row button:disabled { opacity: .5; }
+
+/* The owner's chat reference (2026-12-06): text tabs with the count first, plain rows with no boxes,
+   the time over the unread count on the right, and a round + to start a new one. */
+.coach-inbox { gap: 14px !important; }
+.ci-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--color-text-primary); background: rgb(var(--hair-rgb, 255 255 255) / .06); }
+.ci-tabs { display: flex; gap: 24px; border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .1); }
+.ci-tabs button { position: relative; display: inline-flex; align-items: baseline; gap: 6px; min-height: 44px; font-size: 15px; font-weight: 650; color: var(--color-text-muted); }
+.ci-tabs b { font-weight: 750; color: var(--color-text-muted); }
+.ci-tabs [aria-pressed="true"] { color: var(--color-text-primary); }
+.ci-tabs [aria-pressed="true"] b { color: var(--amber-text, var(--color-secondary)); }
+.ci-tabs [aria-pressed="true"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--color-text-primary); }
+.coach-inbox-list { gap: 2px; margin: 0 calc(-1 * var(--gutter, 18px)); }
+.coach-inbox .message-swipe-row { border: 0; border-radius: 0; background: var(--color-bg); }
+.coach-inbox .message-swipe-actions { top: 2px; bottom: 2px; border-radius: 14px 0 0 14px; background: var(--color-primary-light); }
+.coach-inbox .message-swipe-front { background: var(--color-bg); }
+.coach-inbox .coach-inbox-row { gap: 14px; min-height: 76px; padding: 12px 52px 12px var(--gutter, 18px); }
+.coach-inbox .coach-inbox-copy { gap: 3px; }
+.coach-inbox .coach-inbox-name strong { font-size: 15px; font-weight: 700; }
+.coach-inbox .coach-inbox-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; font-size: 13px; line-height: 1.4; }
+.ci-meta { flex: none; align-self: flex-start; display: grid; justify-items: end; gap: 8px; padding-top: 2px; }
+.ci-meta time { font-size: 12px; color: var(--color-text-muted); }
+.coach-inbox .coach-inbox-unread { min-width: 20px; height: 20px; font-size: 11px; color: var(--on-amber, #1a1206); background: var(--amber-solid, var(--color-secondary)); }
+.coach-inbox .coach-inbox-search { border-radius: 14px; }
+.ci-fab { position: absolute; right: var(--gutter, 18px); bottom: calc(var(--bar-height, 66px) + env(safe-area-inset-bottom) + 18px); pointer-events: auto; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  color: var(--on-amber, #1a1206); background: var(--amber-solid, var(--color-secondary)); box-shadow: 0 10px 24px rgb(0 0 0 / .3); }
+:root[data-mode="light"] .ci-fab, :root[data-mode="light"] .coach-inbox .coach-inbox-unread { color: #fff; }
+:root[data-mode="light"] .ci-tabs [aria-pressed="true"] b { color: var(--color-secondary-700, var(--amber-text)); }

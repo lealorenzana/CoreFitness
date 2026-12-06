@@ -97,6 +97,8 @@ export default function NotificationListItem({
           {n.archived && ' · archived'}
         </span>
       </span>
+      {/* The picture the notice carries (0065), small on the right (owner, 2026-12-06); the detail shows it whole. */}
+      {n.imageUrl && !selectable && <img className="notif-thumb" src={n.imageUrl} alt="" loading="lazy" onError={(ev) => { ev.currentTarget.style.display = 'none'; }} />}
       {trailing}
     </div>
   );

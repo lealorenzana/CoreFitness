@@ -105,7 +105,7 @@ export function CoachTimesTarot({ trainer, slots, loading, block, instant, coach
   );
 
   return (
-    <section ref={stage} style={themeStyle} className={`pt-time-stage ccd-times${flipped ? ' is-flipped' : ''}`}
+    <section ref={stage} style={themeStyle} className={`pt-time-stage ccd-times${flipped ? ' is-flipped' : ''}`} data-alt={coachIndex % 2 ? '' : undefined}
       onPointerDown={flipDown} onPointerUp={flipUp} onPointerCancel={() => { swipe.current = null; }}>
       <div className="pt-time-flipper">
         <div className="pt-time-face pt-time-front ccd-time-face" inert={flipped} aria-hidden={flipped} aria-label={`Open times with ${name}`}>
@@ -113,6 +113,8 @@ export function CoachTimesTarot({ trainer, slots, loading, block, instant, coach
             <button type="button" onClick={onBack}><ArrowLeft size={15} />Coaches</button>
             <button type="button" onClick={() => flip(true)}>About your coach</button>
           </div>
+          {/* The Coaches card's own header (owner, 2026-12-06): what this is, and which coach in the deck. */}
+          <div className="ccd-times-kicker"><span>Personal training</span><b>{String(coachIndex + 1).padStart(2, '0')}</b></div>
           {coach}
           <div className="pt-time-intro">
             <CalendarBlank size={18} weight="duotone" />

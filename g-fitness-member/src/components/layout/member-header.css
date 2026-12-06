@@ -38,3 +38,13 @@
 
 /* No blur at all on this browser: a solid bar, never words showing through. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .member-clean-shell .member-page-header { background: var(--color-bg); } }
+
+/* One black header across Train and the pages it opens (owner 2026-12-06), as on the Workout tab: the page's own
+   ground, solid, so a coloured card or glow behind it never tints it. Classes and Coach had picked up their heroes. */
+.member-clean-shell .member-tab-header[data-header-tab="train"],
+.member-clean-shell .chat-room > .noc-chat-head,
+.member-clean-shell .coach-inbox > .member-page-header,
+.member-clean-shell .cw-page > .member-page-header,
+.member-clean-shell .pt-tarot-page > .member-page-header { --member-header-glass: var(--color-bg); --member-page-header-bg: var(--color-bg);
+  background: var(--color-bg) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); box-shadow: none !important; }

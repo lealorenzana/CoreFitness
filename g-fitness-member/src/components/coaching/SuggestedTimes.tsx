@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import GlassSheet from '../ui/GlassSheet';
-import { Chip, NocButton, SectionHead } from '../ui/noc';
+import { NocButton, SectionHead } from '../ui/noc';
+import './ask-sheet.css';
 import { toast } from '../ui/Toast';
 import { getCurrentMemberId, listOpenPtSlots } from '../../services/bookingService';
 import { requestPtSession } from '../../lib/api/ptSessions';
@@ -50,7 +51,7 @@ export default function SuggestedTimes({ coaching, onAsked }: { coaching: Coachi
         if (!alive) return;
         setMemberId(id);
         setRules(r);
-        setList(suggestTimes(slots, plan.filter((p) => p.active !== false).map((p) => ({ day: p.day_of_week, at: p.remind_at ? p.remind_at.slice(0, 5) : null }))));
+        setList(suggestTimes(slots, plan.filter((p) => p.active !== false).map((p) => ({ day: p.day_of_week, at: p.remind_at ? p.remind_at.slice(0, 5) : null })), 7));
       } catch {
         if (alive) setList(null);
       }
@@ -97,7 +98,7 @@ export default function SuggestedTimes({ coaching, onAsked }: { coaching: Coachi
   const fits = list[0].fitsPlan;
   return (
     <section aria-label="Times that fit your week" data-suggested-times>
-      <SectionHead title={fits ? 'Times that fit your week' : `${coachFirst}'s next open times`} />
+      <SectionHead title={fits ? 'Times that fit your week' : `${coachFirst}'s next open times`} meta={list.length > 1 ? `${list.length} times` : undefined} />
       <p className="slot-note">{fits ? 'Each one falls on one of your training days.' : `Open times in ${coachFirst}'s hours.`}</p>
       {/* Three date tiles side by side, the same date block as Events (2026-11-24). */}
       <div className="slot-grid noc-rows">
@@ -123,7 +124,7 @@ export default function SuggestedTimes({ coaching, onAsked }: { coaching: Coachi
         </button>
       )}
 
-      <GlassSheet open={pick !== null} onClose={() => !busy && setPick(null)}
+      <GlassSheet open={pick !== null} onClose={() => !busy && setPick(null)} className="ask-sheet"
         title={`Ask ${coachFirst} for a session`}
         subtitle={pick ? when(pick.startsAt) : undefined}
         footer={<NocButton variant="fill" className="w-full" disabled={busy} onClick={() => void ask()}>
@@ -131,15 +132,15 @@ export default function SuggestedTimes({ coaching, onAsked }: { coaching: Coachi
         </NocButton>}>
         {canRepeat && pick && (
           <div className="flex flex-col" style={{ gap: 10 }} data-repeat-choice>
-            <div className="flex flex-wrap" style={{ gap: 8 }} role="radiogroup" aria-label="How often">
-              <Chip label="Just this once" on={!weekly} onClick={() => setWeekly(false)} />
-              <Chip label={`Every ${weekday(pick.startsAt)} at ${clock(pick.startsAt)}`} on={weekly} onClick={() => setWeekly(true)} />
+            {/* Two plain choices in the Coach tab's own language (owner, 2026-12-06), not floating chips. */}
+            <div className="ask-choices" role="radiogroup" aria-label="How often">
+              <button type="button" role="radio" aria-checked={!weekly} onClick={() => setWeekly(false)}>
+                <strong>Just this once</strong><small>Only this session</small><i aria-hidden />
+              </button>
+              <button type="button" role="radio" aria-checked={weekly} onClick={() => setWeekly(true)}>
+                <strong>Every {weekday(pick.startsAt)}</strong><small>{clock(pick.startsAt)} · {byWeeks ? `the next ${weeks} weeks` : 'until you stop it'}<br />{coachFirst} confirms each week</small><i aria-hidden />
+              </button>
             </div>
-            {weekly && (
-              <p style={{ fontSize: 12.5, lineHeight: 1.55, color: 'var(--color-text-muted)' }}>
-                {byWeeks ? `For the next ${weeks} weeks.` : 'Every week until you stop it.'} Each week is asked for on its own and {coachFirst} confirms it; a week that cannot go ahead is listed in your sessions with the reason.
-              </p>
-            )}
           </div>
         )}
         {!canRepeat && (

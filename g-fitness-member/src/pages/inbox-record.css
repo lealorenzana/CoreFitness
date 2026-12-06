@@ -52,3 +52,4 @@
 @media (prefers-reduced-motion: reduce) { .notification-swipe-front { transition: none; } }
 .inbox-record-page > .member-page-header .member-title-row { flex-wrap: wrap; gap: 3px 10px !important; }
 .inbox-record-page > .member-page-header .member-title-row > :last-child { margin-left: auto; }
+.inbox-record-page img.notif-thumb { margin: 5px 36px 0 0; }

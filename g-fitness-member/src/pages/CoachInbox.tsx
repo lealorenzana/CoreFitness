@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Bell, BellSlash, ChatCircleText, Check, MagnifyingGlass, UserCircle } from '@phosphor-icons/react';
+import { Bell, BellSlash, ChatCircleText, Check, MagnifyingGlass, Plus, UserCircle, X } from '@phosphor-icons/react';
 import { Page, PageTitle } from '../components/ui/page';
 import { NocButton } from '../components/ui/noc';
 import Avatar from '../components/ui/Avatar';
@@ -24,6 +25,7 @@ export default function CoachInbox() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [revealedId, setRevealedId] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -53,18 +55,24 @@ export default function CoachInbox() {
     catch (err) { toast.error(errorMessage(err, 'Could not update this conversation')); }
     finally { setBusy(null); }
   };
-  return <Page className="coach-inbox member-compact-page"><PageTitle back hub={false} fallback="/member/book-class?tab=coach" title="Messages" />
-    <label className="coach-inbox-search"><MagnifyingGlass size={19} aria-hidden="true" /><TextInput aria-label="Search conversations" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search messages or coaches" /></label>
-    <div className="coach-inbox-filters" role="group" aria-label="Conversation filter"><button type="button" aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All <span>{entries.length}</span></button><button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Unread <span>{unreadCount}</span></button></div>
-    {!loading && !error && visible.length > 0 && <div className="coach-inbox-list-heading"><h2>Conversations</h2><span>Swipe for actions</span></div>}
+  // Laid out like the owner's chat reference (2026-12-06): text tabs with counts, plain rows, a round button to start one.
+  return <Page className="coach-inbox member-compact-page"><PageTitle back hub={false} fallback="/member/book-class?tab=coach" title="Messages"
+      action={<button type="button" className="ci-icon" aria-label={searching ? 'Close search' : 'Search messages'} aria-expanded={searching}
+        onClick={() => { if (searching) setQuery(''); setSearching(!searching); }}>{searching ? <X size={19} /> : <MagnifyingGlass size={19} />}</button>} />
+    {searching && <label className="coach-inbox-search"><MagnifyingGlass size={18} aria-hidden="true" /><TextInput autoFocus aria-label="Search conversations" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search messages or coaches" /></label>}
+    <div className="ci-tabs" role="group" aria-label="Conversation filter">
+      <button type="button" aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}><b>{entries.length}</b> All</button>
+      <button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}><b>{unreadCount}</b> Unread</button>
+    </div>
     {loading ? <SkeletonList count={4} /> : error ? <div className="coach-inbox-empty" role="alert"><p>Your conversations could not be loaded.</p><NocButton variant="ghost" onClick={() => { setLoading(true); void load(); }}>Try again</NocButton></div> : visible.length === 0 ? <div className="coach-inbox-empty"><ChatCircleText size={34} /><h2>{query ? 'No conversations found' : unreadOnly ? 'You’re all caught up' : 'No conversations yet'}</h2><p>{query ? 'Try another name or message.' : unreadOnly ? 'You have no unread coach messages.' : 'Your coaches appear here after a session or an active coaching package.'}</p></div> : <ul className="coach-inbox-list">{visible.map(entry => {
       const c = entry.conversation; const unread = (c?.unread ?? 0) > 0;
       return <MessageSwipeRow key={entry.coachId} name={entry.name} revealed={revealedId === entry.coachId} onReveal={value => setRevealedId(value ? entry.coachId : null)} busy={busy === entry.coachId} actions={<>
         {c && unread ? <button type="button" disabled={busy != null} onClick={() => void act(entry, 'read')}><Check size={18} aria-hidden="true" />Mark read</button> : <button type="button" onClick={() => navigate(`/member/trainers?coach=${entry.coachId}`)}><UserCircle size={18} aria-hidden="true" />View coach</button>}
         {c ? <button type="button" disabled={busy != null} onClick={() => void act(entry, 'mute')}>{c.muted ? <Bell size={18} aria-hidden="true" /> : <BellSlash size={18} aria-hidden="true" />}{c.muted ? 'Unmute' : 'Mute'}</button> : <button type="button" onClick={() => navigate(`/member/chat/${entry.coachId}?from=messages`)}><ChatCircleText size={18} aria-hidden="true" />Message</button>}
       </>}><button type="button" className="coach-inbox-row" data-unread={unread || undefined} onClick={() => { if (revealedId === entry.coachId) setRevealedId(null); else navigate(`/member/chat/${entry.coachId}?from=messages`); }} aria-label={`${entry.name}${unread ? `, ${c!.unread} unread` : ''}. Open conversation`}>
-        <Avatar name={entry.name} photoUrl={entry.photo} size={54} /><span className="coach-inbox-copy"><span className="coach-inbox-name"><strong>{entry.name}</strong><time dateTime={c?.lastMessageAt ?? undefined}>{messageTime(c?.lastMessageAt ?? null)}</time></span><span className="coach-inbox-preview">{c?.lastMessage ? `${c.lastFromMe ? 'You: ' : ''}${c.lastMessage}` : 'Start a conversation'}</span>{entry.package && <small>Coaching package</small>}{c?.muted && <small className="coach-inbox-muted"><BellSlash size={11} aria-hidden="true" />Muted</small>}</span>{unread && <span className="coach-inbox-unread" aria-hidden="true">{c!.unread > 99 ? '99+' : c!.unread}</span>}
+        <Avatar name={entry.name} photoUrl={entry.photo} size={48} /><span className="coach-inbox-copy"><span className="coach-inbox-name"><strong>{entry.name}</strong></span><span className="coach-inbox-preview">{c?.lastMessage ? `${c.lastFromMe ? 'You: ' : ''}${c.lastMessage}` : 'Start a conversation'}</span>{entry.package && <small>Coaching package</small>}{c?.muted && <small className="coach-inbox-muted"><BellSlash size={11} aria-hidden="true" />Muted</small>}</span><span className="ci-meta"><time dateTime={c?.lastMessageAt ?? undefined}>{messageTime(c?.lastMessageAt ?? null)}</time>{unread && <span className="coach-inbox-unread" aria-hidden="true">{c!.unread > 99 ? '99+' : c!.unread}</span>}</span>
       </button></MessageSwipeRow>;
     })}</ul>}
+    {createPortal(<button type="button" className="ci-fab" aria-label="New message: pick a coach" onClick={() => navigate('/member/trainers')}><Plus size={22} weight="bold" /></button>, document.getElementById('phone-overlay-root') ?? document.body)}
   </Page>;
 }

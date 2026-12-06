@@ -149,3 +149,20 @@
 /* Below the coach deck every card is the page's own black inside, edged by its line (owner, 2026-12-05); the deck keeps its glass. Light mode stays white. */
 :root:not([data-mode="light"]) .coach-library { --coach-glass: var(--color-bg); }
 :root:not([data-mode="light"]) .member-train[data-train-tab="coach"] .coach-library :is(.pj-head, .pj-card, [data-coaching="active"], [data-training-choices] > *) { background: var(--color-bg) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* From your coach on Train's Coach tab (owner 2026-12-06): Profile's record (profile-record.css). A gym-colour rule
+   on top, no card, the label in its own column, the value beside it, hairlines between rows, the chat as a link. */
+:root .member-train[data-train-tab="coach"] [data-coach-given] { gap: 0; padding-top: 18px; border-top: 3px solid var(--fill-primary, var(--color-primary)); }
+:root .member-train[data-train-tab="coach"] [data-coach-given] .pj-title { margin-bottom: 6px; font-size: 17px; font-weight: 720; line-height: 1.35; }
+:root .member-train[data-train-tab="coach"] [data-coach-given] .pj-card.pj-given { padding: 0; border: 0; border-radius: 0; background: transparent !important; box-shadow: none; }
+:root .member-train[data-train-tab="coach"] [data-coach-given] .pj-given-row {
+  grid-template-columns: 108px minmax(0, 1fr) 14px; align-items: start; column-gap: 13px; min-height: 0; padding: 13px 0;
+  border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .09); }
+:root .member-train[data-train-tab="coach"] [data-coach-given] .pj-given-icon { display: none; }
+:root .member-train[data-train-tab="coach"] [data-coach-given] .pj-given-text { display: contents; }
+:root .member-train[data-train-tab="coach"] [data-coach-given] .pj-given-text small { color: var(--color-text-muted); font-size: 12px; line-height: 1.6; white-space: normal; text-wrap: balance; }
+:root .member-train[data-train-tab="coach"] [data-coach-given] .pj-given-text strong { color: var(--color-text-primary); font-size: 13px; font-weight: 550; line-height: 1.6; white-space: normal; overflow-wrap: anywhere; }
+:root .member-train[data-train-tab="coach"] [data-coach-given] .pj-given-row > svg { margin-top: 5px; color: var(--color-text-muted); }
+:root .member-train[data-train-tab="coach"] [data-coach-given] .pj-more { justify-content: flex-start; min-height: 44px; margin-top: 6px; font-size: 12px; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+:root .member-train[data-train-tab="coach"] [data-coach-given] .pj-more svg:last-child { margin-left: 0; }
+@media (max-width: 350px) { :root .member-train[data-train-tab="coach"] [data-coach-given] .pj-given-row { grid-template-columns: 85px minmax(0, 1fr) 14px; column-gap: 10px; } }

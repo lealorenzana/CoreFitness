@@ -27,19 +27,19 @@ export default function CoachDeck({ pkg, next, count, loading, onPackage, onFind
   const slides: Slide[] = [pkg ? {
     id: 'coach', label: active ? 'Your coach' : 'Your package request', title: pkg.trainerName,
     description: active ? 'Your training. One coach in your corner.' : 'Your request is in progress. View what happens next.',
-    image: pkg.trainerPhoto || '/images/planner-photos/workouts.webp', badge: STATUS_WORDS[pkg.status], facts: [`${pkg.months} months`, active ? 'Ongoing coaching' : 'Package request'], action: active ? 'Your package' : 'View request', onClick: onPackage,
+    image: pkg.trainerPhoto || '/images/planner-photos/workouts.webp', badge: STATUS_WORDS[pkg.status], facts: [`${pkg.months} months`, active && pkg.endsOn ? `Until ${date(pkg.endsOn)}` : active ? 'Ongoing coaching' : 'Package request'], action: active ? 'Manage your package' : 'View request', onClick: onPackage,
+    progress: Number.isFinite(progress) ? progress : undefined,
   } : next ? {
     id: 'next', label: 'Your next session', title: next.trainerName ?? 'Your coach', description: when(next.startsAt), image: next.trainerPhoto || '/images/planner-photos/schedule.webp', badge: next.status === 'pending' ? 'Requested' : 'Confirmed', facts: [`${next.durationMinutes} min`, '1-on-1 session'], action: 'View session', onClick: onNextSession,
   } : {
     id: 'discover', label: 'Personal training', title: 'Train with a coach', description: 'Find focused support for the way you want to move.', image: '/images/planner-photos/overview.webp', badge: loading ? 'Loading' : 'Explore', facts: ['Your gym', 'Your next step'], action: 'Explore coaching', onClick: onChoose,
   }];
-  slides.push(pkg ? {
-    id: 'package', label: 'Package details', title: `${pkg.months} months.\nOne coach.`, description: pkg.startsOn && pkg.endsOn ? `${date(pkg.startsOn)} – ${date(pkg.endsOn)}` : 'Your term starts when your package is confirmed.', image: '/images/planner-photos/schedule.webp', badge: STATUS_WORDS[pkg.status], facts: [pkg.trainerName, pkg.feeMode === 'included' ? 'Included in your plan' : pkg.feeMode === 'trainer_direct' ? 'Pay your coach' : 'Gym-priced package'], action: active ? 'Manage your package' : 'View package details', onClick: onPackage, progress: Number.isFinite(progress) ? progress : undefined,
-  } : {
+  // One card per place (owner, 2026-12-06): with a package the coach card already opens it, so no second package card.
+  if (!pkg) slides.push({
     id: 'package', label: 'Coaching packages', title: 'One coach.\nYour next chapter.', description: 'Find a coach for ongoing support, sessions and progress together.', image: '/images/planner-photos/workouts.webp', badge: 'Find your coach', facts: ['1, 3 or 6 months', 'Package options'], action: 'Find a package coach', onClick: onFindPackage,
   });
   slides.push({ id: 'sessions', label: 'Your sessions', title: count ? `${count} upcoming\n${count === 1 ? 'session' : 'sessions'}` : 'Make time\nto train.', description: next ? `Next: ${when(next.startsAt)}` : 'Your upcoming and past sessions, all in one place.', image: '/images/planner-photos/schedule.webp', badge: 'Schedule', facts: [next ? `${next.durationMinutes} min next session` : 'Session diary', '1-on-1 training'], action: 'Open your sessions', onClick: onSessions });
-  slides.push({ id: 'directory', label: 'All coaches', title: 'Meet your\ngym’s coaches.', description: 'Explore their profiles, specialties, experience and training approach.', image: '/images/planner-photos/overview.webp', badge: 'Your gym', facts: ['Coach profiles', 'Full details'], action: 'Explore all coaches', onClick: onCoaches });
+  // No All coaches card: the pill above the deck goes there (owner, 2026-12-06).
   const current = index % slides.length;
   const [held, setHeld] = useState(false);
   // Auto advance in a loop (owner, 2026-12-04): every 5 s, restarted by any move, held while a mouse rests on the

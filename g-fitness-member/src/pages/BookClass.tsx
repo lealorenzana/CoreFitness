@@ -41,8 +41,14 @@ import { CoachTarotDeck, CoachTimesTarot, TarotFrame } from '../components/booki
 import ArtCalendar from '../components/ui/ArtCalendar';
 import NotebookClassCalendar from './train/NotebookClassCalendar';
 import NotebookClassCard from './train/NotebookClassCard';
+import WidgetDrawer from './train/WidgetDrawer';
+import { useCycle } from '../components/layout/useCycle';
 import ClassTicketDetail from './train/ClassTicketDetail';
 import { useHistorySheet } from '../hooks/useHistorySheet';
+import { myViewPref, setViewPref } from '../lib/api/viewPrefs';
+import { getBookingRules, repeatBooking, type BookingRules } from '../lib/api/bookingRules';
+import { requestPtSession } from '../lib/api/ptSessions';
+import '../components/coaching/ask-sheet.css';
 import { Chip, LineRow, NocButton, Panel, ProgressBar, SectionHead, TextTabs } from '../components/ui/noc';
 
 /**
@@ -375,6 +381,10 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   const [recommendedOnly, setRecommendedOnly] = useState(false);
   const [confirmClass, setConfirmClass] = useState<BookableClass | null>(null);
   const [ticketId, setTicketId] = useState<string | null>(null);
+  // The 3 boxes at the top of Train's Classes tab fold away; the choice stays on the account (0285).
+  const [widgetsOpen, setWidgetsOpen] = useState(true);
+  useEffect(() => { void myViewPref<{ open?: boolean }>('member.classes-widgets').then(p => { if (p?.open === false) setWidgetsOpen(false); }); }, []);
+  const setWidgets = (open: boolean) => { if (open === widgetsOpen) return; setWidgetsOpen(open); void setViewPref('member.classes-widgets', { open }).catch(() => undefined); };
   const classTicket = useHistorySheet('class-ticket');
   /** A full class whose waitlist sheet is open (0096). */
   const [waitClass, setWaitClass] = useState<BookableClass | null>(null);
@@ -389,6 +399,12 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   const [lastPickedTrainer, setLastPickedTrainer] = useState<string | null>(deepLinkTrainerId);
   const [confirmSlot, setConfirmSlot] = useState<BookableSlot | null>(null);
   const [notes, setNotes] = useState('');
+  // Once or every week (owner, 2026-12-06), as Coach's suggested times ask: only where the gym lets members repeat.
+  const [weekly, setWeekly] = useState(false);
+  const [repeatRules, setRepeatRules] = useState<BookingRules | null>(null);
+  useEffect(() => { if (mode !== 'pt') return; let alive = true; void getBookingRules().then((r) => { if (alive) setRepeatRules(r); }, () => undefined); return () => { alive = false; }; }, [mode]);
+  const canRepeat = !!repeatRules?.repeatsOn && repeatRules.repeatWho.includes('member');
+  const repeatWeeks = repeatRules?.repeatKind === 'until_stopped' ? null : Math.max(2, repeatRules?.repeatMaxWeeks ?? 4);
 
   const [events, setEvents] = useState<EventRow[] | null>(null);
 
@@ -539,16 +555,25 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
     if (!memberId || !confirmSlot || !selectedTrainer) return;
     setBusy(true);
     try {
-      const became = await requestPt({
-        memberId,
-        trainerId: selectedTrainer.id,
-        startsAt: confirmSlot.startsAt,
-        durationMinutes: confirmSlot.durationMinutes,
-        notes: notes.trim() || undefined,
-      });
+      let became: string;
+      if (weekly && canRepeat) {
+        const row = await requestPtSession({ trainerId: selectedTrainer.id, memberId, startsAt: confirmSlot.startsAt, durationMinutes: confirmSlot.durationMinutes, notes: notes.trim() || undefined });
+        became = String(row.status);
+        const res = await repeatBooking('pt', row.id, repeatWeeks);
+        if (!res.ok) toast.error(`The first one is asked. ${res.message}`);
+      } else {
+        became = await requestPt({
+          memberId,
+          trainerId: selectedTrainer.id,
+          startsAt: confirmSlot.startsAt,
+          durationMinutes: confirmSlot.durationMinutes,
+          notes: notes.trim() || undefined,
+        });
+      }
       setConfirmSlot(null);
       setNotes('');
-      toast.success(became === 'approved' ? 'Confirmed. It is in your sessions.' : 'Asked. You will be told when it is confirmed.');
+      const wasWeekly = weekly && canRepeat; setWeekly(false);
+      toast.success(wasWeekly ? `Asked for every ${new Date(confirmSlot.startsAt).toLocaleDateString('en-US', { weekday: 'long' })}. Your coach confirms each one.` : became === 'approved' ? 'Confirmed. It is in your sessions.' : 'Asked. You will be told when it is confirmed.');
       // The slot just taken must disappear for everyone, including us.
       setSlots(await listOpenPtSlots(selectedTrainer.id, 14, memberId ?? undefined));
     } catch (err) {
@@ -643,6 +668,16 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   const upcomingEvents = (events ?? [])
     .filter((e) => eventStatus(e) === 'Upcoming')
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  // The drawer's widgets show real items in turn, like More's Shop (owner, 2026-12-06).
+  const [bookingSnapshotTime] = useState(() => Date.now());
+  const myNext = classes
+    .filter((c) => (c.myStatus === 'approved' || c.myStatus === 'pending') && new Date(c.scheduledAt).getTime() > bookingSnapshotTime)
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+  const bookingAt = useCycle(myNext.length);
+  const eventAt = useCycle(upcomingEvents.length);
+  const nextBooking = myNext[bookingAt] ?? null;
+  const nextEvent = upcomingEvents[eventAt] ?? null;
+  const shortDay = (iso: string) => new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
   const changeFilter = (f: Filter) => {
     setFilter(f);
@@ -700,9 +735,13 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   );
   const coachIndex = selectedTrainer ? shownTrainers.findIndex(coach => coach.id === selectedTrainer.id) : -1;
   const secondaryCoach = coachIndex % 2 === 1;
-  const ptConfirmation = mode !== 'pt' ? legacyPtConfirmation : <CenteredDialog open={confirmSlot !== null} onClose={() => { if (!busy) setConfirmSlot(null); }} title={ptInstant ? 'Book your session' : 'Ask for this session'} subtitle={ptInstant ? 'Confirmed when you book' : 'Your coach confirms the request'} className={`pt-tarot-confirm${secondaryCoach ? ' is-secondary' : ''}`} footer={<><NocButton variant="ghost" disabled={busy} onClick={() => setConfirmSlot(null)}>Cancel</NocButton><NocButton variant="ghost" className="pt-confirm-send" style={{ background: 'var(--color-primary-light)', color: 'var(--color-primary-300)', borderColor: 'var(--color-primary-300)' }} disabled={busy} onClick={() => { void submitPtRequest(); }}>{busy ? 'Sending…' : ptInstant ? 'Book session' : 'Send request'}</NocButton></>}>
+  const ptConfirmation = mode !== 'pt' ? legacyPtConfirmation : <CenteredDialog open={confirmSlot !== null} onClose={() => { if (!busy) setConfirmSlot(null); }} title={ptInstant ? 'Book your session' : 'Ask for this session'} subtitle={ptInstant ? 'Confirmed when you book' : 'Your coach confirms the request'} className={`pt-tarot-confirm${secondaryCoach ? ' is-secondary' : ''}`} footer={<><NocButton variant="ghost" disabled={busy} onClick={() => setConfirmSlot(null)}>Cancel</NocButton><NocButton variant="ghost" className="pt-confirm-send" style={{ background: 'var(--color-primary-light)', color: 'var(--color-primary-300)', borderColor: 'var(--color-primary-300)' }} disabled={busy} onClick={() => { void submitPtRequest(); }}>{busy ? 'Sending…' : weekly && canRepeat ? `Ask for every ${confirmSlot ? new Date(confirmSlot.startsAt).toLocaleDateString('en-US', { weekday: 'long' }) : 'week'}` : ptInstant ? 'Book session' : 'Send request'}</NocButton></>}>
     {confirmSlot && selectedTrainer && <>
       <div className="pt-confirm-ticket"><TarotFrame /><div className="pt-confirm-person"><Avatar name={trainerName(selectedTrainer)} photoUrl={selectedTrainer.photo_url} size={43} zoom={false} /><div><span>Your coach</span><strong>{trainerName(selectedTrainer)}</strong></div></div><div className="pt-confirm-date"><span><CalendarStar size={15} />{new Date(confirmSlot.startsAt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span><small>{confirmSlot.durationMinutes} min</small></div><strong className="pt-confirm-time">{timeLabel(confirmSlot.startsAt)}</strong></div>
+      {canRepeat && <div className="ask-choices pt-confirm-repeat" role="radiogroup" aria-label="How often" data-repeat-choice>
+        <button type="button" role="radio" aria-checked={!weekly} onClick={() => setWeekly(false)}><strong>Just this once</strong><small>Only this session</small><i aria-hidden /></button>
+        <button type="button" role="radio" aria-checked={weekly} onClick={() => setWeekly(true)}><strong>Every {new Date(confirmSlot.startsAt).toLocaleDateString('en-US', { weekday: 'long' })}</strong><small>{timeLabel(confirmSlot.startsAt)} · {repeatWeeks ? `the next ${repeatWeeks} weeks` : 'until you stop it'}<br />Your coach confirms each week</small><i aria-hidden /></button>
+      </div>}
       <label className="pt-confirm-notes"><span>A note for your coach · optional</span><textarea value={notes} onChange={event => setNotes(event.target.value)} rows={2} placeholder="Anything they should know?" className="field-input" /></label>
     </>}
   </CenteredDialog>;
@@ -718,10 +757,7 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
   return (
     <Page className={filter === 'classes' ? 'member-classes' : undefined}>
       <PauseNotice />
-      {showTrainHero && (mode === 'classes' ? <section className="notebook-intro" aria-label="Group classes">
-        <div><span className="notebook-eyebrow">Group training</span><h2>A little time.<br />A stronger you.</h2></div>
-        <div className="notebook-week-stamp"><strong>{loading ? '—' : diaryClasses}</strong><span>{diaryClasses === 1 ? 'class' : 'classes'}<br />{diaryIsThisWeek ? 'this week' : 'that week'}</span></div>
-      </section> : <section className="classes-welcome train-hero" aria-label={filter === 'classes' ? 'Group classes' : 'Gym events'}>
+      {showTrainHero && mode !== 'classes' && (<section className="classes-welcome train-hero" aria-label={filter === 'classes' ? 'Group classes' : 'Gym events'}>
         <div className="train-hero-copy">
           <div className="train-hero-label">{filter === 'classes' ? 'Group training' : 'From your gym'}</div>
           <h2>{filter === 'classes' ? 'Find your next class' : 'Gym events'}</h2>
@@ -736,6 +772,46 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
         </div>
         <div className="classes-welcome-art" aria-hidden="true"><img src="/images/train-programs.png" alt="" /><span /></div>
       </section>)}
+      {/* Train's Classes tab: the hero, My bookings and Events in one pull-down drawer (owner, 2026-12-06).
+          My bookings carries the allowance; Events counts what is coming up. */}
+      {mode === 'classes' && <WidgetDrawer open={widgetsOpen} onChange={setWidgets}>
+        <section className="notebook-intro" aria-label="Group classes">
+        <div><span className="notebook-eyebrow">Group training</span><h2>A little time.<br />A stronger you.</h2></div>
+        <div className="notebook-week-stamp"><strong>{loading ? '—' : diaryClasses}</strong><span>{diaryClasses === 1 ? 'class' : 'classes'}<br />{diaryIsThisWeek ? 'this week' : 'that week'}</span></div>
+      </section>
+        <div className="mb-grid classes-widgets">
+              <button type="button" className="mb-count" data-tone="secondary" onClick={() => navigate('/member/sessions')}
+                aria-label={`My bookings${entitlement ? `, ${entitlement.classesUsedThisWeek} joined this week` : ''}`}>
+                <span className="mb-widget-head"><span className="mb-count-icon" aria-hidden="true"><CalendarCheck size={15} weight="bold" /></span>My bookings</span>
+                {loading ? <span className="mb-big-icon" aria-hidden="true"><CalendarCheck size={40} weight="bold" /></span>
+                  : nextBooking ? <span key={nextBooking.id} className="cw-item">
+                    <b>{nextBooking.name}</b>
+                    <span>{shortDay(nextBooking.scheduledAt)} · {timeLabel(nextBooking.scheduledAt)}{nextBooking.myStatus === 'pending' ? ' · Pending' : ''}</span>
+                  </span>
+                  : <span className="cw-item"><b>No class booked yet</b><span>Pick one below</span></span>}
+                <small>{entitlement && !classBlock
+                  ? entitlement.classesPerWeek == null
+                    ? `${entitlement.classesUsedThisWeek} ${entitlement.classesUsedThisWeek === 1 ? 'class' : 'classes'} joined this week`
+                    : `${entitlement.classesUsedThisWeek} of ${entitlement.classesPerWeek} classes this week`
+                  : myNext.length > 1 ? `${bookingAt + 1} of ${myNext.length} booked` : 'Your classes and sessions'}</small>
+                {entitlement && !classBlock && entitlement.classesPerWeek != null && entitlement.classesPerWeek > 0 && (
+                  <i className="classes-widget-bar" aria-hidden="true"
+                    style={{ ['--fill' as string]: `${Math.min(100, Math.round((entitlement.classesUsedThisWeek / entitlement.classesPerWeek) * 100))}%` }} />
+                )}
+              </button>
+              <button type="button" className="mb-count" data-tone="soft" onClick={() => navigate('/member/events')}
+                aria-label={`Events and announcements${events ? `, ${upcomingEvents.length} coming up` : ''}`}>
+                <span className="mb-widget-head"><span className="mb-count-icon" aria-hidden="true"><CalendarStar size={15} weight="bold" /></span>Events</span>
+                {!events ? <span className="mb-big-icon" aria-hidden="true"><CalendarStar size={40} weight="bold" /></span>
+                  : nextEvent ? <span key={nextEvent.id} className="cw-item">
+                    <b>{nextEvent.title}</b>
+                    <span>{shortDay(nextEvent.starts_at)} · {timeLabel(nextEvent.starts_at)}{nextEvent.location ? ` · ${nextEvent.location}` : ''}</span>
+                  </span>
+                  : <span className="cw-item"><b>No events yet</b><span>Announcements show here</span></span>}
+                <small>{!events ? 'Events and announcements' : upcomingEvents.length > 1 ? `${eventAt + 1} of ${upcomingEvents.length} coming up` : upcomingEvents.length === 1 ? '1 coming up' : 'Events and announcements'}</small>
+              </button>
+            </div>
+      </WidgetDrawer>}
       {!mode && <TextTabs<Filter>
         label="What to show"
         tabs={[
@@ -754,34 +830,6 @@ export default function BookClass({ mode }: { mode?: 'classes' | 'pt' } = {}) {
               would not. */}
           {/* Train's Classes tab: My bookings and Events as two widgets at the top (owner, 2026-12-05). My bookings
               carries the allowance the card below used to show; Events counts what is coming up. */}
-          {mode === 'classes' && (
-            <div className="mb-grid classes-widgets">
-              <button type="button" className="mb-count" data-tone="secondary" onClick={() => navigate('/member/sessions')}
-                aria-label={`My bookings${entitlement ? `, ${entitlement.classesUsedThisWeek} joined this week` : ''}`}>
-                <span className="mb-widget-head"><span className="mb-count-icon" aria-hidden="true"><CalendarCheck size={15} weight="bold" /></span>My bookings</span>
-                {entitlement && !classBlock ? <>
-                  <strong>{entitlement.classesUsedThisWeek}</strong>
-                  <small>{entitlement.classesPerWeek == null
-                    ? `${entitlement.classesUsedThisWeek === 1 ? 'class' : 'classes'} joined this week`
-                    : `of ${entitlement.classesPerWeek} classes this week`}</small>
-                  {entitlement.classesPerWeek != null && entitlement.classesPerWeek > 0 && (
-                    <i className="classes-widget-bar" aria-hidden="true"
-                      style={{ ['--fill' as string]: `${Math.min(100, Math.round((entitlement.classesUsedThisWeek / entitlement.classesPerWeek) * 100))}%` }} />
-                  )}
-                </> : <>
-                  <span className="mb-big-icon" aria-hidden="true"><CalendarCheck size={40} weight="bold" /></span>
-                  <small>Your classes and sessions</small>
-                </>}
-              </button>
-              <button type="button" className="mb-count" data-tone="soft" onClick={() => navigate('/member/events')}
-                aria-label={`Events and announcements${events ? `, ${upcomingEvents.length} coming up` : ''}`}>
-                <span className="mb-widget-head"><span className="mb-count-icon" aria-hidden="true"><CalendarStar size={15} weight="bold" /></span>Events</span>
-                {events ? <strong>{upcomingEvents.length}</strong>
-                  : <span className="mb-big-icon" aria-hidden="true"><CalendarStar size={40} weight="bold" /></span>}
-                <small>{events ? `${upcomingEvents.length === 1 ? 'event' : 'events'} and announcements` : 'Events and announcements'}</small>
-              </button>
-            </div>
-          )}
 
           {filter === 'classes' && entitlement && !classBlock && mode !== 'classes' && (
             <div className="classes-allowance">

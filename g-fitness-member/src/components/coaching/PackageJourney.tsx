@@ -1,18 +1,18 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Barbell, CalendarBlank, CalendarCheck, CaretRight, ChatCircleText, Check, ClipboardText, FlagCheckered, ForkKnife, NotePencil, UserSwitch, type Icon } from '@phosphor-icons/react';
+import { Barbell, CalendarBlank, CalendarCheck, CaretLeft, CaretRight, ChatCircleText, ClipboardText, FlagCheckered, ForkKnife, NotePencil, UserSwitch } from '@phosphor-icons/react';
 import Avatar from '../ui/Avatar';
-import { ProgressBar } from '../ui/noc';
 import { monthsLabel, type Coaching } from '../../lib/api/coaching';
 import { dueLabel, roomClasswork, WORK_STATUS, type Classwork } from '../../lib/api/rooms';
 import { coachTimeline, type TimelineItem } from '../../lib/api/coachPlace';
 import type { MyMealPlan } from '../../lib/api/mealPlans';
 import type { MyBooking } from '../../services/bookingService';
 import { localDateKey, todayKey } from '../../utils/dates';
+import StepsPage, { type Step, type StepState } from './StepsPage';
+import '../layout/more-bento.css';
 import './package-journey.css';
 
-type StepState = 'done' | 'todo' | 'later';
-interface Step { key: string; day: string | null; title: string; meta: string; state: StepState; icon: Icon; action?: string; onClick?: () => void }
 
 const longDay = (ymd: string) => new Date(`${ymd}T12:00:00+08:00`)
   .toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' });
@@ -25,16 +25,17 @@ const firstLine = (s: string) => s.split('\n').find((l) => l.trim())?.trim() ?? 
  * "My package" tab, and its room, classwork, the coach's notes and the meal plan were only reachable
  * from a notification). One place: the package and how far through it, the two doors into the
  * package room (Chat, Classwork), every dated step in order with today marked, and what the coach
- * has given the member. Paying, the stand-in and ending stay in Package details (MyPackage's sheet).
+ * has given the member. The stand-in and ending open inside the package card (owner, 2026-12-06), from MyPackage's inline mode.
  * Everything here is read: a step exists because a row does, never a filler.
  */
-export default function PackageJourney({ pkg, next, meal, unread, onDetails, onAsk, times }: {
+export default function PackageJourney({ pkg, next, meal, unread, manage, onAsk, times }: {
   pkg: Coaching;
   /** The next session with this coach or their stand-in; null when none is asked for; undefined while loading. */
   next: MyBooking | null | undefined;
   meal: MyMealPlan | null;
   unread: number;
-  onDetails: () => void;
+  /** MyPackage inline: the package's notes and its manage buttons. */
+  manage: ReactNode;
   /** Ask for a session; absent when the gym sets sessions at the desk. */
   onAsk?: () => void;
   /** The coach's open times that fit the member's week (SuggestedTimes), drawn inside the next session card. */
@@ -82,68 +83,135 @@ export default function PackageJourney({ pkg, next, meal, unread, onDetails, onA
     ...(pkg.startsOn ? [{ key: 'start', day: pkg.startsOn, title: 'Package started', meta: `${monthsLabel(pkg.months)} with ${pkg.trainerName}`, state: 'done' as const, icon: CalendarCheck }] : []),
     ...workSteps,
     ...(next ? [{
-      key: 'next', day: next.startsAt ? localDateKey(next.startsAt) : null, title: `Session with ${next.trainerName?.split(' ')[0] ?? first}`,
+      key: 'next', day: next.startsAt ? localDateKey(next.startsAt) : null, time: next.startsAt ? new Date(next.startsAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : undefined, title: `Session with ${next.trainerName?.split(' ')[0] ?? first}`,
       meta: `${next.startsAt ? sessionTime(next.startsAt) : 'Time not set'} · ${next.status === 'pending' ? 'asked, waiting for a yes' : 'confirmed'}`, state: 'todo' as const,
       icon: CalendarCheck, action: 'View', onClick: () => navigate(`/member/sessions?show=upcoming&kind=pt&session=${encodeURIComponent(next.id)}`),
     }] : next === null && onAsk ? [{
       key: 'ask', day: today, title: 'Ask for your next session', meta: `No session with ${first} yet`, state: 'todo' as const, icon: CalendarBlank, action: 'Ask', onClick: onAsk,
     }] : []),
     ...(pkg.standin ? [{ key: 'standin', day: pkg.standin.from, title: `${pkg.standin.name.split(' ')[0]} stands in`, meta: `Until ${longDay(pkg.standin.to)}`, state: (pkg.standin.from <= today ? 'done' : 'later') as StepState, icon: UserSwitch }] : []),
-    ...(pkg.endsOn ? [{ key: 'end', day: pkg.endsOn, title: 'Package ends', meta: daysLeft === null ? '' : daysLeft === 0 ? 'Today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`, state: 'later' as const, icon: FlagCheckered, action: 'Details', onClick: onDetails }] : []),
+    ...(pkg.endsOn ? [{ key: 'end', day: pkg.endsOn, title: 'Package ends', meta: daysLeft === null ? '' : daysLeft === 0 ? 'Today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`, state: 'later' as const, icon: FlagCheckered, action: 'Manage', onClick: () => { setStepsOpen(false); document.querySelector('[data-package-card]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }] : []),
   ].sort((a, b) => (a.day ?? today).localeCompare(b.day ?? today) || (a.key === 'start' ? -1 : b.key === 'start' ? 1 : 0));
 
-  return (
-    <section className="pj" aria-label="Your coaching package" data-package-journey>
-      <header className="pj-head">
-        <div className="pj-who">
-          <Avatar name={pkg.trainerName} photoUrl={pkg.trainerPhoto} size={48} />
-          <div className="pj-who-text">
-            <span>Your package</span>
-            <strong>{pkg.trainerName}</strong>
-            <small>{monthsLabel(pkg.months)}{pkg.startsOn && pkg.endsOn ? ` · ${longDay(pkg.startsOn)} to ${longDay(pkg.endsOn)}` : ''}</small>
-          </div>
-          {frac !== null && <b className="pj-percent" data-package-percent>{Math.round(Math.min(1, Math.max(0, frac)) * 100)}%</b>}
-        </div>
-        {frac !== null && <ProgressBar fraction={Math.min(1, Math.max(0, frac))} />}
-        <div className="pj-doors">
-          <button type="button" className="pj-door" onClick={() => navigate(chat)} data-package-chat>
-            <ChatCircleText size={20} weight="duotone" aria-hidden />
-            <span><strong>Chat</strong><small>{unread > 0 ? `${unread > 99 ? '99+' : unread} new` : `With ${first}`}</small></span>
-            {unread > 0 && <i className="pj-dot" aria-hidden />}
-          </button>
-          {classwork && (
-            <button type="button" className="pj-door" onClick={() => navigate(classwork)} data-package-classwork>
-              <ClipboardText size={20} weight="duotone" aria-hidden />
-              <span><strong>Classwork</strong><small>{work === undefined ? 'Loading' : toDo.length > 0 ? `${toDo.length} to do` : 'All caught up'}</small></span>
-              {toDo.length > 0 && <i className="pj-dot" aria-hidden />}
-            </button>
-          )}
-        </div>
-        <button type="button" className="pj-details" onClick={onDetails} data-package-details>
-          <span><strong>Package details</strong><small>Payment, stand in coach, switch or end</small></span>
-          <CaretRight size={16} aria-hidden />
-        </button>
-      </header>
+  const doneCount = steps.filter((st) => st.state === 'done').length;
+  const nextStep = steps.find((st) => st.state !== 'done' && st.key !== 'end') ?? null;
 
+  // Swipe left anywhere on Coach (the library under the deck), or drag the edge tab, and Your steps follows the
+  // finger in; let go past a third (or with a flick) and it opens, short of that it slides back (owner, 2026-12-06).
+  // A start inside something that scrolls sideways (the times strip) is that strip's; a vertical start is a scroll.
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const [pull, setPull] = useState<number | null>(null);
+  const self = useRef<HTMLElement>(null);
+  const settle = (dx: number, ms: number) => {
+    const w = document.getElementById('phone-overlay-root')?.clientWidth ?? window.innerWidth;
+    setPull(null);
+    if (dx > w * 0.33 || (dx > 30 && dx / Math.max(1, ms) > 0.5)) setStepsOpen(true);
+  };
+  useEffect(() => {
+    const zone = self.current?.closest('.coach-library') ?? self.current;
+    if (!zone) return;
+    let from: { x: number; y: number; t: number; locked: boolean } | null = null;
+    const down = (e: TouchEvent) => {
+      const el = e.target as HTMLElement;
+      const sideways = el.closest('.slot-grid, input, textarea, [data-no-swipe]')
+        || [...function* up(n: HTMLElement | null) { while (n && n !== zone) { yield n; n = n.parentElement; } }(el)].some((n) => n.scrollWidth > n.clientWidth + 2 && getComputedStyle(n).overflowX !== 'visible' && getComputedStyle(n).overflowX !== 'hidden');
+      from = sideways ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), locked: false };
+    };
+    const move = (e: TouchEvent) => {
+      const f = from; if (!f) return;
+      const dx = f.x - e.touches[0].clientX, dy = e.touches[0].clientY - f.y;
+      if (!f.locked) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { from = null; return; }
+        if (dx < 10) return;
+        f.locked = true;
+      }
+      e.preventDefault(); // the page holds still while the steps slide in
+      setPull(Math.max(0, dx));
+    };
+    const lift = (e: TouchEvent) => {
+      const f = from; from = null; if (!f?.locked) return;
+      settle(f.x - e.changedTouches[0].clientX, Date.now() - f.t);
+    };
+    const cancel = () => { from = null; setPull(null); };
+    zone.addEventListener('touchstart', down as EventListener, { passive: true });
+    zone.addEventListener('touchmove', move as EventListener, { passive: false });
+    zone.addEventListener('touchend', lift as EventListener, { passive: true });
+    zone.addEventListener('touchcancel', cancel, { passive: true });
+    return () => {
+      zone.removeEventListener('touchstart', down as EventListener); zone.removeEventListener('touchmove', move as EventListener);
+      zone.removeEventListener('touchend', lift as EventListener); zone.removeEventListener('touchcancel', cancel);
+    };
+  }, []);
+  // The edge tab drags the same way with any pointer; a tap without a drag opens it.
+  const tabDrag = useRef<{ x: number; t: number; moved: boolean } | null>(null);
+
+  return (
+    <section ref={self} className="pj" aria-label="Your coaching package" data-package-journey>
+      {/* The package card holds everything about the package (owner, 2026-12-06): Chat, Classwork and Manage as
+          buttons along its foot, and Manage opens its rows inside the card, not in a sheet. */}
       <div className="pj-block">
-        <h3 className="pj-title">Your steps</h3>
-        <StepTimeline steps={steps} today={today} seeAll={classwork ? () => navigate(classwork) : undefined} />
-        {work !== undefined && workSteps.length === 0 && room && <p className="pj-quiet">{first} has not set any classwork yet. It lands here with its due date.</p>}
+        <h3 className="pj-title">Your package</h3>
+        <div className="mb-count pj-pack" data-tone="primary" data-package-card>
+          <span className="pj-pack-head">
+            <span className="mb-widget-head"><span className="mb-count-icon" aria-hidden="true"><Barbell size={15} weight="bold" /></span>With {first}</span>
+            <Avatar name={pkg.trainerName} photoUrl={pkg.trainerPhoto} size={36} />
+          </span>
+          {frac !== null
+            ? <span className="pj-pack-big"><strong data-package-percent>{Math.round(Math.min(1, Math.max(0, frac ?? 0)) * 100)}%</strong><small>through</small></span>
+            : <span className="pj-pack-big"><strong>{monthsLabel(pkg.months)}</strong></span>}
+          <span className="pj-pack-text">
+            <b>{pkg.trainerName}</b>
+            <small>{monthsLabel(pkg.months)}{pkg.startsOn && pkg.endsOn && <><br />{longDay(pkg.startsOn)} to {longDay(pkg.endsOn)}</>}</small>
+          </span>
+          {frac !== null && <i className="pj-pack-bar" aria-hidden="true" style={{ ['--fill' as string]: `${Math.max(2, Math.round(Math.min(1, Math.max(0, frac ?? 0)) * 100))}%` }} />}
+          {manage}
+          <div className="pj-pack-actions">
+            <button type="button" onClick={() => navigate(chat)} data-package-chat
+              aria-label={`Chat with ${first}${unread > 0 ? `, ${unread} new` : ''}`}>
+              <ChatCircleText size={17} weight="fill" aria-hidden /> Chat
+              {unread > 0 && <em>{unread > 99 ? '99+' : unread}</em>}
+            </button>
+            {classwork && (
+              <button type="button" onClick={() => navigate(classwork)} data-package-classwork
+                aria-label={`Classwork${toDo.length > 0 ? `, ${toDo.length} to do` : ''}`}>
+                <ClipboardText size={17} weight="fill" aria-hidden /> Classwork
+                {toDo.length > 0 && <em>{toDo.length}</em>}
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
+      {/* Your steps opens as its own page (owner, 2026-12-06): swipe left anywhere on Coach. No row for it here,
+          only a tab held on the screen's right edge while scrolling, which a tap also opens. */}
+      {!stepsOpen && createPortal(
+        <button type="button" className="pj-edge-tab" data-steps-open data-riding={pull !== null || undefined}
+          onPointerDown={(e) => { tabDrag.current = { x: e.clientX, t: Date.now(), moved: false }; e.currentTarget.setPointerCapture(e.pointerId); }}
+          onPointerMove={(e) => { const d = tabDrag.current; if (!d) return; const dx = d.x - e.clientX; if (!d.moved && Math.abs(dx) < 6) return; d.moved = true; setPull(Math.max(0, dx)); }}
+          onPointerUp={(e) => { const d = tabDrag.current; tabDrag.current = null; if (!d) return; if (!d.moved) { setStepsOpen(true); return; } settle(d.x - e.clientX, Date.now() - d.t); }}
+          onPointerCancel={() => { tabDrag.current = null; setPull(null); }}
+          onClick={(e) => { if (e.detail === 0) setStepsOpen(true); }}
+          aria-label={`Your steps: ${doneCount} done${nextStep ? `, next ${nextStep.title}` : ''}. Swipe left or tap to open`}>
+          <CaretLeft size={14} weight="bold" aria-hidden />
+        </button>,
+        document.getElementById('phone-overlay-root') ?? document.body,
+      )}
+      <StepsPage open={stepsOpen} pull={pull} onClose={() => setStepsOpen(false)} steps={steps} today={today} coachFirst={first}
+        seeAll={classwork ? () => navigate(classwork) : undefined} />
+
+      {/* Next session, cleaned (owner, 2026-12-06): a title row like Your package, one line, then the times. */}
       {(onAsk || next) && (
-        <div className="pj-card pj-next" data-next-card>
-          <div className="pj-next-top">
-            <span className="pj-next-text">
-              <small>With {next?.trainerName?.split(' ')[0] ?? first}</small>
-              <strong>{next ? 'Your next session' : 'Make time to train'}</strong>
-              <span>{next ? `${next.startsAt ? sessionTime(next.startsAt) : 'Time not set'} · ${next.status === 'pending' ? 'asked' : 'confirmed'}` : 'Find a time for your next session together.'}</span>
-            </span>
+        <div className="pj-block pj-plan" data-next-card>
+          <div className="pj-title-row">
+            <h3 className="pj-title">{next ? 'Your next session' : 'Make time to train'}</h3>
+            <button type="button" className="pj-next-go"
+              onClick={next ? () => navigate(`/member/sessions?show=upcoming&kind=pt&session=${encodeURIComponent(next.id)}`) : onAsk}>
+              {next ? 'View' : 'Own time'} <CaretRight size={13} aria-hidden />
+            </button>
           </div>
-          <button type="button" className="pj-next-go"
-            onClick={next ? () => navigate(`/member/sessions?show=upcoming&kind=pt&session=${encodeURIComponent(next.id)}`) : onAsk}>
-            {next ? 'View session' : 'Choose your own time'} <CaretRight size={14} aria-hidden />
-          </button>
+          {next
+            ? <p className="pj-plan-line">{next.startsAt ? sessionTime(next.startsAt) : 'Time not set'} · {next.status === 'pending' ? 'asked' : 'confirmed'} · with {next.trainerName?.split(' ')[0] ?? first}</p>
+            : <p className="pj-plan-line">Tap a time to ask {first}.</p>}
           {times && <div className="pj-times">{times}</div>}
         </div>
       )}
@@ -154,72 +222,6 @@ export default function PackageJourney({ pkg, next, meal, unread, onDetails, onA
   );
 }
 
-const gutterDay = (ymd: string, today: string) => {
-  if (ymd === today) return 'Today';
-  const d = new Date(`${ymd}T12:00:00+08:00`);
-  const days = Math.round((d.getTime() - new Date(`${today}T12:00:00+08:00`).getTime()) / 86400000);
-  return days > 0 && days < 7
-    ? d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'Asia/Manila' })
-    : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
-};
-
-/**
- * The steps as one timeline card, in the same language as Today's "Your next steps" (owner, 2026-12-04): a label
- * per group down the left, a line with a dot per step. Bounded at any count: what is done folds into one line, then
- * Now (the first thing to do, with its button), the next two, and the package's end; the rest is behind See all.
- */
-function StepTimeline({ steps, today, seeAll }: { steps: Step[]; today: string; seeAll?: () => void }) {
-  const done = steps.filter((s) => s.state === 'done');
-  const open = steps.filter((s) => s.state !== 'done');
-  const end = open.find((s) => s.key === 'end');
-  const ahead = open.filter((s) => s !== end);
-  const shown = ahead.slice(0, 3);
-  const hidden = ahead.length - shown.length;
-  type Row = { key: string; gutter: string; live?: boolean; step?: Step; summary?: string };
-  const rows: Row[] = [
-    ...(done.length ? [{ key: 'done', gutter: 'Done', summary: done.map((s) => s.title).join(' · ') }] : []),
-    ...shown.map((s, i) => ({ key: s.key, step: s, live: i === 0,
-      gutter: i === 0 && (s.day ?? today) <= today ? 'Now' : gutterDay(s.day ?? today, today) })),
-    ...(end ? [{ key: end.key, step: end, gutter: gutterDay(end.day ?? today, today) }] : []),
-  ];
-  return (
-    <div className="pj-card pj-line" data-step-timeline>
-      {rows.map((r, i) => {
-        const s = r.step;
-        const head = i === 0 || rows[i - 1].gutter !== r.gutter;
-        const Icon = s?.icon;
-        return (
-          <div key={r.key} className="pj-line-row" data-step={r.key} data-state={s?.state ?? 'done'} data-live={r.live || undefined}>
-            <span className="pj-line-gutter">{head ? r.gutter : ''}</span>
-            <div className="pj-line-body" data-last={i === rows.length - 1 || undefined}>
-              <span className="pj-line-dot" aria-hidden>{!s && <Check size={8} weight="bold" />}</span>
-              {r.summary !== undefined ? (
-                <p className="pj-line-done"><strong>{done.length} done</strong><span>{r.summary}</span></p>
-              ) : s && (
-                <>
-                  <button type="button" className="pj-line-main" onClick={s.onClick} disabled={!s.onClick}>
-                    <strong>{s.title}</strong>
-                    {s.meta && <span>{s.meta}</span>}
-                  </button>
-                  {r.live && s.onClick && (
-                    <button type="button" className="pj-line-go" onClick={s.onClick}>
-                      {Icon && <Icon size={16} aria-hidden />} {s.action ?? 'Open'}
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        );
-      })}
-      {(hidden > 0 || seeAll) && seeAll && (
-        <button type="button" className="pj-line-more" onClick={seeAll}>
-          {hidden > 0 ? `${hidden} more step${hidden === 1 ? '' : 's'} in your package` : 'See every step in your package'} <CaretRight size={13} aria-hidden />
-        </button>
-      )}
-    </div>
-  );
-}
 
 /** What the coach gave: their notes (the recommendations), routines, programs and the meal plan. Shared with the room. */
 export function CoachGiven({ items, meal, coachFirst, chat, limit, title = true }: {

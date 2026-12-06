@@ -89,3 +89,17 @@ button.chat-check:active .chat-check-box { transform: scale(.9); }
 
 .member-coach-chat .member-title-row h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .member-clean-shell .member-coach-chat .member-title-row p { margin-top: 2px !important; font-size: 10px !important; line-height: 1.3 !important; }
+
+/* The room as one header and the page (owner 2026-12-06): Chat and Package sit in the header bar itself, and the
+   conversation runs on the page's own ground, no grey-blue sheet, so the messages fill everything below. */
+.member-clean-shell .chat-room > .noc-chat-head { gap: 0; padding-bottom: 0; background: var(--member-page-header-bg); border-bottom: 1px solid var(--member-header-line, rgb(var(--hair-rgb, 255 255 255) / .08));
+  -webkit-backdrop-filter: blur(32px) saturate(160%); backdrop-filter: blur(32px) saturate(160%); }
+.member-clean-shell .chat-room > .noc-chat-head > .member-page-header { position: static; background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding-bottom: 6px !important; }
+.member-clean-shell .chat-room > .noc-chat-head > [role="tablist"] { display: flex !important; gap: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+.member-clean-shell .chat-room > .noc-chat-head > [role="tablist"] > button { flex: 1 1 0 !important; min-height: 42px; padding: 0 0 2px !important; justify-content: center; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+  font-size: 14px !important; font-weight: 650 !important; color: var(--color-text-muted) !important; }
+.member-clean-shell .chat-room > .noc-chat-head > [role="tablist"] > button[aria-selected="true"] { color: var(--color-text-primary) !important; }
+.member-clean-shell .chat-room > .noc-chat-head > [role="tablist"] .noc-underline { display: block !important; left: 50% !important; right: auto !important; width: 48px !important; margin-left: -24px; height: 2.5px !important; border-radius: 2px !important; background: var(--color-text-primary) !important; box-shadow: none !important; }
+.chat-room .noc-chat-scroll.chat-timeline { margin-top: 0; border-radius: 0; box-shadow: none; }
+.chat-room, .chat-room .noc-chat-scroll.chat-timeline { --chat-sheet: var(--color-bg); }
+:root[data-mode="light"] .chat-room .noc-chat-scroll.chat-timeline { box-shadow: none; }

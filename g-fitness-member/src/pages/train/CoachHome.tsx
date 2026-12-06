@@ -52,6 +52,9 @@ export default function CoachHome() {
   const packageLinked = params.get('package') === '1' || params.has('paid') || params.has('manage');
   const showPackage = packageOpen || (packageLinked && dismissedPackageLink !== packageLinkKey);
   const choicesRef = useRef<HTMLDivElement>(null);
+  /** The manage buttons live on the package card (owner, 2026-12-06); the chat's settings link (?manage=1) brings it into view. */
+  useEffect(() => { if (!params.has('manage') || pkg?.status !== 'active') return;
+    const f = requestAnimationFrame(() => document.querySelector('[data-package-card]')?.scrollIntoView({ block: 'center' })); return () => cancelAnimationFrame(f); }, [params, pkg?.status]);
   const receivePackage = useCallback((value: Coaching | null) => { setPkg(value); if (!value) setPackageOpen(false); }, []);
 
   const reload = useCallback(async () => {
@@ -83,7 +86,8 @@ export default function CoachHome() {
     <div className="flex flex-col member-coach" style={{ gap: 22 }}>
       <CoachDeck pkg={pkg} next={coming[0]} count={coming.length} loading={rows === undefined || pkg === undefined}
         onFindPackage={() => navigate('/member/coaching-packages')} onCoaches={() => navigate('/member/trainers')}
-        onPackage={() => setPackageOpen(true)} onSessions={() => navigate('/member/sessions?kind=pt')}
+        onPackage={() => { if (pkg?.status !== 'active') { setPackageOpen(true); return; }
+          document.querySelector('[data-package-card]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} onSessions={() => navigate('/member/sessions?kind=pt')}
         onNextSession={() => navigate(coming[0] ? `/member/sessions?show=upcoming&kind=pt&session=${encodeURIComponent(coming[0].id)}` : '/member/sessions?kind=pt')}
         onChoose={() => choicesRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
         onMessages={() => navigate('/member/messages')} conversationCount={messageUnread} />
@@ -94,7 +98,8 @@ export default function CoachHome() {
         {pkg && !activePackage && <button type="button" onClick={() => setPackageOpen(true)}>My request</button>}
       </div>
       {activePackage && (
-        <PackageJourney pkg={activePackage} next={nextWithCoach} meal={meal} unread={messageUnread} onDetails={() => setPackageOpen(true)}
+        <PackageJourney pkg={activePackage} next={nextWithCoach} meal={meal} unread={messageUnread}
+          manage={<MyPackage inline onCurrent={receivePackage} />}
           onAsk={ptOff ? undefined : () => navigate('/member/book-session', { state: { trainerId: activePackage.standin ? undefined : activePackage.trainerId, onlyTrainers: mineCoaches } })}
           times={!ptOff && rows !== undefined && !nextWithCoach ? <SuggestedTimes coaching={activePackage} onAsked={() => void reload()} /> : undefined} />
       )}
@@ -105,7 +110,7 @@ export default function CoachHome() {
         <SectionHead title={pkg === undefined ? 'Coaching' : t('Choose how to train')} />
         <MyPackage hideHistory onCurrent={receivePackage} />
       </div>}
-      <GlassSheet open={showPackage && !!pkg} onClose={() => { setPackageOpen(false); setDismissedPackageLink(packageLinkKey); }} title={pkg?.status === 'awaiting_payment' || pkg?.status === 'payment_sent' ? 'Coaching payment' : activePackage ? 'Your coaching package' : 'Your package request'} className="coach-package-details-sheet">
+      <GlassSheet open={showPackage && !!pkg && !activePackage} onClose={() => { setPackageOpen(false); setDismissedPackageLink(packageLinkKey); }} title={pkg?.status === 'awaiting_payment' || pkg?.status === 'payment_sent' ? 'Coaching payment' : activePackage ? 'Your coaching package' : 'Your package request'} className="coach-package-details-sheet">
         <MyPackage hideHistory next={nextWords} onCurrent={receivePackage} />
       </GlassSheet>
       {meal && !activePackage && (
