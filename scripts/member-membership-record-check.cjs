@@ -14,7 +14,7 @@ const checks=String.raw`
   await page.locator('main').evaluate(e=>e.scrollTop=350);await page.waitForTimeout(150);
   const stickyAfter=await page.locator('.membership-tabs').boundingBox();
   const headerBox=await page.locator('.member-tab-header').boundingBox();
-  has('picker aligned directly below header',!!stickyAfter&&!!headerBox&&Math.abs(stickyAfter.y-(headerBox.y+headerBox.height))<12);
+  has('picker aligned directly below header',!!stickyAfter&&!!headerBox&&Math.abs(stickyAfter.y-(headerBox.y+headerBox.height))<2);
   has('header and picker share solid background',await page.locator('.membership-tabs').evaluate(e=>getComputedStyle(e).backgroundColor===getComputedStyle(document.querySelector('.member-tab-header')).backgroundColor));
   has('account picker stays below header on scroll',!!stickyBefore&&!!stickyAfter&&stickyAfter.y>=0&&stickyAfter.y<stickyBefore.y&&await page.locator('.membership-tabs').evaluate(e=>getComputedStyle(e).position==='sticky'));
   await page.locator('main').evaluate(e=>e.scrollTop=0);
