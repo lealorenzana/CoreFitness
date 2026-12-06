@@ -87,11 +87,11 @@ export default function ColourRolePicker({ value, fallback, onChange, unsetLabel
           {unsetLabel && (
             <button type="button" className={`a-swc ${value === '' ? 'on' : ''}`} data-tip={unsetLabel}
               aria-label={unsetLabel} aria-pressed={value === ''} onClick={() => onChange('')}
-              style={{ background: rampFor(fallback, fallback).base, color: '#1f1a0a', fontSize: 9, fontWeight: 800 }}>Std</button>
+              style={{ backgroundColor: rampFor(fallback, fallback).base, color: '#1f1a0a', fontSize: 9, fontWeight: 800 }}>Std</button>
           )}
           {ACCENTS.map((a) => (
             <button key={a.key} type="button" className={`a-swc ${value === a.key ? 'on' : ''}`} data-tip={a.label}
-              aria-label={a.label} aria-pressed={value === a.key} onClick={() => onChange(a.key)} style={{ background: a.swatch }} />
+              aria-label={a.label} aria-pressed={value === a.key} onClick={() => onChange(a.key)} style={{ backgroundColor: a.swatch }} />
           ))}
         </div>
         <div className="a-sub" style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -142,7 +142,7 @@ export default function ColourRolePicker({ value, fallback, onChange, unsetLabel
             onClick={() => onChange('')}
             className="h-9 w-9 rounded-full border-2 text-[10px] font-semibold"
             style={{
-              background: rampFor(fallback, fallback).base, color: '#fff',
+              backgroundColor: rampFor(fallback, fallback).base, color: '#fff',
               borderColor: value === '' ? 'var(--color-text-primary)' : 'transparent',
             }}>
             Std
@@ -154,7 +154,7 @@ export default function ColourRolePicker({ value, fallback, onChange, unsetLabel
             onClick={() => onChange(a.key)}
             className="h-9 w-9 rounded-full border-2"
             style={{
-              background: a.swatch,
+              backgroundColor: a.swatch,
               borderColor: value === a.key ? 'var(--color-text-primary)' : 'transparent',
             }} />
         ))}
