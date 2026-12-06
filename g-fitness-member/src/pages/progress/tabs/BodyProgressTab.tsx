@@ -3,11 +3,14 @@ import { Field, TextInput } from '../../../components/ui/Field';
 import StepFlow, { BigNumberInput, ChoiceTile, type FlowStep } from '../../../components/ui/StepFlow';
 import { addDays, todayKey } from '../../../utils/dates';
 import { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FIELDS } from '../bodyFields';
-import { ClockCounterClockwise, Info, Plus, Ruler } from '@phosphor-icons/react';
-import { Chip, Eyebrow, InlineStat, LineRow, NocButton, Panel, SeeAll } from '../../../components/ui/noc';
-import Disclosure from '../../../components/ui/Disclosure';
+import { ClockCounterClockwise, Plus, Ruler, Scales } from '@phosphor-icons/react';
+import { RecordRow, RecordSection } from '../../../components/account/record';
+import '../../settings-widgets.css';
+import '../../../components/layout/more-bento.css';
+import '../body-record.css';
+import '../body-reading-form.css';
 import { useMemberId } from '../hooks/useMemberId';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { toast } from '../../../components/ui/Toast';
@@ -20,6 +23,7 @@ import {
   FOCUS_LABEL, FOCUS_BLURB, type TrainingFocus,
 } from '../../../utils/trainingFocus';
 import { readCache, writeCache } from '../../../lib/pageCache';
+import { addToReading, deleteMeasurement } from '../../../lib/api/progress';
 
 /**
  * Body measurements, from `body_measurements` (migration 0020).
@@ -39,12 +43,7 @@ type FieldKey = typeof FIELDS[number]['key'];
  * reach, the two arm sites another, torso another, legs another. The map only
  * ever opens a step that contains the site behind the muscle you tapped.
  */
-const REGION_STEP: Record<BodyRegionKey, string> = {
-  neck: 'upperbody', shoulders: 'upperbody', chest: 'torso',
-  arms: 'arms', forearms: 'arms',
-  core: 'torso', hips: 'torso',
-  thighs: 'legs', calves: 'legs',
-};
+
 
 /** Blank means "not measured" and must reach the database as NULL — `Number('')`
  *  is 0, which would store a real and alarming zero. */
@@ -83,8 +82,13 @@ function lastTwo(
 /** Progress is a bottom-nav tab and this is the tab it opens on. */
 const CACHE_KEY = 'member:progress:body';
 
-export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnMount?: boolean } = {}) {
+export default function BodyProgressTab({ openLogOnMount = false, editId = null }: { openLogOnMount?: boolean; editId?: string | null } = {}) {
   const navigate = useNavigate();
+  // The section picker (owner, 2026-12-06), as on Profile: one section at a time, kept in the address.
+  const [params, setParams] = useSearchParams();
+  const SECTIONS = [['numbers', 'Your numbers'], ['measurements', 'Measurements'], ['history', 'History']] as const;
+  const section = SECTIONS.some(([id]) => id === params.get('section')) ? params.get('section')! : 'numbers';
+  const pick = (id: string) => setParams((old) => { const n = new URLSearchParams(old); n.set('section', id); return n; }, { replace: true });
   const memberId = useMemberId();
   const cached = readCache<BodyProgressEntry[]>(CACHE_KEY);
   const [entries, setEntries] = useState<BodyProgressEntry[]>(cached ?? []);
@@ -97,6 +101,7 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
    * starts at the part that was tapped. Both regions of a step share it — chest
    * and arms are one screen, so either sends you to `upper`.
    */
+  const [activeKeys, setActiveKeys] = useState<FieldKey[] | null>(null);
   const [startStep, setStartStep] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   /** Bulk / cut / maintain (0044). Null until the member says. */
@@ -107,6 +112,9 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
   // The day it was measured (2026-12-05): today unless changed on the last step.
   const [day, setDay] = useState(todayKey());
   const [otherDay, setOtherDay] = useState(false);
+  /** The History row waiting on "Delete it?" (asked in place, never a popup). */
+  const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   const load = async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -136,19 +144,17 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
     }
     setSaving(true);
     try {
-      const saved = await progressService.addBodyProgress(memberId, {
-        date: day,
-        weight: num(form.weight), height: num(form.height), bodyFatPct: num(form.bodyFatPct),
-        chest: num(form.chest), waist: num(form.waist), arms: num(form.arms), legs: num(form.legs),
-        neck: num(form.neck), shoulders: num(form.shoulders), forearms: num(form.forearms),
-        hips: num(form.hips), calves: num(form.calves),
-      });
+      const columns = { weight: 'weight_kg', height: 'height_cm', bodyFatPct: 'body_fat_pct', chest: 'chest_cm', waist: 'waist_cm', arms: 'arms_cm', legs: 'thighs_cm', neck: 'neck_cm', shoulders: 'shoulders_cm', forearms: 'forearm_cm', hips: 'hips_cm', calves: 'calf_cm' } as const;
+      const values = Object.fromEntries(FIELDS.filter(f => form[f.key].trim() !== '' && (!activeKeys || activeKeys.includes(f.key))).map(f => [columns[f.key], num(form[f.key])]));
+      const saved = await addToReading(memberId, day, values);
       if (saved.queued) toast.info('Saved on this phone. It goes when you are back online.');
       else toast.success('Measurement saved');
       setShowForm(false);
       setForm(blankForm());
       setDay(todayKey());
       setOtherDay(false);
+      setEditing(false);
+      if (editId && editedFromLink) { navigate(-1); return; }
       await load();
     } catch (err) {
       toast.error(errorMessage(err, 'Could not save that measurement'));
@@ -181,22 +187,34 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
   const dayTaken = entries.some((e) => e.date === day);
   const dayWords = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
+  // Live BMI (owner, 2026-12-06): what the numbers on screen make, falling back to the last logged weight or height.
+  const lastLogged = (key: 'weight' | 'height') => { for (let i = entries.length - 1; i >= 0; i--) { const v = entries[i][key]; if (v != null) return v; } return null; };
+  const bmiPreview = (() => {
+    const w = num(form.weight) ?? lastLogged('weight'), h = num(form.height) ?? lastLogged('height');
+    const v = w && h ? calcBmi(w, h) : null;
+    return (
+      <p className="flow-bmi" aria-live="polite">
+        {v != null ? <>BMI <b>{v}</b> · <span style={{ color: bmiColor(v) }}>{bmiLabel(v)}</span></> : 'Add your weight and height to see your BMI.'}
+      </p>
+    );
+  })();
+
   const steps: FlowStep[] = [
     {
       id: 'weight',
       title: 'What do you weigh?',
       hint: 'Skip any step you did not measure. A blank is stored as "not measured", never as zero.',
       answered: filled('weight'),
-      render: <BigNumberInput value={form.weight} onChange={set('weight')} unit="kg" step={0.5}
-        seed={seedOf('weight')} seedLabel={seedText('weight', 'kg')} autoFocus />,
+      render: <><BigNumberInput value={form.weight} onChange={set('weight')} unit="kg" step={0.5}
+        seed={seedOf('weight')} seedLabel={seedText('weight', 'kg')} autoFocus />{bmiPreview}</>,
     },
     {
       id: 'height',
       title: 'How tall are you?',
       hint: 'Only needed once. It is what turns your weight into a BMI.',
       answered: filled('height'),
-      render: <BigNumberInput value={form.height} onChange={set('height')} unit="cm"
-        seed={seedOf('height')} seedLabel={seedText('height', 'cm')} />,
+      render: <><BigNumberInput value={form.height} onChange={set('height')} unit="cm"
+        seed={seedOf('height')} seedLabel={seedText('height', 'cm')} />{bmiPreview}</>,
     },
     {
       id: 'bodyfat',
@@ -274,7 +292,7 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
           )}
           {dayTaken && day !== '' && (
             <p role="note" className="flow-warn">
-              You already have a reading on {dayWords(day)}. Saving replaces it, and anything left blank here is cleared.
+              You already have a reading on {dayWords(day)}. Only the values entered here will change; your other measurements are kept.
             </p>
           )}
           {filledFields.length === 0 ? (
@@ -290,6 +308,22 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
       ),
     },
   ];
+
+  // `?edit=<id>` (owner, 2026-12-06): Edit on See all readings opens this form, and closing it goes back there.
+  // Set during render, not in an effect: the form opens on the same render the readings arrive.
+  const [editedFromLink, setEditedFromLink] = useState(false);
+  const linked = !editedFromLink && editId && !loading ? entries.find((x) => x.id === editId) : undefined;
+  if (linked) {
+    setEditedFromLink(true);
+    setForm(Object.fromEntries(FIELDS.map((f) => [f.key, linked[f.key] == null ? '' : String(linked[f.key])])) as Record<FieldKey, string>);
+    setDay(linked.date);
+    setOtherDay(linked.date !== todayKey() && linked.date !== addDays(todayKey(), -1));
+    setEditing(true);
+    const keys = FIELDS.filter(f => linked[f.key] != null).map(f => f.key);
+    setActiveKeys(keys);
+    setStartStep(keys.length ? `field-${keys[0]}` : undefined);
+    setShowForm(true);
+  }
 
   if (loading) return <div className="space-y-3"><Skeleton className="h-40" /><Skeleton className="h-16" /><Skeleton className="h-16" /></div>;
 
@@ -332,173 +366,172 @@ export default function BodyProgressTab({ openLogOnMount = false }: { openLogOnM
   };
   const measuredSites = Object.values(mapData).filter((v) => v.latest != null).length;
 
-  const openLog = (step?: string) => { setStartStep(step); setShowForm(true); };
+  const openLog = (step?: string) => {
+    const field = step === 'bodyfat' ? 'bodyFatPct' : FIELDS.find(f => f.key === step)?.key;
+    setActiveKeys(field ? [field] : null);
+    setForm(blankForm());
+    setStartStep(field ? `field-${field}` : undefined);
+    setShowForm(true);
+  };
+  // Edit (owner, 2026-12-06): the form opens filled with that day's numbers; saving replaces the day's one row.
+  const editReading = (e: BodyProgressEntry) => {
+    setForm(Object.fromEntries(FIELDS.map((f) => [f.key, e[f.key] == null ? '' : String(e[f.key])])) as Record<FieldKey, string>);
+    setDay(e.date);
+    setOtherDay(e.date !== todayKey() && e.date !== addDays(todayKey(), -1));
+    setEditing(true);
+    const keys = FIELDS.filter(f => e[f.key] != null).map(f => f.key);
+    setActiveKeys(keys);
+    setStartStep(keys.length ? `field-${keys[0]}` : undefined);
+    setShowForm(true);
+  };
+  const closeForm = () => {
+    if (editId && editedFromLink) { navigate(-1); return; }
+    setShowForm(false);
+    // An edit's numbers are that day's, not a draft of a new reading.
+    if (editing) { setForm(blankForm()); setDay(todayKey()); setOtherDay(false); setEditing(false); }
+  };
+  const removeReading = async (id: string) => {
+    try {
+      await deleteMeasurement(id);
+      setConfirmDel(null);
+      toast.success('Reading deleted');
+      await load(true);
+    } catch (err) {
+      toast.error(errorMessage(err, 'Could not delete that reading'));
+    }
+  };
 
+  const measuredOn = latest ? new Date(`${latest.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
+  const history = [...entries].reverse().slice(0, 5);
+
+  // Settings layout (owner, 2026-12-06): widgets on top, then the record list. Nothing the old page had is dropped.
   return (
-    <div className="flex flex-col" style={{ gap: 'var(--stack)' }}>
+    <>
       <StepFlow
         open={showForm}
-        title="Log a reading"
-       
-        steps={steps}
+        title={editing ? 'Edit a reading' : 'Log a reading'}
+        steps={[
+          ...FIELDS.filter(f => !activeKeys || activeKeys.includes(f.key)).map(f => ({
+            id: `field-${f.key}`, title: f.label, hint: `Enter your ${f.label.toLowerCase()} in ${f.unit}. Your other measurements will stay as they are.`,
+            answered: filled(f.key),
+            render: <div className="body-reading-input"><BigNumberInput value={form[f.key]} onChange={set(f.key)} unit={f.unit} step={f.unit === 'kg' || f.unit === '%' ? 0.5 : 1} seed={seedOf(f.key)} seedLabel={seedText(f.key, f.unit)} />{(f.key === 'weight' || f.key === 'height') && bmiPreview}</div>,
+          })),
+          steps[steps.length - 1],
+        ]}
         submitLabel="Save reading"
         saving={saving}
         initialStepId={startStep}
-        onClose={() => setShowForm(false)}
+        onClose={closeForm}
         onSubmit={save}
       />
 
-      {/* ── The summary: the whole-body numbers, and the one thing to do ──
-          The old tab showed these twice (a "latest reading" list repeated
-          every site the figure already draws). One panel now carries weight,
-          BMI, body fat and height; the figure carries the tape sites. */}
-      <Panel glow="structure">
-        <Eyebrow>
-          {latest
-            ? `Latest · ${new Date(`${latest.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
-            : 'No readings yet'}
-        </Eyebrow>
-
-        {weight.latest ? (
-          <div className="flex items-end justify-between flex-wrap" style={{ gap: 10, marginTop: 8 }}>
-            <p className="flex items-baseline" style={{ gap: 6 }}>
-              <span style={{
-                fontSize: 'var(--text-hero)', fontWeight: 600, lineHeight: 1, letterSpacing: 'var(--tracking-hero)',
-                color: 'var(--color-text-primary)',
-              }}>{weight.latest.value}</span>
-              <span style={{ fontSize: 15, color: 'var(--color-text-secondary)' }}>kg</span>
-              {/* A weight older than the latest reading says when it is from,
-                  rather than borrowing the newer reading's date. */}
-              {latest && weight.latest.date !== latest.date && (
-                <span style={{ fontSize: 12.5, marginLeft: 4, color: 'var(--color-text-muted)' }}>
-                  on {new Date(`${weight.latest.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                </span>
-              )}
-            </p>
-            {weightChange != null && (
-              <span style={{
-                fontSize: 12.5, padding: '4px 10px', borderRadius: 'var(--radius-pill)',
-                color: weightChange === 0 ? 'var(--color-text-secondary)' : 'var(--color-primary-300)',
-                border: '1px solid var(--color-primary-800)',
-              }}>
-                {weightChange === 0 ? 'No change' : `${weightChange > 0 ? '+' : '−'}${Math.abs(weightChange)} kg since last`}
+      <div className="settings-widgets body-widgets">
+        <button type="button" className="mb-inbox settings-notifications" data-body-weight onClick={() => openLog(undefined)}>
+          <span className="settings-notification-heading">
+            <Scales size={16} aria-hidden />{measuredOn ? `Latest · ${measuredOn}` : 'No readings yet'}
+            <Plus size={16} aria-hidden />
+          </span>
+          <span className="settings-notification-summary">
+            <strong>{weight.latest ? weight.latest.value : '0'}<span> kg</span></strong>
+            <span className="settings-notification-caption">
+              <span>{weightChange == null ? (weight.latest ? 'Your weight' : 'Log your weight to start')
+                : weightChange === 0 ? 'No change since last' : `${weightChange > 0 ? '+' : '−'}${Math.abs(weightChange)} kg since last`}
+                {latest && weight.latest && weight.latest.date !== latest.date
+                  ? ` · on ${new Date(`${weight.latest.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}</span>
+              <span className="settings-meter" aria-hidden="true">
+                {[...entries].slice(-5).map((e) => <i key={e.id} data-on={e.weight != null} />)}
               </span>
-            )}
-          </div>
-        ) : (
-          <p style={{ fontSize: 14, marginTop: 8, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
-            Log your weight and a few measurements to start seeing how your body changes.
-          </p>
-        )}
+            </span>
+          </span>
+          <span className="settings-push-status" data-state="on">
+            <ClockCounterClockwise size={15} aria-hidden />
+            <span>{daysSince == null ? 'Not measured yet' : daysSince === 0 ? 'Measured today' : `Last measured ${daysSince} ${daysSince === 1 ? 'day' : 'days'} ago`}</span>
+            <strong>Log a reading</strong>
+          </span>
+        </button>
 
-        {(bmi != null || fat.latest || height.latest) && (
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12, marginTop: 16 }}>
-            <div>
-              <InlineStat value={bmi ?? '—'} label="BMI" />
-              {bmi != null && <p style={{ fontSize: 12, marginTop: 3, color: bmiColor(bmi) }}>{bmiLabel(bmi)}</p>}
-            </div>
-            <InlineStat value={fat.latest ? `${fat.latest.value}%` : '—'} label="body fat" />
-            <InlineStat value={height.latest ? height.latest.value : '—'} label="height, cm" />
-          </div>
-        )}
+        <button type="button" className="mb-count settings-sharing" data-tone="light" data-wide
+          onClick={() => pick('measurements')}>
+          <span className="mb-widget-head"><span className="mb-count-icon"><Ruler size={15} aria-hidden /></span>Measurements</span>
+          <strong>{measuredSites}<span> / 9</span></strong>
+          <span className="settings-meter" aria-hidden="true">
+            {Object.values(mapData).map((v, i) => <i key={i} data-on={v.latest != null} />)}
+          </span>
+          <small>Parts measured · tap one on the figure</small>
+        </button>
+      </div>
 
-        {daysSince != null && (
-          <p style={{ fontSize: 12, marginTop: 14, color: 'var(--color-text-muted)' }}>
-            {daysSince === 0 ? 'Measured today.' : `Last measured ${daysSince} ${daysSince === 1 ? 'day' : 'days'} ago.`}
-            {daysSince >= 14 ? ' Every two weeks is enough to see real change.' : ''}
-          </p>
-        )}
-
-        <NocButton variant="fill" className="w-full" icon={<Plus size={16} weight="bold" />} style={{ marginTop: 16 }}
-          onClick={() => openLog(undefined)}>
-          Log a reading
-        </NocButton>
-      </Panel>
-
-      {/* ── What the member is training for ──
-          It reinterprets the figure's changes ("up 2 cm — the direction you are
-          training for"), so it sits right above it. Tapping the current choice
-          clears it: "not stated" has to stay reachable. */}
-      <section>
-        <p style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Training for</p>
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 8 }}>
-          {(['bulking', 'cutting', 'maintaining'] as TrainingFocus[]).map((f) => (
-            <Chip
-              key={f}
-              label={FOCUS_LABEL[f]}
-              on={focus === f}
-              onClick={async () => {
-                const next = focus === f ? null : f;
-                const previous = focus;
-                setFocus(next);
-                try {
-                  await setTrainingFocus(memberId, next);
-                } catch (err) {
-                  setFocus(previous);
-                  toast.error(errorMessage(err, 'Could not save that'));
-                }
-              }}
-            />
-          ))}
-        </div>
-        <p style={{ fontSize: 12.5, marginTop: 8, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
-          {focus ? FOCUS_BLURB[focus] : 'Pick one and each measurement will say whether it moved the way you want.'}
-        </p>
-      </section>
-
-      {/* ── The tape sites, on the figure ── */}
-      <Disclosure
-        title="Measurements"
-        meta={`${measuredSites} of 9 measured`}
-        icon={<Ruler size={17} weight="duotone" />}
-        defaultOpen
-      >
-        <BodyMap
-          data={mapData}
-          focus={focus}
-          onLogRegion={(region) => openLog(REGION_STEP[region])}
-        />
-      </Disclosure>
-
-      {/* ── Every reading, newest first ── */}
-      {entries.length > 0 && (
-        <Disclosure
-          title="History"
-          meta={`${entries.length} ${entries.length === 1 ? 'reading' : 'readings'}`}
-          icon={<ClockCounterClockwise size={17} weight="duotone" />}
-        >
-          {[...entries].reverse().slice(0, 5).map((e, i, all) => {
-            const values = FIELDS.filter((f) => f.key !== 'weight' && e[f.key] != null)
-              .map((f) => `${f.label} ${e[f.key]}${f.unit === '%' ? '%' : ` ${f.unit}`}`);
-            return (
-              <LineRow
-                key={e.id}
-                gutterWidth={58}
-                gutter={new Date(`${e.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                title={e.weight != null ? `${e.weight} kg` : 'No weight'}
-                meta={values.length ? values.join(' · ') : undefined}
-                last={i === all.length - 1}
-              />
-            );
-          })}
-          {entries.length > 5 && <SeeAll label="See all readings" count={entries.length} onClick={() => navigate('/member/progress/readings')} />}
-        </Disclosure>
+      {daysSince != null && daysSince >= 14 && (
+        <p className="body-nudge">Every two weeks is enough to see real change.</p>
       )}
 
-      {/* ── How to measure, for a reading that can be compared next time ── */}
-      <Disclosure title="How to measure" icon={<Info size={17} weight="duotone" />}>
-        <ul className="flex flex-col" style={{ gap: 10, fontSize: 13, lineHeight: 1.55, color: 'var(--color-text-secondary)' }}>
-          <li><strong style={{ color: 'var(--color-text-primary)' }}>Same time, same way.</strong> Morning, before eating, is easiest to repeat.</li>
-          <li><strong style={{ color: 'var(--color-text-primary)' }}>Tape snug, not tight,</strong> and level all the way round.</li>
-          <li><strong style={{ color: 'var(--color-text-primary)' }}>Chest</strong> at the nipple line · <strong style={{ color: 'var(--color-text-primary)' }}>waist</strong> at the navel · <strong style={{ color: 'var(--color-text-primary)' }}>hips</strong> at their widest.</li>
-          <li><strong style={{ color: 'var(--color-text-primary)' }}>Arms, thighs and calves</strong> at their widest, relaxed.</li>
-          <li>Skip anything you did not measure. A blank is saved as "not measured", never as zero.</li>
-        </ul>
-      </Disclosure>
+      <article className="pr-document settings-record body-record" aria-label="Body">
+        <nav className="pr-section-picker" aria-label="Body sections">
+          {SECTIONS.filter(([id]) => id !== 'history' || entries.length > 0).map(([id, label]) => (
+            <button type="button" key={id} aria-pressed={section === id} aria-controls={section === id ? `pr-${id}` : undefined} onClick={() => pick(id)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+        <RecordSection id="numbers" number="01" title="Your numbers" hidden={section !== 'numbers'}>
+          <dl className="pr-fields">
+            <RecordRow label="BMI" value={bmi != null ? String(bmi) : 'Not worked out'}
+              note={bmi != null ? <span style={{ color: bmiColor(bmi) }}>{bmiLabel(bmi)}</span> : 'Needs your weight and height'} />
+            <RecordRow label="Body fat" value={fat.latest ? `${fat.latest.value}%` : 'Not measured'}
+              actions={[{ label: fat.latest ? 'Update body fat' : 'Add body fat', onClick: () => openLog('bodyfat') }]} />
+            <RecordRow label="Height" value={height.latest ? `${height.latest.value} cm` : 'Not measured'}
+              actions={[{ label: height.latest ? 'Update height' : 'Add height', onClick: () => openLog('height') }]} />
+            {/* What the member is training for reinterprets the figure's changes; tapping the current choice clears it. */}
+            <div className="pr-row" data-training-for>
+              <dt>Training for</dt>
+              <dd>
+                <span className="pr-value">
+                  {focus ? FOCUS_LABEL[focus] : 'Not stated'}
+                  <small>{focus ? FOCUS_BLURB[focus] : 'Pick one and each measurement will say whether it moved the way you want.'}</small>
+                </span>
+                <span role="radiogroup" aria-label="Training for" className="pr-segment">
+                  {(['bulking', 'cutting', 'maintaining'] as TrainingFocus[]).map((f) => (
+                    <button key={f} type="button" role="radio" aria-checked={focus === f} onClick={async () => {
+                      const next = focus === f ? null : f;
+                      const previous = focus;
+                      setFocus(next);
+                      try {
+                        await setTrainingFocus(memberId, next);
+                      } catch (err) {
+                        setFocus(previous);
+                        toast.error(errorMessage(err, 'Could not save that'));
+                      }
+                    }}>{FOCUS_LABEL[f]}</button>
+                  ))}
+                </span>
+              </dd>
+            </div>
+          </dl>
+        </RecordSection>
 
-      <p style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
-        Your measurements stay private. A trainer sees them only if you allow it in Settings.
-      </p>
-    </div>
+        <RecordSection id="measurements" number="02" title={`Measurements · ${measuredSites} of 9`} hidden={section !== 'measurements'}>
+          <BodyMap data={mapData} focus={focus} onLogRegion={(region) => openLog(({ core: 'waist', thighs: 'legs' } as Partial<Record<BodyRegionKey, FieldKey>>)[region] ?? region)} />
+        </RecordSection>
+
+        <RecordSection id="history" number="03" title="History" hidden={entries.length === 0 || section !== 'history'}
+          action={entries.length > 5 ? { label: `See all ${entries.length}`, to: '/member/progress/readings' } : undefined}>
+          <dl className="pr-fields">
+            {history.map((e) => {
+              const values = FIELDS.filter((f) => f.key !== 'weight' && e[f.key] != null)
+                .map((f) => `${f.label} ${e[f.key]}${f.unit === '%' ? '%' : ` ${f.unit}`}`);
+              return (
+                <RecordRow key={e.id} label={new Date(`${e.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  value={confirmDel === e.id ? 'Delete this reading?' : e.weight != null ? `${e.weight} kg` : 'No weight'}
+                  note={confirmDel === e.id ? 'Every number from this day goes. This cannot be undone.' : values.length ? values.join(' · ') : undefined}
+                  actions={confirmDel === e.id
+                    ? [{ label: 'Delete it', onClick: () => void removeReading(e.id) }, { label: 'Keep it', onClick: () => setConfirmDel(null) }]
+                    : [{ label: 'Edit', onClick: () => editReading(e) }, { label: 'Delete', onClick: () => setConfirmDel(e.id) }]} />
+              );
+            })}
+          </dl>
+        </RecordSection>
+
+      </article>
+    </>
   );
 }

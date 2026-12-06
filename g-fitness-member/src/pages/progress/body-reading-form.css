@@ -1,0 +1,10 @@
+/* Focused reading form: open black surfaces, no tinted question cards. */
+:root:not([data-mode="light"]) #phone-overlay-root [role="dialog"]:has(.body-reading-input) { background:#000 !important; }
+#phone-overlay-root [role="dialog"]:has(.body-reading-input) .flow-question { background:transparent !important; border:0 !important; box-shadow:none !important; }
+.body-reading-input { padding-block:20px; }
+#phone-overlay-root [role="dialog"]:has(.body-reading-input) .flow-bmi { background:transparent; border-top:1px solid var(--color-hairline); border-radius:0; padding:16px 0; margin-top:24px; }
+#phone-overlay-root [role="dialog"]:has(.body-reading-input) input { font-variant-numeric:tabular-nums; }
+
+#phone-overlay-root [role="dialog"]:has(.body-reading-input) [data-flow-q] { background:transparent !important; border:0 !important; box-shadow:none !important; padding:8px 0 20px !important; border-bottom:1px solid var(--color-hairline) !important; border-radius:0 !important; }
+#phone-overlay-root [role="dialog"]:has(.body-reading-input) [data-flow-q]::before, #phone-overlay-root [role="dialog"]:has(.body-reading-input) [data-flow-q]::after { display:none !important; }
+#phone-overlay-root [role="dialog"]:has(.body-reading-input) [data-flow-body] > div { background:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; }
