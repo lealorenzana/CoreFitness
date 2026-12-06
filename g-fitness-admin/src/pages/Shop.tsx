@@ -1,5 +1,6 @@
 import PageGuide from '../components/guides/PageGuide';
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, BarChart3, ClipboardList, Package, ShoppingCart } from 'lucide-react';
 import { RdHeader, RdCard, PageTabs } from '../components/ui/rd';
 import ReceiptSheet from '../components/ReceiptSheet';
@@ -18,6 +19,7 @@ import { listProducts, moveStock, recordSale, saveProduct, salesOn, voidSale, ty
 import SkelRows from '../components/ui/SkelRows';
 
 type Tab = 'sell' | 'orders' | 'products' | 'sales';
+const TABS: Tab[] = ['sell', 'orders', 'products', 'sales'];
 
 /**
  * Billing → Shop (0133), a counter till. Sell: find and tap products, say who
@@ -30,7 +32,11 @@ type Tab = 'sell' | 'orders' | 'products' | 'sales';
  * that scroll themselves; the till's Record never scrolls out of reach.
  */
 export default function Shop() {
-  const [tab, setTab] = useState<Tab>('sell');
+  // The tab lives in the URL, so a notice can open Orders (/shop?tab=orders, 0311).
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('tab') as Tab | null;
+  const tab: Tab = asked && TABS.includes(asked) ? asked : 'sell';
+  const setTab = (t: Tab) => setParams(t === 'sell' ? {} : { tab: t }, { replace: true });
   const [owner, setOwner] = useState(false);
   const [products, setProducts] = useState<Product[] | null | undefined>(null);
   const [today, setToday] = useState<Sale[]>([]);

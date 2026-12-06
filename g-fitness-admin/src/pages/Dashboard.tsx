@@ -442,6 +442,16 @@ export default function Dashboard() {
         detail="a member asks to give their days to someone"
         action="Decide" onClick={() => navigate('/members')} />) });
   }
+  // Shop orders from the member app (0299): the Orders tab's To do, opened straight on that tab.
+  if (needs?.shopOrders && needs.shopOrders.count > 0) {
+    const o = needs.shopOrders;
+    const parts = [o.check && plural(o.check, 'payment') + ' to check', o.handOver && `${o.handOver} to hand over`, o.refunds && plural(o.refunds, 'refund') + ' asked'].filter(Boolean);
+    tasks.push({ key: 'shoporders', count: o.count, node: (
+      <TaskRow key="shoporders" testId="shoporders" waiting={o.check > 0 || o.refunds > 0}
+        title={plural(o.count, 'shop order')}
+        detail={parts.join(', ')}
+        action="Open" onClick={() => navigate('/shop?tab=orders')} />) });
+  }
   if (needs?.expiring && needs.expiring.length > 0) {
     const e = needs.expiring;
     const first = e[0];

@@ -158,7 +158,7 @@ export default function ShopProducts({ products, owner, busy, form, setForm, sto
         ) : undefined}>
         {form && (
           <div className="grid gap-5" style={{ gridTemplateColumns: 'minmax(0, 0.9fr) minmax(0, 1.3fr)' }}>
-            <PhotoPicker value={form.photoUrl} onChange={(url) => setForm({ ...form, photoUrl: url })} onBusy={setUploading} aspect="1 / 1" label="Product photo" />
+            <PhotoPicker value={form.photoUrl} onChange={(url) => setForm({ ...form, photoUrl: url })} onBusy={setUploading} aspect="1 / 1" label="Product photo" fit minSide={600} />
             <div className="space-y-3">
               <Labelled label="Name">
                 <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Whey scoop" aria-label="Product name" className={RD_INPUT} style={RD_INPUT_STYLE} />

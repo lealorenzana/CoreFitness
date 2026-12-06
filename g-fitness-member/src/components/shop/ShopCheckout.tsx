@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import GlassSheet from '../ui/GlassSheet';
-import { LineRow, NocButton } from '../ui/noc';
+import { NocButton } from '../ui/noc';
 import PayChooser from '../payments/PayChooser';
 import { toast } from '../ui/Toast';
 import { errorMessage } from '../../utils/errorMessage';
@@ -11,20 +10,20 @@ export interface BasketItem extends BasketLine { name: string; price: number }
 const peso = (n: number) => `₱${n.toLocaleString('en-PH', { minimumFractionDigits: n % 1 ? 2 : 0 })}`;
 
 /**
- * The basket, then how to get it (0299): reserve (the desk holds it, pay at pick up) or pay in the app (the gym's
+ * How to get the basket (0299), in place under its cards since 2026-12-06 (no sheet): reserve (the desk holds it, pay at pick up) or pay in the app (the gym's
  * PayMongo, or its own QR and a reference the desk confirms). The database prices it; the total here is a preview.
  */
-export default function ShopCheckout({ open, onClose, basket, settings, onPlaced }: {
-  open: boolean; onClose: () => void; basket: BasketItem[]; settings: ShopSettings; onPlaced: () => void;
+export default function ShopCheckout({ basket, settings, onPlaced }: {
+  basket: BasketItem[]; settings: ShopSettings; onPlaced: () => void;
 }) {
   const [methods, setMethods] = useState<GymPayMethod[]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (!open || settings.mode !== 'pay' || !settings.transfer) return;
+    if (settings.mode !== 'pay' || !settings.transfer) return;
     let alive = true;
     void listGymPayMethods().then((m) => { if (alive) setMethods(m); }).catch(() => { if (alive) setMethods([]); });
     return () => { alive = false; };
-  }, [open, settings.mode, settings.transfer]);
+  }, [settings.mode, settings.transfer]);
 
   const total = basket.reduce((s, b) => s + b.qty * b.price, 0);
   const lines = basket.map(({ product_id, qty }) => ({ product_id, qty }));
@@ -37,17 +36,7 @@ export default function ShopCheckout({ open, onClose, basket, settings, onPlaced
   };
 
   return (
-    <GlassSheet open={open} onClose={onClose} title={settings.mode === 'reserve' ? 'Reserve' : 'Pay for your order'}
-      subtitle="Pick it up at the front desk">
       <div data-shop-checkout>
-        {basket.map((b, k) => (
-          <LineRow key={b.product_id} title={`${b.qty} × ${b.name}`} last={k === basket.length - 1}
-            action={<span style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text-primary)' }}>{peso(b.qty * b.price)}</span>} />
-        ))}
-        <p className="flex justify-between" style={{ margin: '12px 0 16px', fontSize: 15, fontWeight: 700, color: 'var(--color-text-primary)' }}>
-          <span>Total</span><span data-shop-total>{peso(total)}</span>
-        </p>
-
         {settings.mode === 'reserve' && (
           <>
             <p style={{ fontSize: 13, lineHeight: 1.5, marginBottom: 14, color: 'var(--color-text-secondary)' }}>
@@ -82,6 +71,5 @@ export default function ShopCheckout({ open, onClose, basket, settings, onPlaced
           )
         )}
       </div>
-    </GlassSheet>
   );
 }

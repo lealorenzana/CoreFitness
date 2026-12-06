@@ -98,10 +98,14 @@ async (page) => {
   for (const [w, scheme] of [[1280, 'dark'], [1600, 'light']]) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: w, height: 860 });
-    await page.goto('http://localhost:5174/shop', { waitUntil: 'domcontentloaded' });
+    // 1280: the link a shop notice carries (0311) opens Orders by itself; 1600: the tab is clicked and the URL follows.
+    const deep = w === 1280;
+    await page.goto(`http://localhost:5174/shop${deep ? '?tab=orders' : ''}`, { waitUntil: 'domcontentloaded' });
     await page.locator('[data-tab="orders"]').waitFor({ timeout: 15000 });
-    await page.locator('[data-tab="orders"]').click();
-    await page.locator('[data-desk-order]').first().waitFor({ timeout: 8000 });
+    if (!deep) await page.locator('[data-tab="orders"]').click();
+    await page.locator('[data-desk-order]').first().waitFor({ timeout: 8000 }).catch(() => {});
+    out.push(deep ? '/shop?tab=orders opens on Orders: ' + ((await page.locator('[data-desk-order]').count()) > 0 ? 'yes' : 'MISSING')
+      : 'clicking Orders puts it in the URL: ' + (/\/shop\?tab=orders$/.test(page.url()) ? 'yes' : 'MISSING ' + page.url()));
     await page.waitForTimeout(500);
     const seen = await text();
     out.push(`${w} ${scheme}, the orders to do: ` + (/Ana Reyes/.test(seen) && /Hold for pick up/.test(seen) && /Check the payment/.test(seen)

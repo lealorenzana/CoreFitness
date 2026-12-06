@@ -7,6 +7,7 @@
  * Playwright runner's `filename` argument, admin dev server on :5174. The data is
  * an in-memory table set that honours eq/gte/gt/lte/lt/in/is filters and exact
  * counts, so every figure on screen is computed by the app from these rows.
+ * 2026-12-06: shop orders to do sit in Needs you, and Open lands on Shop → Orders.
  */
 async (page) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -98,6 +99,8 @@ async (page) => {
     membership_plans: [{ id: 'p1', name: 'Premium' }, { id: 'p2', name: 'Monthly' }],
   };
   const RPC = {
+    // Shop → Orders' To do (0299): one reference to check, a hold and a paid order to hand over.
+    shop_orders_desk: [{ id: 'so1', status: 'pending_confirm' }, { id: 'so2', status: 'reserved' }, { id: 'so3', status: 'paid' }],
     my_gym_context: [{ gym_id: 'gym-a', gym_name: 'Core Fitness Lab', slug: 'lab', role: 'admin', status: 'active', lock_reason: null, short_name: 'Lab', logo_url: null, accent: 'violet', gym_count: 1, onboarded: true, onboarding_step: null, gym_state: 'active' }],
     my_gym_app: [{ gym_id: 'gym-a', gym_name: 'Core Fitness Lab', slug: 'lab', short_name: 'Lab', logo_url: null, accent: 'violet', accent_action: null, tagline: null, points_name: 'Points', points_name_short: 'points', welcome_message: null, vocabulary: {}, join_policy: 'closed', join_code: null, modules: {} }],
     open_membership_requests: [
@@ -175,7 +178,8 @@ async (page) => {
   out.push('…online payments with the total: ' + (/2 online payments to confirm GCash · ₱2,300(\.00)? Confirm/.test(needs) ? 'yes' : 'MISSING'));
   out.push('…freeze and cancel asks: ' + (/2 freeze \/ cancel requests/.test(needs) ? 'yes' : 'MISSING'));
   out.push('…memberships ending, soonest first: ' + (/2 memberships end this week Ivy Aquino in 3 days View/.test(needs) ? 'yes' : 'MISSING'));
-  out.push('…and the count of things to do: ' + (/11 to do/.test(await text('[data-dashboard="v2"]')) ? 'yes' : 'MISSING'));
+  out.push('…shop orders, what each needs: ' + (/3 shop orders 1 payment to check, 2 to hand over Open/.test(needs) ? 'yes' : 'MISSING'));
+  out.push('…and the count of things to do: ' + (/14 to do/.test(await text('[data-dashboard="v2"]')) ? 'yes' : 'MISSING'));
   const dash = await text('[data-dashboard="v2"]');
   out.push('checked in today (not "in the gym now"), walk-ins apart, voided ones left out: ' + (/Checked in today 18 Walk-ins 2/.test(dash) && !/in the gym now/i.test(dash) ? 'yes' : 'MISSING'));
   out.push('cash today from the drawer’s figure: ' + (/Cash today ₱4,350(\.00)? 6 payments · drawer open/.test(dash) ? 'yes' : 'MISSING'));
@@ -207,5 +211,9 @@ async (page) => {
   await page.locator('[data-task="expiring"] button').click();
   await page.getByText('Memberships ending this week').waitFor({ timeout: 5000 }).catch(() => {});
   out.push('"View" opens the expiring list: ' + ((await page.getByText('Memberships ending this week').count()) > 0 ? 'yes' : 'MISSING'));
+  await go(1280, 720);
+  await page.locator('[data-task="shoporders"] button').click();
+  await page.waitForURL(/\/shop\?tab=orders/, { timeout: 5000 }).catch(() => {});
+  out.push('"Open" on shop orders lands on Shop → Orders: ' + (/\/shop\?tab=orders$/.test(page.url()) ? 'yes' : 'MISSING ' + page.url()));
   return out.join(String.fromCharCode(10));
 }

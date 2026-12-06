@@ -2,6 +2,8 @@
  * The member shop, ordering (0299): in pay mode a member adds products, sees the basket total, and checks out by the
  * gym's QR with a reference; only products and quantities are sent (the database prices them). Their open orders
  * show with a Cancel where allowed, and "Your coach recommends" shows the package coach's pick. Light and dark.
+ * Since 2026-12-06 the shop is three screens: home (basket total, your orders stacked), the shelves (?view=browse)
+ * and the basket (?view=basket). `globalThis.__accent` / `__mode` pick the theme for screenshots.
  *
  * Setup copied from member-shop-check.js.
  */
@@ -130,6 +132,14 @@ async (page) => {
       created_at: iso(0, 8, 0), closed_at: null, close_note: null, items: [{ product_id: 'p1', name: 'Water 500ml', qty: 2, unit_price: 20, photo_url: null }] },
     { id: 'o2', status: 'picked_up', pay_via: 'transfer', method_label: 'GCash', reference: 'ABC123', total: 60, hold_until: null,
       created_at: iso(-3, 8, 0), closed_at: iso(-3, 9, 0), close_note: null, items: [{ product_id: 'p2', name: 'Whey scoop', qty: 1, unit_price: 60, photo_url: null }] },
+    // Closed two minutes ago: the home still shows it (2026-12-06), the older ones live in Order history.
+    { id: 'o6', status: 'declined', pay_via: 'transfer', method_label: 'GCash', reference: 'ZZ1', total: 800, hold_until: null,
+      created_at: new Date(Date.now() - 600000).toISOString(), closed_at: new Date(Date.now() - 120000).toISOString(), close_note: 'try again',
+      items: [{ product_id: 'p1', name: 'Water 500ml', qty: 1, unit_price: 20, photo_url: null }] },
+    { id: 'o7', status: 'cancelled', pay_via: 'desk', method_label: null, reference: null, total: 120, hold_until: null,
+      created_at: iso(-12, 8, 0), closed_at: iso(-12, 9, 0), close_note: null, items: [{ product_id: 'p2', name: 'Whey scoop', qty: 2, unit_price: 60, photo_url: null }] },
+    { id: 'o8', status: 'picked_up', pay_via: 'desk', method_label: 'Cash', reference: null, total: 40, hold_until: null,
+      created_at: iso(-40, 17, 0), closed_at: iso(-40, 18, 10), close_note: null, items: [{ product_id: 'p1', name: 'Water 500ml', qty: 2, unit_price: 20, photo_url: null }] },
   ];
   FN.place_shop_order = (b) => { ORDERS.unshift({ id: 'o9', status: 'pending_confirm', pay_via: 'transfer', method_label: 'GCash',
     reference: b.p_reference, total: 80, hold_until: null, created_at: new Date().toISOString(), closed_at: null, close_note: null,
@@ -152,11 +162,22 @@ async (page) => {
       { exercise_id: 'e1', set_number: 2, reps: 8, weight_kg: 50, duration_seconds: null }],
   };
 
+  const PHOTO = Buffer.from(await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 600; c.height = 600; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 600, 600);
+    x.fillStyle = '#3b2a20'; x.beginPath(); x.roundRect(170, 190, 260, 330, 36); x.fill();
+    x.fillStyle = '#d9a441'; x.beginPath(); x.roundRect(150, 140, 300, 70, 20); x.fill();
+    x.fillStyle = '#f4efe6'; x.fillRect(170, 300, 260, 110);
+    x.fillStyle = '#3b2a20'; x.font = 'bold 44px sans-serif'; x.textAlign = 'center'; x.fillText('WHEY', 300, 370);
+    return c.toDataURL('image/png').split(',')[1];
+  }), 'base64');
   await page.route(`**://${REF}.supabase.co/**`, async (route) => {
     const req = route.request();
     const after = req.url().replace(/^https?:\/\/[^/]+/, '');
     const qi = after.indexOf('?');
     const path = qi === -1 ? after : after.slice(0, qi);
+    // A product photo: a drawn square tub on white, the shape admin now uploads, so the photo side shows something real.
+    if (path.startsWith('/storage/v1/object/public/')) return route.fulfill({ status: 200, contentType: 'image/png', body: PHOTO });
     const params = (qi === -1 ? '' : after.slice(qi + 1)).split('&').filter(Boolean).map((kv) => {
       const eq = kv.indexOf('=');
       return eq === -1 ? [decodeURIComponent(kv), ''] : [decodeURIComponent(kv.slice(0, eq)), decodeURIComponent(kv.slice(eq + 1))];
@@ -188,9 +209,9 @@ async (page) => {
           } catch { return null; }
         })();
         const me = rows.find((p) => p.id === sub) || rows[0];
-        return json(me ? [{ gym_id: 'gym-1', gym_name: 'Core Fitness', slug: 'core-fitness',
+        return json(me ? [{ gym_id: 'gym-1', gym_name: 'Core Fitness Lab', slug: 'lab',
           role: me.role, status: me.status, lock_reason: null, short_name: null, logo_url: null,
-          accent: 'violet', gym_count: 1 }] : []);
+          accent: globalThis.__accent || 'violet', gym_count: 1 }] : []);
       }
       if (fn in FN) { const b = JSON.parse(req.postData() || '{}'); CALLS[fn] = b; return json(FN[fn](b)); }
       return json(fn in RPC ? RPC[fn] : null); }
@@ -238,16 +259,33 @@ async (page) => {
   const text = async () => (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
 
 
-  await page.emulateMedia({ colorScheme: 'dark' });
+  const MODE = globalThis.__mode || 'dark';
+  const TAG = (globalThis.__accent || 'violet') + '-' + MODE;
+  await page.emulateMedia({ colorScheme: MODE });
   await go('/member/shop');
   let t = await text();
   out.push('pay mode says so: ' + (/Pay in the app, pick it up at the desk/.test(t) ? 'yes' : 'MISSING'));
   out.push('your open order: ' + (/Your orders/.test(t) && /2 × Water 500ml/.test(t) && /Held until/.test(t) ? 'shown' : 'MISSING'));
-  out.push('an earlier order: ' + (/Earlier orders/.test(t) && /Picked up/.test(t) ? 'shown' : 'MISSING'));
-  out.push('your coach recommends: ' + (/Your coach recommends/.test(t) && /Tom Reyes: After leg day/.test(t) ? 'shown' : 'MISSING'));
-  out.push('a sold out product has no Add: ' + ((await page.locator('[data-shop-add="Pre-workout"]').count()) === 0 ? 'yes' : 'MISSING'));
+  out.push('an order closed minutes ago stays on the home: ' + (/Just now/.test(t) && /Not taken/.test(t) && /try again/.test(t) ? 'yes' : 'MISSING'));
+  out.push('…and older ones leave it: ' + (!/Picked up/.test(t) && !/Whey scoop/.test(t) ? 'yes' : 'MISSING'));
+  out.push('Order history is at the foot, with the count: ' + (/Order history 4 earlier orders/.test(t) ? 'yes' : 'MISSING ' + (t.match(/Order history.{0,30}/) || [''])[0]));
   out.push('no dash in the words: ' + (/[—–]/.test(t) ? 'MISSING ' + (t.match(/.{20}[—–].{20}/) || [''])[0] : 'yes'));
-  await page.screenshot({ path: 'shots/member-shop-order.png', fullPage: false });
+  await page.screenshot({ path: `shots/member-shop-home-${TAG}.png` });
+
+  await page.locator('[data-shop-cat]').first().click();
+  await page.waitForTimeout(600);
+  t = await text();
+  out.push('your coach recommends: ' + (/Your coach recommends/.test(t) && /After leg day/.test(t) && /Tom Reyes, your coach/.test(t) ? 'shown' : 'MISSING'));
+  out.push('a sold out product has no Add: ' + ((await page.locator('[data-shop-add="Pre-workout"]').count()) === 0 ? 'yes' : 'MISSING'));
+  out.push('no dash on the shelves: ' + (/[—–]/.test(t) ? 'MISSING' : 'yes'));
+  await page.screenshot({ path: `shots/member-shop-browse-${TAG}.png` });
+  await page.evaluate(() => document.querySelector('main')?.scrollBy(0, 420));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `shots/member-shop-browse-scrolled-${TAG}.png` });
+  await page.evaluate(() => { const m = document.querySelector('main'); if (m) m.scrollTop = m.scrollHeight; });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `shots/member-shop-browse-bottom-${TAG}.png` });
+  await page.evaluate(() => document.querySelector('main')?.scrollTo(0, 0));
 
   await page.locator('[data-shop-add="Water 500ml"]').first().click();
   await page.getByRole('button', { name: 'One more Water 500ml' }).first().click();
@@ -258,8 +296,8 @@ async (page) => {
   await page.locator('[data-shop-basket]').getByRole('button', { name: 'Checkout' }).click();
   await page.waitForTimeout(600);
   t = await text();
-  out.push('checkout shows the total and the gym QR: ' + (/Total/.test(t) && /₱80/.test(t) && /GCash/.test(t) ? 'yes' : 'MISSING'));
-  await page.screenshot({ path: 'shots/member-shop-checkout.png' });
+  out.push('checkout shows the total and the gym QR: ' + (/Total/i.test(t) && /₱80/.test(t) && /GCash/.test(t) ? 'yes' : 'MISSING'));
+  await page.screenshot({ path: `shots/member-shop-basket-${TAG}.png` });
   await page.locator('[data-shop-checkout] input').first().fill('REF778899');
   out.push('no dash in the checkout: ' + (/[—–]/.test(await text()) ? 'MISSING' : 'yes'));
   await page.locator('[data-pay-go]').click();
@@ -269,12 +307,30 @@ async (page) => {
     && JSON.stringify(sent.p_items) === JSON.stringify([{ product_id: 'p1', qty: 4 }]) ? 'yes' : 'MISSING ' + JSON.stringify(sent)));
   t = await text();
   out.push('the new order waits for the desk: ' + (/The desk is checking it/.test(t) && !/4 items · ₱80/.test(t) ? 'yes' : 'MISSING'));
+  await page.screenshot({ path: `shots/member-shop-home-after-${TAG}.png` });
+  // The new order is in front; the held one peeks behind it until tapped.
+  await page.getByRole('button', { name: 'Show 2 × Water 500ml' }).click();
   await page.getByRole('button', { name: 'Cancel', exact: true }).first().click();
   await page.waitForTimeout(700);
   out.push('a held order can be cancelled: ' + (CALLS.cancel_shop_order?.p_order === 'o1' ? 'yes' : 'MISSING'));
 
-  await page.emulateMedia({ colorScheme: 'light' });
-  await go('/member/shop');
-  await page.screenshot({ path: 'shots/member-shop-order-light.png' });
+  // Order history (2026-12-06): every closed order, laid out like Your sessions → Past.
+  await page.evaluate(() => { const m = document.querySelector('main'); if (m) m.scrollTop = m.scrollHeight; });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `shots/member-shop-home-foot-${TAG}.png` });
+  await page.locator('[data-shop-history-link]').click();
+  await page.waitForTimeout(900);
+  t = await text();
+  out.push('the history opens on its own page: ' + (/\/member\/shop\/orders/.test(page.url()) && /Order history/.test(t) ? 'yes' : 'MISSING ' + page.url()));
+  const rows = await page.locator('[data-shop-history-order]').count();
+  out.push('it lists every closed order, newest first, by month: ' + (rows === 5 && (await page.locator('.sessions-month-heading').count()) >= 2 ? 'yes' : 'MISSING ' + rows));
+  out.push('picked up is counted from real orders: ' + (/₱100 picked up/.test(t) ? 'yes' : 'MISSING ' + (t.match(/₱\d+ picked up/) || [''])[0]));
+  out.push('the reason from the desk is shown: ' + (/"try again"/.test(t) ? 'yes' : 'MISSING'));
+  out.push('no dash in the history: ' + (/[—–]/.test(t) ? 'MISSING' : 'yes'));
+  await page.screenshot({ path: `shots/member-shop-history-${TAG}.png` });
+  await page.getByRole('tab', { name: /Picked up/ }).click();
+  await page.waitForTimeout(400);
+  out.push('the Picked up tab filters: ' + ((await page.locator('[data-shop-history-order]').count()) === 2 ? 'yes' : 'MISSING'));
+
   return out.join('\n');
 }

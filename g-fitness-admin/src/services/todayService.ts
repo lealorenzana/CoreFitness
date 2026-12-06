@@ -51,6 +51,8 @@ export interface NeedsYou {
   chatReports: { count: number } | null;
   /** Members asking to transfer their days (0291) — null before 0291, or when the read failed. */
   transfers: { count: number } | null;
+  /** Shop → Orders' To do (0299): payments to check, orders to hand over, refunds asked. Null when the read failed or the shop is not this person's. */
+  shopOrders: { count: number; check: number; handOver: number; refunds: number } | null;
 }
 
 const daysAgo = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
@@ -108,8 +110,17 @@ export async function loadNeedsYou(): Promise<NeedsYou> {
 
   const transfers = openTransfers().then((rows) => (rows === null ? null : { count: rows.length })).catch(() => null);
 
-  const [b, s, p, r, e, d, c, t] = await Promise.all([bookings, signups, payments, requests, expiring, coachDuesBehind, chatReports, transfers]);
-  return { bookings: b, signups: s, payments: p, requests: r, expiring: e, coachDues: d, chatReports: c, transfers: t };
+  // The same read as the Orders tab's To do chip, so the count matches the page it opens.
+  const shopOrders = (async () => {
+    const { data, error } = await supabase.rpc('shop_orders_desk', { p_open_only: true });
+    if (error) throw error;
+    const st = ((data ?? []) as { status: string }[]).map((o) => o.status);
+    const n = (...k: string[]) => st.filter((x) => k.includes(x)).length;
+    return { count: st.length, check: n('pending_confirm'), handOver: n('reserved', 'paid'), refunds: n('refund_requested') };
+  })().catch(() => null);
+
+  const [b, s, p, r, e, d, c, t, o] = await Promise.all([bookings, signups, payments, requests, expiring, coachDuesBehind, chatReports, transfers, shopOrders]);
+  return { bookings: b, signups: s, payments: p, requests: r, expiring: e, coachDues: d, chatReports: c, transfers: t, shopOrders: o };
 }
 
 // ── Today ─────────────────────────────────────────────────────────────────────

@@ -11,19 +11,32 @@ import { cropPhoto } from './PhotoCropper';
  * slots (`reserve_gym_photo`, media/gyms/<gym id>/content/…). The URL that comes
  * back is the only kind the database accepts (0197's trigger for rewards).
  */
-export default function PhotoPicker({ value, onChange, label = 'Photo', aspect = '4 / 3', onBusy }: {
+export default function PhotoPicker({ value, onChange, label = 'Photo', aspect = '4 / 3', onBusy, fit, minSide }: {
   value: string | null; onChange: (url: string | null) => void; label?: string; aspect?: string;
   onBusy?: (busy: boolean) => void;
+  /** A product (2026-12-06): the crop may zoom out so all of it shows, and a library photo is framed too. */
+  fit?: boolean;
+  /** The smallest side, in px, a photo should have to look sharp; a smaller one is warned about, not refused. */
+  minSide?: number;
 }) {
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [warn, setWarn] = useState<string | null>(null);
 
   const take = async (raw: File | undefined) => {
+    setWarn(null);
+    if (raw && minSide) {
+      const size = await createImageBitmap(raw).catch(() => null);
+      if (size && Math.min(size.width, size.height) < minSide) {
+        setWarn(`This photo is ${size.width} × ${size.height} px, smaller than ${minSide} × ${minSide} px, so it may look blurry.`);
+      }
+      size?.close();
+    }
     // Framed to the tile's own shape before it uploads (guides G1).
     const [aw, ah] = aspect.split('/').map((x) => Number(x.trim()));
-    const f = raw ? await cropPhoto(raw, { aspect: aw && ah ? aw / ah : 4 / 3, title: `Frame the ${label.toLowerCase()}` }) : null;
+    const f = raw ? await cropPhoto(raw, { aspect: aw && ah ? aw / ah : 4 / 3, title: `Frame the ${label.toLowerCase()}`, fit }) : null;
     if (!f) { if (file.current) file.current.value = ''; return; }
     setBusy(true); onBusy?.(true); setError(null);
     try { onChange(await uploadContentPhoto(f)); }
@@ -34,6 +47,12 @@ export default function PhotoPicker({ value, onChange, label = 'Photo', aspect =
   return (
     <div data-photo-picker>
       <span className="block text-[13px] font-medium mb-1.5" style={{ color: 'var(--color-text-secondary)' }}>{label}</span>
+      {minSide && (
+        <span className="block text-[12px] -mt-1 mb-1.5" style={{ color: 'var(--color-text-muted)' }} data-photo-rule>
+          {aspect.replace(/\s/g, '') === '1/1' ? 'Square photo' : `Photo shaped ${aspect.replace(/\s/g, '').replace('/', ':')}`}, at least {minSide} × {minSide} px.
+          {fit ? ' Zoom out in the next step so the whole product fits.' : ''}
+        </span>
+      )}
       <div
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
@@ -68,9 +87,15 @@ export default function PhotoPicker({ value, onChange, label = 'Photo', aspect =
       <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
         <CameraButton onFile={(f) => void take(f)} disabled={busy}
           className="text-[12.5px] font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--a-p300, #C4B5FD)' }} />
-        <PhotoLibraryButton onPick={(u) => onChange(u)} disabled={busy}
+        <PhotoLibraryButton disabled={busy} onPick={(u) => {
+          if (!fit) { onChange(u); return; }
+          // A product from the library is framed like a new one, so it shows whole on the member's card.
+          void fetch(u).then((r) => r.blob()).then((b) => take(new File([b], 'library.jpg', { type: b.type || 'image/jpeg' })))
+            .catch(() => onChange(u));
+        }}
           className="text-[12.5px] font-semibold inline-flex items-center gap-1.5" style={{ color: 'var(--a-p300, #C4B5FD)' }} />
       </div>
+      {warn && <p className="text-[12.5px] mt-1.5" style={{ color: '#FBBF24' }} data-photo-warn>{warn}</p>}
       {error && <p className="text-[12.5px] mt-1.5" style={{ color: '#FBBF24' }}>{error}</p>}
     </div>
   );

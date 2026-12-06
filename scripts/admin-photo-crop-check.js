@@ -2,7 +2,8 @@
  * Guides G1 (2026-10-31), the admin app: a photo is framed before it uploads —
  * the owner's profile photo in a round frame and the gym's logo in a square
  * one; Cancel sends nothing, and the file sent is exactly the framed area at
- * the chosen zoom.
+ * the chosen zoom. A shop product (2026-12-06) states its size rule, warns about a small photo, and can zoom
+ * out so the whole product fits on white.
  *
  * Fixture from admin-personal-training-check.js. Admin dev server on :5174.
  */
@@ -91,6 +92,7 @@ async (page) => {
         .map(([k, on], i) => ({ feature_key: k, label: k, description: k, state: 'on', enabled: on, sort_order: i, parent_key: k === 'events' ? 'push' : null })));
       if (fn === 'sweep_stale_requests') return json(0);
       if (fn === 'reserve_gym_photo') return json('gyms/gym-a/content/p1.jpg');
+      if (fn === 'reserve_gym_photo_for') return json([{ path: 'gyms/gym-a/content/p2.jpg', existing: false }]);
       if (fn === 'my_gym_app_settings' || fn === 'gym_app_look') return json(null);
       return json(['my_support_grant', 'my_support_grant', 'my_gyms', 'my_announcements', 'my_gym_features'].includes(fn) ? [] : null);
     }
@@ -124,7 +126,7 @@ async (page) => {
 
   const out = [];
   const say = (label, ok, extra = '') => out.push(`${label}: ${ok ? 'yes' : 'MISSING ' + extra}`);
-  const go = async (p) => { await page.goto(`http://localhost:5174${p}`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(2500); };
+  const go = async (p) => { await page.goto(`http://localhost:${globalThis.__adminPort || 5174}${p}`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(2500); };
   await page.setViewportSize({ width: 1400, height: 950 });
   // A PNG or JPEG's size, found inside the multipart body storage-js sends.
   const sizeOf = (raw) => {
@@ -188,5 +190,27 @@ async (page) => {
   up = UPLOADS[UPLOADS.length - 1];
   size = up && UPLOADS.length > before ? sizeOf(up.body) : null;
   say('the logo uploaded is square (the middle of a tall picture)', !!size && size.w === size.h && size.w > 0, JSON.stringify(size));
+
+  // ── A shop product: the size rule, a warning for a small photo, and zooming out so all of it fits ──
+  await go('/shop');
+  await page.getByRole('button', { name: 'Add products' }).first().click();
+  await page.waitForTimeout(600);
+  await page.getByRole('button', { name: /^Add (the first )?product$/ }).first().click();
+  await page.waitForTimeout(500);
+  say('the product photo states its size', /Square photo, at least 600 × 600 px/.test(await page.locator('[data-photo-rule]').innerText().catch(() => '')));
+  const bottle = await makePng(200, 500);
+  const n0 = UPLOADS.length;
+  await page.locator('[data-photo-picker] input[type="file"]').first().setInputFiles({ name: 'bottle.png', mimeType: 'image/png', buffer: bottle });
+  await page.waitForTimeout(800);
+  say('a photo under 600 px is warned about', /200 × 500 px, smaller than 600 × 600/.test(await page.locator('[data-photo-warn]').innerText().catch(() => '')));
+  const zoomAt = Number(await page.locator('[data-photo-cropper]').getByLabel('Zoom').inputValue());
+  say('the frame starts zoomed out, the whole product on white', Math.abs(zoomAt - 0.4) < 0.01
+    && (await page.locator('[data-crop-frame]').evaluate((el) => getComputedStyle(el).backgroundColor)) === 'rgb(255, 255, 255)', String(zoomAt));
+  await page.screenshot({ path: 'shots/admin-shop-photo-fit.png' });
+  await page.locator('[data-crop-use]').click();
+  await page.waitForTimeout(2000);
+  size = UPLOADS.length > n0 ? sizeOf(UPLOADS[UPLOADS.length - 1].body) : null;
+  say('the product uploaded is square with all of the tall photo in it (500 × 500)', !!size && size.w === 500 && size.h === 500, JSON.stringify(size));
+  await page.screenshot({ path: 'shots/admin-shop-photo-after.png' });
   return out.join('\n');
 }
