@@ -10,6 +10,7 @@ import '@fontsource/inter/latin-700.css';
 import '@fontsource/inter/latin-800.css';
 import './index.css';
 import './member-calm.css';
+import './workout-page-headers.css';
 import App from './App.tsx';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { keepAppUpdated } from './lib/appUpdate';

@@ -1,0 +1,17 @@
+/* Match Book Class's Train header on the workout pages it opens. */
+.member-clean-shell .member-page:is(.exercise-record-page,.member-routines,.member-routine-editor,.workout-log,.member-program-detail) > .member-page-header {
+  --member-page-header-bg:var(--color-bg);
+  --member-header-line:rgb(var(--hair-rgb,255 255 255) / .08);
+  background:var(--color-bg) !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  border-bottom:1px solid var(--member-header-line);
+  box-shadow:none !important;
+}
+
+.member-clean-shell .member-page:is(.exercise-record-page,.member-routines,.member-routine-editor,.workout-log,.member-program-detail) > .member-page-header .member-title-row h1 {
+  font-size:20px !important;
+  line-height:1.25 !important;
+  font-weight:750 !important;
+  letter-spacing:-.03em !important;
+}
