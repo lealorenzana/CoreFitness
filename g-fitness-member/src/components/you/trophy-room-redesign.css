@@ -1,0 +1,50 @@
+/* Achievements: a collection overview, focused milestones and an orderly shelf. */
+.trophy-room { gap: 28px; }
+.trophy-stage.achievements-hero { grid-template-columns: minmax(0,1fr) 112px; align-items: center; gap: 14px; padding: 22px 18px; color: #fff; background: var(--training-hero-paint,linear-gradient(135deg,var(--color-primary),color-mix(in srgb,var(--color-primary) 55%,#202426))); box-shadow: inset 0 1px #ffffff30; }
+.achievement-eyebrow { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 650; letter-spacing: .045em; }
+.trophy-room .achievements-hero h2 { margin-top: 12px; font-size: clamp(22px,5.7vw,30px); line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
+.achievement-summary { min-width: 0; }
+.achievement-total { display: flex; align-items: center; gap: 10px; margin-top: 22px; }
+.achievement-total > strong { font-size: 48px; font-weight: 750; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.achievement-total > span { display: grid; gap: 3px; font-size: 12px; font-weight: 650; line-height: 1.3; }
+.achievement-total small { font-size: 10px; font-weight: 400; opacity: .8; }
+.achievement-completion { appearance: none; width: 100%; height: 4px; border: 0; border-radius: 99px; overflow: hidden; background: #ffffff30; margin-top: 17px; }
+.achievement-completion::-webkit-progress-bar { background: #ffffff30; }
+.achievement-completion::-webkit-progress-value { background: #fff; border-radius: 99px; }
+.achievement-completion::-moz-progress-bar { background: #fff; border-radius: 99px; }
+.achievement-completion-note { display: block; margin-top: 5px; font-size: 10px; opacity: .8; }
+.trophy-featured.achievement-highlight { padding: 12px 6px; gap: 7px; border-radius: 18px; background: #00000012; }
+.achievement-highlight .trophy-coin { width: 86px; height: 86px; }
+.trophy-featured.achievement-highlight > span:not(.trophy-coin) { margin: 0; padding: 0; background: none; font-size: 9px; font-weight: 500; opacity: .85; }
+.trophy-featured.achievement-highlight > strong { font-size: 12px; line-height: 1.35; }
+.achievement-empty { font-size: 12px; line-height: 1.6; margin-top: 16px; }
+.achievement-section-note { order: 1; font-size: 12px; line-height: 1.5; color: var(--color-text-muted); margin-top: -6px; }
+.trophy-objectives { display: flex; flex-direction: column; gap: 10px; }
+.trophy-objectives .trophy-section-head { order: 0; }
+.trophy-objectives .trophy-objective { order: 2; padding: 14px; border-radius: 16px; background: var(--surface-solid,var(--color-surface)); box-shadow: inset 0 0 0 1px var(--color-hairline); }
+.trophy-objective > button { padding: 0; }
+.trophy-objectives .trophy-objective .trophy-objective-icon { width: 36px; height: 36px; border-radius: 11px; background: color-mix(in srgb,var(--color-primary) 12%,transparent); color: var(--color-primary-300); }
+.trophy-objective-copy strong { font-size: 14px; font-weight: 650; }
+.trophy-objective-copy > span { font-size: 11px; line-height: 1.5; }
+.trophy-objective-progress { margin-top: 14px; }
+.trophy-room .trophy-section-head { margin-bottom: 10px; }
+.trophy-room .trophy-section-head h2 { font-size: 18px; font-weight: 700; letter-spacing: -.025em; }
+.trophy-collection .trophy-filters { display: flex; gap: 20px; padding: 0; margin: 4px 0 16px; background: transparent; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--color-separator); }
+.trophy-collection .trophy-filters button { border-radius: 0; min-height: 44px; padding: 0 2px; background: transparent; border-bottom: 2px solid transparent; }
+.trophy-collection .trophy-filters button[aria-pressed="true"] { color: var(--color-primary-300); border-bottom-color: var(--color-primary); }
+.trophy-shelf { gap: 8px; }
+.trophy-tile { border-radius: 16px; padding: 16px 7px 14px; background: var(--surface-solid,var(--color-surface)); box-shadow: inset 0 0 0 1px var(--color-hairline); gap: 7px; }
+.trophy-tile .trophy-coin { width: 64px; height: 64px; }
+.trophy-tile[data-earned="true"] { background: color-mix(in srgb,var(--color-primary) 7%,var(--surface-solid,var(--color-surface))); }
+.trophy-tile strong { font-size: 12px; line-height: 1.4; }
+.trophy-tile > span:last-child { font-size: 10px; }
+.trophy-records dl { border-radius: 0; background: transparent; box-shadow: none; border-top: 1px solid var(--color-separator); }
+.trophy-records dl > div { padding-inline: 0; border-bottom: 1px solid var(--color-separator); }
+.trophy-level { margin-top: 8px; padding: 20px 0 0; border-radius: 0; background: transparent; box-shadow: none; border-top: 1px solid var(--color-separator); gap: 14px; }
+.trophy-level-heading { margin: 0; padding: 0; background: transparent; }
+.trophy-level-heading .trophy-coin { width: 48px; height: 48px; }
+.trophy-level-meter { gap: 8px; font-size: 12px; }
+@media (max-width:350px) { .trophy-stage.achievements-hero { grid-template-columns: minmax(0,1fr) 94px; gap: 10px; padding: 18px 14px; } .achievement-highlight .trophy-coin { width: 70px; height: 70px; } .achievement-total { gap: 6px; } .achievement-total > strong { font-size: 40px; } .achievement-total > span { font-size: 11px; } .trophy-shelf { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (min-width:650px) { .trophy-stage.achievements-hero { grid-template-columns: minmax(0,1fr) 160px; padding: 26px; } .achievement-highlight .trophy-coin { width: 112px; height: 112px; } .trophy-shelf { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+
+.achievement-retry { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 12px; font-weight: 650; }

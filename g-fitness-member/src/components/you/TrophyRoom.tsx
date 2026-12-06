@@ -16,6 +16,7 @@ import { moduleOn } from '../../lib/gymApp';
 import { AchievementCoin, achievementMetal, Coin } from './AchievementCoin';
 import './reward-theme.css';
 import './trophy-room.css';
+import './trophy-room-redesign.css';
 
 const PREVIEW_COUNT = 6;
 
@@ -31,7 +32,8 @@ function BadgeCoin({ badge, spin }: { badge: Badge; spin?: boolean }) {
 function BadgeShelf() {
   const navigate = useNavigate();
   const pointsOn = usePointsOn();
-  const [badges, setBadges] = useState<Badge[] | null>();
+  const [badges, setBadges] = useState<Badge[] | null | undefined>(() => storedSession()?.user.id ? undefined : null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [progress, setProgress] = useState<Map<string, AchievementProgress> | null>(null);
   const [records, setRecords] = useState<Record_[]>([]);
   const [filter, setFilter] = useState<Filter>();
@@ -39,7 +41,7 @@ function BadgeShelf() {
 
   useEffect(() => {
     const uid = storedSession()?.user.id;
-    if (!uid) { setBadges(null); return; }
+    if (!uid) return;
     let alive = true;
     void Promise.all([loadCatalogue(), listUnlocks(uid)]).then(([, unlocks]) => {
       if (!alive) return;
@@ -57,7 +59,7 @@ function BadgeShelf() {
       }).slice(0, 3));
     }, () => {});
     return () => { alive = false; };
-  }, []);
+  }, [loadAttempt]);
 
   if (badges === undefined) return <div data-trophy-room><SkeletonList count={2} /></div>;
 
@@ -75,32 +77,29 @@ function BadgeShelf() {
 
   return (
     <div className="trophy-room" data-trophy-room>
-      <section className="trophy-stage" aria-label="Trophy room">
-        <h2>Trophy room</h2>
-        <div className="trophy-display">
-          {featured ? (
-            <button type="button" className="trophy-featured" onClick={() => setDetail(featured)}>
-              <BadgeCoin badge={featured} spin />
-              <span>{featured.unlockedOn ? 'Latest unlock' : 'Locked badge'}</span>
-              <strong>{badgeTitle(featured)}</strong>
-            </button>
-          ) : <Coin icon={Trophy} metal="var(--color-primary)" spin />}
+      <section className="trophy-stage achievements-hero" aria-label="Your achievements">
+        <div className="achievement-summary">
+          <span className="achievement-eyebrow"><Trophy size={14} aria-hidden /> Your achievements</span>
+          <h2>Every effort counts.</h2>
+          {badges?.length ? <>
+            <p className="achievement-total"><strong>{earned.length}</strong><span>badges earned<small>of {badges.length} in your collection</small></span></p>
+            <progress className="achievement-completion" value={earned.length} max={badges.length} aria-label="Badge collection completed" />
+            <span className="achievement-completion-note">{completion}% collected</span>
+          </> : <p className="achievement-empty">{badges ? 'Your collection starts when your gym publishes badges.' : 'Your badges could not be loaded.'}</p>}
+          {badges === null && <button type="button" className="achievement-retry" onClick={() => setLoadAttempt(value => value + 1)}>Try again <ArrowRight size={14} aria-hidden /></button>}
         </div>
-        <div className="trophy-stage-copy">
-          {badges?.length ? (
-            <>
-              <div className="trophy-dial" style={{ '--completion': `${completion}%` } as CSSProperties}>
-                <strong>{completion}<small>%</small></strong>
-              </div>
-              <p className="trophy-earned"><strong>{earned.length} / {badges.length}</strong><span>Badges earned</span></p>
-            </>
-          ) : <p className="trophy-meta">{badges ? 'No badges yet' : 'Badges could not be loaded.'}</p>}
-        </div>
+        {featured && <button type="button" className="trophy-featured achievement-highlight" onClick={() => setDetail(featured)}>
+          <BadgeCoin badge={featured} />
+          <span>{featured.unlockedOn ? 'Latest earned' : 'Explore a badge'}</span>
+          <strong>{badgeTitle(featured)}</strong>
+          <ArrowRight size={16} aria-hidden />
+        </button>}
       </section>
 
       {objectives.length > 0 && (
         <section className="trophy-objectives" aria-label="Next to unlock">
-          <div className="trophy-section-head"><h2><Target size={19} aria-hidden /> Next to unlock</h2></div>
+          <p className="achievement-section-note">Keep building toward your next badge.</p>
+          <div className="trophy-section-head"><h2><Target size={18} aria-hidden /> Next milestones</h2></div>
           {objectives.map(({ badge, fraction }) => (
             <div key={badge.def.key} className="trophy-objective" style={{ '--objective-metal': achievementMetal(badge.def, true) } as CSSProperties}>
               <button type="button" onClick={() => setDetail(badge)}>
@@ -121,7 +120,7 @@ function BadgeShelf() {
 
       <section className="trophy-collection" aria-label="Badge collection">
         <div className="trophy-section-head">
-          <h2>Badge collection</h2>
+          <h2>Your collection</h2>
           <button type="button" className="trophy-link" onClick={() => navigate('/member/achievements')}>View all <ArrowRight size={15} aria-hidden /></button>
         </div>
         {badges && badges.length > 0 && (
