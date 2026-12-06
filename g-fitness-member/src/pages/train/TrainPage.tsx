@@ -1,5 +1,6 @@
 import './train.css';
 import './classes-notebook.css';
+import './workout-clear-glass.css';
 import '../../components/ui/widget-gradients.css';
 import { useEffect, useRef } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
