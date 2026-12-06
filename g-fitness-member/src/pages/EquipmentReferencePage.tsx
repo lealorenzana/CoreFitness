@@ -94,7 +94,6 @@ export default function EquipmentReferencePage() {
   const featured=[...items.filter(i=>i.status==='available'),...items.filter(i=>i.status!=='available')].slice(0,3);
   return <Page className="shop-reference eq-reference">
     {header('Equipment')}
-    <p className="eqr-intro">Explore your gym’s equipment, see the details and report a problem.</p>
     <div className="sr-search-row"><label><MagnifyingGlass size={17}/><input type="search" aria-label="Search equipment" placeholder="Search equipment or exercises…" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button type="button" className="eqr-clear" aria-label="Clear the search" onClick={()=>setQuery('')}><X size={15}/></button>}</label><button type="button" className="sr-icon" aria-label="Equipment filters" aria-expanded={filters} onClick={()=>setFilters(v=>!v)}><SlidersHorizontal size={19}/>{status!=='all'&&<b>1</b>}</button></div>
     {filters&&<section className="sr-filters"><label>Equipment status<select aria-label="Equipment status" value={status} onChange={e=>setStatus(e.target.value as EquipmentStatus|'all')}><option value="all">All statuses</option>{(['available','repair','soon'] as const).map(s=><option key={s} value={s}>{STATUS_WORDS[s]}</option>)}</select></label></section>}
     {!home&&<div className="sr-category-tabs" data-equipment-kinds role="group" aria-label="Equipment categories">{['All',...categories].map(c=><button key={c} aria-pressed={category===c} onClick={()=>setCategory(c)}>{CATEGORY_WORDS[c]??c}</button>)}</div>}

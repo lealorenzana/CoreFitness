@@ -1,5 +1,4 @@
 .eqr-header h1 { font-size:19px; font-weight:600; }
-.eqr-intro { font-size:12px; line-height:1.6; color:var(--sr-muted); margin-top:-6px; }
 .eqr-clear { display:grid; place-items:center; width:32px; height:36px; flex-shrink:0; }
 .eqr-categories button { flex-basis:66px; }.eqr-categories small { text-align:center; }
 .eqr-product { text-align:left; align-self:start; }.eqr-product .sr-product-photo { display:block; }
