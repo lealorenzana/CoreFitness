@@ -1,0 +1,14 @@
+/* Color only: the Routines brand card's exact paint, shared by the requested training panels. */
+:root {
+  --training-reference-paint: radial-gradient(ellipse at 60% 120%, color-mix(in srgb, var(--color-primary-300) 65%, transparent), transparent 65%), linear-gradient(135deg, var(--fill-primary, var(--color-primary-700)), color-mix(in srgb, var(--color-primary) 55%, #071c20));
+}
+:root[data-mode] :is(.member-train[data-train-tab="classes"] .notebook-intro,.member-train[data-train-tab="classes"] .classes-widgets > .mb-count,.tl-card,.class-ticket-paper,.pj .pj-pack.mb-count,.pj .pj-line-row[data-live] .pj-line-body,.steps-page .sp-strip button[aria-pressed="true"],.ccd-times .ccd-time-face,.pt-tarot-confirm .pt-confirm-ticket,.pt-confirm-repeat button[aria-checked="true"]) {
+  background: var(--training-reference-paint) !important; color: #fff;
+}
+:root[data-mode] .member-train[data-train-tab="classes"] .notebook-intro :is(h2,.notebook-eyebrow),
+:root[data-mode] :is(.tl-copy small,.tl-go,.tl-coach,.class-ticket-paper-title p,.class-ticket-paper-title > span,.class-ticket-paper-facts dt,.class-ticket-stub strong,.class-ticket-stub p) { color: inherit; }
+:root[data-mode] .ccd-times { --ccd-ink: #fff; }
+:root[data-mode] .pt-tarot-confirm { --ccd-ink: #fff; }
+:root[data-mode] .class-ticket-cover { color: #fff; background-color: #ffffff14; }
+
+:root[data-mode] .steps-page .sp-strip button[aria-pressed="true"] :is(b,small) { color: #fff; }

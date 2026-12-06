@@ -18,7 +18,7 @@ const extra=String.raw`
   const card=page.locator('.tl-card').filter({hasText:'Morning HIIT'});
   if((await card.boundingBox()).height>180)throw Error('List ticket is not compact');
   await page.evaluate(async()=>{(await import('/src/lib/colorMode.ts')).previewColorMode('light');(await import('/src/lib/gymTheme.ts')).applyAccent('amber',null)});
-  if(await card.evaluate(e=>getComputedStyle(e).backgroundImage!=='none'))throw Error('Dark ticket gradient remains in light mode');
+  if(await card.evaluate(e=>!getComputedStyle(e).backgroundImage.includes('radial-gradient')))throw Error('Reference gradient missing from class ticket');
   await page.screenshot({path:'.tmp-shots/class-day-calendar.png'});
   await card.click();const ticket=page.getByRole('dialog',{name:'Morning HIIT class ticket',exact:true});await ticket.waitFor();
   if(await page.getByRole('heading',{name:'Join this class',exact:true}).count())throw Error('Opening a ticket started booking');

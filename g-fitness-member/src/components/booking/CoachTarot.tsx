@@ -4,6 +4,7 @@ import Avatar from '../ui/Avatar';
 import CoachBookingDeck from './CoachBookingDeck';
 import CoachCardDeck from './CoachCardDeck';
 import './coach-card-deck.css';
+import '../ui/training-reference-colors.css';
 import { SkeletonList } from '../ui/Skeleton';
 import { getRatingSummaries, type TrainerRatingSummary } from '../../lib/api/trainerRatings';
 import type { BookableSlot } from '../../services/bookingService';
