@@ -4,6 +4,13 @@
   --membership-pass-base: color-mix(in srgb, var(--color-primary) 50%, #08131f);
 }
 
+/* Membership options follow Profile's flat record and section picker. */
+.membership-options-record .pr-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.membership-options-title { font-size:20px; line-height:1.3; font-weight:750; color:var(--color-text-primary); }
+.membership-options-record .pr-section-head h2 > span { display:none; }
+.membership-options-record .pr-section { margin-top:20px; }
+.membership-options-record .pr-section-picker { margin-top:14px; }
+
 .membership-identity {
   min-height: 58px;
   padding: 2px 2px 5px;

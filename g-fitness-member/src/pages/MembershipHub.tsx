@@ -7,12 +7,12 @@ import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  CaretRight, Check, ClockCounterClockwise, Gear, ListChecks, Minus, UserCircle, Receipt, CalendarDots, FileText, PauseCircle,
+  CaretRight, Check, ClockCounterClockwise, Gear, Minus, UserCircle, Receipt, CalendarDots, FileText,
 } from '@phosphor-icons/react';
 import { Page } from '../components/ui/page';
 import '../components/ui/page-hero.css';
-import { Eyebrow, LineRow, NocButton, Panel, TextTabs } from '../components/ui/noc';
-import Disclosure from '../components/ui/Disclosure';
+import { Eyebrow, NocButton, Panel, TextTabs } from '../components/ui/noc';
+import { RecordSection } from '../components/account/record';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { getCurrentMemberId } from '../services/bookingService';
 import { getMembershipHub, type MembershipHub as Hub } from '../services/membershipHubService';
@@ -63,6 +63,7 @@ export default function MembershipHub() {
   const gymApp = useGymApp();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const [detail, setDetail] = useState<'plan'|'history'|'account'>('plan');
   const offered: YouTab[] = [
     ...(moduleOn(gymApp, 'progress') ? ['progress' as const] : []),
     ...(moduleOn(gymApp, 'engagement') ? ['badges' as const] : []),
@@ -286,15 +287,18 @@ export default function MembershipHub() {
         </section>
       )}
 
-      {/* ── Folded: the plan, its history, the account ── one panel of rows, like Browse by kind. */}
-      <div className="flex flex-col page-hero-list is-rows">
-        {moduleOn(gymApp, 'requests') && (
-          <LineRow icon={PauseCircle} tone="info" title="Pause or cancel" meta="Ask the desk to freeze or end it"
-            onClick={() => navigate('/member/pause-or-cancel')} />
-        )}
+      <article className="pr-document membership-options-record">
+        <header className="pr-head"><h2 className="membership-options-title">Membership details</h2>
+          {moduleOn(gymApp, 'requests') && <button type="button" className="pr-link" onClick={()=>navigate('/member/pause-or-cancel')}>Pause or cancel<CaretRight size={14} aria-hidden /></button>}
+        </header>
+        <nav className="pr-section-picker" aria-label="Membership detail sections">
+          {home.access && <button type="button" aria-pressed={detail==='plan'} onClick={()=>setDetail('plan')}>Plan includes</button>}
+          {hub.events.length>0 && <button type="button" aria-pressed={detail==='history'} onClick={()=>setDetail('history')}>History {hub.events.length}</button>}
+          <button type="button" aria-pressed={detail==='account'||detail==='plan'&&!home.access} onClick={()=>setDetail('account')}>Account</button>
+        </nav>
         {home.access && (
-          <Disclosure title={`What ${home.planName ?? 'your plan'} includes`} icon={<ListChecks size={17} />}
-            meta={home.access.excluded.length ? `${home.access.excluded.length} not included` : 'Everything'}>
+          <RecordSection id="membership-plan" number="01" title={`What ${home.planName ?? 'your plan'} includes`} hidden={detail!=='plan'}>
+            <p className="pr-section-note">{home.access.excluded.length ? `${home.access.excluded.length} not included` : 'Everything on your plan is included.'}</p>
             {home.access.included.map((item) => (
               <p key={item} className="flex items-start" style={{
                 gap: 10, padding: '10px 0', borderBottom: '1px solid var(--color-separator)', fontSize: 14, color: 'var(--color-text-primary)',
@@ -316,11 +320,11 @@ export default function MembershipHub() {
                 Compare plans
               </NocButton>
             )}
-          </Disclosure>
+          </RecordSection>
         )}
 
         {hub.events.length > 0 && (
-          <Disclosure title="Membership history" icon={<ClockCounterClockwise size={17} />} meta={String(hub.events.length)}>
+          <RecordSection id="membership-history" number="02" title="Membership history" hidden={detail!=='history'}>
             {hub.events.map((e, i) => (
               <div key={e.id} style={{ padding: '10px 0', borderBottom: i === hub.events.length - 1 ? 'none' : '1px solid var(--color-separator)' }}>
                 <p style={{ fontSize: 14, color: 'var(--color-text-primary)' }}>
@@ -332,10 +336,10 @@ export default function MembershipHub() {
                 </p>
               </div>
             ))}
-          </Disclosure>
+          </RecordSection>
         )}
 
-        <Disclosure title="Account" icon={<UserCircle size={17} />}>
+        <RecordSection id="membership-account" number="03" title="Account" hidden={detail!=='account'&&(detail!=='plan'||!!home.access)}>
           {account.map(({ label, icon: Icon, to }) => (
             <button key={to} onClick={() => navigate(to)} className="w-full flex items-center text-left noc-press-soft"
               style={{ gap: 12, padding: '12px 0', borderBottom: '1px solid var(--color-separator)', fontSize: 14, color: 'var(--color-text-primary)' }}>
@@ -344,8 +348,8 @@ export default function MembershipHub() {
               <CaretRight size={14} style={{ color: 'var(--color-text-muted)' }} aria-hidden />
             </button>
           ))}
-        </Disclosure>
-      </div>
+        </RecordSection>
+      </article>
       </>)}
 
     </Page>

@@ -1,0 +1,15 @@
+const fs=require('fs'),{spawn}=require('child_process');const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');fs.mkdirSync('.tmp-shots',{recursive:true});let fixture=fs.readFileSync('scripts/member-settings-check.js','utf8');fixture=fixture.slice(fixture.indexOf('async (page) =>')).split('  // ── Redesign, Settings:')[0].replaceAll('localhost:5173','127.0.0.1:5221');
+const checks=String.raw`
+  DB.membership_events=[{id:'freeze-1',member_id:MEMBER,kind:'freeze',reason:'Travel',created_at:iso(-10,10)}];
+  await page.addInitScript(()=>window.__CF_NO_TOURS=true);await go('/member/membership',ME);
+  const record=page.locator('.membership-options-record');await record.waitFor();
+  has('Profile record and section picker reused',await record.locator('.pr-section-picker').count()===1&&await record.getByRole('button',{name:'Plan includes',exact:true}).count()===1);
+  has('plan details visible initially',await record.getByRole('heading',{name:/What Premium includes/}).count()===1);
+  has('no disclosure card',await record.locator('.orb-cell,[aria-expanded]').count()===0);
+  for(const mode of ['dark','light']){await page.evaluate(async m=>(await import('/src/lib/colorMode.ts')).previewColorMode(m),mode);for(const width of [320,393]){await page.setViewportSize({width,height:852});await record.scrollIntoViewIfNeeded();has('record fits '+mode+width,await page.locator('main').evaluate(e=>e.scrollWidth<=e.clientWidth));if(width===393)await page.screenshot({path:'.tmp-shots/membership-record-'+mode+'.png'});}has('record has no filled panel '+mode,await record.evaluate(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(e).borderRadius==='0px'));}
+  await record.getByRole('button',{name:'History 1',exact:true}).click();has('history remains accessible',await record.getByText('Membership frozen',{exact:true}).count()===1&&await record.getByText(/Travel/).count()===1);
+  await record.getByRole('button',{name:'Account',exact:true}).click();has('account links remain accessible',await record.getByRole('button',{name:'Profile',exact:true}).count()===1);
+  await record.getByRole('button',{name:'Pause or cancel',exact:true}).click();await page.waitForURL('**/member/pause-or-cancel');has('pause action retained',true);
+  has('no runtime errors',errs.length===0,errs.join(';'));console.log(out.join('\n'));if(out.some(s=>s.includes('MISSING')))throw Error('Membership record check failed');
+`;
+(async()=>{let browser;const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5221','--strictPort'],{cwd:'g-fitness-member',stdio:'ignore',windowsHide:true});try{await new Promise(r=>setTimeout(r,2500));browser=await chromium.launch({headless:true,channel:'chrome'});const context=await browser.newContext({serviceWorkers:'block'});await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await eval('('+fixture+checks+'\n})')(await context.newPage());}finally{await browser?.close();server.kill();}})().catch(e=>{console.error(e);process.exitCode=1;});
