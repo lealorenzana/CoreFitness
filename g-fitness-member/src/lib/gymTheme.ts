@@ -154,6 +154,7 @@ export function applyAccent(accent: string | null | undefined, action?: string |
   const ramp = rampFor(accent, 'violet');
   const s = document.documentElement.style;
   s.setProperty('--color-primary', ramp.base);
+  s.setProperty('--on-primary', contrast(ramp.base, '#000000') >= contrast(ramp.base, '#ffffff') ? '#000000' : '#ffffff');
   s.setProperty('--color-primary-hover', ramp.hover);
   s.setProperty('--color-primary-lift', ramp.lift);
   s.setProperty('--color-primary-deep', ramp.deep);

@@ -70,6 +70,6 @@
   background: linear-gradient(145deg, color-mix(in srgb, var(--color-primary) 35%, #252529), #09090b);
 }
 
-:root[data-mode="light"] .member-calm-more :is(.mb-inbox,.mb-profile,.mb-count[data-tone="primary"],.mb-visit,.mb-invite,.mb-count[data-tone="secondary"]) {
-  color: #211e18; background: linear-gradient(145deg, color-mix(in srgb, var(--color-secondary) 20%, #fff), color-mix(in srgb, var(--color-secondary) 48%, #fff8e8)); box-shadow: inset 0 1px #ffffffa0, inset 0 0 0 1px #0000000d;
-}
+/* Preserve the exact gym fills in light mode. */
+:root[data-mode="light"] .member-calm-more :is(.mb-inbox,.mb-profile,.mb-count[data-tone="primary"]) { color: var(--on-primary,#fff); background: var(--color-primary); box-shadow: none; }
+:root[data-mode="light"] .member-calm-more :is(.mb-visit,.mb-invite,.mb-count[data-tone="secondary"],.mb-count[data-tone="soft"]) { color: var(--on-secondary); background: var(--color-secondary); box-shadow: none; }

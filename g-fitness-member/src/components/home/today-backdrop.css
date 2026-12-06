@@ -62,3 +62,10 @@
 }
 :root[data-mode="light"] .member-clean-shell.member-today-shell #phone-screen::before { opacity: .45; }
 :root[data-mode="light"] .member-clean-shell.member-today-shell #phone-screen::after { opacity: .55; }
+
+/* A single continuous light ground across header, hero and membership section. */
+:root[data-mode="light"] .member-clean-shell.member-today-shell #phone-screen { background: var(--color-bg) !important; }
+:root[data-mode="light"] .member-clean-shell.member-today-shell #phone-screen::before,
+:root[data-mode="light"] .member-clean-shell.member-today-shell #phone-screen::after { display: none; }
+:root[data-mode="light"] .member-clean-shell.member-today-shell :is(main,.today-story-page,.today-story,.today-hero,.today-date-line) { background: transparent !important; }
+:root[data-mode="light"] .member-clean-shell.member-today-shell .member-tab-header { background: var(--color-bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
