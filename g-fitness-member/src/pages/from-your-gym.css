@@ -126,6 +126,8 @@
 .fyg .fyg-reel-title { font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
 /* Front desk, using the same row rhythm as the contact card. */
 .fyg .fyg-shop ul { list-style:none; margin:0; padding:0 16px; border:1px solid var(--fyg-line); border-radius:22px; background:var(--fyg-card); }
+:root:not([data-mode='light']) .fyg .fyg-visit-card,
+:root:not([data-mode='light']) .fyg .fyg-shop ul { background:#000; }
 .fyg .fyg-shop li + li { border-top:1px solid var(--fyg-line); }
 .fyg .fyg-shop li > button { width:100%; display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:12px; align-items:center; padding-block:16px; text-align:left; }
 .fyg .fyg-shop-photo { width:48px; height:48px; border-radius:13px; overflow:hidden; display:grid; place-items:center; background:var(--fyg-tint); color:var(--fyg-ink); }
