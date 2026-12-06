@@ -1,0 +1,18 @@
+/* Android TWA/PWA shell, including dialogs portalled outside #phone-screen. */
+html.cf-installed-android,
+html.cf-installed-android body { touch-action:pan-x pan-y; }
+
+html.cf-installed-android body,
+html.cf-installed-android body * {
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+
+/* Editing and content explicitly marked for copying remain available. */
+html.cf-installed-android body :is(input,textarea,[contenteditable]:not([contenteditable='false']),.selectable,[data-allow-menu]),
+html.cf-installed-android body :is([contenteditable]:not([contenteditable='false']),.selectable,[data-allow-menu]) * {
+  -webkit-user-select:text;
+  user-select:text;
+  -webkit-touch-callout:default;
+}
