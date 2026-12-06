@@ -6,7 +6,8 @@ fs.mkdirSync('.tmp-shots', { recursive: true });
 let fixture = fs.readFileSync('scripts/member-settings-check.js', 'utf8');
 fixture = fixture.slice(fixture.indexOf('async (page) =>')).split('  // ── Redesign, Settings:')[0].replaceAll('localhost:5173', '127.0.0.1:5208');
 const checks = String.raw`
-  let empty = false, failed = false;
+  let empty = false, failed = false, withPhoto = false;
+  let latitude=13.222553, longitude=120.595349;
   DB.gym_settings[0] = {...DB.gym_settings[0], phone:'0917 000 0000', email:'hello@lab.example', address:'Mamburao, Occidental Mindoro'};
   DB.public_trainers = [
     {id:'coach-a',first_name:'Mia',last_name:'Santos',photo_url:null,specialization:'Strength & conditioning'},
@@ -18,7 +19,8 @@ const checks = String.raw`
     const fn=r.request().url().split('/rpc/')[1].split('?')[0];
     const json=data=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data)});
     if(fn==='my_gym_app')return json([{gym_id:'gym-1',gym_name:'Core Fitness Lab',short_name:'Core Fitness Lab',slug:'lab',accent:'emerald',logo_url:null,tagline:'Find your strength. Find your people.',welcome_message:'Your space to move, connect, and feel a little stronger every day.',modules:{coaching:!empty,reels:!empty,shop:!empty,engagement:!empty}}]);
-    if(fn==='my_pinned_announcement')return json(empty?null:pin);
+    if(fn==='my_pinned_announcement')return json(empty?null:{...pin,image_url:withPhoto?'http://127.0.0.1:5208/images/planner-photos/workouts.webp':null});
+    if(fn==='gym_finder')return json(empty?[]:[{id:'gym-1',name:'Core Fitness Lab',slug:'lab',latitude,longitude,address:'Mamburao, Occidental Mindoro',join_policy:'open'}]);
     if(fn==='gym_reels_feed')return json(empty?[]:[1,2,3].map((n)=>({id:'reel-'+n,title:['Movement worth making time for','Start with the basics','A stronger kind of Saturday'][n-1],caption:null,source:'upload',url:'',cover_path:null,video_path:null,author:'Core Fitness Lab',created_at:iso(-n,10),likes:0,liked:false,hidden:false,mine:false,can_manage:false})));
     if(fn==='my_member_hours')return json(empty?[]:[{id:'h1',label:'Quiet training hours',days:[1,2,3,4,5],starts:'10:00',ends:'12:00',open_to_you:true}]);
     if(fn==='shop_catalog')return json(empty?[]:[{id:'s1',name:'Mineral water',price:25,photo_url:null,availability:'available'},{id:'s2',name:'Training towel',price:180,photo_url:null,availability:'sold_out'}]);
@@ -29,11 +31,19 @@ const checks = String.raw`
   await page.addInitScript(()=>window.__CF_NO_TOURS=true);
   await go('/member/from-your-gym',ME);
   const root=page.locator('.fyg');
-  await root.locator('.fyg-hero').waitFor();
-  has('gym identity from records',await root.locator('.fyg-hero h2').textContent()==='Core Fitness Lab');
+  await root.locator('.fyg-destination').waitFor();
+  has('gym identity from records',await root.locator('.fyg-place-title h2').textContent()==='Core Fitness Lab');
+  has('map uses saved gym pin',await root.locator('.fyg-map-open').getAttribute('href').then(v=>v.includes('13.222553,120.595349')));
+  await page.waitForTimeout(1000);
+  has('map is read only',await root.locator('.leaflet-control-zoom').count()===0);
+  const beforeParallax=await root.locator('.fyg-destination').evaluate(e=>e.style.getPropertyValue('--fyg-parallax'));
+  await page.locator('main').evaluate(e=>e.scrollTop=170);await page.waitForTimeout(150);
+  has('cover has actual parallax',await root.locator('.fyg-destination').evaluate(e=>e.style.getPropertyValue('--fyg-parallax'))!==beforeParallax);
   has('pinned announcement and date',await root.locator('.fyg-latest h3').textContent()===pin.title&&await root.locator('time').count()===1);
   has('all gym sections visible',await root.locator('.fyg-ch:visible').count()===6);
   has('real coaches shown',await root.locator('.fyg-coach').count()===3);
+  has('coach scrollbar hidden',await root.locator('.fyg-coaches').evaluate(e=>getComputedStyle(e).scrollbarWidth==='none'&&getComputedStyle(e,'::-webkit-scrollbar').display==='none'));
+  has('coach row still scrolls',await root.locator('.fyg-coaches').evaluate(e=>{e.scrollLeft=80;return e.scrollLeft>0;}));
   has('call and email retained',await root.locator('a[href="tel:09170000000"]').count()===1&&await root.locator('a[href="mailto:hello@lab.example"]').count()===1);
   has('member hours retained',await root.locator('[data-member-hour="Quiet training hours"]').count()===1);
   has('shop stock and prices retained',await root.getByText('Sold out',{exact:true}).count()===1&&await root.locator('.fyg-shop-price').allTextContents().then(a=>a.join(',')==='₱25,₱180'));
@@ -60,11 +70,20 @@ const checks = String.raw`
   await page.locator('main').evaluate(e=>e.scrollTo({top:0,behavior:'instant'}));
   await root.locator('.fyg-jumps').getByRole('button',{name:'Visit',exact:true}).click();
   has('visit shortcut scrolls and focuses section',await root.locator('#gym-visit-title').evaluate(e=>document.activeElement===e&&e.getBoundingClientRect().top>50));
-  has('reduced motion disables page animation',await root.locator('.fyg-hero-copy').evaluate(e=>getComputedStyle(e).animationName==='none'));
+  has('reduced motion disables parallax',await root.locator('.fyg-parallax-layer').evaluate(e=>getComputedStyle(e).transform==='none'));
+  has('reduced motion disables page animation',await root.locator('.fyg-place-details').evaluate(e=>getComputedStyle(e).animationName==='none'));
   await root.locator('.fyg-news-action').click();await page.waitForURL('**/member/week');has('announcement action retained',page.url().endsWith('/member/week'));
   await go('/member/from-your-gym',ME);await root.locator('.fyg-coach').first().click();await page.waitForURL('**/member/trainers');has('coach navigation retained',true);
   await go('/member/from-your-gym',ME);await root.locator('.fyg-poster').click();await page.waitForURL('**/member/reels?reel=reel-1');has('reel opens selected video',true);
   await go('/member/from-your-gym',ME);await root.locator('.fyg-shop-foot button').click();await page.waitForURL('**/member/shop');has('shop navigation retained',true);
+  withPhoto=true;latitude=13.223;longitude=120.596;
+  await go('/member/from-your-gym',ME);
+  has('gym image becomes cover',await root.locator('.fyg-cover.has-photo img.fyg-cover-photo').count()===1);
+  has('map follows changed saved pin',await root.locator('.fyg-location-card .fyg-map-open').getAttribute('href').then(v=>v.includes('13.223,120.596')));
+  await page.locator('main').evaluate(e=>e.scrollTo({top:0,behavior:'instant'}));
+  await page.screenshot({path:'.tmp-shots/gym-photo-cover.png'});
+  await root.locator('.fyg-location-card').scrollIntoViewIfNeeded();await page.waitForTimeout(700);
+  await page.screenshot({path:'.tmp-shots/gym-photo-map.png'});
   empty=true;DB.gym_settings[0]={...DB.gym_settings[0],address:null,phone:null,email:null,opening_time:null,closing_time:null};
   await go('/member/from-your-gym',ME);
   has('empty and disabled sections hidden',await root.locator('.fyg-ch:visible').count()===0);
@@ -82,7 +101,7 @@ const checks = String.raw`
     await new Promise(r=>setTimeout(r,2500));
     browser=await chromium.launch({headless:true,channel:'chrome'});
     const context=await browser.newContext({serviceWorkers:'block'});
-    await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+    await context.route('**/*',r=>(new URL(r.request().url()).hostname==='127.0.0.1'||new URL(r.request().url()).hostname.endsWith('.tile.openstreetmap.org'))?r.continue():r.abort());
     const page=await context.newPage();
     await eval('('+fixture+checks+'\n})')(page);
   } finally {await browser?.close();server.kill();}

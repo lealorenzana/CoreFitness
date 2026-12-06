@@ -1,8 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowRight, ArrowUpRight, Clock, EnvelopeSimple, MapPin, Megaphone, Phone, Play, Storefront, UsersThree } from '@phosphor-icons/react';
 import { Page, PageTitle } from '../components/ui/page';
 import GymMark from '../components/ui/GymMark';
+import GymLocationPreview from '../components/home/GymLocationPreview';
+import { directionsUrl, gymFinder, type FinderGym } from '../lib/api/gyms';
 import ReelsStrip from '../components/home/ReelsStrip';
 import MemberHoursCard from '../components/home/MemberHoursCard';
 import { TodayShopPreview } from '../components/home/TodayExtrasCards';
@@ -41,6 +43,11 @@ export default function FromYourGym() {
   const [pin, setPin] = useState<PinnedAnnouncement | null>(null);
   const [coaches, setCoaches] = useState<PublicTrainer[]>([]);
   const [reelCount, setReelCount] = useState<number | null>(null);
+  const [covers, setCovers] = useState<{url: string; title: string}[]>([]);
+  const [photo, setPhoto] = useState(0);
+  const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
+  const [location, setLocation] = useState<FinderGym | null>(null);
+  const heroRef = useRef<HTMLElement>(null);
   const coachingOn = app ? moduleOn(app, 'coaching') : false;
   const reelsOn = app ? moduleOn(app, 'reels') : false;
   const shopOn = app ? moduleOn(app, 'shop') : false;
@@ -62,9 +69,35 @@ export default function FromYourGym() {
   useEffect(() => {
     if (!reelsOn) return;
     let alive = true;
-    void listReels().then(r => { if (alive) setReelCount(r.length); }, () => undefined);
+    void listReels().then(r => { if (alive) { setReelCount(r.length); setCovers(r.filter(item => item.cover).map(item => ({url: item.cover!, title: item.title})).slice(0, 4)); } }, () => undefined);
     return () => { alive = false; };
   }, [reelsOn]);
+
+  // Read the same published pin written by Settings > Where your gym is. Never geocode an approximate address.
+  useEffect(() => {
+    if (!app) return;
+    let alive = true;
+    void gymFinder(app.gymName).then(gyms => {
+      if (alive) setLocation(gyms.find(g => g.id === app.gymId) ?? null);
+    }, () => undefined);
+    return () => { alive = false; };
+  }, [app]);
+
+  // Move only the cover layer. The page keeps its ordinary scroll, and no content waits for motion.
+  useEffect(() => {
+    const hero = heroRef.current, main = hero?.closest('main');
+    if (!hero || !main) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      const distance = Math.max(-80, Math.min(110, (main.getBoundingClientRect().top - hero.getBoundingClientRect().top) * .22));
+      hero.style.setProperty('--fyg-parallax', media.matches ? '0px' : `${distance}px`);
+    };
+    const scroll = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    paint(); main.addEventListener('scroll', scroll, {passive:true}); media.addEventListener('change', paint);
+    return () => { main.removeEventListener('scroll', scroll); media.removeEventListener('change', paint); cancelAnimationFrame(frame); };
+  }, []);
 
   const name = app?.gymName ?? settings?.gym_name ?? '';
   const hours = settings?.opening_time && settings.closing_time ? `${clock(settings.opening_time)} ${t('to')} ${clock(settings.closing_time)}` : null;
@@ -76,7 +109,12 @@ export default function FromYourGym() {
     const o = settings.opening_time.slice(0, 5), c = settings.closing_time.slice(0, 5);
     return c > o ? now >= o && now < c : now >= o || now < c;
   })();
-  const hasVisit = !!(hours || settings?.address || settings?.phone || settings?.email);
+  const hasPin = location?.latitude != null && location.longitude != null;
+  const hasVisit = !!(hasPin || hours || settings?.address || settings?.phone || settings?.email);
+  const photos = (pin?.image_url ? [{url:pin.image_url,title:pin.title}, ...covers.filter(c => c.url !== pin.image_url)] : covers)
+    .filter(image => !failedPhotos.includes(image.url));
+  const selectedPhoto = photos[Math.min(photo, Math.max(0,photos.length-1))];
+  const mapUrl = location ? directionsUrl(location) : null;
   const jump = (id: string) => {
     const section = document.getElementById(id);
     section?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
@@ -90,20 +128,26 @@ export default function FromYourGym() {
 
   return <Page className="fyg member-compact-page">
     <PageTitle back title={t('From your gym')} hub={false} />
-    {name && <section className="fyg-hero" aria-label={name}>
-      <span className="fyg-hero-orbit" aria-hidden="true" />
-      <div className="fyg-identity"><GymMark name={name} logoUrl={app?.logoUrl} size={44} /><span>{t('Your gym')}</span>
+    <section ref={heroRef} className="fyg-destination" aria-label={name || t('Your gym')}>
+      <div className={`fyg-cover${selectedPhoto ? ' has-photo' : ''}`}>
+        <div className="fyg-parallax-layer">
+          {selectedPhoto ? <img className="fyg-cover-photo" src={selectedPhoto.url} alt={selectedPhoto.title} onError={() => setFailedPhotos(old => old.includes(selectedPhoto.url) ? old : [...old,selectedPhoto.url])} />
+            : hasPin ? <GymLocationPreview gym={location!} />
+            : <div className="fyg-cover-monogram"><GymMark name={name} logoUrl={app?.logoUrl} size={96} /></div>}
+        </div>
+        {!selectedPhoto && hasPin && <a className="fyg-cover-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>}
+        <span className="fyg-cover-label">{selectedPhoto ? t('From your gym') : hasPin ? t('Where your gym is') : t('Your gym')}</span>
         {nowOpen !== null && <span className="fyg-status" data-open={nowOpen}><i aria-hidden="true" />{nowOpen ? t('Open now') : t('Closed')}</span>}
+        {photos.length > 1 && <div className="fyg-photo-tray" role="group" aria-label="Photos from your gym">{photos.map((image,i) => <button key={image.url} type="button" onClick={() => setPhoto(i)} aria-label={`Show ${image.title}`} aria-pressed={i===Math.min(photo,photos.length-1)}><img src={image.url} alt="" /></button>)}</div>}
       </div>
-      <div className="fyg-hero-copy"><h2>{app?.shortName?.trim() || name}</h2>
+      {name && <div className="fyg-place-details">
+        <div className="fyg-place-title"><div><p>{t('Your gym')}</p><h2>{app?.shortName?.trim() || name}</h2></div><GymMark name={name} logoUrl={app?.logoUrl} size={48} /></div>
+        {settings?.address && <p className="fyg-place-address"><MapPin size={15} aria-hidden="true" />{settings.address}</p>}
         {app?.tagline && <p className="fyg-tagline">{app.tagline}</p>}
         {app?.welcomeMessage && <p className="fyg-welcome">{app.welcomeMessage}</p>}
-      </div>
-      <div className="fyg-hero-foot">
-        {settings?.address && <span><MapPin size={15} aria-hidden="true" />{settings.address}</span>}
-        {hasVisit && <button type="button" onClick={() => jump('gym-visit')}>{t('Visit')}<ArrowDown size={16} aria-hidden="true" /></button>}
-      </div>
-    </section>}
+        <div className="fyg-place-actions">{mapUrl && hasPin && <a href={mapUrl} target="_blank" rel="noopener noreferrer">{t('Get directions')}<ArrowUpRight size={17} aria-hidden="true" /></a>}{hasVisit && <button type="button" onClick={() => jump('gym-visit')}>{t('Visit')}<ArrowDown size={16} aria-hidden="true" /></button>}</div>
+      </div>}
+    </section>
     {settingsState === 'loading' && <div className="fyg-loading" role="status" aria-label={t('Loading…')}><span /><span /><span /></div>}
     {settingsState === 'failed' && <p className="fyg-note" role="status">{t('Gym details could not be loaded. Please try again later.')}</p>}
     <nav className="fyg-jumps" aria-label={t('Explore your gym')}>
@@ -124,6 +168,7 @@ export default function FromYourGym() {
       </article>
     </Chapter>}
     <Chapter id="gym-visit" title={t('Visit')} icon={<MapPin size={19} />}>
+      {hasPin && selectedPhoto && <div className="fyg-location-card"><GymLocationPreview gym={location!} /><div><span><strong>{name}</strong><small>{settings?.address || location?.address}</small></span><a href={mapUrl!} target="_blank" rel="noopener noreferrer" aria-label={t('Get directions')}><ArrowUpRight size={20} aria-hidden="true" /></a></div></div>}
       {hasVisit && <div className="fyg-visit-card"><dl className="fyg-facts">
         {hours && <div className="fyg-hours"><dt><Clock size={18} aria-hidden="true" />{t('Open')}</dt><dd>{hours}</dd>
           {settings?.opening_time && settings.closing_time && <dd className="fyg-hours-note">{nowOpen ? `${t('Open now')} · ${t('until')} ${clock(settings.closing_time)}` : `${t('Closed')} · ${t('opens')} ${clock(settings.opening_time)}`}</dd>}
