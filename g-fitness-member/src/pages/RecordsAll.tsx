@@ -2,18 +2,19 @@ import { Fragment, useEffect, useState } from 'react';
 import { Dumbbell, Timer } from 'lucide-react';
 import { Page, PageTitle } from '../components/ui/page';
 import { SkeletonList } from '../components/ui/Skeleton';
+import { TextTabs } from '../components/ui/noc';
 import Pager from '../components/ui/Pager';
 import { usePaged } from '../hooks/usePaging';
 import { useUrlState } from '../hooks/useUrlState';
 import { getCurrentMemberId } from '../services/bookingService';
 import { personalRecords, recordValue, type Record_ } from '../lib/api/records';
 import './member-history-timeline.css';
-import '../components/you/reward-theme.css';
+import './sessions.css';
 import './records-all.css';
 
 const FILTERS = { all: 'All', weight: 'Weight', duration: 'Duration' } as const;
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
-const DAY_LABEL = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
+const DAY_LABEL = new Intl.DateTimeFormat('en-US', { month: 'short', weekday: 'short' });
 const LATEST = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
 export default function RecordsAll() {
@@ -33,31 +34,25 @@ export default function RecordsAll() {
   const paged = usePaged(visible, undefined, filter);
 
   return (
-    <Page className="member-compact-page records-history-page">
+    <Page className="sessions-page records-history-page" dockClear={false}>
       <PageTitle back hub={false} fallback="/member/records" title="Personal records" />
       {records === undefined ? <SkeletonList />
         : records === null ? <p className="records-history-empty">Your records could not be loaded just now.</p>
         : (
           <>
-            <section className="records-history-summary" aria-labelledby="records-summary-title">
-              <div>
-                <h2 id="records-summary-title">Records logged</h2>
-                <b>{records.length}</b>
-              </div>
-              <dl>
-                <div><dt>Exercises</dt><dd>{new Set(records.map(record => record.exerciseName)).size}</dd></div>
-                {records[0] && <div><dt>Latest record</dt><dd>{LATEST.format(new Date(records[0].achievedAt))}</dd></div>}
-              </dl>
-            </section>
-            <section aria-labelledby="record-history-title">
-              <div className="records-history-history-head">
+            <div className="sessions-filter-panel">
+              <TextTabs<keyof typeof FILTERS> label="Record type"
+                tabs={(Object.keys(FILTERS) as (keyof typeof FILTERS)[]).map(id => ({ id, label: FILTERS[id], count: id === 'all' ? records.length : records.filter(row => row.kind === id).length }))}
+                active={filter} onChange={setFilter} />
+            </div>
+            <section className="sessions-activity-panel" aria-labelledby="record-history-title">
+              <div className="sessions-activity-heading">
                 <h2 id="record-history-title">Record history</h2>
-                {records.length > 0 && <div className="records-history-filters" role="group" aria-label="Record type">
-                  {(Object.keys(FILTERS) as (keyof typeof FILTERS)[]).map(kind => (
-                    <button key={kind} type="button" aria-pressed={filter === kind} onClick={() => setFilter(kind)}>{FILTERS[kind]}</button>
-                  ))}
-                </div>}
+                <span>{visible?.length ?? 0} {visible?.length === 1 ? 'record' : 'records'}</span>
               </div>
+              {records.length > 0 && <p className="sessions-activity-meta">
+                {new Set(records.map(record => record.exerciseName)).size} exercises · Latest record {LATEST.format(new Date(records[0].achievedAt))}
+              </p>}
               {paged.rows.length === 0 && <p className="records-history-empty">
                 {records.length ? `No ${FILTERS[filter].toLowerCase()} records yet.` : 'Your personal bests will appear here as you log workouts.'}
               </p>}
@@ -68,7 +63,7 @@ export default function RecordsAll() {
                 return (
                   <Fragment key={record.id}>
                     {(!previous || MONTH.format(new Date(previous.achievedAt)) !== month) && (
-                      <h3 className="records-history-month">{month}</h3>
+                      <h3 className="sessions-month-heading">{month}</h3>
                     )}
                     <article className="member-history-row records-history-row" data-kind={record.kind}>
                       <div className="member-history-date">
@@ -78,7 +73,7 @@ export default function RecordsAll() {
                         </time>
                       </div>
                       <div className="member-history-entry">
-                        <span className="records-history-token" aria-hidden="true">
+                        <span className="member-history-avatar" aria-hidden="true">
                           {record.kind === 'weight' ? <Dumbbell size={17} /> : <Timer size={17} />}
                         </span>
                         <div className="member-history-copy">
