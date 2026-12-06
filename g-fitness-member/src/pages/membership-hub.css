@@ -169,3 +169,12 @@
 .membership-circle-actions { padding: 14px 10px; border: 1px solid var(--color-separator); border-radius: 20px; background: var(--surface-solid, var(--color-surface)); gap: 14px 8px; }
 .membership-circle-actions > :is(a,button) { color: var(--color-text-primary); }
 .membership-circle-actions > :is(a,button) > span { background: color-mix(in srgb, var(--color-primary) 12%, var(--surface-solid, var(--color-surface))); border-color: color-mix(in srgb, var(--color-primary) 28%, transparent); }
+
+/* Account uses Training's open tabs and equal shortcut grid. */
+.member-clean-shell main .membership-tabs > [role="tablist"] { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; gap: 4px !important; margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--color-separator); border-radius: 0; background: transparent; }
+.member-clean-shell main .membership-tabs [role="tab"] { display: grid; place-content: center; min-height: 48px; min-width: 0; padding: 0 3px !important; border-radius: 0; background: transparent; font-size: 12px; }
+.member-clean-shell main .membership-tabs [role="tab"][aria-selected="true"] { color: var(--color-primary-300) !important; background: transparent; font-weight: 700 !important; }
+.member-clean-shell main .membership-tabs .noc-underline { display: block; background: var(--color-primary) !important; box-shadow: none !important; }
+.membership-shortcuts { grid-auto-rows: 1fr; }
+.membership-shortcuts > :is(.membership-shortcut,.membership-circle-actions) { min-height: 180px; height: 100%; box-sizing: border-box; }
+@media (max-width: 350px) { .member-clean-shell main .membership-tabs [role="tab"] { font-size: 11px; } .membership-tabs [role="tab"] > span { gap: 3px !important; } }

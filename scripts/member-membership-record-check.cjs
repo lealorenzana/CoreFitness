@@ -4,6 +4,8 @@ const checks=String.raw`
   DB.membership_events=[{id:'freeze-1',member_id:MEMBER,kind:'freeze',reason:'Travel',created_at:iso(-10,10)}];
   await page.addInitScript(()=>window.__CF_NO_TOURS=true);await go('/member/membership',ME);
   has('one Records shortcut',await page.getByRole('link',{name:/Records Payments/}).count()===1);
+  has('shortcut boxes equal size',await page.locator('.membership-shortcuts').evaluate(e=>{const a=[...e.children].map(x=>x.getBoundingClientRect());return a.every(x=>Math.abs(x.height-a[0].height)<1&&Math.abs(x.width-a[0].width)<1)}));
+  has('Training style account tabs',await page.locator('.membership-tabs [role=tablist]').evaluate(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(e).borderRadius==='0px'));
   has('bottom details removed',await page.locator('.membership-options-record').count()===0);
   await page.getByRole('button',{name:'Details',exact:true}).click();
   const record=page.locator('.membership-options-record');await record.waitFor();

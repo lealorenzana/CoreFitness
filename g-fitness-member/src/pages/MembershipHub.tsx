@@ -7,7 +7,7 @@ import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  CaretRight, Check, Minus, Receipt, CalendarDots, FileText, Info, Pause, X,
+  CaretRight, Check, Minus, Receipt, CalendarDots, FileText, Info, Pause, X, IdentificationCard, ChartLineUp, Trophy,
 } from '@phosphor-icons/react';
 import { Page } from '../components/ui/page';
 import '../components/ui/page-hero.css';
@@ -181,14 +181,14 @@ export default function MembershipHub() {
       </button>
 
       {offered.length > 1 && (
-        <TextTabs<YouTab> label="Account"
+        <div className="membership-tabs"><TextTabs<YouTab> label="Account"
           tabs={[
-            { id: 'membership' as const, label: 'Membership' },
-            { id: 'progress' as const, label: 'Progress' },
-            { id: 'badges' as const, label: 'Achievements' },
+            { id: 'membership' as const, label: 'Membership', icon: <IdentificationCard size={15} /> },
+            { id: 'progress' as const, label: 'Progress', icon: <ChartLineUp size={15} /> },
+            { id: 'badges' as const, label: 'Achievements', icon: <Trophy size={15} /> },
           ].filter((x) => offered.includes(x.id))}
           active={tab}
-          onChange={(next) => setParams((old) => { const q = new URLSearchParams(old); q.set('tab', next); return q; }, { replace: true })} />
+          onChange={(next) => setParams((old) => { const q = new URLSearchParams(old); q.set('tab', next); return q; }, { replace: true })} /></div>
       )}
 
       {tab === 'progress' && <ProgressTab />}
