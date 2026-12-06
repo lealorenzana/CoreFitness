@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowUpRight, BookmarkSimple, Books, Barbell, Globe, MagnifyingGlass, SlidersHorizontal, Video,
+  ArrowUpRight, BookmarkSimple, Books, Barbell, Globe, MagnifyingGlass, SlidersHorizontal, Video,
 } from '@phosphor-icons/react';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { toast } from '../components/ui/Toast';
@@ -15,7 +15,7 @@ import {
 } from '../lib/api/savedResources';
 import { getCurrentMemberId, getExperienceLevel, type ExperienceLevel } from '../services/bookingService';
 import type { ClassLevel } from '../types/db';
-import { Page } from '../components/ui/page';
+import { Page, PageTitle } from '../components/ui/page';
 import { Chip, StatusPill } from '../components/ui/noc';
 import { CLAMP_2 } from '../components/ui/styles';
 import ExerciseLibrary from './workouts/ExerciseLibrary';
@@ -144,7 +144,6 @@ function ResourceRow({
 }
 
 export default function Workouts() {
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [resources, setResources] = useState<WorkoutResourceRow[]>([]);
   const [saved, setSaved] = useState<SavedResource[] | null>(null);
@@ -239,14 +238,14 @@ export default function Workouts() {
   );
 
   return (
-    <Page className="member-learning-library">
-      <div className="learning-sticky-header">
-      <header className="learning-header"><div className="learning-topbar"><button type="button" aria-label="Back to Workout" onClick={() => navigate('/member/book-class?tab=workout')}><ArrowLeft size={18} /></button><h1>Exercise library</h1><Books size={20} aria-hidden="true" /></div></header>
+    <Page className="member-learning-library member-compact-page exercise-record-page">
+      <PageTitle back hub={false} fallback="/member/book-class?tab=workout" title="Exercise library" />
+      <div className="exercise-library-tabs">
       <div className="learning-tabs" role="group" aria-label="Learning library sections">{([
-        ['exercises', 'Guides', Barbell], ['library', 'Resources', Books], ...(saved ? [['saved', 'Saved', BookmarkSimple] as const] : []),
+        ['exercises', 'Exercises', Barbell], ['library', 'Resources', Books], ...(saved ? [['saved', 'Saved', BookmarkSimple] as const] : []),
       ] as const).map(([id, label, Icon]) => <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id)}><Icon size={17} weight={tab === id ? 'duotone' : 'regular'} /><span>{label}</span>{id === 'saved' && <small>{savedRows.length}</small>}</button>)}</div>
       </div>
-      <div className="learning-section-intro" data-section={tab}><h2>{tab === 'exercises' ? 'Explore the movements' : tab === 'saved' ? 'Your reading list' : 'Watch, read, learn'}</h2><p>{tab === 'exercises' ? 'Choose a muscle group, then open an exercise for its guide.' : tab === 'saved' ? 'Guides and videos bookmarked for another visit.' : 'Resources selected by your gym, credited to their creators.'}</p></div>
+      {tab !== 'exercises' && <div className="learning-section-intro" data-section={tab}><h2>{tab === 'saved' ? 'Your reading list' : 'Watch, read, learn'}</h2><p>{tab === 'saved' ? 'Guides and videos bookmarked for another visit.' : 'Resources selected by your gym, credited to their creators.'}</p></div>}
       <div className={`learning-content learning-content--${tab}`}>
       {tab === 'exercises' ? (
         <ExerciseLibrary memberId={memberId} />
