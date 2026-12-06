@@ -1,0 +1,20 @@
+/* Progress only: a solid weekly-streak widget, shared sheet behavior stays separate. */
+:root[data-mode] .plab-streak-open .streak-summary-widget { padding: 18px 18px 0; border: 0; border-radius: 20px; color: var(--on-secondary,#16130b); background: var(--color-secondary); box-shadow: none; }
+.plab-streak-open .streak-summary-widget .streak-summary-heading { font-size: 10px; font-weight: 700; letter-spacing: .07em; color: inherit; }
+.plab-streak-open .streak-summary-widget .streak-summary-heading > svg { color: inherit; }
+.plab-streak-open .streak-summary-widget .streak-summary-heading > span { padding: 5px 9px; border-radius: 999px; font-size: 10px; letter-spacing: 0; background: #00000012; color: inherit; }
+.plab-streak-open .streak-summary-widget .streak-summary-main { position: relative; min-height: 105px; padding: 20px 0 10px; gap: 16px; }
+.plab-streak-open .streak-summary-widget .streak-summary-main > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.plab-streak-open .streak-summary-widget .streak-summary-number { font-size: 58px; font-weight: 750; line-height: .95; letter-spacing: -.045em; color: inherit; }
+.plab-streak-open .streak-summary-widget .streak-summary-main > div > span { font-size: 13px; font-weight: 600; color: inherit; }
+.plab-streak-open .streak-summary-widget .streak-story-art { width: 76px; height: 82px; margin: 0; flex: none; }
+.plab-streak-open .streak-summary-widget .streak-summary-caption { color: inherit; opacity: .85; font-size: 12px; line-height: 1.55; margin: 8px 0 18px; max-width: 31ch; }
+.plab-streak-open .streak-summary-widget .streak-summary-stats { margin: 0 -18px; border-top: 1px solid #00000020; background: #00000008; }
+.plab-streak-open .streak-summary-widget .streak-summary-stats > div { display: grid; grid-template-columns: 14px minmax(0,1fr); align-items: center; gap: 4px 6px; padding: 13px 18px; color: inherit; }
+.plab-streak-open .streak-summary-widget .streak-summary-stats > div + div { border-left: 1px solid #00000020; }
+.plab-streak-open .streak-summary-widget .streak-summary-stats > div > span { font-size: 10px; color: inherit; opacity: .8; }
+.plab-streak-open .streak-summary-widget .streak-summary-stats strong { grid-column: 2; margin: 0; font-size: 14px; color: inherit; }
+
+:root[data-mode] .plab-streak-open .streak-summary-widget .streak-summary-stats { background: var(--color-secondary); }
+:root[data-mode] .plab-streak-open .streak-summary-widget .streak-summary-stats > div { background: transparent; }
+.plab-streak-open .streak-summary-widget .streak-summary-stats svg { color: inherit; }

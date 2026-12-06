@@ -1,5 +1,8 @@
 import type { Progression } from '../../lib/api/achievements';
-import type { StreakCard } from '../../lib/api/streak';
+import { TIER_LABEL, flameTier, type StreakCard } from '../../lib/api/streak';
+import { CalendarBlank, Flame, Trophy } from '@phosphor-icons/react';
+import '../streak/streak-settings.css';
+import './progress-streak-card.css';
 
 /**
  * The week streak and the counts behind it, drawn as lab instruments (2026-12-05):
@@ -39,8 +42,6 @@ export default function ProgressRail({ prog, streak, streaksOn }: { prog: Progre
   const current = prog.currentWeekStreak;
   const best = Math.max(prog.bestWeekStreak, current);
   const target = streak?.target ?? 2;
-  // The flask fills to the streak against your best; an empty record is an empty flask.
-  const fill = best > 0 ? current / best : 0;
   const member = daysSince(prog.memberSince);
   const gauges = [
     { value: prog.trainingDays, label: `training days, ${prog.verifiedDays} checked in`,
@@ -71,35 +72,26 @@ export default function ProgressRail({ prog, streak, streaksOn }: { prog: Progre
   return (
     <div className="plab-rail">
       {streaksOn ? (
-        <section className="plab-card plab-streak" data-plab="streak" aria-labelledby="plab-streak-h">
-          <header className="plab-band"><h3 id="plab-streak-h">Gym streak</h3>{best > 0 && <span>Best {best}</span>}</header>
-          <div className="plab-streak-body">
-          <div className="plab-streak-copy">
-            <p className="plab-streak-num"><b>{current}</b> {plural(current, 'week', 'weeks')} in a row</p>
-            <p className="plab-small">
-              {current === 0
-                ? `Train ${target} days in a week to start a streak.`
-                : `${target} or more training days, check-ins or logged workouts, in each of those weeks.`}
-              {prog.bestWeekStreak > current && ` Your best is ${prog.bestWeekStreak}.`}
-            </p>
+        <section className="plab-streak plab-streak-open" data-plab="streak" aria-labelledby="plab-streak-h">
+          {/* The streak page's own hero (owner, 2026-12-06), set open on the page like Attendance. */}
+          <header className="plab-band"><h3 id="plab-streak-h">Gym streak</h3></header>
+          <div className="streak-settings-content">
+          <div className="streak-summary-widget">
+            <div className="streak-summary-heading"><Flame size={15} weight="fill" aria-hidden />YOUR CONSISTENCY<span>{streak?.frozen ? 'Paused' : TIER_LABEL[flameTier(current)]}</span></div>
+            <div className="streak-summary-main">
+              <div><strong className="streak-summary-number">{current}</strong><span>{plural(current, 'week in a row', 'weeks in a row')}</span></div>
+              <span className="streak-story-art" data-state={streak?.frozen ? 'frozen' : current > 0 || (streak && streak.daysThisWeek >= target) ? 'lit' : 'resting'} aria-hidden>
+                <picture><source media="(prefers-reduced-motion: reduce)" srcSet="/images/streak-flame-companion.png" /><img src="/images/streak-flame-idle.gif" alt="" /></picture>
+              </span>
+            </div>
+            <p className="streak-summary-caption">{streak?.frozen ? 'Your progress is safe while your membership is frozen.' : current === 0 ? `Train ${target} days in a week to start a streak.` : `${target} or more training days, check-ins or logged workouts, in each of those weeks.`}</p>
+            <div className="streak-summary-stats">
+              <div><Trophy size={14} aria-hidden /><span>Best streak</span><strong>{best} {plural(best, 'week', 'weeks')}</strong></div>
+              <div><CalendarBlank size={14} aria-hidden /><span>Target</span><strong>{target} days</strong></div>
+            </div>
           </div>
-          <svg className="plab-flask" viewBox="0 0 120 150" role="img"
-            aria-label={best > 0 ? `${current} of your best ${best} weeks` : 'No streak yet'}>
-            <defs>
-              <clipPath id="plab-flask-clip"><path d="M46 10h28v38l34 74a14 14 0 0 1-13 20H25a14 14 0 0 1-13-20l34-74z" /></clipPath>
-            </defs>
-            <g clipPath="url(#plab-flask-clip)">
-              <rect className="plab-flask-glass" x="0" y="0" width="120" height="150" />
-              <g className="plab-liquid" style={{ transform: `translateY(${142 - fill * 110}px)` }}>
-                <path className="plab-wave" d="M-120 6 Q-105 0 -90 6 T-60 6 T-30 6 T0 6 T30 6 T60 6 T90 6 T120 6 T150 6 T180 6 T210 6 T240 6 V160 H-120Z" />
-                {fill > 0 && <><circle className="plab-bubble" cx="48" cy="40" r="3" /><circle className="plab-bubble b2" cx="68" cy="56" r="2.2" /><circle className="plab-bubble b3" cx="58" cy="30" r="1.8" /></>}
-              </g>
-            </g>
-            <path className="plab-flask-line" d="M46 10h28v38l34 74a14 14 0 0 1-13 20H25a14 14 0 0 1-13-20l34-74z" />
-            <path className="plab-flask-line" d="M40 10h40" />
-            {[0.25, 0.5, 0.75].map((f) => <line key={f} className="plab-tick" x1="78" x2="86" y1={142 - f * 110} y2={142 - f * 110} />)}
-            {best > 0 && <text className="plab-flask-best" x="60" y="27" textAnchor="middle">best {best}</text>}
-          </svg>
+          </div>
+          <div className="plab-streak-body">
           {streak && (
             <div className="plab-vials" aria-label={`This week: ${streak.daysThisWeek} of ${target} days`}>
               <p className="plab-small">This week <b>{streak.daysThisWeek} of {target} days</b></p>
