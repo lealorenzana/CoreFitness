@@ -1,0 +1,12 @@
+.body-widgets .body-measurement-summary { display:grid; gap:15px; width:100%; padding:17px; border:1px solid var(--color-hairline); border-radius:20px; background:var(--color-bg); color:var(--color-text-primary); text-align:left; }
+.body-measurement-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.body-measurement-top > span { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:650; }
+.body-measurement-top svg { color:var(--color-primary-300); }
+.body-measurement-top strong { font-size:25px; line-height:1; letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
+.body-measurement-top small { font-size:13px; font-weight:400; color:var(--color-text-muted); }
+.body-measurement-bottom { display:flex; align-items:center; gap:16px; padding-top:13px; border-top:1px solid var(--color-hairline); }
+.body-measurement-progress { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:3px; flex:1; min-width:60px; }
+.body-measurement-progress i { height:5px; border-radius:9px; background:var(--color-surface-high); }
+.body-measurement-progress i[data-measured=true] { background:var(--color-primary); }
+.body-measurement-bottom > span:last-child { color:var(--color-text-secondary); font-size:11px; white-space:nowrap; }
+.body-measurement-summary:focus-visible { outline:2px solid var(--color-primary-300); outline-offset:3px; }

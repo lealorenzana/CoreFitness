@@ -12,6 +12,7 @@ import '../../settings-widgets.css';
 import '../../../components/layout/more-bento.css';
 import '../body-record.css';
 import '../body-reading-form.css';
+import '../body-measurement-widget.css';
 import { useMemberId } from '../hooks/useMemberId';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { toast } from '../../../components/ui/Toast';
@@ -451,14 +452,17 @@ export default function BodyProgressTab({ openLogOnMount = false, editId = null 
           </span>
         </button>
 
-        <button type="button" className="mb-count settings-sharing" data-tone="light" data-wide
-          onClick={() => pick('measurements')}>
-          <span className="mb-widget-head"><span className="mb-count-icon"><Ruler size={15} aria-hidden /></span>Measurements</span>
-          <strong>{measuredSites}<span> / 9</span></strong>
-          <span className="settings-meter" aria-hidden="true">
-            {Object.values(mapData).map((v, i) => <i key={i} data-on={v.latest != null} />)}
+        <button type="button" className="body-measurement-summary" onClick={() => pick('measurements')}>
+          <span className="body-measurement-top">
+            <span><Ruler size={17} aria-hidden />Measurements</span>
+            <strong>{measuredSites}<small> / 9</small></strong>
           </span>
-          <small>Parts measured · tap one on the figure</small>
+          <span className="body-measurement-bottom">
+            <span className="body-measurement-progress" aria-hidden="true">
+              {Object.values(mapData).map((v, i) => <i key={i} data-measured={v.latest != null} />)}
+            </span>
+            <span>View measurements <span aria-hidden>↗</span></span>
+          </span>
         </button>
       </div>
 
