@@ -4,7 +4,7 @@ import { ArrowDown, ArrowRight, ArrowUpRight, Clock, EnvelopeSimple, MapPin, Meg
 import { Page, PageTitle } from '../components/ui/page';
 import GymMark from '../components/ui/GymMark';
 import GymLocationPreview from '../components/home/GymLocationPreview';
-import { directionsUrl, gymFinder, type FinderGym } from '../lib/api/gyms';
+import { directionsUrl, gymLocation, type FinderGym } from '../lib/api/gyms';
 import ReelsStrip from '../components/home/ReelsStrip';
 import MemberHoursCard from '../components/home/MemberHoursCard';
 import { TodayShopPreview } from '../components/home/TodayExtrasCards';
@@ -43,7 +43,7 @@ export default function FromYourGym() {
   const [pin, setPin] = useState<PinnedAnnouncement | null>(null);
   const [coaches, setCoaches] = useState<PublicTrainer[]>([]);
   const [reelCount, setReelCount] = useState<number | null>(null);
-  const [location, setLocation] = useState<FinderGym | null>(null);
+  const [location, setLocation] = useState<Pick<FinderGym, 'name' | 'latitude' | 'longitude' | 'address'> | null>(null);
   const heroRef = useRef<HTMLElement>(null);
   const coachingOn = app ? moduleOn(app, 'coaching') : false;
   const reelsOn = app ? moduleOn(app, 'reels') : false;
@@ -74,8 +74,8 @@ export default function FromYourGym() {
   useEffect(() => {
     if (!app) return;
     let alive = true;
-    void gymFinder(app.gymName).then(gyms => {
-      if (alive) setLocation(gyms.find(g => g.id === app.gymId) ?? null);
+    void gymLocation(app.gymId).then(pin => {
+      if (alive) setLocation(pin ? { ...pin, name: app.gymName, address: null } : null);
     }, () => undefined);
     return () => { alive = false; };
   }, [app]);
@@ -123,15 +123,14 @@ export default function FromYourGym() {
   return <Page className="fyg member-compact-page">
     <PageTitle back title={t('From your gym')} hub={false} />
     <section ref={heroRef} className="fyg-destination" aria-label={name || t('Your gym')}>
-      <div className="fyg-cover">
+      {hasPin && <div className="fyg-cover">
         <div className="fyg-parallax-layer">
-          {hasPin ? <GymLocationPreview gym={location!} />
-            : <div className="fyg-cover-monogram"><GymMark name={name} logoUrl={app?.logoUrl} size={96} /></div>}
+          <GymLocationPreview gym={location!} />
         </div>
         {hasPin && <a className="fyg-cover-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>}
         <span className="fyg-cover-label">{hasPin ? t('Where your gym is') : t('Your gym')}</span>
         {nowOpen !== null && <span className="fyg-status" data-open={nowOpen}><i aria-hidden="true" />{nowOpen ? t('Open now') : t('Closed')}</span>}
-      </div>
+      </div>}
       {name && <div className="fyg-place-details">
         <div className="fyg-place-title"><div><p>{t('Your gym')}</p><h2>{app?.shortName?.trim() || name}</h2></div><GymMark name={name} logoUrl={app?.logoUrl} size={48} /></div>
         {settings?.address && <p className="fyg-place-address"><MapPin size={15} aria-hidden="true" />{settings.address}</p>}

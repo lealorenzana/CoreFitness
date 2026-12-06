@@ -5,7 +5,7 @@ import { MapPin } from '@phosphor-icons/react';
 import { directionsUrl, type FinderGym } from '../../lib/api/gyms';
 
 /** A noninteractive map preview of the existing gym pin. Scrolling always belongs to the page. */
-export default function GymLocationPreview({ gym }: { gym: FinderGym }) {
+export default function GymLocationPreview({ gym }: { gym: Pick<FinderGym, 'name' | 'latitude' | 'longitude' | 'address'> }) {
   const box = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   useEffect(() => {

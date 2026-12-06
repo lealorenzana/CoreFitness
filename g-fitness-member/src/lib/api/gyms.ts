@@ -124,6 +124,15 @@ export interface FinderGym extends PublicGym {
   address: string | null;
 }
 
+/** The selected gym's saved pin, including gyms hidden from public discovery. RLS limits the read. */
+export async function gymLocation(gymId: string): Promise<{ latitude: number; longitude: number } | null> {
+  const { data, error } = await supabase.from('gyms').select('latitude, longitude').eq('id', gymId).maybeSingle();
+  if (error) throw error;
+  if (data?.latitude == null || data.longitude == null) return null;
+  const latitude = Number(data.latitude), longitude = Number(data.longitude);
+  return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+}
+
 /**
  * Every active gym for "Find your gym" (0182's `gym_finder`), so each row can
  * say what to do. Before 0182 it falls back to the listed gyms (all "open").

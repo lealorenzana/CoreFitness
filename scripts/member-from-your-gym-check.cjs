@@ -20,13 +20,14 @@ const checks = String.raw`
     const json=data=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data)});
     if(fn==='my_gym_app')return json([{gym_id:'gym-1',gym_name:'Core Fitness Lab',short_name:'Core Fitness Lab',slug:'lab',accent:'emerald',logo_url:null,tagline:'Find your strength. Find your people.',welcome_message:'Your space to move, connect, and feel a little stronger every day.',modules:{coaching:!empty,reels:!empty,shop:!empty,engagement:!empty}}]);
     if(fn==='my_pinned_announcement')return json(empty?null:{...pin,image_url:withPhoto?'http://127.0.0.1:5208/images/planner-photos/workouts.webp':null});
-    if(fn==='gym_finder')return json(empty?[]:[{id:'gym-1',name:'Core Fitness Lab',slug:'lab',latitude,longitude,address:'Mamburao, Occidental Mindoro',join_policy:'open'}]);
+    if(fn==='gym_finder')return json([]);
     if(fn==='gym_reels_feed')return json(empty?[]:[1,2,3].map((n)=>({id:'reel-'+n,title:['Movement worth making time for','Start with the basics','A stronger kind of Saturday'][n-1],caption:null,source:'upload',url:'',cover_path:null,video_path:null,author:'Core Fitness Lab',created_at:iso(-n,10),likes:0,liked:false,hidden:false,mine:false,can_manage:false})));
     if(fn==='my_member_hours')return json(empty?[]:[{id:'h1',label:'Quiet training hours',days:[1,2,3,4,5],starts:'10:00',ends:'12:00',open_to_you:true}]);
     if(fn==='shop_catalog')return json(empty?[]:[{id:'s1',name:'Mineral water',price:25,photo_url:null,availability:'available'},{id:'s2',name:'Training towel',price:180,photo_url:null,availability:'sold_out'}]);
     if(fn==='current_gym_goal')return json(empty?[]:[{id:'goal-1',title:'500 days of showing up',metric:'training_days',target:500,progress:328,contributors:42,mine:7,reached:false,reward_points:20,starts_on:dstr(-20),ends_on:dstr(10)}]);
     return r.fallback();
   });
+  await page.route('**/rest/v1/gyms?**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(empty?null:{latitude,longitude})}));
   await page.route('**/rest/v1/gym_settings?**',r=>failed?r.fulfill({status:500,contentType:'application/json',body:JSON.stringify({message:'Fixture unavailable'})}):r.fallback());
   await page.addInitScript(()=>window.__CF_NO_TOURS=true);
   await go('/member/from-your-gym',ME);
@@ -78,7 +79,7 @@ const checks = String.raw`
   await go('/member/from-your-gym',ME);await root.locator('.fyg-shop-foot button').click();await page.waitForURL('**/member/shop');has('shop navigation retained',true);
   withPhoto=true;latitude=13.223;longitude=120.596;
   await go('/member/from-your-gym',ME);
-  has('announcement image stays in news only',await root.locator('.fyg-latest > img').count()===1&&await root.locator('.fyg-cover img,.fyg-photo-tray').count()===0);
+  has('announcement image stays in news only',await root.locator('.fyg-latest > img').count()===1&&await root.locator('.fyg-cover-photo,.fyg-photo-tray').count()===0);
   has('map follows changed saved pin',await root.locator('.fyg-cover .fyg-map-open').getAttribute('href').then(v=>v.includes('13.223,120.596')));
   await page.locator('main').evaluate(e=>e.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:'.tmp-shots/gym-photo-cover.png'});
@@ -87,6 +88,7 @@ const checks = String.raw`
   empty=true;DB.gym_settings[0]={...DB.gym_settings[0],address:null,phone:null,email:null,opening_time:null,closing_time:null};
   await go('/member/from-your-gym',ME);
   has('empty and disabled sections hidden',await root.locator('.fyg-ch:visible').count()===0);
+  has('no oversized logo when pin is absent',await root.locator('.fyg-cover').count()===0);
   has('empty navigation hidden',!(await root.locator('.fyg-jumps').isVisible()));
   await page.screenshot({path:'.tmp-shots/gym-empty.png'});
   failed=true;await go('/member/from-your-gym',ME);
