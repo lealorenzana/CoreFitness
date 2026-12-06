@@ -2,3 +2,9 @@
    come from sessions.css and member-history-timeline.css; only what a statement adds lives here. */
 .activity-page .sessions-filter-panel [role='tablist'] { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .activity-amount { display: block; margin-top: 6px; font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.records-payments { display:flex; flex-direction:column; gap:18px; }
+.records-receipt-link { display:inline-flex; align-items:center; min-height:44px; color:var(--color-primary-300); font-size:12px; font-weight:650; text-decoration:underline; text-underline-offset:4px; }
+.records-receipt-link:focus-visible { outline:2px solid var(--color-primary-300); outline-offset:2px; }
+
+.activity-page { min-width: 0; overflow-x: clip; }
+.activity-page .sessions-filter-panel { min-width: 0; max-width: 100%; }

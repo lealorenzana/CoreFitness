@@ -5,7 +5,7 @@ function peso(n: number): string {
   return `₱${n.toLocaleString('en-PH')}`;
 }
 
-export type Filter = 'all' | 'points' | 'payments';
+export type Filter = 'all' | 'points' | 'payments' | 'membership';
 
 /**
  * One line of the statement. Identical entries on the same day fold into one —
@@ -13,6 +13,7 @@ export type Filter = 'all' | 'points' | 'payments';
  */
 export interface Line {
   key: string;
+  paymentId?: string;
   at: string;
   title: string;
   sub: string | null;
@@ -42,7 +43,7 @@ export function toLines(rows: ActivityRow[]): Line[] {
           : a.status === 'fulfilled' ? 'Collected at the desk' : 'Approved — collect at the desk',
         amount: `−${a.points}`, tone: 'var(--color-text-muted)', base: '', count: 1, points: 0 });
     } else if (a.kind === 'paid') {
-      out.push({ key: `p:${a.at}`, at: a.at, kind: a.kind, title: `Payment · ${a.method}`,
+      out.push({ key: `p:${a.paymentId ?? a.at}`, paymentId:a.paymentId, at: a.at, kind: a.kind, title: `Payment · ${a.method}`,
         // Paid in the app through PayMongo (0192) is not something the desk recorded.
         sub: /^PayMongo/i.test(a.method ?? '') ? 'Paid in the app' : 'Recorded at the desk',
         amount: peso(a.amount), tone: 'var(--color-text-primary)', base: '', count: 1, points: 0 });
@@ -59,5 +60,5 @@ export function toLines(rows: ActivityRow[]): Line[] {
 export function matchesFilter(a: ActivityRow, filter: Filter): boolean {
   return filter === 'all' ? true
     : filter === 'points' ? a.kind === 'earned' || a.kind === 'spent'
-    : a.kind === 'paid';
+    : filter === 'membership' ? a.kind === 'membership' : a.kind === 'paid';
 }

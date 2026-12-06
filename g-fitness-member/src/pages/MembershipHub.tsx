@@ -7,7 +7,7 @@ import { useGymApp } from '../hooks/useGymApp';
 import { moduleOn } from '../lib/gymApp';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  CaretRight, Check, ClockCounterClockwise, Minus, Receipt, CalendarDots, FileText,
+  CaretRight, Check, Minus, Receipt, CalendarDots, FileText, Info, Pause, X,
 } from '@phosphor-icons/react';
 import { Page } from '../components/ui/page';
 import '../components/ui/page-hero.css';
@@ -16,7 +16,6 @@ import { RecordSection } from '../components/account/record';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { getCurrentMemberId } from '../services/bookingService';
 import { getMembershipHub, type MembershipHub as Hub } from '../services/membershipHubService';
-import { toLines } from '../utils/activityLines';
 import { visibleDestinations, type Destination } from '../components/layout/memberNav';
 import { errorMessage } from '../utils/errorMessage';
 import { useLiveData } from '../hooks/useLiveData';
@@ -27,6 +26,7 @@ import { useTour } from '../components/tour/Tour';
 import { tourFor } from '../lib/tours';
 import { useT } from '../lib/i18n';
 import './membership-hub.css';
+import GlassSheet from '../components/ui/GlassSheet';
 import MembershipPass from '../components/membership/MembershipPass';
 
 const CACHE_KEY = 'member:membership';
@@ -63,7 +63,7 @@ export default function MembershipHub() {
   const gymApp = useGymApp();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [detail, setDetail] = useState<'plan'|'history'>('plan');
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const offered: YouTab[] = [
     ...(moduleOn(gymApp, 'progress') ? ['progress' as const] : []),
     ...(moduleOn(gymApp, 'engagement') ? ['badges' as const] : []),
@@ -129,7 +129,6 @@ export default function MembershipHub() {
   // A preview: six lines, then the statement's own page (never an in-place
   // "show more" — the user's rule, 2026-09-19).
   // Newest first, everything; the Activity page has the filters.
-  const lines = toLines(hub.activity);
 
   const t = hub.term;
   const rate = t && t.elapsedDays > 0 ? t.visitDays / t.elapsedDays : null;
@@ -137,11 +136,8 @@ export default function MembershipHub() {
   // The rows under the cards. Gated as More gates them (0110): a part the gym does
   // not run is not offered here either.
   type YouRow = Destination & { icon: NonNullable<Destination['icon']>; meta: string };
-  const latest = lines[0];
   const youRows = visibleDestinations([
-    { label: 'Activity', path: '/member/activity', icon: ClockCounterClockwise,
-      meta: latest ? `Latest: ${latest.title} · ${latest.amount}` : 'Points earned and payments, newest first' },
-    { label: 'Payments', path: '/member/payments', icon: Receipt, meta: 'Every payment, with its receipt' },
+    { label: 'Records', path: '/member/activity', icon: Receipt, meta: 'Payments, receipts and membership changes' },
     { label: 'Attendance', path: '/member/attendance-history', icon: CalendarDots, meta: 'Every visit, month by month' },
     { label: 'Waiver', path: '/member/waiver', icon: FileText, meta: waiver?.acceptedAt ? 'Signed' : waiver ? 'Not signed yet' : "The gym's waiver" },
   ] as YouRow[], gymApp) as YouRow[];
@@ -154,15 +150,13 @@ export default function MembershipHub() {
     return { key, letter: 'MTWTFSS'[i], today: d.toDateString() === new Date().toDateString() };
   });
   // The figure on each tile, from rows this page already read; a tile with none says so in words.
-  const lastPaid = hub.activity.find((a) => a.kind === 'paid');
   const tileValue: Record<string, string> = {
-    '/member/activity': latest ? latest.amount : 'Nothing yet',
-    '/member/payments': lastPaid && lastPaid.kind === 'paid' ? `₱${lastPaid.amount.toLocaleString('en-PH')}` : 'None yet',
+    '/member/activity': 'View records',
     '/member/attendance-history': t ? `${t.visitDays} ${t.visitDays === 1 ? 'visit' : 'visits'}` : 'Every visit',
     '/member/waiver': waiver?.acceptedAt ? 'Signed' : waiver ? 'Not signed' : 'None yet',
   };
   const tileNote: Record<string, string> = {
-    '/member/activity': 'Latest', '/member/payments': 'Last payment',
+    '/member/activity': 'Payments & membership',
     '/member/attendance-history': t ? 'This membership' : 'Month by month', '/member/waiver': 'Status',
   };
 
@@ -215,6 +209,13 @@ export default function MembershipHub() {
               <b>{tileValue[path]}</b>
             </Link>
           ))}
+          <div className="membership-circle-actions" aria-label="Manage membership">
+            <button type="button" onClick={() => setDetailsOpen(true)}><span><Info size={22} /></span>Details</button>
+            {moduleOn(gymApp, 'requests') && <>
+              <Link to="/member/pause-or-cancel?kind=freeze"><span><Pause size={22} /></span>Pause</Link>
+              <Link to="/member/pause-or-cancel?kind=cancel"><span><X size={22} /></span>Cancel</Link>
+            </>}
+          </div>
         </div>
         {hub.activityGaps.length > 0 && (
           <p className="membership-gap">Could not load {hub.activityGaps.join(' or ')}. Your activity may be missing entries.</p>
@@ -283,16 +284,10 @@ export default function MembershipHub() {
         </section>
       )}
 
+      <GlassSheet open={detailsOpen} onClose={() => setDetailsOpen(false)} title="Membership details">
       <article className="pr-document membership-options-record">
-        <header className="pr-head"><h2 className="membership-options-title">Membership details</h2>
-          {moduleOn(gymApp, 'requests') && <button type="button" className="pr-link" onClick={()=>navigate('/member/pause-or-cancel')}>Pause or cancel<CaretRight size={14} aria-hidden /></button>}
-        </header>
-        <nav className="pr-section-picker" aria-label="Membership detail sections">
-          {home.access && <button type="button" aria-pressed={detail==='plan'} onClick={()=>setDetail('plan')}>Plan includes</button>}
-          {hub.events.length>0 && <button type="button" aria-pressed={detail==='history'} onClick={()=>setDetail('history')}>History {hub.events.length}</button>}
-        </nav>
         {home.access && (
-          <RecordSection id="membership-plan" number="01" title={`What ${home.planName ?? 'your plan'} includes`} hidden={detail!=='plan'}>
+          <RecordSection id="membership-plan" number="01" title={`What ${home.planName ?? 'your plan'} includes`}>
             <p className="pr-section-note">{home.access.excluded.length ? `${home.access.excluded.length} not included` : 'Everything on your plan is included.'}</p>
             {home.access.included.map((item) => (
               <p key={item} className="flex items-start" style={{
@@ -318,24 +313,11 @@ export default function MembershipHub() {
           </RecordSection>
         )}
 
-        {hub.events.length > 0 && (
-          <RecordSection id="membership-history" number="02" title="Membership history" hidden={detail!=='history'}>
-            {hub.events.map((e, i) => (
-              <div key={e.id} style={{ padding: '10px 0', borderBottom: i === hub.events.length - 1 ? 'none' : '1px solid var(--color-separator)' }}>
-                <p style={{ fontSize: 14, color: 'var(--color-text-primary)' }}>
-                  {e.kind === 'freeze' ? 'Membership frozen' : e.kind === 'unfreeze' ? 'Membership restarted' : e.kind === 'transfer' ? 'Membership transferred' : 'Membership cancelled'}
-                </p>
-                <p style={{ fontSize: 12, marginTop: 2, color: 'var(--color-text-muted)' }}>
-                  {new Date(e.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                  {e.reason ? ` · ${e.reason}` : ''}
-                </p>
-              </div>
-            ))}
-          </RecordSection>
-        )}
+
 
 
       </article>
+      </GlassSheet>
       </>)}
 
     </Page>

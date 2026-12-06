@@ -94,3 +94,31 @@
 .pay-sign.is-signed { color: var(--color-primary-300); }
 
 .pay-refunds { align-self: flex-start; min-height: 44px; margin-top: 8px; font-size: 12.5px; color: var(--color-primary-300); }
+
+/* The same flat, ruled document treatment as Profile. */
+.records-payments .pay-summary { padding: 0 0 20px; border: 0; border-bottom: 1px solid var(--color-separator); border-radius: 0; background: transparent; box-shadow: none; animation: none; }
+.records-payments .pay-summary::before { content: none; }
+.records-payments .pay-summary .pr-head { margin: 0 0 14px; }
+.records-payments .pay-summary-total { font-size: 34px; letter-spacing: -.03em; }
+.records-payments .pay-chart { height: 54px; margin: 18px 0 6px; }
+.records-payments .pay-chart-track i { background: var(--color-primary-400); box-shadow: none; }
+.records-payments .pay-summary-grid { margin-top: 16px; padding-top: 16px; }
+.records-payments .pay-summary-grid strong { font-size: 17px; font-weight: 650; }
+.records-payments .pay-summary-plan { margin-top: 16px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--color-separator); border-radius: 0; background: transparent; }
+.records-payments .pay-summary-renew { background: transparent; color: var(--color-primary-300); padding: 0 4px 0 12px; box-shadow: none; font-weight: 650; }
+.records-payments .pay-term { height: 3px; margin-top: 2px; }
+
+:root[data-mode] .records-payments .pay-summary { background: transparent; box-shadow: none; }
+.payment-receipt-sheet { background: var(--color-bg, #09090f) !important; }
+.payment-receipt-sheet .rc { padding: 8px 0 20px; border: 0; border-radius: 0; background: transparent !important; gap: 18px; }
+.payment-receipt-sheet .rc-head { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 14px; border-bottom: 1px solid var(--color-separator); }
+.payment-receipt-sheet .rc-icon { display: none; }
+.payment-receipt-sheet .rc-title strong { font-size: 18px; font-weight: 700; }
+.payment-receipt-sheet .rc-no { max-width: 140px; overflow-wrap: anywhere; font-size: 11px; }
+.payment-receipt-sheet :is(.rc-date,.rc-info,.rc-foot) { border-style: solid; }
+.payment-receipt-sheet .rc-info { gap: 0; padding: 0; border-bottom: 0; }
+.payment-receipt-sheet .rc-info > div { padding: 11px 0; border-bottom: 1px solid var(--color-separator); }
+.payment-receipt-sheet .rc-total { padding-block: 18px 4px; }
+.payment-receipt-sheet .rc-total strong { font-size: 28px; }
+.payment-receipt-sheet .rc-signed-box { background: transparent; border-radius: 4px; }
+.payment-receipt-sheet .rc-foot { text-align: left; line-height: 1.6; }

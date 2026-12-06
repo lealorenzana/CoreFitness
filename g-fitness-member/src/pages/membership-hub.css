@@ -154,3 +154,18 @@
   .membership-dashboard *::before { animation: none !important; transition: none !important; }
   .membership-dashboard :is(a, img, svg, .membership-shortcut-icon) { transform: none !important; }
 }
+
+.membership-circle-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: 12px 8px; }
+.membership-circle-actions > :is(a,button) { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--color-text-secondary); text-align: center; }
+.membership-circle-actions > :is(a,button) > span { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--color-separator); border-radius: 50%; color: var(--color-primary-300); background: transparent; }
+.membership-circle-actions > :is(a,button):focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; border-radius: 8px; }
+
+/* Solid gym palette, with a quiet management tile completing the grid. */
+:root[data-mode] .membership-shortcut:nth-child(1) { background: var(--fill-primary, var(--color-primary)); color: #fff; box-shadow: none; }
+:root[data-mode] .membership-shortcut:nth-child(2) { background: var(--color-secondary); color: var(--on-secondary); box-shadow: none; }
+:root[data-mode] .membership-shortcut:nth-child(3) { background: color-mix(in srgb, var(--fill-primary, var(--color-primary)) 58%, #171717); color: #fff; box-shadow: none; }
+:root[data-mode] .membership-shortcut:nth-child(n) small { color: inherit; opacity: .8; }
+.membership-shortcut:nth-child(n) .membership-shortcut-icon { background: rgb(0 0 0 / .14); color: inherit; }
+.membership-circle-actions { padding: 14px 10px; border: 1px solid var(--color-separator); border-radius: 20px; background: var(--surface-solid, var(--color-surface)); gap: 14px 8px; }
+.membership-circle-actions > :is(a,button) { color: var(--color-text-primary); }
+.membership-circle-actions > :is(a,button) > span { background: color-mix(in srgb, var(--color-primary) 12%, var(--surface-solid, var(--color-surface))); border-color: color-mix(in srgb, var(--color-primary) 28%, transparent); }

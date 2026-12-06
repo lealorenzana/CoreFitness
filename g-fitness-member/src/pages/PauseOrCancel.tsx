@@ -1,5 +1,5 @@
 import { ArrowsLeftRight } from '@phosphor-icons/react';
-import { useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import { Page, PageTitle } from '../components/ui/page';
 import { RecordHead, RecordSection } from '../components/account/record';
@@ -58,7 +58,8 @@ export default function PauseOrCancel() {
   const [membership, setMembership] = useState<{ id: string; status: string } | null>(null);
   const [quote, setQuote] = useState<RefundQuote | null>(null);
   /** Which ask is open on screen. Null = neither, which is where it starts. */
-  const [kind, setKind] = useState<'freeze' | 'cancel' | null>(null);
+  const [params] = useSearchParams();
+  const [kind, setKind] = useState<'freeze' | 'cancel' | null>(() => params.get('kind') === 'freeze' ? 'freeze' : params.get('kind') === 'cancel' ? 'cancel' : null);
   const [reason, setReason] = useState('');
   const [days, setDays] = useState('14');
   const [busy, setBusy] = useState(false);

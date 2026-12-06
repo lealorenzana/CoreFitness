@@ -94,7 +94,7 @@ export interface TermUse {
 export type ActivityRow =
   | { kind: 'earned'; at: string; title: string; points: number }
   | { kind: 'spent'; at: string; title: string; points: number; status: Redemption['status'] }
-  | { kind: 'paid'; at: string; title: string; amount: number; method: string }
+  | { kind: 'paid'; at: string; title: string; amount: number; method: string; paymentId?: string }
   | { kind: 'membership'; at: string; title: string; note: string | null };
 
 export async function getMembershipHub(memberId: string): Promise<MembershipHub> {
@@ -189,7 +189,7 @@ export async function getMembershipHub(memberId: string): Promise<MembershipHub>
   };
 }
 
-type PaidRow = { paid_on: string; amount: number | string; method: string };
+type PaidRow = { id: string; paid_on: string; amount: number | string; method: string };
 
 /** One statement from its four sources, newest first. Shared by the You tab's
  *  preview and the Account activity page, so the two cannot disagree. */
@@ -205,7 +205,7 @@ function buildActivity(
     // `paid_on` is a calendar date; noon keeps it on its own day when sorted
     // against timestamps in UTC+8.
     ...paid.map((p): ActivityRow => ({
-      kind: 'paid', at: `${p.paid_on}T12:00:00`, title: 'Payment', amount: Number(p.amount), method: p.method,
+      kind: 'paid', at: `${p.paid_on}T12:00:00`, title: 'Payment', amount: Number(p.amount), method: p.method, paymentId:p.id,
     })),
     ...events.map((e): ActivityRow => ({
       kind: 'membership', at: e.created_at,

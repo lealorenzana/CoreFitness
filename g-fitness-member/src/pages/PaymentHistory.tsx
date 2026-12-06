@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { usePaged } from '../hooks/usePaging';
 import Pager from '../components/ui/Pager';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowsClockwise, CaretRight, CheckCircle, DownloadSimple, HourglassMedium, PaperPlaneTilt, PenNib, Receipt, ShareNetwork } from '@phosphor-icons/react';
 import { downloadReceiptPng, shareReceiptPng, type ReceiptDoc } from '../lib/receipt';
 import { supabase } from '../lib/supabaseClient';
@@ -16,10 +16,10 @@ import { listMyRenewalRequests, type RenewalRequest } from '../lib/api/renewalRe
 import { getGymSettings, type GymSettingsRow } from '../lib/api/settings';
 import { listMySignatures, signPayment, type MySignature } from '../lib/api/paymentSignatures';
 import type { PaymentRow, PaymentStatus } from '../types/db';
-import { Page, PageTitle } from '../components/ui/page';
 import { NocButton } from '../components/ui/noc';
 import SignedReceipt, { receiptPeso } from '../components/payments/SignedReceipt';
 import { CountNumber } from '../components/ui/lively';
+import { RecordHead } from '../components/account/record';
 import './sessions.css';
 import './member-history-timeline.css';
 import './payment-history.css';
@@ -70,7 +70,15 @@ function PayRow({ p, plan, signed, signing, onOpen }: { p: PaymentRow; plan: str
   );
 }
 
+/** Old links, including online-payment receipt callbacks, reach the unified Records page. */
 export default function PaymentHistory() {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  params.set('filter','payments');
+  return <Navigate to={`/member/activity?${params.toString()}`} replace />;
+}
+
+export function PaymentRecords() {
   const navigate = useNavigate();
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [membership, setMembership] = useState<MembershipWithPlan | null>(null);
@@ -215,17 +223,13 @@ export default function PaymentHistory() {
   };
 
   return (
-    <Page className="sessions-page payments-page" dockClear={false}>
-      <PageTitle back hub={false} fallback="/member/membership" title="Payments" />
+    <div className="payments-page records-payments">
 
       {loading ? <SkeletonList /> : (
         <>
           {/* ── Summary (owner, 2026-12-04): this year's money month by month, then the term it bought ── */}
           <section className="pay-summary" aria-label="Your payments">
-            <div className="pay-summary-top">
-              <span className="pay-summary-label">Paid in {year}</span>
-              <span className="pay-summary-mark" aria-hidden><Receipt size={18} weight="duotone" /></span>
-            </div>
+            <RecordHead kind="Payment summary" title={`Paid in ${year}`} />
             <strong className="pay-summary-total">₱<CountNumber value={thisYear} /></strong>
 
             <div className="pay-chart" role="img" aria-label={`Paid each month of ${year}: ${byMonth.filter((m) => m.total > 0).map((m) => `${m.name} ${peso(m.total)}`).join(', ') || 'nothing yet'}`}>
@@ -320,7 +324,7 @@ export default function PaymentHistory() {
       )}
 
       {/* ── A receipt ── */}
-      <GlassSheet open={open != null} onClose={() => setOpen(null)} title="Receipt"
+      <GlassSheet className="payment-receipt-sheet" open={open != null} onClose={() => setOpen(null)} title="Receipt"
         subtitle={open ? `${STATUS[open.status]} · ${gym?.gym_name ?? 'Front desk'}` : undefined}>
         {open && (
           <div className="flex flex-col" style={{ gap: 12 }}>
@@ -359,6 +363,6 @@ export default function PaymentHistory() {
           </div>
         )}
       </GlassSheet>
-    </Page>
+    </div>
   );
 }
