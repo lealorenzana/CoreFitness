@@ -1,0 +1,47 @@
+/* The room's Package tab in the Coach tab's language (owner 2026-12-06): the package as one solid tile in the gym's
+   colour (like the Coach card), then flat sections with plain titles; rows are soft tiles, no glass, glow or borders.
+   Scoped to the room so the shared classwork list keeps its look elsewhere. */
+[data-room-package].pj { gap: 26px; padding-top: 4px; }
+
+
+/* Classwork: no box around it; a plain title, then tabs with the count first, underlined like Messages. */
+[data-room-package] .room-classwork { gap: 14px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+[data-room-package] .room-classwork-heading { color: var(--color-text-primary); }
+[data-room-package] .room-classwork-heading > svg { display: none; }
+[data-room-package] .room-classwork-heading h2 { font-size: 22px; font-weight: 750; letter-spacing: -.02em; }
+[data-room-package] .room-classwork-caught-up { font-size: 12.5px; font-weight: 600; color: var(--color-text-muted); }
+[data-room-package] .room-classwork-filters { display: flex; gap: 24px; padding: 0; border-radius: 0; background: transparent; border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .1); }
+[data-room-package] .room-classwork-filters button { position: relative; flex-direction: row-reverse; justify-content: flex-start; gap: 6px; min-height: 42px; padding: 0; border-radius: 0;
+  font-size: 15px; font-weight: 650; color: var(--color-text-muted); background: transparent !important; box-shadow: none !important; }
+[data-room-package] .room-classwork-filters button span { min-width: 0; padding: 0; background: transparent; font-size: 15px; font-weight: 750; color: inherit; }
+[data-room-package] .room-classwork-filters button[aria-pressed="true"] { color: var(--color-text-primary); }
+[data-room-package] .room-classwork-filters button[aria-pressed="true"] span { color: var(--amber-text, var(--color-secondary)); }
+[data-room-package] .room-classwork-filters button[aria-pressed="true"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--color-text-primary); }
+[data-room-package] .room-classwork-group { gap: 8px; }
+[data-room-package] .room-classwork-item { border: 0; border-radius: 18px; background: rgb(var(--hair-rgb, 255 255 255) / .06); }
+[data-room-package] .room-classwork-row { grid-template-columns: 40px minmax(0, 1fr) 14px; column-gap: 12px; padding: 12px 14px 12px 12px; min-height: 66px; }
+[data-room-package] .room-classwork-icon { width: 40px; border-radius: 12px; }
+[data-room-package] .room-classwork-row-copy strong { font-size: 15px; }
+[data-room-package] .room-classwork-row-copy > span { font-size: 12.5px; color: var(--color-text-muted); }
+
+/* Sessions and what the coach gave: plain titles, rows as soft tiles. */
+[data-room-package] .pj-title { font-size: 22px; font-weight: 750; letter-spacing: -.02em; }
+[data-room-package] .pj-card { gap: 8px; padding: 0; border: 0; border-radius: 0; background: transparent !important; box-shadow: none; }
+[data-room-package] .pj-given-row { min-height: 66px; padding: 12px 14px 12px 12px; border: 0 !important; border-radius: 18px; background: rgb(var(--hair-rgb, 255 255 255) / .06); }
+[data-room-package] .pj-given-icon { width: 40px; height: 40px; }
+
+:root[data-mode="light"] [data-room-package] .room-classwork-filters button[aria-pressed="true"] span { color: var(--color-secondary-700, var(--amber-text)); }
+:root[data-mode="light"] [data-room-package] :is(.room-classwork-item, .pj-given-row) { background: rgb(var(--hair-rgb, 0 0 0) / .045); }
+[data-room-package] .room-classwork-icon { color: var(--color-primary-300); background: color-mix(in srgb, var(--color-primary) 18%, transparent); }
+:root[data-mode="light"] [data-room-package] .room-classwork-icon { color: #fff; background: var(--color-primary-700); }
+
+/* One card size for every row on this tab (owner 2026-12-06): the status sits on the right instead of its own line,
+   and every title and meta is one line, so classwork, sessions and notes all come out the same height. */
+[data-room-package] .room-classwork-row { grid-template-columns: 40px minmax(0, 1fr) auto 14px; row-gap: 0; height: 66px; min-height: 66px; padding-block: 0; }
+[data-room-package] .room-classwork-status { grid-column: 3; grid-row: 1; justify-self: end; }
+[data-room-package] .room-classwork-caret { grid-column: 4; grid-row: 1; }
+[data-room-package] .room-classwork-row-copy { grid-column: 2; grid-row: 1; gap: 2px; min-width: 0; overflow-wrap: normal; }
+[data-room-package] :is(.room-classwork-row-copy strong, .room-classwork-row-copy > span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-room-package] .room-classwork-row-copy strong { font-size: 14px; font-weight: 600; }
+[data-room-package] .room-classwork-row-copy > span { font-size: 12px; }
+[data-room-package] .pj-given-row { height: 66px; min-height: 66px; padding-block: 0; }

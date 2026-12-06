@@ -350,8 +350,8 @@ export default function AttendanceHistory() {
                   <SectionHead title="At a glance" />
                 </div>
                 <div className="attendance-key-stats">
-                  <div><span>Visit days</span><strong>{records ? last30 : '—'}</strong><small>Last 30 days; one count per day</small></div>
-                  <div><span>Total check-ins</span><strong>{records?.length ?? '—'}</strong><small>All recorded visits</small></div>
+                  <div><span>Visit days</span><strong>{records ? last30 : 'â€”'}</strong><small>Last 30 days; one count per day</small></div>
+                  <div><span>Total check-ins</span><strong>{records?.length ?? 'â€”'}</strong><small>All recorded visits</small></div>
                 </div>
                 <p className="attendance-kicker attendance-period">{month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</p>
                 <dl className="pr-fields">
