@@ -254,7 +254,7 @@ export default function GymApp() {
   const coach = modules.find((m) => m.feature_key === 'assistant');
   const coachSold = !!coach && coach.state !== 'not_sold';
   const a = rampFor(look.accent, 'violet');
-  const b = rampFor(look.action || null, 'amber');
+  const b = { ...rampFor(look.action || null, 'amber'), ...(!look.action ? { base: '#F59E0B' } : {}) };
   const same = (x: string, y: string) => x.toLowerCase() === y.toLowerCase();
   const pairOn = PAIRS.find((p) => same(p.accent, look.accent) && same(p.action, look.action || 'amber'));
   const shortName = app.short_name || app.gym_name;

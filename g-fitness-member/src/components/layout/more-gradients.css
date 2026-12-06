@@ -71,11 +71,27 @@
 }
 
 /* Preserve the exact gym fills in light mode. */
-:root[data-mode="light"] .member-calm-more :is(.mb-inbox,.mb-profile,.mb-count[data-tone="primary"]) { color: var(--on-primary,#fff); background: color-mix(in oklab, var(--color-primary) 76%, #b4afa6); box-shadow: none; }
-:root[data-mode="light"] .member-calm-more :is(.mb-visit,.mb-invite,.mb-count[data-tone="secondary"],.mb-count[data-tone="soft"]) { color: var(--on-secondary); background: color-mix(in oklab, var(--color-secondary) 72%, #bcb6a9); box-shadow: none; }
+:root[data-mode="light"] .member-calm-more :is(.mb-inbox,.mb-profile,.mb-count[data-tone="primary"]) { color: var(--on-primary,#fff); background: var(--color-primary); box-shadow: none; }
+:root[data-mode="light"] .member-calm-more :is(.mb-visit,.mb-invite,.mb-count[data-tone="secondary"],.mb-count[data-tone="soft"]) { color: var(--on-secondary); background: var(--color-secondary); box-shadow: none; }
 
 /* Dark display tiles become clean light surfaces in light mode. */
 :root[data-mode="light"] .member-calm-more :is(.mb-count[data-tone="dark"],.mb-rewards,.mb-visit-day,.mb-gyms-count,.mb-help-phone) { color: var(--color-text-primary); background: var(--surface-solid, #fff); box-shadow: inset 0 0 0 1px rgb(20 20 30 / .1); }
 :root[data-mode="light"] .member-calm-more .mb-ch { border-left-color: rgb(20 20 30 / .1); }
 :root[data-mode="light"] .member-calm-more :is(.mb-visit-day,.mb-gyms-count,.mb-help-phone) :is(strong,small,span) { color: inherit; }
 :root[data-mode="light"] .member-calm-more .mb-count[data-tone="dark"] .mb-count-icon { color: var(--color-text-primary); background: color-mix(in srgb, var(--color-primary) 14%, #fff); }
+
+:root[data-mode="light"][data-accent="amber"] .member-calm-more :is(.mb-inbox,.mb-profile,.mb-count[data-tone="primary"]) { color: var(--on-secondary); background: var(--color-secondary); }
+
+/* Light-mode switch tracks must remain visible beneath the white thumb. */
+:root[data-mode="light"] .member-calm-more .mb-switch i { flex: none; background: #b9bdc6; box-shadow: inset 0 0 0 1px #858b98; }
+:root[data-mode="light"] .member-calm-more .mb-switch i::after { background: #fff; box-shadow: 0 1px 3px #00000035; }
+:root[data-mode="light"] .member-calm-more .mb-switch[aria-checked="true"] i { background: var(--color-primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 75%, #000); }
+:root[data-mode="light"] .member-calm-more .mb-switch:disabled { opacity: .65; }
+
+:root[data-mode="light"] .member-calm-more .mb-inbox-msg[data-first] { color: var(--on-secondary); background: var(--color-secondary); box-shadow: inset 0 0 0 1px #00000012; }
+
+/* All More widget faces carry the selected action color in light mode. */
+:root[data-mode="light"] .member-calm-more :is(.mb-count,.mb-rewards,.mb-gyms,.mb-help,.mb-profile,.mb-settings) { color: var(--on-secondary); background: var(--color-secondary); box-shadow: inset 0 0 0 1px #00000012; }
+:root[data-mode="light"] .member-calm-more :is(.mb-visit-day,.mb-gyms-count,.mb-help-phone) { color: var(--on-secondary); background: #ffffff40; box-shadow: inset 0 0 0 1px #00000012; }
+:root[data-mode="light"] .member-calm-more :is(.mb-rewards-row > strong,.mb-count[data-tone="dark"] .mb-count-icon,.mb-count[data-tone="light"] .mb-count-icon) { color: inherit; }
+:root[data-mode="light"] .member-calm-more .mb-inbox-msg:not([data-first]) { color: var(--on-secondary); background: #ffffff55; }

@@ -14,9 +14,11 @@ const extra=String.raw`
   await page.waitForTimeout(2500);
   if(!await page.locator('.notebook-week > button[aria-label*="2 classes"]').count()){await page.getByRole('button',{name:'Next week',exact:true}).click();await page.waitForTimeout(500);}
   await page.locator('.notebook-week > button[aria-label*="2 classes"]').click();
-  await page.locator('.class-ticket-summary').filter({hasText:'Morning HIIT'}).waitFor({timeout:15000});
-  const card=page.locator('.class-ticket-summary').filter({hasText:'Morning HIIT'});
+  await page.locator('.tl-card').filter({hasText:'Morning HIIT'}).waitFor({timeout:15000});
+  const card=page.locator('.tl-card').filter({hasText:'Morning HIIT'});
   if((await card.boundingBox()).height>180)throw Error('List ticket is not compact');
+  await page.evaluate(async()=>{(await import('/src/lib/colorMode.ts')).previewColorMode('light');(await import('/src/lib/gymTheme.ts')).applyAccent('amber',null)});
+  if(await card.evaluate(e=>getComputedStyle(e).backgroundImage!=='none'))throw Error('Dark ticket gradient remains in light mode');
   await page.screenshot({path:'.tmp-shots/class-day-calendar.png'});
   await card.click();const ticket=page.getByRole('dialog',{name:'Morning HIIT class ticket',exact:true});await ticket.waitFor();
   if(await page.getByRole('heading',{name:'Join this class',exact:true}).count())throw Error('Opening a ticket started booking');

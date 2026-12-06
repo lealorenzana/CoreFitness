@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Barbell } from '@phosphor-icons/react';
 import type { BookableClass } from '../../services/bookingService';
 import './class-ticket-detail.css';
+import '../../components/ui/widget-gradients.css';
 
 export default function ClassTicketDetail({session:c,level,action,note,onClose,onAction}: {
   session:BookableClass;level:string;action:string;note?:string|null;onClose:()=>void;onAction?:()=>void;
