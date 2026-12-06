@@ -32,10 +32,17 @@
 
 /* Light mode uses the selected solid brand fills, never a pastel substitute. */
 :root[data-mode="light"] :is(.membership-pass,.membership-shortcut:nth-child(1),.membership-shortcut:nth-child(3)),
-:root[data-mode="light"] .member-train[data-train-tab="classes"] .notebook-intro { color: var(--on-primary, #fff); background: var(--color-primary); box-shadow: none; }
+:root[data-mode="light"] .member-train[data-train-tab="classes"] .notebook-intro { color: var(--on-primary, #fff); background: var(--widget-brand-solid); box-shadow: none; }
 :root[data-mode="light"] .membership-shortcut:nth-child(2),
-:root[data-mode="light"] .member-train[data-train-tab="classes"] .classes-widgets > .mb-count { color: var(--on-secondary); background: var(--color-secondary); box-shadow: none; }
+:root[data-mode="light"] .member-train[data-train-tab="classes"] .classes-widgets > .mb-count { color: var(--on-secondary); background: var(--widget-action-solid); box-shadow: none; }
 :root[data-mode="light"] .membership-pass :is(.membership-pass-top,.membership-pass-copy,.membership-pass-term) { color: inherit; }
 :root[data-mode="light"] .membership-pass :is(.membership-pass-status,.membership-renew) { color: inherit; background: #00000018; }
 :root[data-mode="light"] .member-train[data-train-tab="classes"] .notebook-intro :is(h2,.notebook-eyebrow) { color: inherit; }
 :root[data-mode="light"] .membership-shortcut:nth-child(n) .membership-shortcut-icon { color: inherit; background: #00000014; }
+
+/* Reduce chroma with neutral gray, retaining solid fills and the selected hue. */
+:root[data-mode="light"] { --widget-brand-solid: color-mix(in oklab, var(--color-primary) 76%, #b4afa6); --widget-action-solid: color-mix(in oklab, var(--color-secondary) 72%, #bcb6a9); }
+:root[data-mode="light"] .membership-circle-actions > :is(a,button) > span { color: var(--on-primary); background: var(--widget-brand-solid); box-shadow: none; }
+:root[data-mode="light"] .membership-circle-actions > :nth-child(2) > span { color: var(--on-secondary); background: var(--widget-action-solid); }
+:root[data-mode="light"] .pj .pj-pack.mb-count { color: var(--on-primary); background: var(--widget-brand-solid); }
+:root[data-mode="light"] .pj :is(.pj-pack-actions,.pj-manage-acts) button { color: inherit; background: #ffffff50; }
