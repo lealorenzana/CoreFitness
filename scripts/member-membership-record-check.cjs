@@ -10,6 +10,13 @@ const checks=String.raw`
   has('calendar week uses seven dates',await page.locator('.membership-mini-calendar > span').count()===7);
   has('waiver widget present',await page.locator('.membership-waiver-widget .membership-waiver-status').count()===1);
   await page.screenshot({path:'.tmp-shots/membership-widgets.png'});
+  const stickyBefore=await page.locator('.membership-tabs').boundingBox();
+  await page.locator('main').evaluate(e=>e.scrollTop=350);await page.waitForTimeout(150);
+  const stickyAfter=await page.locator('.membership-tabs').boundingBox();
+  const headerBox=await page.locator('.member-tab-header').boundingBox();
+  has('picker aligned directly below header',!!stickyAfter&&!!headerBox&&Math.abs(stickyAfter.y-(headerBox.y+headerBox.height))<12);
+  has('account picker stays below header on scroll',!!stickyBefore&&!!stickyAfter&&stickyAfter.y>=0&&stickyAfter.y<stickyBefore.y&&await page.locator('.membership-tabs').evaluate(e=>getComputedStyle(e).position==='sticky'));
+  await page.locator('main').evaluate(e=>e.scrollTop=0);
   has('bottom details removed',await page.locator('.membership-options-record').count()===0);
   await page.getByRole('button',{name:'Details',exact:true}).click();
   const record=page.locator('.membership-options-record');await record.waitFor();
@@ -22,7 +29,7 @@ const checks=String.raw`
   has('receipt opens',await page.getByRole('dialog').count()===1);
   await page.keyboard.press('Escape');
   await page.getByRole('tab',{name:/Membership/}).click();
-  has('membership history available',await page.getByText('Membership frozen',{exact:true}).count()===1);
+  await page.getByText('Membership frozen',{exact:true}).waitFor();has('membership history available',await page.getByText('Membership frozen',{exact:true}).count()===1);
   await go('/member/payments',ME);await page.waitForURL('**/member/activity?filter=payments');has('old payments link reaches records',true);
   await go('/member/pause-or-cancel?kind=freeze',ME);has('pause form opens directly',await page.getByRole('textbox').count()>0);
   DB.payments=[];await go('/member/membership',ME);has('no payments state',await page.locator('.membership-payment-widget').getByText('No payments yet',{exact:true}).count()===1&&await page.locator('.membership-payment-amount').count()===0);
