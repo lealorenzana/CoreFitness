@@ -1,0 +1,31 @@
+/* More's layered material, with bounded theme saturation for bright gym palettes. */
+:root[data-mode] .membership-pass,
+.member-train[data-train-tab="classes"] .notebook-intro {
+  color: #fff;
+  background: linear-gradient(135deg, #ffffff0d, transparent 55%), linear-gradient(145deg, color-mix(in srgb, var(--fill-primary, var(--color-primary)) 96%, #fff), color-mix(in srgb, var(--fill-primary, var(--color-primary)) 78%, #211706));
+  box-shadow: inset 0 1px #ffffff28, inset 0 0 0 1px #ffffff12;
+}
+:root[data-mode] .membership-shortcut:nth-child(1) {
+  color: #fff;
+  background: linear-gradient(135deg, #ffffff0d, transparent 55%), linear-gradient(145deg, color-mix(in srgb, var(--fill-primary, var(--color-primary)) 92%, #fff), color-mix(in srgb, var(--fill-primary, var(--color-primary)) 74%, #2a1806));
+  box-shadow: inset 0 1px #ffffff25, inset 0 0 0 1px #ffffff12;
+}
+:root[data-mode] .membership-shortcut:nth-child(2) {
+  color: #18191c;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--color-secondary) 60%, #fff8e8), color-mix(in srgb, var(--color-secondary) 78%, #e5d6aa));
+  box-shadow: inset 0 1px #ffffff80;
+}
+:root[data-mode] .membership-shortcut:nth-child(3) {
+  color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--fill-primary, var(--color-primary)) 78%, #c6a875), color-mix(in srgb, var(--fill-primary, var(--color-primary)) 65%, #39220b) 95%);
+  box-shadow: inset 0 1px #ffffff25, inset 0 0 0 1px #ffffff12;
+}
+:root[data-mode] .membership-mini-calendar [data-visit] i { background: #222427; color: #fff; }
+:root[data-mode] .membership-circle-actions > :is(a,button) > span { color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--fill-primary, var(--color-primary)) 94%, #fff), color-mix(in srgb, var(--fill-primary, var(--color-primary)) 75%, #352007)); box-shadow: inset 0 1px #ffffff28; }
+:root[data-mode] .membership-circle-actions > :nth-child(2) > span { background: linear-gradient(145deg, color-mix(in srgb, var(--color-secondary) 90%, #fff), color-mix(in srgb, var(--color-secondary) 70%, #684b13)); }
+:root[data-mode] .membership-pass .membership-pass-status { color: #fff; background: #00000040; }
+:root[data-mode] .membership-pass .membership-renew { color: #fff; background: #00000050; }
+.member-train[data-train-tab="classes"] .classes-widgets > .mb-count[data-tone="secondary"] { color: #fff; background: linear-gradient(135deg, #ffffff0d, transparent 60%), linear-gradient(145deg, color-mix(in srgb, var(--fill-primary, var(--color-primary)) 90%, #fff), color-mix(in srgb, var(--fill-primary, var(--color-primary)) 72%, #392207)); box-shadow: inset 0 1px #ffffff25, inset 0 0 0 1px #ffffff12; }
+.member-train[data-train-tab="classes"] .classes-widgets > .mb-count[data-tone="soft"] { color: #18191c; background: linear-gradient(145deg, color-mix(in srgb, var(--color-secondary) 48%, #fff9ec), color-mix(in srgb, var(--color-secondary) 66%, #f1dfb6)); box-shadow: inset 0 1px #ffffff80; }
+.member-train[data-train-tab="classes"] .classes-widgets .mb-count[data-tone="secondary"] .mb-count-icon { color: #fff; background: #ffffff18; }
+.member-train[data-train-tab="classes"] .classes-widgets .mb-count[data-tone="soft"] .mb-count-icon { color: #fff; background: #242629; }

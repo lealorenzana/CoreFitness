@@ -5,6 +5,7 @@ import { ProgressBar } from '../ui/noc';
 import { membershipTerm } from '../../utils/membershipTerm';
 import type { MemberHome } from '../../services/memberHomeService';
 import '../../pages/membership-hub.css';
+import '../ui/widget-gradients.css';
 
 /** 'YYYY-MM-DD' as a local date, never through UTC (Manila is UTC+8). */
 function localDate(key: string): Date {
