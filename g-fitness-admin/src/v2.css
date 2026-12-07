@@ -440,9 +440,9 @@ button.v2-railrow:hover, .v2-railbtn:hover { background: rgb(var(--hair-rgb, 255
 @keyframes v2-fade { from { opacity: 0; } }
 
 /* The month cells start at the top, so a cell with a trend line under its number still lines up with its neighbour. */
-.dv2-mfig .dv2-fig { justify-content: flex-start; padding-top: 18px; }
-.dv2-mfig .dv2-fig .spark { margin-top: 8px; max-width: 260px; }
-.dv2-mfig .dv2-fig .spark .v2-spark { height: 24px; }
+.dv2-mfig .dv2-fig { justify-content: center; padding-top: 10px; padding-bottom: 10px; }
+.dv2-mfig .dv2-fig .spark { margin-top: 4px; max-width: 260px; }
+.dv2-mfig .dv2-fig .spark .v2-spark { height: 16px; }
 
 @media (prefers-reduced-motion: reduce) {
   .v2-countup-n, .v2-spark, .v2-minibars span, .dv2-day .bar, .dv2-day .cls, .v2-skel { animation: none; }
