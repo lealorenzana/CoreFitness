@@ -26,11 +26,11 @@ const relDays = (iso: string, now: number) => {
   return d > 0 ? `In ${d} day${d === 1 ? '' : 's'}` : `${-d} day${d === -1 ? '' : 's'} ago`;
 };
 const ROLE: Record<InviteRole, string> = { member: 'Member', trainer: 'Coach', staff: 'Front desk' };
-/** The band's mascot and its line, by who is being invited. */
-const HERO: Record<InviteRole, { art: string; say: string }> = {
-  member: { art: '/mockup-art/phone-journey-mascot.webp', say: 'They get a login for the phone app by email, and arrive already approved.' },
-  trainer: { art: '/images/admin-art/mascot-kettlebell.webp', say: 'A coach login for the trainer side of the app. They add what they coach at first sign-in.' },
-  staff: { art: '/images/admin-art/mascot-clipboard.webp', say: 'A login for this dashboard, for the people at your front desk.' },
+/** The header's line, by who is being invited (plain since 2026-12-07: no band, no mascot). */
+const HERO: Record<InviteRole, { say: string }> = {
+  member: { say: 'They get a login for the phone app by email, and arrive already approved.' },
+  trainer: { say: 'A coach login for the trainer side of the app. They add what they coach at first sign-in.' },
+  staff: { say: 'A login for this dashboard, for the people at your front desk.' },
 };
 const STATE_TONE: Record<Invitation['state'], Tone> = { waiting: 'violet', accepted: 'green', revoked: 'gray', expired: 'amber' };
 const STATE_LABEL: Record<Invitation['state'], string> = { waiting: 'Waiting', accepted: 'Joined', revoked: 'Withdrawn', expired: 'Expired' };
@@ -212,7 +212,6 @@ export default function Invitations() {
                 ))}
               </div>
             </div>
-            <GymMascot key={way === 'group' ? 'group' : role} src={way === 'group' ? '/images/admin-art/mascot-bag.webp' : HERO[role].art} aria-hidden />
           </div>
           <div className="rd-fit-scroll p-5">
         {/* ── One person ── */}
