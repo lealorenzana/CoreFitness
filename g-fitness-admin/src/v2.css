@@ -1314,3 +1314,15 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 .ref-split { grid-template-columns: 260px minmax(0, 1fr); }
 .ref-split .ref-figs [data-stat-tile] * { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 .ref-split .ref-figs [data-stat-tile] p:first-child, .ref-split .ref-figs [data-stat-tile] span { line-height: 1.3; }
+
+/* Trainers (owner, 2026-12-07): the four figures two by two, the hours by coach under them. */
+.att .mb-split:has([data-trainer-cards]) { grid-template-columns: 290px minmax(0, 1fr); }
+.att .mb-split [data-trainer-cards] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; }
+.att .mb-split [data-trainer-cards] > .a-card { padding: 12px !important; min-width: 0; border-top: 0 !important; border-radius: 0 !important; }
+.att .mb-split [data-trainer-cards] > .a-card:nth-child(odd) { border-right: 1px solid var(--a-border) !important; }
+.att .mb-split [data-trainer-cards] > .a-card:nth-child(n+3) { border-top: 1px solid var(--a-border) !important; }
+.att .mb-split [data-trainer-cards] > .a-card:first-child { border-radius: 11px 0 0 0 !important; }
+.att .mb-split [data-trainer-cards] > .a-card:nth-child(2) { border-radius: 0 11px 0 0 !important; }
+.att .mb-split [data-trainer-cards] > .a-card > div { flex-wrap: wrap; column-gap: 6px !important; }
+.att .mb-split [data-trainer-cards] .a-sub, .att .mb-split [data-trainer-cards] .a-lbl { white-space: normal; overflow-wrap: anywhere; }
+.att .mb-split [data-trainer-cards] > :not(.a-card) { grid-column: 1 / -1; border-top: 1px solid var(--a-border) !important; min-height: 0; overflow-y: auto; }

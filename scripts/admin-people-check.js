@@ -131,6 +131,8 @@ async (page) => {
   // ---- Add trainer -----------------------------------------------------------------------------------
   await page.goto('http://localhost:5174/trainers', { waitUntil: 'domcontentloaded' });
   await page.getByText('Tess Test').first().waitFor({ timeout: 15000 });
+  await page.emulateMedia({ colorScheme: 'dark' }); await page.setViewportSize({ width: 1400, height: 900 }); await page.waitForTimeout(500);
+  await page.screenshot({ path: 'shots/admin-trainers-page.png' }); await page.emulateMedia({ colorScheme: 'light' });
   out.push('a verified, expiring credential shows on the card: ' + (/1 verified · 1 expiring/.test(await text()) ? 'yes' : 'MISSING'));
   out.push('a certificate waiting for a decision says so on the card: ' + (/Needs review · 1/.test(await text()) ? 'yes' : 'MISSING'));
   out.push('the sidebar has no separate Credentials page: ' + ((await page.locator("aside a[href=\"/credentials\"], .cf-tabs a[href=\"/credentials\"]").count()) === 0 ? 'yes' : 'STILL SHOWN'));
