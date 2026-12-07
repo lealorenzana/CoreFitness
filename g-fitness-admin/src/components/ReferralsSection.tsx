@@ -301,20 +301,18 @@ export default function ReferralsSection() {
         )}
 
         {pointsOn && pts && (
-          <div className="rounded-xl px-3.5 py-3 flex items-end gap-3 flex-wrap" style={{ border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)' }} data-referral-points>
-            <div className="min-w-0 flex-1" style={{ minWidth: 200 }}>
-              <p className="text-[13.5px] font-semibold" style={{ color: 'var(--color-text-primary)' }}>Reward points</p>
-              <p className="text-[12.5px] mt-0.5" style={{ color: SECOND }}>Paid on their own when a friend first pays. Leave one empty to give nothing.</p>
-            </div>
-            <label className="text-[12.5px]" style={{ color: SECOND }}>For the member who invited
-              <input className="a-in mt-1 w-full" inputMode="numeric" disabled={!owner} value={pts.referral} placeholder="0"
-                onChange={(e) => setPts({ ...pts, referral: e.target.value.replace(/\D/g, '') })} data-points-referrer /></label>
-            <label className="text-[12.5px]" style={{ color: SECOND }}>For the friend
-              <input className="a-in mt-1 w-full" inputMode="numeric" disabled={!owner} value={pts.referral_welcome} placeholder="0"
-                onChange={(e) => setPts({ ...pts, referral_welcome: e.target.value.replace(/\D/g, '') })} data-points-friend /></label>
+          <div className="rounded-xl px-3.5 py-2 flex items-center gap-3 flex-wrap text-[12.5px]" style={{ border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)', color: SECOND }} data-referral-points>
+            <span className="font-semibold text-[13px] flex-1 min-w-0" style={{ color: 'var(--color-text-primary)' }}
+              data-tip="Paid on their own when a friend first pays. Leave one empty to give nothing.">Reward points</span>
+            <label className="flex items-center gap-1.5">Member who invited
+              <input className="a-in" style={{ width: 64, height: 30, textAlign: 'right' }} inputMode="numeric" disabled={!owner} value={pts.referral} placeholder="none"
+                onChange={(e) => setPts({ ...pts, referral: e.target.value.replace(/\D/g, '') })} data-points-referrer />pts</label>
+            <label className="flex items-center gap-1.5">Friend
+              <input className="a-in" style={{ width: 64, height: 30, textAlign: 'right' }} inputMode="numeric" disabled={!owner} value={pts.referral_welcome} placeholder="none"
+                onChange={(e) => setPts({ ...pts, referral_welcome: e.target.value.replace(/\D/g, '') })} data-points-friend />pts</label>
             {owner
               ? <button type="button" className="a-btn amber sm" disabled={saving} onClick={() => void savePoints()}>{saving ? 'Saving…' : 'Save points'}</button>
-              : <p className="text-[12px]" style={{ color: MUTED }}>Only the owner changes these.</p>}
+              : <span style={{ color: MUTED }}>Only the owner changes these.</span>}
           </div>
         )}
 
