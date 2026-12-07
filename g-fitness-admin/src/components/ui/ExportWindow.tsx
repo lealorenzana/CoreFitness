@@ -14,8 +14,10 @@ import { EXPORT_EVENT, type ExportRequest } from '../../lib/exportRequest';
 /** Rows drawn in the preview. Every row is in the file (unless unticked); past this many, the preview says so. */
 const SHOWN = 300;
 const text = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+/** A filename read as words: a date pair stays readable ("Dec 1 to Dec 8"), a lone stamp at the end is dropped. */
 const titleOf = (f: string) => {
-  const t = f.replace(/[_-]+/g, ' ').replace(/\b\d{4} \d{2} \d{2}\b/g, '').trim();
+  const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+  const t = f.replace(/_\d{4}-\d{2}-\d{2}$/, '').replace(/\d{4}-\d{2}-\d{2}/g, (d) => day(d)).replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   return t ? t[0].toUpperCase() + t.slice(1) : 'Export';
 };
 

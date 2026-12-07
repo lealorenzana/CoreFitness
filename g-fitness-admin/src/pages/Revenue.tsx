@@ -190,8 +190,8 @@ export default function Revenue() {
   const daysSoFar = Math.max(1, Math.round((new Date(`${[range.to, today].sort()[0]}T00:00:00`).getTime() - new Date(`${range.from}T00:00:00`).getTime()) / 86400000) + 1);
   const paged = usePaged(shown, perPage);
 
-  const exportPeriod = () => exportToCSV(shown.map((x) => ({ 'Paid on': x.day, Member: x.who, For: x.what, How: x.how, Amount: x.amount, Receipt: x.receipt ?? '' })), `revenue-${range.from}-to-${range.to}`);
-  const exportYear = () => exportToCSV(byMonth.map((b) => ({ Month: `${MONTHS[b.i]} ${year}`, Memberships: b.membership, Shop: b.shop, 'Day passes': b.pass, Total: b.all })), `revenue-${year}`);
+  const exportPeriod = () => exportToCSV(shown.map((x) => ({ 'Paid on': x.day, Member: x.who, For: x.what, How: x.how, Amount: x.amount, Receipt: x.receipt ?? '' })), `revenue-${range.from}-to-${range.to}`, true, `Payments in ${range.name}`);
+  const exportYear = () => exportToCSV(byMonth.map((b) => ({ Month: `${MONTHS[b.i]} ${year}`, Memberships: b.membership, Shop: b.shop, 'Day passes': b.pass, Total: b.all })), `revenue-${year}`, true, `${year} month by month`);
   const kinds: Kind[] = ['membership', ...(shopOn ? ['shop' as Kind] : []), 'pass'];
   const colors = ['var(--color-primary)', 'var(--color-primary-300)', 'var(--color-secondary)', 'var(--color-primary-700)', 'var(--color-secondary-300)'];
   const howTotal = byHow.reduce((s, [, v]) => s + v, 0);
@@ -219,8 +219,8 @@ export default function Revenue() {
       </Popover>
       <Popover anchor={exportAt} open={!!exportAt} onClose={() => setExportAt(null)} width={240}>
         <div className="p-2 flex flex-col">
-          <button type="button" className="text-left px-3 py-2 rounded-lg text-[13px] text-white hover:bg-white/5" onClick={() => { exportPeriod(); setExportAt(null); }}>Payments in {range.name} (CSV)</button>
-          <button type="button" className="text-left px-3 py-2 rounded-lg text-[13px] text-white hover:bg-white/5" onClick={() => { exportYear(); setExportAt(null); }}>{year} month by month (CSV)</button>
+          <button type="button" className="text-left px-3 py-2 rounded-lg text-[13px] text-white hover:bg-white/5" onClick={() => { exportPeriod(); setExportAt(null); }}>Payments in {range.name}</button>
+          <button type="button" className="text-left px-3 py-2 rounded-lg text-[13px] text-white hover:bg-white/5" onClick={() => { exportYear(); setExportAt(null); }}>{year} month by month</button>
         </div>
       </Popover>
 
