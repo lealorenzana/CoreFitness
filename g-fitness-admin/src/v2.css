@@ -1260,3 +1260,6 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 .md-cells > * { padding: 10px 14px; }
 .md-cells > * + * { border-left: 1px solid var(--color-border); }
 .md-cm-sub { padding: 8px 14px; font-size: 12px; color: var(--color-text-muted); border-bottom: 1px solid var(--color-border); background: rgb(var(--hair-rgb, 255 255 255) / 0.02); }
+/* The Members table scrolls with no bar showing (owner, 2026-12-07); the pager says where you are. */
+[data-members-table] .a-scroll { scrollbar-width: none; }
+[data-members-table] .a-scroll::-webkit-scrollbar { display: none; }
