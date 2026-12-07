@@ -136,6 +136,27 @@ async (page) => {
   const tp = POSTS.filter(([t]) => t === 'class_templates').at(-1)?.[1];
   say('…and sends drop_in', tp?.drop_in === true && tp?.name === 'Zumba', JSON.stringify(tp));
 
+  // One time (owner, 2026-12-08): a single class on a date, never a template. The clock is 1 AM so 6 AM is ahead.
+  const d = new Date(); d.setHours(1, 0, 0, 0);
+  await page.clock.setFixedTime(d);
+  await go('/schedule');
+  await page.getByRole('button', { name: 'Add class' }).first().click();
+  await page.waitForTimeout(500);
+  const dlg2 = page.getByRole('dialog', { name: 'Add class' });
+  say('Add class asks Every week or One time', (await dlg2.locator('[data-template-often] button').count()) === 2);
+  await dlg2.locator('input').first().fill('Saturday bootcamp');
+  await dlg2.locator('[data-template-often]').getByRole('button', { name: 'One time' }).click();
+  await page.waitForTimeout(300);
+  say('...One time asks for a date instead of a weekday', (await dlg2.locator('[data-template-date]').count()) === 1 && (await dlg2.getByRole('group', { name: 'Repeats every' }).count()) === 0);
+  await page.screenshot({ path: 'shots/admin-add-class-once.png' });
+  const before = POSTS.length;
+  await dlg2.getByRole('button', { name: 'Add class' }).click();
+  await page.waitForTimeout(900);
+  const made = POSTS.slice(before);
+  const cls = made.find(([t]) => t === 'classes')?.[1];
+  say('...and makes one class, no template', !!cls && cls.name === 'Saturday bootcamp' && !!cls.scheduled_at && !made.some(([t]) => t === 'class_templates'), JSON.stringify(made));
+  say('...at 6 AM that day', cls && new Date(cls.scheduled_at).getHours() === 6, cls?.scheduled_at);
+
   say('no page errors', errs.length === 0, errs.join(' | '));
   return out.join(String.fromCharCode(10));
 }

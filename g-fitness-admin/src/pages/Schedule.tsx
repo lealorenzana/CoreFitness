@@ -4,7 +4,7 @@ import {
 } from '../utils/exportSchedule';
 import { useBranding } from '../hooks/useBranding';
 import { supabase } from '../lib/supabaseClient';
-import { updateClass } from '../lib/api/classes';
+import { createClass, updateClass } from '../lib/api/classes';
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -75,6 +75,8 @@ const CC = ['var(--color-primary-400, #a78bfa)', '#2dd4bf', '#fbbf24', '#f472b6'
 const emptyTemplate = {
   name: '', trainerId: '', level: 'all_levels' as ClassLevel, capacity: '20',
   location: '', dayOfWeek: '1', startTime: '06:00', duration: '60', dropIn: false,
+  /** One time (owner, 2026-12-08): a single class on `date`, never a template. */
+  once: false, date: '',
 };
 const emptyHours = { trainerId: '', days: [] as number[], start: '09:00', end: '17:00', slot: '60' };
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -218,6 +220,8 @@ export default function Schedule() {
     const i = trainers.findIndex((t) => t.profile.id === id);
     return i < 0 ? 0 : i % 6;
   }, [trainers]);
+  /** The coaches on this week's classes, for the one line legend. */
+  const legend = trainers.filter((t) => sessions.some((s) => s.trainerId === t.profile.id));
   const memberName = useCallback((id: string) => members.find((m) => m.id === id)?.name ?? 'A member', [members]);
 
   const load = useCallback(async (announce = false) => {
@@ -295,21 +299,42 @@ export default function Schedule() {
     return [Math.max(0, Math.min(a, 23)), Math.min(24, Math.max(b, a + 1))];
   }, [hours, sessions]);
 
-  const openAdd = (dow?: number, start?: string) => {
+  const openAdd = (dow?: number, start?: string, date?: string) => {
     setEditingTemplate(null);
-    setTemplateForm({ ...emptyTemplate, ...(dow != null ? { dayOfWeek: String(dow) } : {}), ...(start ? { startTime: start } : {}) });
+    setTemplateForm({ ...emptyTemplate, ...(dow != null ? { dayOfWeek: String(dow) } : {}), ...(start ? { startTime: start } : {}), date: date && date >= today ? date : today });
     setShowTemplateModal(true);
   };
   const openEdit = (t: ClassTemplateRow) => {
     setEditingTemplate(t);
     setTemplateForm({
       name: t.name, trainerId: t.trainer_id ?? '', level: t.level, capacity: String(t.capacity), location: t.location ?? '',
-      dayOfWeek: String(t.day_of_week), startTime: t.start_time.slice(0, 5), duration: String(t.duration_minutes), dropIn: !!t.drop_in,
+      dayOfWeek: String(t.day_of_week), startTime: t.start_time.slice(0, 5), duration: String(t.duration_minutes), dropIn: !!t.drop_in, once: false, date: '',
     });
     setShowTemplateModal(true);
   };
   const handleSaveTemplate = async () => {
     if (!templateForm.name.trim()) return showToast('Class name is required', 'error');
+    if (!editingTemplate && templateForm.once) {
+      const at = templateForm.date ? new Date(`${templateForm.date}T${templateForm.startTime}:00`) : null;
+      if (!at || at.getTime() <= Date.now()) return showToast('Pick a date and time that has not passed', 'error');
+      setSaving(true);
+      try {
+        await createClass({
+          name: templateForm.name.trim(), trainer_id: templateForm.trainerId || null, level: templateForm.level,
+          capacity: Number(templateForm.capacity) || 20, location: templateForm.location.trim() || null, class_type: 'group',
+          scheduled_at: at.toISOString(), duration_minutes: Number(templateForm.duration) || 60,
+          ...(classMode ? { drop_in: templateForm.dropIn } : {}),
+        });
+        showToast(`${templateForm.name.trim()} added for ${at.toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric' })} only`, 'success');
+        setShowTemplateModal(false);
+        reloadDated();
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Failed to save class', 'error');
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -683,10 +708,13 @@ export default function Schedule() {
           {figs}
           <div className="a-card" style={{ padding: 12 }}>
             <div className="a-ct" style={{ marginBottom: 8 }}>
-              <div className="a-legendc">
-                {trainers.filter((t) => sessions.some((s) => s.trainerId === t.profile.id)).map((t) => (
-                  <span key={t.profile.id}><i style={{ background: CC[colourOf(t.profile.id)] }} />{t.profile.first_name} {t.profile.last_name}</span>
+              {/* One line however many coaches (owner, 2026-12-08): the first five, then the rest in "+N more". */}
+              <div className="a-legendc" style={{ flexWrap: 'nowrap', overflow: 'hidden', minWidth: 0 }} data-coach-legend>
+                {legend.slice(0, 5).map((t) => (
+                  <span key={t.profile.id} style={{ whiteSpace: 'nowrap' }}><i style={{ background: CC[colourOf(t.profile.id)] }} />{t.profile.first_name} {t.profile.last_name}</span>
                 ))}
+                {legend.length > 5 && <span style={{ whiteSpace: 'nowrap', color: 'var(--a-p300)' }} data-legend-more
+                  data-tip={legend.slice(5).map((t) => `${t.profile.first_name} ${t.profile.last_name}`).join(', ')}>+{legend.length - 5} more</span>}
                 {conflicts.length > 0 && <span><i style={{ boxShadow: 'inset 0 0 0 1.5px #f59e0b' }} />Clash</span>}
               </div>
               <small>{shownWeek.length} class{shownWeek.length === 1 ? '' : 'es'} · {weekSeats} seats booked{conflicts.length ? <> · <span style={{ color: 'var(--a-a300)' }}>{conflicts.length} clash{conflicts.length === 1 ? '' : 'es'}</span></> : ''}</small>
@@ -709,7 +737,7 @@ export default function Schedule() {
                     onClick={(e) => {
                       const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
                       const h = Math.min(23, fromH + Math.floor(y / HOUR_PX));
-                      openAdd(dowOf(k), `${String(h).padStart(2, '0')}:00`);
+                      openAdd(dowOf(k), `${String(h).padStart(2, '0')}:00`, k);
                     }} data-tip="Click an empty hour to add a class there">
                     {items.map((s) => {
                       const top = ((minutesOf(s.startsAt) - fromH * 60) / 60) * HOUR_PX;
@@ -803,7 +831,7 @@ export default function Schedule() {
                 ))}
               {daySessions.filter(passes).length + pts.length === 0 && <p className="a-sub">Nothing on this day.</p>}
               {/* The timetable repeats weekly, so the button says so: a class added here runs every week on this weekday. */}
-              <button type="button" className="a-btn amber mc-add" onClick={() => openAdd(dowOf(day))} data-month-add><Plus size={14} />Add a class on {DAY_NAMES[dowOf(day)]}s</button>
+              <button type="button" className="a-btn amber mc-add" onClick={() => openAdd(dowOf(day), undefined, day)} data-month-add><Plus size={14} />Add a class on {DAY_NAMES[dowOf(day)]}s</button>
             </div>
           </div>
         </div>
@@ -1043,7 +1071,7 @@ export default function Schedule() {
 
       <Modal isOpen={showTemplateModal} onClose={() => setShowTemplateModal(false)} size="md"
         title={editingTemplate ? 'Edit class' : 'Add class'}
-        subtitle={editingTemplate ? 'Changes apply to sessions made from now on.' : 'Repeats weekly. Sessions are made automatically.'}
+        subtitle={editingTemplate ? 'Changes apply to sessions made from now on.' : templateForm.once ? 'Runs once, on the day you pick.' : 'Repeats weekly. Sessions are made automatically.'}
         footer={<>
           <RdButton variant="ghost" onClick={() => setShowTemplateModal(false)}>Cancel</RdButton>
           <RdButton variant="primary" onClick={handleSaveTemplate} disabled={saving}>{saving ? 'Saving…' : editingTemplate ? 'Save changes' : 'Add class'}</RdButton>
@@ -1058,6 +1086,23 @@ export default function Schedule() {
               {trainers.map((t) => <option key={t.profile.id} value={t.profile.id}>{t.profile.first_name} {t.profile.last_name}</option>)}
             </RdSelect>
           </RdField>
+          {!editingTemplate && (
+            <RdField group label="How often">
+              <div className="flex gap-2" data-template-often>
+                {([[false, 'Every week'], [true, 'One time']] as const).map(([v, label]) => (
+                  <button key={label} type="button" aria-pressed={templateForm.once === v} onClick={() => setTemplateForm({ ...templateForm, once: v })}
+                    className="h-10 px-4 rounded-xl text-[13.5px] font-semibold"
+                    style={templateForm.once === v ? { background: 'rgba(124,58,237,0.22)', color: '#EDE9FE', border: '1px solid rgba(139,92,246,0.7)' }
+                      : { color: 'var(--color-text-secondary)', border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)' }}>{label}</button>
+                ))}
+              </div>
+            </RdField>
+          )}
+          {!editingTemplate && templateForm.once ? (
+            <RdField label="Date">
+              <div data-template-date><DatePicker value={templateForm.date} mode="future" onChange={(v) => setTemplateForm({ ...templateForm, date: v ?? '' })} /></div>
+            </RdField>
+          ) : (
           <div>
             <span className="block text-[13px] font-medium mb-1.5" style={{ color: 'var(--color-text-secondary)' }}>Repeats every</span>
             <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Repeats every">
@@ -1069,6 +1114,7 @@ export default function Schedule() {
               ))}
             </div>
           </div>
+          )}
           <div className="grid grid-cols-3 gap-3">
             <RdField label="Start time"><TimePicker value={templateForm.startTime} onChange={(v) => setTemplateForm({ ...templateForm, startTime: v })} /></RdField>
             <RdField label="Minutes"><input type="number" min="15" step="15" value={templateForm.duration} onChange={(e) => setTemplateForm({ ...templateForm, duration: e.target.value })} className={RD_INPUT} style={RD_INPUT_STYLE} /></RdField>
