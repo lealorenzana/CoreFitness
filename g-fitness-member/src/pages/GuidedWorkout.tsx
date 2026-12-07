@@ -3,6 +3,7 @@ import WorkoutCompletion from '../components/workout/WorkoutCompletion';
 import { beatLast, describeSet, keyOf, setsFor } from '../components/workout/workoutResults';
 import { usePointsOn } from '../hooks/usePointsOn';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { markBack } from '../lib/navTrail';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRight, CaretDown, CaretLeft, CaretRight, Check, CheckCircle, CloudSlash, Flag, ListBullets, Pause, Play, Plus,
@@ -95,6 +96,10 @@ export default function GuidedWorkout() {
 function WorkoutRun() {
   const pointsOn = usePointsOn();
   const navigate = useNavigate();
+  const returnToRoutines = () => {
+    markBack('/member/track');
+    navigate('/member/track', { replace: true });
+  };
   const { logId } = useParams();
   const [session, setSession] = useState<SessionHeader | null>(null);
   const [routine, setRoutine] = useState<Routine | null>(null);
@@ -471,7 +476,7 @@ function WorkoutRun() {
     try {
       await discardSession(logId);
       toast.success('Workout discarded.');
-      navigate('/member/track', { replace: true });
+      returnToRoutines();
     } catch (err) {
       toast.error(errorMessage(err, 'Could not discard the workout'));
     }
@@ -485,7 +490,7 @@ function WorkoutRun() {
       const minutes = Math.max(1, Math.round((Date.now() - new Date(stuck.startedAt).getTime()) / 60_000));
       await completeSession(logId, Math.min(minutes, 240));
       toast.success('Workout finished.');
-      navigate('/member/track', { replace: true });
+      returnToRoutines();
     } catch (err) {
       toast.error(errorMessage(err, 'Could not finish the workout'));
     } finally {
@@ -519,7 +524,7 @@ function WorkoutRun() {
             </NocButton>
           </div>
         )}
-        <NocButton variant="ghost" onClick={() => navigate('/member/track')}>Back to My routines</NocButton>
+        <NocButton variant="ghost" onClick={() => returnToRoutines()}>Back to My routines</NocButton>
       </div>
     );
   }
@@ -531,7 +536,7 @@ function WorkoutRun() {
         <Confetti />
         <WorkoutCompletion routine={routine} sets={sets} last={last} done={done} logId={logId ?? null} records={records}
           onAttendance={() => navigate('/member/attendance-history')}
-          onRoutines={() => navigate('/member/track', { replace: true })} />
+          onRoutines={returnToRoutines} />
       </div>
     );
   }
@@ -560,7 +565,7 @@ function WorkoutRun() {
 
       {/* ── Top bar ── */}
       <header className="relative flex items-center" style={{ gap: 10, padding: '10px var(--gutter) 0' }}>
-        <RoundButton label="Leave the workout — it stays open to resume" onClick={() => navigate('/member/track')}>
+        <RoundButton label="Leave the workout — it stays open to resume" onClick={() => returnToRoutines()}>
           <CaretDown size={18} weight="bold" />
         </RoundButton>
         <div className="flex-1 min-w-0 text-center">
