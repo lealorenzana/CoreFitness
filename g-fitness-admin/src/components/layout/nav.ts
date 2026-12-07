@@ -95,10 +95,10 @@ export const NAV: Entry[] = [
     icon: Users,
     children: [
       { label: 'Members', path: '/members', icon: Users, noun: 'members' },
+      { label: 'Trainers', path: '/trainers', icon: Dumbbell, adminOnly: true, noun: 'trainers' },
       { label: 'Invitations', path: '/invitations', icon: MailPlus },
       // Who brought whom (0125) — its own page, there whether or not the gym runs points (0253).
       { label: 'Referrals', path: '/referrals', icon: UserPlus, module: 'referrals' },
-      { label: 'Trainers', path: '/trainers', icon: Dumbbell, adminOnly: true, noun: 'trainers' },
     ],
   },
   // Personal training (simplify, 2026-10-28): single sessions and monthly

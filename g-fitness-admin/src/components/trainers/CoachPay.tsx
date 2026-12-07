@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Banknote, Check, HandCoins, Lock, Undo2 } from 'lucide-react';
+import { Banknote, Check, ChevronLeft, ChevronRight, HandCoins, Lock, Undo2 } from 'lucide-react';
 import { showToast } from '../../utils/toast';
 import { todayKey } from '../../utils/dates';
 import { getGymContext } from '../../lib/gymContext';
@@ -42,7 +42,7 @@ export default function CoachPay() {
     setIsOwner(ctx?.role === 'admin');
     if (!r) return;
     try {
-      const [e, d] = await Promise.all([r.cutOn ? coachEarnings(6) : Promise.resolve([]), r.duesOn ? coachDues(12) : Promise.resolve([])]);
+      const [e, d] = await Promise.all([r.cutOn ? coachEarnings(24) : Promise.resolve([]), r.duesOn ? coachDues(36) : Promise.resolve([])]);
       setEarn(e); setDues(d);
     } catch (err) {
       setFailed(err instanceof Error ? err.message : 'Coach pay could not be loaded.');
@@ -74,14 +74,22 @@ export default function CoachPay() {
       <button type="button" className="a-btn sm" onClick={() => navigate(`/settings?tab=coaching&focus=${focus}`)}>Switch on {what} in Settings → Personal training</button>
     </div>
   );
-  const months = (list: string[], value: string | null, set: (m: string) => void, name: string) => (
-    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={name}>
-      {list.map((m) => (
-        <button key={m} type="button" role="tab" aria-selected={m === value} onClick={() => set(m)}
-          className={`a-chip ${m === value ? 'v' : ''}`}>{monthLabel(m)}</button>
-      ))}
-    </div>
-  );
+  // One picker however many months there are (owner, 2026-12-07): older ‹ the month › newer, or pick from the list.
+  // shortcut: the database returns the last 24 months of shares and 36 of dues (0235); older needs a migration.
+  const months = (list: string[], value: string | null, set: (m: string) => void, name: string) => {
+    if (list.length === 0 || !value) return null;
+    const i = list.indexOf(value);
+    return (
+      <div className="flex items-center gap-1.5" data-month-picker aria-label={name}>
+        <button type="button" className="a-btn sm" aria-label="Older month" disabled={i >= list.length - 1} onClick={() => set(list[i + 1])}><ChevronLeft size={14} /></button>
+        <select className="a-in" style={{ height: 32, width: 190 }} value={value} onChange={(e) => set(e.target.value)} aria-label={name}>
+          {list.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+        </select>
+        <button type="button" className="a-btn sm" aria-label="Newer month" disabled={i <= 0} onClick={() => set(list[i - 1])}><ChevronRight size={14} /></button>
+        {i > 0 && <button type="button" className="a-btn ghost sm" onClick={() => set(list[0])}>This month</button>}
+      </div>
+    );
+  };
 
   const earnRows = (earn ?? []).filter((x) => x.month === em);
   const duesRows = (dues ?? []).filter((x) => x.month === dm);

@@ -1326,3 +1326,17 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 .att .mb-split [data-trainer-cards] > .a-card > div { flex-wrap: wrap; column-gap: 6px !important; }
 .att .mb-split [data-trainer-cards] .a-sub, .att .mb-split [data-trainer-cards] .a-lbl { white-space: normal; overflow-wrap: anywhere; }
 .att .mb-split [data-trainer-cards] > :not(.a-card) { grid-column: 1 / -1; border-top: 1px solid var(--a-border) !important; min-height: 0; overflow-y: auto; }
+
+/* The coach drawer (owner, 2026-12-07): no scrollbar, sections in bordered boxes, long lists a page at a time. */
+.td-body { scrollbar-width: none; }
+.td-body::-webkit-scrollbar { display: none; }
+.td-profile .md-cm > * { padding-left: 14px; padding-right: 14px; }
+.td-profile .md-cm > * + * { border-top: 1px solid var(--color-border); border-bottom: 0 !important; }
+.td-profile .md-cm > :first-child { border-bottom: 0 !important; }
+.td-pg { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--color-border); color: var(--color-text-primary); }
+.td-pg:disabled { opacity: .4; }
+.td-pg:not(:disabled):hover { background: rgb(var(--hair-rgb, 255 255 255) / 0.06); }
+
+/* People (owner, 2026-12-07): Members and Trainers, a line, then Invitations and Referrals. */
+.cf-tabs .cf-tab[href="/invitations"] { position: relative; margin-left: 14px; }
+.cf-tabs .cf-tab[href="/invitations"]::before { content: ''; position: absolute; left: -16px; top: 50%; height: 16px; transform: translateY(-50%); border-left: 1px solid var(--color-border); }

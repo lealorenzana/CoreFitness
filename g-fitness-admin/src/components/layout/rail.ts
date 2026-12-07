@@ -18,7 +18,7 @@ export interface RailSection { key: string; label: string; icon: LucideIcon; pat
 
 export const RAIL: RailSection[] = [
   { key: 'desk', label: 'Desk', icon: Home, paths: ['/dashboard', '/attendance', '/inbox'] },
-  { key: 'people', label: 'People', icon: Users, paths: ['/members', '/invitations', '/referrals', '/trainers'] },
+  { key: 'people', label: 'People', icon: Users, paths: ['/members', '/trainers', '/invitations', '/referrals'] },
   { key: 'coaching', label: 'Coaching', icon: Dumbbell, paths: ['/personal-training', '/schedule', '/bookings/classes'] },
   { key: 'money', label: 'Money', icon: Banknote, paths: ['/payments', '/shop', '/membership-plans', '/revenue'] },
   { key: 'reports', label: 'Reports', icon: TrendingUp, paths: ['/retention', '/activity'] },

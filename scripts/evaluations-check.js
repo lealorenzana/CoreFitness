@@ -121,6 +121,10 @@ async (page) => {
   await page.goto('http://localhost:5174/trainers', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(1200);
 
+  async function openTab(lastName, tab) {
+    await page.getByRole('button', { name: tab, exact: true }).first().click();
+    await page.waitForTimeout(900);
+  }
   async function openEvaluations(lastName) {
     await page.goto('http://localhost:5174/trainers', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(900);
@@ -141,13 +145,21 @@ async (page) => {
     body.includes('Lea Lorenzana') ? '' : 'no member name rendered');
   rec('E2', 'The month-by-month strip is there',
     /4\.0/.test(body) && body.includes('wrote a reason'));
-  rec('E3', 'The notes the coach wrote to members are shown',
-    has(body, 'Notes this coach wrote to members')
-    && has(body, 'Keep the bar against the shins'));
-  rec('E4', 'A recommendation is labelled as one',
-    body.includes('Recommended: Two sessions a week'));
   rec('E5', 'The admin-only warning is still above all of it',
     body.includes('Admin only'));
+  rec('E3a', 'The coach notes are no longer under Evaluations', !body.includes('Keep the bar against the shins'));
+  await page.screenshot({ path: 'shots/coach-drawer-evaluations.png' });
+  await openTab('Ramos', 'Notes');
+  body = await page.locator('body').innerText();
+  rec('E3', 'The notes the coach wrote to members are on their own Notes tab',
+    has(body, 'Keep the bar against the shins'));
+  rec('E4', 'A recommendation is labelled as one',
+    body.includes('Recommended: Two sessions a week'));
+  await page.screenshot({ path: 'shots/coach-drawer-notes.png' });
+  await openTab('Ramos', 'Profile');
+  await page.screenshot({ path: 'shots/coach-drawer-profile.png' });
+  const bodyScroll = await page.locator('.td-body').evaluate((el) => getComputedStyle(el).scrollbarWidth).catch(() => '');
+  rec('E9', 'The drawer shows no scrollbar', bodyScroll === 'none', bodyScroll);
 
   // ── The branch that used to swallow the notes ─────────────────────────────
   await openEvaluations('Villanueva');
@@ -155,9 +167,10 @@ async (page) => {
 
   rec('E6', 'A coach with no ratings still says so',
     body.includes('No evaluations yet'));
-  rec('E7', 'and their notes appear anyway, below it',
-    has(body, 'Notes this coach wrote to members')
-    && has(body, 'Sleep is the thing to fix'));
+  await openTab('Villanueva', 'Notes');
+  body = await page.locator('body').innerText();
+  rec('E7', 'and their notes are on the Notes tab',
+    has(body, 'Sleep is the thing to fix'));
   rec('E8', "and a note with no recommendation does not invent one",
     !body.includes('Recommended:'));
 

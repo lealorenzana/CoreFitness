@@ -3,7 +3,7 @@ import { listMembers } from '../../lib/api/members';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  X, User, CalendarClock, Clock, Users, Mail, Phone, Trash2, Info, Star,
+  X, User, CalendarClock, Clock, Users, Mail, Phone, Trash2, Info, Star, NotebookPen, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import Badge from './Badge';
 import { Pill, Initials } from './rd';
@@ -38,7 +38,7 @@ import SkelRows from './SkelRows';
  * them — this panel simply doesn't duplicate an editor that exists elsewhere.
  */
 
-type TabId = 'profile' | 'schedule' | 'sessions' | 'clients' | 'evaluations';
+type TabId = 'profile' | 'schedule' | 'sessions' | 'clients' | 'evaluations' | 'notes';
 
 const TABS: { id: TabId; label: string; icon: typeof User }[] = [
   { id: 'profile',  label: 'Profile',        icon: User },
@@ -46,6 +46,7 @@ const TABS: { id: TabId; label: string; icon: typeof User }[] = [
   { id: 'sessions', label: '1-on-1',          icon: Clock },
   { id: 'clients',  label: 'Members',         icon: Users },
   { id: 'evaluations', label: 'Evaluations', icon: Star },
+  { id: 'notes', label: 'Notes', icon: NotebookPen },
 ];
 
 const STATUS_BADGE: Record<string, string> = {
@@ -218,12 +219,13 @@ function Body({
         })}
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto p-5 scrollbar-thin scrollbar-thumb-dark-border">
+      <div className="flex-1 min-h-0 overflow-y-auto p-5 td-body">
         {tab === 'profile'  && <ProfileTab detail={detail} onChanged={() => void onRefresh()} />}
         {tab === 'schedule' && <ScheduleTab detail={detail} />}
         {tab === 'sessions' && <SessionsTab detail={detail} />}
         {tab === 'clients'  && <ClientsTab detail={detail} />}
         {tab === 'evaluations' && <EvaluationsTab trainerId={detail.identity.profile.id} />}
+        {tab === 'notes' && <NotesTab trainerId={detail.identity.profile.id} />}
       </div>
 
       <div className="grid grid-cols-4 flex-shrink-0 px-5 py-3"
@@ -253,9 +255,9 @@ function ProfileTab({ detail, onChanged }: { detail: TrainerDetail; onChanged?: 
   const { stats } = detail;
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-5 md-ov td-profile">
       <Section title="Contact">
-        <div>
+        <div className="md-cm">
           <InfoCell icon={Mail} label="Login email" value={realEmail(profile.email) ?? 'No email'} />
           <InfoCell icon={Phone} label="Phone" value={profile.phone ? formatPhoneNumber(profile.phone) : null} />
         </div>
@@ -263,7 +265,7 @@ function ProfileTab({ detail, onChanged }: { detail: TrainerDetail; onChanged?: 
       </Section>
 
       <Section title="Account">
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 md-ov-grid">
           <MiniStat label="Status" value={profile.status.replace('_', ' ')} />
           <MiniStat label="Added" value={profile.created_at ? formatDate(profile.created_at) : '—'} />
           <MiniStat
@@ -275,12 +277,12 @@ function ProfileTab({ detail, onChanged }: { detail: TrainerDetail; onChanged?: 
 
       <Section title="Bio">
         {trainer.bio
-          ? <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--color-text-primary)' }}>{trainer.bio}</p>
+          ? <p className="text-[13.5px] leading-relaxed md-cm" style={{ padding: '10px 14px', color: 'var(--color-text-primary)' }}>{trainer.bio}</p>
           : <Empty text="No bio written. Members see this on the trainer's profile in the app." />}
       </Section>
 
       <Section title="Workload">
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-4 md-ov-grid">
           <MiniStat label="Classes" value={String(stats.classesTaught)} sub={`${stats.upcomingClasses} upcoming`} />
           <MiniStat label="1-on-1 approved" value={String(stats.ptApproved)} />
           <MiniStat label="1-on-1 pending" value={String(stats.ptPending)} />
@@ -316,7 +318,7 @@ function CoachingSection({ trainerId }: { trainerId: string }) {
   if (!n) return null;
   return (
     <Section title="Coaching in the app">
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 md-ov-grid">
         <MiniStat label="Rooms" value={String(n.rooms)} sub="classes, 1-on-1 and groups" />
         <MiniStat label="1-on-1 trainees" value={String(n.trainees)} />
         <MiniStat label="Workouts built" value={String(n.workouts)} />
@@ -420,15 +422,13 @@ function SessionsTab({ detail }: { detail: TrainerDetail }) {
     return <Empty text="This trainer has no 1-on-1 sessions." />;
   }
   return (
-    <div >
-      {ptSessions.map((s) => (
+    <Paged list={ptSessions} render={(s) => (
         <Row key={s.id}
           title={nameOf(s.member_id)}
           subtitle={`${new Date(s.starts_at).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })} · ${s.duration_minutes} min`}
           right={<Badge variant={STATUS_BADGE[s.status] ?? 'Pending'}>{s.status}</Badge>}
           note={s.notes} />
-      ))}
-    </div>
+      )} />
   );
 }
 
@@ -440,8 +440,7 @@ function ClientsTab({ detail }: { detail: TrainerDetail }) {
     return <Empty text="No members have trained with this trainer yet. Cancelled and rejected bookings are not counted." />;
   }
   return (
-    <div >
-      {clients.map((c) => (
+    <Paged list={clients} render={(c) => (
         <Row key={c.memberId}
           title={c.name}
           subtitle={[
@@ -453,8 +452,7 @@ function ClientsTab({ detail }: { detail: TrainerDetail }) {
               {c.lastSeen ? formatDate(c.lastSeen) : '—'}
             </span>
           } />
-      ))}
-    </div>
+      )} />
   );
 }
 
@@ -487,7 +485,7 @@ function MiniStat({ label, value, sub }: { label: string; value: string; sub?: s
   return (
     <div className="min-w-0">
       <p className="text-[12px] truncate" style={{ color: 'var(--color-text-secondary)' }}>{label}</p>
-      <p className="text-[20px] font-semibold text-white truncate tabular-nums leading-tight mt-0.5 first-letter:uppercase">{value}</p>
+      <p className="text-[16px] font-semibold text-white truncate tabular-nums leading-tight mt-0.5 first-letter:uppercase">{value}</p>
       {sub && <p className="text-[12px] truncate" style={{ color: 'var(--color-text-muted)' }}>{sub}</p>}
     </div>
   );
@@ -553,31 +551,19 @@ function Empty({ text }: { text: string }) {
 function EvaluationsTab({ trainerId }: { trainerId: string }) {
   const [rows, setRows] = useState<TrainerRatingRow[] | null>(null);
   const [months, setMonths] = useState<TrainerMonth[]>([]);
-  const [notes, setNotes] = useState<TrainerFeedbackRow[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [r, m, people, f] = await Promise.all([
+      const [r, m, map] = await Promise.all([
         listTrainerRatings(trainerId).catch(() => null),
         getTrainerMonths(trainerId).catch(() => []),
-        // Falls back to an empty map rather than failing the tab: a name that
-        // will not resolve renders as "A member", which is honest, where a
-        // blank would look like the evaluation had no author.
-        listMembers().catch(() => []),
-        // Its own catch, like the rest: the coach's notes failing to load must
-        // not blank the ratings this tab exists for.
-        listTrainerFeedback(trainerId).catch(() => []),
+        memberNames(),
       ]);
       if (!alive) return;
-      setNotes(f);
       if (r === null) { setFailed(true); setRows([]); return; }
-      const map: Record<string, string> = {};
-      for (const person of people) {
-        map[person.profile.id] = `${person.profile.first_name} ${person.profile.last_name}`.trim();
-      }
       setNames(map);
       setRows(r);
       setMonths(m);
@@ -585,133 +571,124 @@ function EvaluationsTab({ trainerId }: { trainerId: string }) {
     return () => { alive = false; };
   }, [trainerId]);
 
-  if (rows === null) {
-    return <SkelRows label="Loading evaluations…" />;
-  }
-
-  /**
-   * What this coach writes to the people they train (0072) — the other half of
-   * what the gym asked to be able to see. Built here rather than inline because
-   * it has to appear in the no-ratings branch too: a new coach who has written
-   * notes for three members and been rated by nobody is exactly the case where
-   * "No evaluations yet" on its own would be misleading.
-   */
-  const feedbackSection = notes.length === 0 ? null : (
-    <Section title="Notes this coach wrote to members">
-      <div >
-        {notes.map((n) => (
-          <div key={n.id} className="py-3" style={{ borderBottom: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)' }}>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-semibold text-white truncate">
-                {names[n.member_id] ?? 'A member'}
-              </span>
-              <span className="text-[10px] ml-auto" style={{ color: 'var(--color-text-muted)' }}>
-                {formatDate(n.created_at)}
-              </span>
-            </div>
-            <p className="text-xs mt-1.5 leading-relaxed whitespace-pre-line"
-              style={{ color: 'var(--color-text-secondary)' }}>
-              {n.note}
-            </p>
-            {n.recommendation && (
-              <p className="text-[11px] mt-1.5 leading-relaxed"
-                style={{ color: 'var(--color-text-primary)' }}>
-                Recommended: {n.recommendation}
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
-    </Section>
-  );
-
-  if (failed) {
-    return <Empty text="Couldn't load evaluations. A connection problem, not an empty record." />;
-  }
-
+  if (rows === null) return <SkelRows label="Loading evaluations…" />;
+  if (failed) return <Empty text="Couldn't load evaluations. A connection problem, not an empty record." />;
   if (rows.length === 0) {
-    return (
-      <div className="space-y-7">
-        <Empty text="No evaluations yet. A member can evaluate a coach once they have completed a session with them, and once per month after that." />
-        {feedbackSection}
-      </div>
-    );
-  }
-
-  // Newest month first; `months` already arrives in that order.
-  const byPeriod = new Map<string, TrainerRatingRow[]>();
-  for (const r of rows) {
-    const list = byPeriod.get(r.period) ?? [];
-    list.push(r);
-    byPeriod.set(r.period, list);
+    return <Empty text="No evaluations yet. A member can evaluate a coach once they have completed a session with them, and once per month after that." />;
   }
 
   return (
-    <div className="space-y-7">
-      {/* Said plainly, because the whole arrangement depends on both halves
-          being true and neither being assumed. */}
-      <div>
-        <p className="text-[12.5px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-          <span className="font-semibold text-white">Admin only.</span>{' '}
-          This trainer cannot see who wrote any of this: the database refuses them the names, not
-          just this screen. Use it to follow something up, not to relay it.
-        </p>
-      </div>
+    <div className="space-y-5">
+      {/* Said plainly, because the whole arrangement depends on both halves being true and neither being assumed. */}
+      <p className="text-[12.5px] leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
+        <span className="font-semibold text-white">Admin only.</span>{' '}
+        This trainer cannot see who wrote any of this: the database refuses them the names, not
+        just this screen. Use it to follow something up, not to relay it.
+      </p>
 
       <Section title="Month by month">
-        <div className="flex flex-wrap gap-x-8 gap-y-3">
+        <div className="grid grid-cols-4 md-ov-grid">
           {months.map((m) => (
-            <div key={m.period}>
-              <p className="text-[12px]" style={{ color: 'var(--color-text-secondary)' }}>
-                {periodLabel(m.period)}
-              </p>
-              <p className="text-[20px] font-semibold text-white tabular-nums leading-tight">
-                {m.average_stars.toFixed(1)}
-              </p>
-              <p className="text-[12px]" style={{ color: 'var(--color-text-muted)' }}>
-                {m.evaluations} {m.evaluations === 1 ? 'member' : 'members'}
-                {/* How many bothered to say why — the number that tells you
-                    whether this month is actionable or just a score. */}
-                {m.with_comment > 0 && ` · ${m.with_comment} wrote a reason`}
-              </p>
-            </div>
+            <MiniStat key={m.period} label={periodLabel(m.period)} value={m.average_stars.toFixed(1)}
+              // How many bothered to say why: the number that tells you whether this month is actionable or just a score.
+              sub={`${m.evaluations} ${m.evaluations === 1 ? 'member' : 'members'}${m.with_comment > 0 ? ` · ${m.with_comment} wrote a reason` : ''}`} />
           ))}
         </div>
       </Section>
 
-      {[...byPeriod.entries()].map(([period, list]) => (
-        <Section key={period} title={periodLabel(period)}>
-          <div >
-            {list.map((r) => (
-              <div key={`${r.member_id}-${r.period}`} className="py-3" style={{ borderBottom: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)' }}>
-                <div className="flex items-center gap-1.5">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <Star key={n} size={11}
-                      style={{ color: n <= r.stars ? 'var(--color-secondary)' : 'var(--color-border)' }}
-                      fill={n <= r.stars ? 'currentColor' : 'none'} />
-                  ))}
-                  <span className="text-xs font-bold text-white ml-1">{r.stars}.0</span>
-                  <span className="text-[11px] ml-auto truncate" style={{ color: 'var(--color-text-muted)' }}>
-                    {names[r.member_id] ?? 'A member'}
-                  </span>
-                </div>
-                {r.comment ? (
-                  <p className="text-xs mt-1.5 leading-relaxed whitespace-pre-line"
-                    style={{ color: 'var(--color-text-secondary)' }}>
-                    {r.comment}
-                  </p>
-                ) : (
-                  <p className="text-[11px] mt-1.5" style={{ color: 'var(--color-text-muted)' }}>
-                    Score only, no reason written.
-                  </p>
-                )}
-              </div>
-            ))}
+      <Section title="What members wrote">
+        {/* rows arrive newest month first, so a page keeps the months in order */}
+        <Paged list={rows} render={(r) => (
+          <div key={`${r.member_id}-${r.period}`} className="py-2.5" style={{ borderBottom: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)' }}>
+            <div className="flex items-center gap-1.5">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Star key={n} size={11}
+                  style={{ color: n <= r.stars ? 'var(--color-secondary)' : 'var(--color-border)' }}
+                  fill={n <= r.stars ? 'currentColor' : 'none'} />
+              ))}
+              <span className="text-xs font-bold text-white ml-1">{r.stars}.0</span>
+              <span className="text-[12px] ml-auto truncate" style={{ color: 'var(--color-text-muted)' }}>
+                {names[r.member_id] ?? 'A member'} · {periodLabel(r.period)}
+              </span>
+            </div>
+            <p className="text-[12.5px] mt-1 leading-relaxed whitespace-pre-line"
+              style={{ color: r.comment ? 'var(--color-text-secondary)' : 'var(--color-text-muted)' }}>
+              {r.comment || 'Score only, no reason written.'}
+            </p>
           </div>
-        </Section>
-      ))}
+        )} />
+      </Section>
+    </div>
+  );
+}
 
-      {feedbackSection}
+/**
+ * What this coach writes to the people they train (0072). Its own tab since 2026-12-07 (owner):
+ * it used to sit under the evaluations, which are what members say about the coach, not the other way round.
+ */
+function NotesTab({ trainerId }: { trainerId: string }) {
+  const [notes, setNotes] = useState<TrainerFeedbackRow[] | null>(null);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const [f, map] = await Promise.all([listTrainerFeedback(trainerId).catch(() => null), memberNames()]);
+      if (!alive) return;
+      if (f === null) { setFailed(true); setNotes([]); return; }
+      setNames(map);
+      setNotes(f);
+    })();
+    return () => { alive = false; };
+  }, [trainerId]);
+
+  if (notes === null) return <SkelRows label="Loading notes…" />;
+  if (failed) return <Empty text="Couldn't load this coach's notes. A connection problem, not an empty record." />;
+  if (notes.length === 0) return <Empty text="This coach has not written a note to any member yet." />;
+  return (
+    <Paged list={notes} render={(n) => (
+      <div key={n.id} className="py-2.5" style={{ borderBottom: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)' }}>
+        <div className="flex items-center gap-2">
+          <span className="text-[13px] font-semibold text-white truncate">{names[n.member_id] ?? 'A member'}</span>
+          <span className="text-[12px] ml-auto" style={{ color: 'var(--color-text-muted)' }}>{formatDate(n.created_at)}</span>
+        </div>
+        <p className="text-[12.5px] mt-1 leading-relaxed whitespace-pre-line" style={{ color: 'var(--color-text-secondary)' }}>{n.note}</p>
+        {n.recommendation && (
+          <p className="text-[12.5px] mt-1 leading-relaxed" style={{ color: 'var(--color-text-primary)' }}>Recommended: {n.recommendation}</p>
+        )}
+      </div>
+    )} />
+  );
+}
+
+/** Member names by id. A name that will not resolve renders as "A member", which is honest; a blank is not. */
+async function memberNames(): Promise<Record<string, string>> {
+  const people = await listMembers().catch(() => []);
+  const map: Record<string, string> = {};
+  for (const p of people) map[p.profile.id] = `${p.profile.first_name} ${p.profile.last_name}`.trim();
+  return map;
+}
+
+const PAGE = 8;
+/** A long list a page at a time (owner, 2026-12-07): the drawer never grows a long scroll. */
+function Paged<T>({ list, render }: { list: T[]; render: (item: T) => React.ReactNode }) {
+  const [page, setPage] = useState(1);
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  const at = Math.min(page, pages);
+  return (
+    <div data-td-paged>
+      {list.slice((at - 1) * PAGE, at * PAGE).map(render)}
+      {pages > 1 && (
+        <div className="flex items-center justify-between pt-3 text-[12.5px]" style={{ color: 'var(--color-text-secondary)' }} data-td-pager>
+          <span>{(at - 1) * PAGE + 1}–{Math.min(at * PAGE, list.length)} of {list.length}</span>
+          <div className="flex items-center gap-1.5">
+            <button type="button" aria-label="Previous page" disabled={at === 1} onClick={() => setPage(at - 1)} className="td-pg"><ChevronLeft size={14} /></button>
+            <span className="tabular-nums px-1">Page {at} of {pages}</span>
+            <button type="button" aria-label="Next page" disabled={at === pages} onClick={() => setPage(at + 1)} className="td-pg"><ChevronRight size={14} /></button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
