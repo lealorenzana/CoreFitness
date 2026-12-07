@@ -107,6 +107,18 @@ async (page) => {
   has('the page does not scroll', await page.evaluate(() => { const m = document.querySelector('main'); return !m || m.scrollHeight <= m.clientHeight + 1; }));
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'shots/admin-retention.png' });
+  // The owner's layout (2026-12-08), at the owner's width: six totals in a row over the list, Came back on the right.
+  await page.setViewportSize({ width: 1700, height: 900 });
+  await page.waitForTimeout(500);
+  const bb = async (sel) => (await page.locator(sel).first().boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const tiles = await page.locator('[data-retention-tiles] > .a-card').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  const [tl, cb, ls, sd] = [await bb('[data-retention-tiles]'), await bb('.rt-came'), await bb('[data-winback-list]'), await bb('.rt-side')];
+  has('six totals in one row over the list', tiles.length === 6 && new Set(tiles).size === 1 && Math.abs(tl.x - ls.x) < 2, JSON.stringify(tiles));
+  has('came back after a message tops the right column', cb.x > tl.x + tl.width - 1 && Math.abs(cb.y - tl.y) < 2 && Math.abs(sd.x - cb.x) < 2);
+  has('the right column and the page do not scroll', await page.evaluate(() => { const s = document.querySelector('.rt-side'); const m = document.querySelector('main');
+    return !!s && s.scrollHeight <= s.clientHeight + 1 && (!m || m.scrollHeight <= m.clientHeight + 1); }));
+  await page.screenshot({ path: 'shots/admin-retention-1700.png' });
+  await page.setViewportSize({ width: 1400, height: 900 });
 
   // Ben is listed only because his membership ends: the ready words must say so, never "we miss you".
   await page.locator('[data-winback-row]', { hasText: 'Ben Cruz' }).getByRole('button', { name: 'Message' }).click();

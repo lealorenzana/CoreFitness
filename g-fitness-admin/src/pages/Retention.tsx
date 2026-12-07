@@ -5,6 +5,7 @@ import { HeartHandshake, MessageCircleHeart, Download, Search, MessageCircle, Ph
 import Modal from '../components/ui/Modal';
 import { Av, Pager } from './attendance/parts';
 import './attendance/att.css';
+import './retention.css';
 import { useBranding } from '../hooks/useBranding';
 import { usePaged } from '../hooks/usePaged';
 import { useFitRows } from '../hooks/useFitRows';
@@ -128,10 +129,10 @@ export default function Retention() {
   /** Ready-made words built from the reasons the member is listed — never a promise the gym has not made. */
   const templates = (r: AtRisk): [string, string][] => {
     const first = r.name.split(' ')[0];
-    const out: [string, string][] = [['We miss you', `Hi ${first}! We haven't seen you at ${branding.name} in a while — your spot is still here. Come by this week?`]];
+    const out: [string, string][] = [['We miss you', `Hi ${first}! We haven't seen you at ${branding.name} in a while. Your spot is still here. Come by this week?`]];
     const ending = r.reasons.find((x) => x.startsWith('Membership ends'));
     if (ending) out.push(['Plan ending', `Hi ${first}, ${ending.replace('Membership ends', 'your membership ends')}. Renew at the front desk or in the app to keep your spot.`]);
-    out.push(['Need help?', `Hi ${first}, is anything getting in the way of training? Tell us at the desk or reply in the app — we can help.`]);
+    out.push(['Need help?', `Hi ${first}, is anything getting in the way of training? Tell us at the desk or reply in the app. We can help.`]);
     return out;
   };
   const pick = (r: AtRisk) => { setWho(r.memberId); setDraft(templates(r)[0][1]); };
@@ -186,7 +187,7 @@ export default function Retention() {
   return (
     <div className="att" data-retention>
       <div className="a-head">
-        <div className="min-w-0"><h1>Retention</h1><p>Who is slipping away, why — and the messages that bring them back</p></div>
+        <div className="min-w-0"><h1>Retention</h1><p>Who is slipping away, why, and the messages that bring them back</p></div>
         <nav className="a-tabs" aria-label="Retention views" data-rd-tabs style={{ marginLeft: 'auto' }}>
           <button type="button" className={view === 'who' ? 'on' : ''} onClick={() => navigate('/retention')}><HeartHandshake size={14} />Who to win back <em>{radar?.length ?? 0}</em></button>
           <button type="button" className={view === 'msgs' ? 'on' : ''} onClick={() => navigate('/retention/messages')} data-view="msgs"><MessageCircleHeart size={14} />Automatic messages <em>{onCount} on</em></button>
@@ -194,7 +195,8 @@ export default function Retention() {
         {view === 'who' && <button type="button" className="a-btn" onClick={exportList} disabled={!listed.length}><Download size={15} />Export list</button>}
       </div>
 
-      <div className="a-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', flex: 'none' }} data-retention-tiles>
+      {/* The four totals in a row on Automatic messages; on Who to win back they follow the owner's layout below. */}
+      {view === 'msgs' && <div className="a-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', flex: 'none' }} data-retention-tiles>
         <div className="a-card" style={{ padding: '12px 14px' }}>
           <div className="a-lbl">Still coming</div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{thisMonth.rate == null ? '—' : `${thisMonth.rate}%`}</div>
@@ -214,13 +216,49 @@ export default function Retention() {
           <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{cameBack}</div>
             <span className="a-sub">{messaged ? `of ${messaged} messaged in 30 days · visited within 2 weeks` : 'nobody messaged in 30 days'}</span></div>
         </div>
-      </div>
+      </div>}
 
       {radar === undefined && <div className="a-hint" style={{ flex: 'none' }}><Info size={14} /><span>The retention radar needs migration 0130.</span></div>}
 
       {view === 'who' && (
-        <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 330px', flex: 1 }}>
-          <div className="a-card" data-winback-list>
+        <div className="rt-grid">
+          {/* Owner's layout (2026-12-08): six totals over the list; Came back after a message over the right column. */}
+          <div className="rt-tiles" data-retention-tiles>
+        <div className="a-card" style={{ padding: '12px 14px' }}>
+          <div className="a-lbl">Still coming</div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{thisMonth.rate == null ? '—' : `${thisMonth.rate}%`}</div>
+            <span className="a-sub">{thisMonth.of ? `${thisMonth.kept} of last month's ${thisMonth.of} visitors came this month` : 'nobody visited last month'}</span></div>
+        </div>
+        <div className="a-card" style={{ padding: '12px 14px' }} data-tile-high>
+          <div className="a-lbl">High risk</div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{radar ? counts.high : '…'}</div><span className="a-sub">{radar ? `of ${counts.all} on the list` : ''}</span></div>
+        </div>
+        <div className="a-card" style={{ padding: '12px 14px' }}>
+          <div className="a-lbl">Come every week</div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{visits ? everyWeek : '…'}</div>
+            <span className="a-sub">{activeCount != null ? `of ${activeCount}` : ''}{visits && everyWeek !== everyWeekBefore ? <> · <span className={everyWeek > everyWeekBefore ? 'a-up' : 'a-dn'}>{everyWeek > everyWeekBefore ? '▲' : '▼'} {Math.abs(everyWeek - everyWeekBefore)}</span></> : ''} · each of the last 4 weeks</span></div>
+        </div>
+        <div className="a-card" style={{ padding: '12px 14px' }} data-tile-ending>
+          <div className="a-lbl">Plan ending</div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{radar ? counts.ending : '…'}</div><span className="a-sub">on the list whose membership ends soon</span></div>
+        </div>
+        <div className="a-card" style={{ padding: '12px 14px', borderColor: slipping ? 'var(--a-warn-line, #3e310f)' : undefined }}>
+          <div className="a-lbl" style={{ color: slipping ? 'var(--a-a300)' : undefined }}>Slipping</div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{radar ? slipping : '…'}</div><span className="a-sub">no visit in 14+ days</span></div>
+        </div>
+        <div className="a-card" style={{ padding: '12px 14px' }} data-tile-fresh>
+          <div className="a-lbl">Not contacted yet</div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{radar ? counts.fresh : '…'}</div><span className="a-sub">no message or call logged</span></div>
+        </div>
+          </div>
+          <div className="rt-came">
+        <div className="a-card" style={{ padding: '12px 14px' }}>
+          <div className="a-lbl">Came back after a message</div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{cameBack}</div>
+            <span className="a-sub">{messaged ? `of ${messaged} messaged in 30 days · visited within 2 weeks` : 'nobody messaged in 30 days'}</span></div>
+        </div>
+          </div>
+          <div className="a-card rt-list" data-winback-list>
             <div className="a-ct" style={{ flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {CHIPS.map(([k, l]) => <button key={k} type="button" className={`a-chip ${chip === k ? 'v' : ''}`} onClick={() => setChip(k)} data-chip={k}>{l} <em>{counts[k]}</em></button>)}
@@ -256,15 +294,15 @@ export default function Retention() {
               )}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, gap: 8 }}>
-              <span className="a-sub">{listed.length ? `${(paged.page - 1) * paged.perPage + 1}–${Math.min(paged.total, paged.page * paged.perPage)} of ${paged.total} · ` : ''}reasons come from check-ins, bookings, the workout log and the membership — never a guess</span>
+              <span className="a-sub">{listed.length ? `${(paged.page - 1) * paged.perPage + 1} to ${Math.min(paged.total, paged.page * paged.perPage)} of ${paged.total} · ` : ''}reasons come from check-ins, bookings, the workout log and the membership, never a guess</span>
               <Pager page={paged.page} pages={paged.totalPages} onPage={paged.setPage} />
             </div>
           </div>
 
-          <div className="a-grid" style={{ alignContent: 'start', overflowY: 'auto' }}>
+          <div className="rt-side">
             <div className="a-card glow" data-message-card>
               <div className="a-ct"><h3><MessageCircle size={16} />{picked ? `Message ${picked.name.split(' ')[0]}` : 'Message'}</h3><small>in the app</small></div>
-              {!picked ? <p className="a-sub">Nobody to message — the list is empty.</p> : (<>
+              {!picked ? <p className="a-sub">Nobody to message: the list is empty.</p> : (<>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
                   {templates(picked).map(([l, t]) => <button key={l} type="button" className={`a-chip ${text === t ? 'v' : ''}`} onClick={() => { setWho(picked.memberId); setDraft(t); }}>{l}</button>)}
                 </div>
@@ -275,9 +313,9 @@ export default function Retention() {
                 <div className="a-sub" style={{ marginTop: 6 }}>Logged as contact, so the desk sees it and nobody messages them twice.</div>
               </>)}
             </div>
-            <div className="a-card" data-still-coming>
+            <div className="a-card rt-chart" data-still-coming>
               <div className="a-ct"><h3><LineChart size={16} />Still coming, by month</h3></div>
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 110 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flex: 1, minHeight: 110 }}>
                 {stillComing.map((m, i) => (
                   <div key={m.i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, justifyContent: 'flex-end', height: '100%' }}
                     data-tip={m.rate == null ? 'Nobody visited the month before' : `${m.kept} of ${m.of} came back (${m.rate}%)`}>

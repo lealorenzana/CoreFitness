@@ -1,5 +1,11 @@
 # Roadmap and migration history
 
+**Retention in the owner's layout (2026-12-08).** Who to win back: six totals over the list (Still coming, **High risk**,
+Come every week, **Plan ending**, Slipping, **Not contacted yet**, the new three counted from the radar already loaded);
+Came back after a message tops a right column of the message and the still coming chart, which fills the rest; nothing
+scrolls the page (`retention.css`, `admin-retention-check.js` at 1700 wide). Automatic messages keeps its four totals.
+Dashes removed from the copy touched, including the "We miss you" and "Need help?" message words.
+
 **Revenue in the owner's layout (2026-12-08).** Totals across the chart and the payments (Collected, each kind, and
 **Average a day**, the total over the period's days so far), Coming in 30 days over the right column. Month by month and
 **Top payers** (members and named shop buyers, paged) on the left; Payments the whole height in the middle; By plan, How
