@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ChevronRight, Gift, Trophy, UserPlus } from 'lucide-react';
-import { RdCard, RdButton, Pill, EmptyBlock, StatTile, FilterChips, SearchField, RdTable, Tr, Td, FitBody, RailCard, TipCard, Initials } from './ui/rd';
+import { ArrowRight, ChevronRight, Gift, HelpCircle, Trophy, UserPlus } from 'lucide-react';
+import { RdCard, RdButton, Pill, EmptyBlock, StatTile, FilterChips, SearchField, RdTable, Tr, Td, FitBody, RailCard, Initials } from './ui/rd';
 import DetailSheet, { SheetRow } from './ui/DetailSheet';
 import { supabase } from '../lib/supabaseClient';
 import { getGymContext } from '../lib/gymContext';
@@ -195,9 +195,11 @@ export default function ReferralsSection() {
     return <span style={{ color: MUTED }}>{r.rewarded_at ? `Paid ${fmt(r.rewarded_at)}` : 'None'}</span>;
   };
 
+  // How a referral is counted (owner, 2026-12-07): a tooltip on the header, so the leaderboard takes the whole rail.
+  const howCounted = `A friend who signs up through a member's link shows here as waiting. It turns paid when the desk records the friend's first payment above ₱0, and ${pointsOn ? 'the points go to both of them on their own.' : 'the desk rewards are owed to both.'} A referral is void when the friend never joins as a member.`;
   const rail = (
     <>
-      <RailCard icon={Trophy} title="Who brings the most friends" sub={`Paid friends, all time. A member earns a reward for at most ${MONTH_CAP} a month.`} data-top-referrers>
+      <RailCard icon={Trophy} title="Who brings the most friends" sub={`Paid friends, all time. A member earns a reward for at most ${MONTH_CAP} a month.`} data-top-referrers style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         {leaders.length === 0 ? <p className="text-[12.5px]" style={{ color: MUTED }}>Nobody has invited a friend yet.</p>
           : leaders.slice(0, 6).map((l, i) => (
             <button key={l.id ?? l.name} type="button" disabled={!l.id} data-top-referrer
@@ -214,11 +216,6 @@ export default function ReferralsSection() {
             </button>
           ))}
       </RailCard>
-      <TipCard title="How a referral is counted">
-        A friend who signs up through a member's link shows here as waiting. It turns paid when the desk records the
-        friend's first payment above ₱0, and {pointsOn ? 'the points go to both of them on their own.' : 'the desk rewards above are owed to both.'}
-        {' '}A referral is void when the friend never joins as a member.
-      </TipCard>
     </>
   );
 
@@ -234,6 +231,8 @@ export default function ReferralsSection() {
               : 'Your gym runs no points, so a friend’s first payment earns the desk rewards below instead.'}
           </p>
         </div>
+        <button type="button" className="a-btn ghost sm" aria-label="How a referral is counted" data-tip={howCounted} data-referral-how
+          style={{ width: 32, height: 32, padding: 0, justifyContent: 'center', borderRadius: 999 }}><HelpCircle size={16} /></button>
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col p-4 gap-4">
