@@ -1,0 +1,9 @@
+/* A black magnetic stripe behind the membership's existing day markers. */
+.membership-pass .membership-days {
+  margin-inline: -18px;
+  padding: 10px 18px;
+  background: #000;
+}
+.membership-pass .membership-days i { background: #fff; }
+.membership-pass .membership-days i[data-day="used"] { background: #666; }
+.membership-pass .membership-days i[data-day="today"] { box-shadow: 0 0 0 2px #000, 0 0 0 3.5px #fff; }
