@@ -29,8 +29,9 @@ import { getGymContext } from '../lib/gymContext';
 import Avatar from '../components/ui/Avatar';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import TimePicker from '../components/ui/TimePicker';
-import { Download, ShoppingBag, User, Shield, Building2, UserPlus, Eye, EyeOff, Camera, Trash2, Check, Banknote, FileSignature, ScrollText, Smartphone, CalendarCheck, Handshake, Footprints, Clock, DoorOpen, Tag, Tags, ArrowUpRight, Flame, ArrowLeftRight, Palette, Phone, ListChecks, Megaphone, UserCheck, CircleCheck, CircleDashed, type LucideIcon } from 'lucide-react';
+import { Download, ShoppingBag, User, Shield, Building2, UserPlus, Eye, EyeOff, Camera, Trash2, Check, Banknote, FileSignature, ScrollText, Smartphone, CalendarCheck, Handshake, Footprints, Vault, Clock, DoorOpen, Tag, Tags, ArrowUpRight, Flame, ArrowLeftRight, Palette, Phone, ListChecks, Megaphone, UserCheck, CircleCheck, CircleDashed, type LucideIcon } from 'lucide-react';
 import OnlinePaymentsTab from '../components/OnlinePaymentsTab';
+import DrawerSettings from '../components/DrawerSettings';
 import { showToast } from '../utils/toast';
 import {
   listRefundRules, updateRefundRule, getRefundFee, setRefundFee,
@@ -78,7 +79,7 @@ import SkelRows from '../components/ui/SkelRows';
  * nothing. They are gone rather than left as buttons that appear to work.
  */
 
-type TabId = 'export' | 'profile' | 'gym' | 'hours' | 'checkin' | 'bookings' | 'slots' | 'member-hours' | 'coaching' | 'walk-ins' | 'refunds' | 'transfers' | 'shop' | 'announcements' | 'streaks' | 'payments' | 'waiver' | 'house-rules' | 'security' | 'staff';
+type TabId = 'export' | 'profile' | 'gym' | 'hours' | 'checkin' | 'bookings' | 'slots' | 'member-hours' | 'coaching' | 'walk-ins' | 'drawer' | 'refunds' | 'transfers' | 'shop' | 'announcements' | 'streaks' | 'payments' | 'waiver' | 'house-rules' | 'security' | 'staff';
 
 const VIOLET = 'var(--color-primary)';
 const TEXT_MUTED = 'var(--color-text-muted)';
@@ -103,6 +104,7 @@ const SECTIONS: Section[] = [
   { id: 'member-hours', label: 'Members-only hours', icon: UserCheck, words: ['ladies', 'women', 'men', 'seniors', 'group', 'members only', 'hours', 'window'] },
   { id: 'coaching', label: 'Personal training', icon: Handshake, words: ['coach', 'trainer', '1-on-1', 'price'] },
   { id: 'walk-ins', label: 'Walk-ins', icon: Footprints, words: ['day pass', 'guest', 'visit pack'] },
+  { id: 'drawer', label: 'Cash drawer', icon: Vault, words: ['drawer', 'cash', 'change fund', 'float', 'hand over', 'close', 'end of day'] },
   { id: 'refunds', label: 'Refunds', icon: Banknote, words: ['refund', 'cancel', 'fee'] },
   { id: 'transfers', label: 'Transfers', icon: ArrowLeftRight, words: ['transfer', 'give', 'days', 'another person', 'package'] },
   { id: 'shop', label: 'Shop for members', icon: ShoppingBag, words: ['shop', 'reserve', 'order', 'pick up', 'products', 'recommend'] },
@@ -607,6 +609,7 @@ export default function Settings() {
                 </>
               )
               }</SectionGuard></section>
+              <section className="st-sec" data-ya-sec="drawer" id="st-drawer" hidden={activeTab !== 'drawer'}><SectionGuard>{<>{head('Cash drawer', 'What stays in the drawer after the day is counted and closed, and who takes the rest')}<DrawerSettings /></>}</SectionGuard></section>
               <section className="st-sec" data-ya-sec="refunds" id="st-refunds" hidden={activeTab !== 'refunds'}><SectionGuard>{<>{head('Refunds', 'Set the minimum refund and any documented processing fee.')}<RefundPolicyTab /></>
               }</SectionGuard></section>
               <section className="st-sec" data-ya-sec="transfers" id="st-transfers" hidden={activeTab !== 'transfers'}><SectionGuard>{<>{head('Transfers', 'Whether a member can give their remaining days to another person, and your rules for it')}<TransferSettings /></>}</SectionGuard></section>

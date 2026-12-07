@@ -56,10 +56,12 @@ async (page) => {
       { id: 'co2', day: day(0), kind: 'paid_out', amount: 120, note: 'Drinking water', created_at: iso(0), voided_at: null, void_reason: null, taken: null, recorder: { first_name: 'Ben', last_name: 'Cruz' } },
     ],
   };
+  const SETS = [];
   const RPC = {
     cash_day_summary: [{ day: day(0), opening: 3200, cash_in: 4500, refunds_out: 0, handed_over: 3000, paid_out: 120, expected: 4580, payment_count: 3,
       closed: false, auto: false, counted: null, difference: null, note: null, closed_by_name: null, closed_at: null }],
     auto_close_cash_days: 0,
+    drawer_settings: { after_close: 'keep', float: 0, hand_to: null, hand_to_name: null },
   };
   let mode = 'dark';
   await page.route(`**://${REF}.supabase.co/**`, async (route) => {
@@ -79,6 +81,7 @@ async (page) => {
       const fn = pathname.split('/rest/v1/rpc/')[1];
       if (fn === 'my_gym_context') return json([{ gym_id: 'gym-1', gym_name: 'Core Fitness Lab', slug: 'lab', role: 'admin', status: 'active', lock_reason: null, short_name: null, logo_url: null, accent: 'violet', gym_count: 1 }]);
       if (fn === 'my_color_mode') return json(mode);
+      if (fn === 'set_drawer_settings') { SETS.push(JSON.parse(req.postData() || '{}').p); return json(null); }
       return json(fn in RPC ? RPC[fn] : []);
     }
     if (pathname.startsWith('/rest/v1/')) {
@@ -211,5 +214,25 @@ async (page) => {
       await page.screenshot({ path: `.tmp-shots/money-renew-list-${m}-${w}.png` });
     }
   }
+  // Payment settings (owner, 2026-12-08): a Settings button opens the window; the drawer rule saves through the owner's RPC.
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('http://localhost:5174/payments', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-drawer-hero]', { timeout: 15000 });
+  await page.locator('[data-pay-settings-btn]').click();
+  await page.waitForSelector('[data-drawer-settings]', { timeout: 8000 }).catch(() => {});
+  say('Payments has a Settings window opening on the cash drawer', (await page.locator('[data-drawer-settings]').count()) === 1
+    && (await page.locator('[data-pay-settings-tab]').count()) === 4 && (await page.locator('[data-pay-settings-plans]').count()) === 1);
+  await page.locator('[data-drawer-rule="float"]').click();
+  await page.waitForTimeout(500);
+  say('...a change fund starts with the owner as the person who takes the rest', SETS.at(-1)?.after_close === 'float' && SETS.at(-1)?.hand_to === 'u1', JSON.stringify(SETS));
+  await page.locator('[data-drawer-fund]').fill('1000');
+  await page.locator('[data-drawer-settings] button[type="submit"]').click();
+  await page.waitForTimeout(500);
+  say('...and the fund saves', SETS.at(-1)?.float === 1000, JSON.stringify(SETS.at(-1)));
+  say('...the rule is explained in words', /everything above ₱1,000\.00/.test(await page.locator('[data-drawer-explain]').innerText()));
+  await page.screenshot({ path: '.tmp-shots/money-pay-settings.png' });
+  await page.locator('[data-pay-settings-tab="online"]').click();
+  await page.waitForTimeout(400);
+  say('...the other parts open in the same window', (await page.locator('[data-drawer-settings]').count()) === 0);
   return out.join('\n');
 }

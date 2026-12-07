@@ -1,5 +1,21 @@
 # Roadmap and migration history
 
+**The drawer after a close, and Payments' settings, 0318 (2026-12-08, owner).** `0318_drawer_after_close.sql` is **not yet
+pasted**. Before it every gym carried the whole count into tomorrow (0271) and a gym with a change fund recorded the owner's
+collection by hand each night. Now the owner picks (`gym_settings.drawer_after_close`): **Keep it all** (the default, so
+nothing changes until they pick), **Keep a change fund** of `drawer_float`, the rest to `drawer_hand_to`, or **Empty it**.
+`close_cash_day()` calls `drawer_hand_over()`, which writes a real `cash_outs` row (handed over, `auto = true`) dated the
+closed day from the **count only**: an automatic midnight close (nobody counted) hands nothing over. A redo voids that
+day's automatic hand over before working out the expected amount, then hands over from the new count, so it never runs
+twice. If the person picked is no longer an active owner or desk account, nothing moves and the activity log says why.
+The owner undoes it under Taken out as any cash out. `cash_day_summary()` gained `auto_handed` and `auto_hand_to`, and
+End of day says "Then ₱X was handed to Y automatically". `drawer_settings()` is readable by the desk; only the owner saves
+(`set_drawer_settings`). Screens: `components/DrawerSettings.tsx` in Settings → Cash drawer, the build studio's payments
+step, and **Payments → Settings** (`PaymentsSettingsWindow.tsx`, the Personal training window's layout: Cash drawer,
+Online payments, Refunds, Walk-ins, a link to Plans; each the very component Settings shows). Chosen chips in these
+windows now show (`.att.pts .a-chip.v`; att.css's neutral chip had hidden the pick). Checks: `scripts/sql/drawer-after-close.mjs`
+(25), `cash-drawer.mjs`, `shop.mjs` and `walk-ins.mjs` still pass; `admin-money-check.js` (the window, the rule saving).
+
 **Cancel one class date, 0317 (2026-12-08, owner).** Migration `0317_cancel_a_class.sql` is **not yet pasted**. Before it,
 the desk could only retire a weekly class, and a deleted date came back because `generate_class_instances` fills any
 missing date of an active template. Now the Schedule's class window has **Cancel class** (any class that has not started)

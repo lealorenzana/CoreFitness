@@ -43,6 +43,7 @@ import { myGymApplication } from '../lib/api/applications';
 import { cropPhoto } from '../components/ui/PhotoCropper';
 import PlacePicker from '../components/ui/PlacePicker';
 import OnlinePaymentsTab from '../components/OnlinePaymentsTab';
+import DrawerSettings from '../components/DrawerSettings';
 import WaiverTab from '../components/WaiverTab';
 import HouseRulesTab from '../components/HouseRulesTab';
 import { RefundPolicyTab } from './Settings';
@@ -683,7 +684,7 @@ export default function Setup() {
                 {step === 'shop' && <div className="ob-hosted att"><ShopMemberSettings /></div>}
                 {step === 'streaks' && <div className="ob-hosted att"><StreakSettings /></div>}
                 {step === 'announcements' && <div className="ob-hosted att"><AnnouncementSettings /></div>}
-                {step === 'payments' && <div className="ob-hosted att"><OnlinePaymentsTab /></div>}
+                {step === 'payments' && <div className="ob-hosted att"><OnlinePaymentsTab /><div style={{ height: 22 }} /><DrawerSettings /></div>}
                 {step === 'waiver' && <div className="ob-hosted att"><WaiverTab /></div>}
                 {step === 'rules' && <div className="ob-hosted att"><HouseRulesTab /></div>}
                 {step === 'team' && <TeamStep />}

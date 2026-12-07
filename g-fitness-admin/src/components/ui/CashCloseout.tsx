@@ -346,7 +346,11 @@ export default function CashCloseout({ refreshKey, onDrawer }: { refreshKey?: un
                         <p className="text-[12px]" style={{ color: MUTED }}>
                           {summary.closedByName ?? 'Someone'}, {summary.closedAt ? new Date(summary.closedAt).toLocaleString('en-PH', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' }) : ''}
                         </p>
-                        {Math.abs((summary.counted ?? 0) - summary.expected) > 0.001 && summary.difference === 0 && (
+                        {summary.autoHanded > 0 ? (
+                          <p className="text-[12px]" style={{ color: SECOND }} data-auto-handed>
+                            Then {peso(summary.autoHanded)} was handed to {summary.autoHandTo ?? 'the person picked'} automatically, as your drawer rule says. Tomorrow starts from what stayed.
+                          </p>
+                        ) : Math.abs((summary.counted ?? 0) - summary.expected) > 0.001 && summary.difference === 0 && (
                           <p className="text-[12px]" style={{ color: MUTED }}>Cash moved after the close. Tomorrow starts from it.</p>
                         )}
                         {isAdmin && !readOnly && (

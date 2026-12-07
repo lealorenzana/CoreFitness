@@ -24,6 +24,9 @@ export interface CashDay {
   note: string | null;
   closedByName: string | null;
   closedAt: string | null;
+  /** 0318: handed over automatically after the close (the gym's drawer rule), and to whom. 0 before 0318. */
+  autoHanded: number;
+  autoHandTo: string | null;
 }
 
 export interface Closeout {
@@ -59,6 +62,8 @@ export async function cashDay(day: string): Promise<CashDay | null> {
     note: (r.note as string | null) ?? null,
     closedByName: (r.closed_by_name as string | null) ?? null,
     closedAt: (r.closed_at as string | null) ?? null,
+    autoHanded: Number(r.auto_handed ?? 0),
+    autoHandTo: (r.auto_hand_to as string | null) ?? null,
   };
 }
 
@@ -137,3 +142,21 @@ export async function drawerPeople(): Promise<{ id: string; name: string; role: 
     .map((p) => ({ id: p.id, name: fullName(p) ?? 'Someone', role: p.role }))
     .sort((a, b) => (a.role === b.role ? a.name.localeCompare(b.name) : a.role === 'admin' ? -1 : 1));
 }
+
+/** The gym's rule for the drawer after a close (0318). */
+export interface DrawerRule { after_close: 'keep' | 'float' | 'empty'; float: number; hand_to: string | null; hand_to_name?: string | null }
+
+/** Null before 0318, or when the caller cannot read the drawer. */
+export async function drawerSettings(): Promise<DrawerRule | null> {
+  const { data, error } = await supabase.rpc('drawer_settings');
+  if (error || !data) return null;
+  const r = data as DrawerRule;
+  return { ...r, float: Number(r.float ?? 0) };
+}
+
+export async function saveDrawerSettings(p: Partial<DrawerRule>): Promise<void> {
+  const { error } = await supabase.rpc('set_drawer_settings', { p });
+  if (error) throw error;
+}
+
+export const peso = (n: number) => `${n < 0 ? '−' : ''}₱${Math.abs(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

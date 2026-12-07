@@ -1425,3 +1425,14 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 .att .sc-sum > div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--a-border); font-size: 12.5px; }
 .att .sc-sum dt { color: var(--a-text2); }
 .att .sc-sum dd { margin: 0; }
+
+/* Payment settings: Plans live on their own page, a link on the rail that looks like a part (2026-12-08). */
+.pts-plans { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; color: var(--a-text2); margin-top: 6px; border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08); }
+.pts-plans svg { margin-top: 2px; flex-shrink: 0; }
+.pts-plans b { display: block; font-size: 13px; font-weight: 600; color: var(--a-ink); }
+.pts-plans small { display: block; font-size: 11.5px; color: var(--a-text2); }
+.pts-plans:hover { background: rgb(var(--hair-rgb, 255 255 255) / 0.04); }
+
+/* A settings window shows what is chosen (2026-12-08): the global neutral chip (att.css) hid the pick. */
+.att.pts .a-chip.v { background: var(--a-plight); color: var(--a-p300); border-color: color-mix(in srgb, var(--color-primary) 55%, transparent); font-weight: 600; }
+:root[data-mode="light"] .att.pts .a-chip.v { background: var(--fill-primary, var(--color-primary-700)); color: #fff; border-color: transparent; }

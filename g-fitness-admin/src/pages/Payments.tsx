@@ -14,7 +14,7 @@ import {
 import { TONE } from '../components/ui/rdTokens';
 import { todayKey } from '../utils/dates';
 import { exportPaymentsToCSV } from '../utils/exportUtils';
-import { ArrowRightLeft, Banknote, CalendarRange, Smartphone, ChevronRight, Download, ImageOff, Plus, Receipt as ReceiptIcon, Send, Wallet } from 'lucide-react';
+import { ArrowRightLeft, Banknote, CalendarRange, Smartphone, ChevronRight, Download, ImageOff, Plus, Receipt as ReceiptIcon, Send, Settings2, Wallet } from 'lucide-react';
 import { showToast } from '../utils/toast';
 import { listPayments, updatePaymentStatus } from '../lib/api/payments';
 import { recordDeskPayment, renewalPayment, type MemberPlanInfo } from '../services/deskActions';
@@ -28,6 +28,8 @@ import {
 } from '../lib/api/renewalRequests';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import CashCloseout from '../components/ui/CashCloseout';
+import PaymentsSettingsWindow from '../components/PaymentsSettingsWindow';
+import { getGymContext } from '../lib/gymContext';
 import type { CashDay } from '../lib/api/cash';
 import SkelRows from '../components/ui/SkelRows';
 import { useLive } from '../lib/live';
@@ -69,6 +71,10 @@ const peso = (n: number) => `₱${n.toLocaleString('en-PH', { maximumFractionDig
 export default function Payments() {
   const [filterStatus, setFilterStatus] = useState<'all' | 'completed' | 'pending' | 'failed'>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  // Payment settings in a window, for the owner (owner, 2026-12-08).
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  useEffect(() => { void getGymContext().then((c) => setIsOwner(c?.role === 'admin'), () => setIsOwner(false)); }, []);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
   const [expandedMember, setExpandedMember] = useState<string | null>(null);
@@ -435,8 +441,10 @@ export default function Payments() {
             { key: 'renew', label: 'To approve', icon: Send, count: reqCount },
           ]} />
           <RdButton icon={Download} onClick={() => exportPaymentsToCSV(payments)}>Export</RdButton>
+          {isOwner && <RdButton icon={Settings2} onClick={() => setSettingsOpen(true)} data-pay-settings-btn>Settings</RdButton>}
           <RdButton variant="primary" icon={Plus} onClick={() => setIsModalOpen(true)}>Record payment</RdButton>
         </>} />
+      <PaymentsSettingsWindow open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       <div className="rd-tiles-rail">
         <StatTile compact icon={Banknote} label="Total collected" value={peso(totalRevenue)} sub={`${completed.length} completed payments`} />
