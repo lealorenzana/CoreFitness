@@ -51,6 +51,11 @@ async (page) => {
       if (fn === 'my_gym_context') return json([{ gym_id: g.gym_id, gym_name: g.gym_name, slug: g.slug, role: 'admin',
         status: 'active', lock_reason: null, short_name: g.short_name, logo_url: null, accent: g.accent, gym_count: 1,
         onboarded: true, onboarding_step: null, gym_state: 'live' }]);
+      // Needs you (2026-12-07): a transfer and a coaching pause wait, beside the sign-ups below.
+      if (fn === 'open_membership_transfers') return json([{ id: 'tr1', member_id: 'm7', member_name: 'Paolo Fernandez', receiver_id: null, receiver_name: 'Kristine Ramirez',
+        receiver_label: null, reason: 'Moving to Manila for work', with_package: false, created_at: '2026-12-05T02:00:00Z', plan_name: 'Premium', expiry_date: '2027-01-20', days_left: 44, block: null, coach_name: null, waiting: false }]);
+      if (fn === 'my_coaching_pauses') return json([{ id: 'cp1', coaching_id: 'k1', member_id: 'm8', member_name: 'Lea Lorenzana', trainer_id: 't1', trainer_name: 'Rae Santos',
+        frozen_on: '2026-12-03', decision: 'pending', decided_at: null, resumed_on: null, days_credited: null, ends_on: '2027-02-01' }]);
       return json(['my_gym_modules', 'my_support_grant', 'my_gyms', 'my_announcements', 'my_gym_features'].includes(fn) ? [] : null);
     }
     if (!path.startsWith('/rest/v1/')) return json([]);
@@ -70,6 +75,9 @@ async (page) => {
       if (/read=eq\.false/.test(query)) rows = rows.filter((n) => !n.read);
       return json(rows);
     }
+    if (t === 'pending_registrations') return json([
+      { id: 'pr1', first_name: 'Rafael', last_name: 'Gonzales', email: 'rafael@example.test', phone: null, created_at: '2026-11-22T03:00:00Z', plan_id: null },
+      { id: 'pr2', first_name: 'Angel', last_name: 'Morales', email: 'angel@example.test', phone: null, created_at: '2026-11-23T03:00:00Z', plan_id: null }]);
     if (t === 'gyms') { const r = { latitude: null, longitude: null }; return json(one ? r : [r]); }
     if (t === 'gym_settings') {
       const row = { id: true, gym_id: g.gym_id, gym_name: g.gym_name, short_name: g.short_name, logo_url: null, address: 'Mamburao' };
@@ -156,9 +164,10 @@ async (page) => {
   await page.locator('[data-kind="system"]').click();
   await page.waitForTimeout(300);
   out.push('a kind narrows the list: ' + ((await page.locator('[data-inbox-row]').count()) >= 1 && (await page.getByRole('button', { name: /Show every kind/ }).count()) === 1 ? 'yes' : 'MISSING'));
-  // Needs you (2026-11-27): the greeting on a band in the gym's colour, with a mascot; an empty search shows the map mascot.
+  // Needs you (owner, 2026-12-07): a clean list, no band or mascot. An empty search still shows the map mascot.
   await page.getByRole('button', { name: /Show every kind/ }).click().catch(() => {}); await page.waitForTimeout(300);
-  out.push('Needs you has its band and mascot: ' + ((await page.locator('.nb-band [data-needs-mascot]').count()) === 1 ? 'yes' : 'MISSING'));
+  out.push('Needs you is clean, with no band or mascot: ' + ((await page.locator('[data-needs-you] img, .nb-band').count()) === 0
+    && (await page.locator('[data-needs-you] h2').innerText()) === 'Needs you' ? 'yes' : 'MISSING'));
   for (const mode of ['dark', 'light']) {
     await page.emulateMedia({ colorScheme: mode }); await page.waitForTimeout(700);
     await page.screenshot({ path: `shots/admin-inbox-needs-${mode}.png` });
@@ -167,24 +176,5 @@ async (page) => {
   await page.getByLabel('Search messages').first().fill('zzzz nothing'); await page.waitForTimeout(500);
   out.push('an empty search shows a mascot: ' + ((await page.locator('[data-inbox-empty] .ib2-buddy').count()) === 1 ? 'yes' : 'MISSING'));
   await page.screenshot({ path: 'shots/admin-inbox-empty.png' });
-  // A teal gym: the look arrives after the page starts, and the mascot must repaint in it (not stay violet).
-  await page.route('**/rest/v1/rpc/my_gym_app*', (r) => r.fulfill({ status: 200, contentType: 'application/json',
-    body: JSON.stringify([{ gym_id: 'gym-a', gym_name: 'gabby pogi 123', slug: 'gabby-pogi-123', accent: 'teal', accent_action: 'rose', join_policy: 'closed' }]) }));
-  await page.goto('http://localhost:5174/inbox?show=all', { waitUntil: 'domcontentloaded' });
-  await page.locator('.nb-band [data-needs-mascot]').waitFor({ timeout: 15000 });
-  await page.waitForTimeout(1500);
-  const teal = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim().toLowerCase());
-  const painted = await page.evaluate(() => {
-    const img = document.querySelector('.nb-band [data-needs-mascot]');
-    if (!img || !img.src.startsWith('data:')) return null;
-    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
-    const x = c.getContext('2d'); x.drawImage(img, 0, 0);
-    const d = x.getImageData(0, 0, c.width, c.height).data; let violet = 0, greenblue = 0;
-    for (let i = 0; i < d.length; i += 16) { if (d[i + 3] < 200) continue; const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
-      if (b > r + 30 && r > g + 20) violet++; if (g > r + 30 && b > r + 10) greenblue++; }
-    return { violet, greenblue };
-  });
-  await page.screenshot({ path: 'shots/admin-inbox-needs-teal.png' });
-  out.push('a teal gym: the mascot repaints in teal, no violet left: ' + (teal === '#0d9488' && painted && painted.greenblue > 50 && painted.violet < painted.greenblue / 20 ? 'yes' : 'MISSING ' + teal + ' ' + JSON.stringify(painted)));
   return out.join('\n');
 }

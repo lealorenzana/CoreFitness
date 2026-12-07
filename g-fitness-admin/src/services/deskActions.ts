@@ -130,6 +130,8 @@ type Mode = 'instant' | 'coach' | 'desk' | 'coach_desk' | 'off';
 export interface ToDecide {
   /** 1-on-1 requests the gym may decide at this gym (0180/0203). */
   sessions: QueueRow[];
+  /** Class seats asked for and not answered yet (Notifications' Needs you; Personal training ignores them). */
+  classes: QueueRow[];
   /** Packages paid to the gym, waiting for the desk to confirm (0181). */
   payments: CoachingRow[];
   /** Packages a member asked a coach for, not answered yet. */
@@ -155,6 +157,7 @@ export async function loadToDecide(): Promise<ToDecide> {
   return {
     sessions: queue.rows.filter((r) => r.kind === 'pt' && r.status === 'pending' && gymMay(r))
       .sort((a, b) => a.requestedAt.localeCompare(b.requestedAt)),
+    classes: queue.rows.filter((r) => r.kind === 'class' && r.status === 'pending'),
     payments: list.filter((r) => r.fee_mode === 'gym_priced' && (r.status === 'payment_sent' || r.status === 'awaiting_payment')),
     asked: list.filter((r) => r.status === 'requested'),
     approval,
