@@ -240,6 +240,9 @@ async (page) => {
   const tap = async (name) => { await page.getByRole('button', { name, exact: true }).click(); await page.waitForTimeout(250); };
 
   await go('/member/chatbot');
+  // Since the assistant redesign (2026-12-06) setup opens from this button rather than by itself.
+  out.push('setup is offered while not set up: ' + (/Personalize training help/.test(await text()) ? 'yes' : 'MISSING'));
+  await tap('Personalize training help');
   let t = await text();
   out.push('the first question shows: ' + (/Let's set you up\. What do you want most from training\?/.test(t) ? 'yes' : 'MISSING'));
   out.push('Skip for now is always there: ' + (/Skip for now/.test(t) ? 'yes' : 'MISSING'));
@@ -285,6 +288,7 @@ async (page) => {
   // Skip: hides the setup, and a question still goes to the coach.
   COACH.onboarded = false; COACH_POSTS.length = 0; SAVED.length = 0;
   await go('/member/chatbot');
+  await tap('Personalize training help');
   out.push('the setup shows again for a member not set up: ' + (/Let's set you up/.test(await text()) ? 'yes' : 'MISSING'));
   await tap('Skip for now');
   t = await text();

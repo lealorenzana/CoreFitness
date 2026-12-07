@@ -64,7 +64,7 @@ export default function TrainerProfile() {
         setOverview(writeCache(TRAINER_OVERVIEW_CACHE_KEY, data));
       } catch (err) {
         console.error('Trainer profile load failed:', err);
-        // Quiet when there is already a profile on screen — see TrainerHome.
+        // Quiet when there is already a profile on screen: a cached one stays, no error over it.
         if (!cancelled && !cached) setError(errorMessage(err, 'Failed to load'));
       } finally {
         if (!cancelled) setLoading(false);

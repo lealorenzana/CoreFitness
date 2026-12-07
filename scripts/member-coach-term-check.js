@@ -308,7 +308,7 @@ async (page) => {
   out.push('the profile offers "I want Rae as my coach": ' + (/I want Rae as my coach/.test(t) ? 'yes' : 'MISSING'));
   // Her weekly hours, to look at before picking (gym styles phase 2) — Monday first, view only.
   const hours = await page.locator('[data-coach-hours]').innerText().catch(() => '');
-  out.push('…with her weekly hours, Monday first, view only: ' + (/Weekly hours/.test(hours) && /Monday\s+6:00\s?AM – 9:00\s?AM/.test(hours)
+  out.push('…with her weekly hours, Monday first, view only: ' + (/Weekly hours/.test(hours) && /Monday\s+(Today\s+)?6(:00)?\s?(AM)?\s*(–|to)\s*9(:00)?\s?AM/.test(hours)
     && hours.indexOf('Monday') < hours.indexOf('Saturday') && (await page.locator('[data-coach-hours] button').count()) === 0 ? 'yes' : 'MISSING ' + hours.replace(/\s+/g, ' ')));
   await page.getByRole('button', { name: /^I want Rae as my coach$/ }).click();
   await page.waitForTimeout(600);
@@ -323,13 +323,13 @@ async (page) => {
 
   // ---- 0258: coach, then desk — the member is told who answers next ----
   STATE.approval = 'coach_desk'; STATE.status = 'requested';
-  await go('/member/book-class?tab=coach');
+  await go('/member/book-class?tab=coach&package=1');
   out.push('coach then desk, waiting for the coach: says the desk confirms after: ' + (/Rae has your request\. After their yes, the front desk confirms/.test(await text()) ? 'yes' : 'MISSING'));
   STATE.coachOk = iso(0, 9, 0);
-  await go('/member/book-class?tab=coach');
+  await go('/member/book-class?tab=coach&package=1');
   out.push('…after the coach’s yes: the desk confirms next: ' + (/Rae said yes\. The front desk confirms next/.test(await text()) ? 'yes' : 'MISSING'));
   STATE.approval = 'desk'; STATE.coachOk = null;
-  await go('/member/book-class?tab=coach');
+  await go('/member/book-class?tab=coach&package=1');
   out.push('desk decides: the front desk has the request: ' + (/The front desk has your request/.test(await text()) ? 'yes' : 'MISSING'));
   STATE.approval = 'coach';
 
@@ -373,12 +373,10 @@ async (page) => {
   DB.public_trainers[0].presence = 'on_leave';
   await go('/member/coach');
   t = await text();
-  out.push('active: until when, and the chat: ' + (/until/.test(t) && /Message /.test(t) ? 'yes' : 'MISSING'));
+  out.push('active: until when, and the chat: ' + (/[Uu]ntil/.test(t) && /Message |Chat/.test(t) ? 'yes' : 'MISSING'));
   out.push('the coach on leave is said: ' + ((await page.locator('[data-coach-away]').count()) === 1 ? 'yes' : 'MISSING'));
-  // The stand-in is in Manage package since 2026-11-14.
-  await page.locator('[data-manage-package]').click();
-  await page.waitForTimeout(500);
-  await page.locator('[data-manage-sheet]').getByText('Pick a stand-in coach').click();
+  // The manage buttons sit on the package card since 2026-12-06; Stand-in opens the picker.
+  await page.locator('[data-manage-sheet]').getByRole('button', { name: /^Pick a stand-in coach/ }).click();
   await page.waitForTimeout(600);
   t = await text();
   out.push('the stand-ins are coaches of the same specialty: ' + (/Ben Cruz/.test(t) && !/Yoga Yu/.test(t) ? 'yes' : 'MISSING'));

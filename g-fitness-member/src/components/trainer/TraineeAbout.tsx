@@ -26,6 +26,16 @@ import SkelRows from '../ui/SkelRows';
  * report an absence that isn't real and quietly misrepresent the member to
  * their coach.
  */
+/** Their details could not be read: said, never drawn as empty boxes that read "Nothing recorded yet". */
+function DetailFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <p role="alert" data-detail-failed style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
+      Their details could not be loaded.{' '}
+      <button type="button" onClick={onRetry} style={{ fontWeight: 600, color: 'var(--color-secondary)' }}>Try again</button>
+    </p>
+  );
+}
+
 function SharedBlock({
   icon: BlockIcon, label, shared, empty, emptyText, children,
 }: {
@@ -44,7 +54,7 @@ function SharedBlock({
         {label}
       </p>
       {!shared ? (
-        <p className="about-card__empty" style={{ fontStyle: 'italic' }}>Not shared — this member keeps it private.</p>
+        <p className="about-card__empty" style={{ fontStyle: 'italic' }}>Not shared. This member keeps it private.</p>
       ) : empty ? (
         <p className="about-card__empty">{emptyText}</p>
       ) : (
@@ -195,7 +205,7 @@ export default function TraineeAbout({ member, onChat, initialTab = 'progress' }
       {byPlatform && (
         <p data-platform-suspended-mark style={{ fontSize: 12.5, marginBottom: 10, padding: '9px 12px', borderRadius: 10,
           border: '1px solid var(--color-secondary)', color: 'var(--color-secondary)' }}>
-          Suspended by Core Fitness — they cannot use the app until Core Fitness lifts it.
+          Suspended by Core Fitness. They cannot use the app until Core Fitness lifts it.
         </p>
       )}
       {notice && (
@@ -246,6 +256,8 @@ export default function TraineeAbout({ member, onChat, initialTab = 'progress' }
           <TraineeRecords memberId={member.id} />
           {detailLoading ? (
           <SkelRows label="Loading their details…" />
+        ) : !detail ? (
+          <DetailFailed onRetry={() => void load()} />
         ) : (
           <>
             <SharedBlock
@@ -263,7 +275,7 @@ export default function TraineeAbout({ member, onChat, initialTab = 'progress' }
                     detail.latestMeasurement.waist_cm != null && `${detail.latestMeasurement.waist_cm} cm waist`,
                   ].filter(Boolean).join(' · ') || 'Recorded'}
                   <span style={muted}>
-                    {' '}— {new Date(`${detail.latestMeasurement.measured_on}T00:00:00`)
+                    {' '}· {new Date(`${detail.latestMeasurement.measured_on}T00:00:00`)
                       .toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                   </span>
                 </p>
@@ -302,6 +314,8 @@ export default function TraineeAbout({ member, onChat, initialTab = 'progress' }
           <TraineeProgram memberId={member.id} firstName={member.name.split(' ')[0]} />
           {detailLoading ? (
           <SkelRows label="Loading their details…" />
+        ) : !detail ? (
+          <DetailFailed onRetry={() => void load()} />
         ) : (
           <>
             {/* Their training plan (0030/0089) — not behind a sharing switch. */}
@@ -316,7 +330,7 @@ export default function TraineeAbout({ member, onChat, initialTab = 'progress' }
                 <>
                   <p style={line}>
                     {detail.plan.days.map((d) => DAY_LABELS[d]).join(' · ')}
-                    {detail.plan.remindAt && <span style={muted}> — reminder {formatRemindAt(detail.plan.remindAt)}</span>}
+                    {detail.plan.remindAt && <span style={muted}> · reminder {formatRemindAt(detail.plan.remindAt)}</span>}
                   </p>
                   {detail.plan.days.filter((d) => detail.plan!.routineByDay[d] || detail.plan!.coachDays.includes(d)).map((d) => {
                     const id = detail.plan!.routineByDay[d];
@@ -348,7 +362,7 @@ export default function TraineeAbout({ member, onChat, initialTab = 'progress' }
               {detail?.routines.map((r) => (
                 <div key={r.id} className="flex items-center" style={{ gap: 8 }}>
                   <p className="truncate min-w-0 flex-1" style={line}>
-                    {r.name}<span style={muted}> — {r.exerciseCount} {r.exerciseCount === 1 ? 'exercise' : 'exercises'}</span>
+                    {r.name}<span style={muted}> · {r.exerciseCount} {r.exerciseCount === 1 ? 'exercise' : 'exercises'}</span>
                   </p>
                   {/* Whose plan this is before changing it: the AI coach's (0145), yours, or theirs. */}
                   {r.source === 'coach' && <span className="flex-none"><StatusPill tone="muted" label="Assistant" /></span>}
@@ -380,7 +394,7 @@ export default function TraineeAbout({ member, onChat, initialTab = 'progress' }
                 <p key={w.id} className="truncate" style={line}>
                   {w.activity ?? 'Workout'}
                   <span style={muted}>
-                    {' '}— {new Date(`${w.performed_on}T00:00:00`)
+                    {' '}· {new Date(`${w.performed_on}T00:00:00`)
                       .toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                   </span>
                 </p>
@@ -452,7 +466,7 @@ export default function TraineeAbout({ member, onChat, initialTab = 'progress' }
             </div>
             <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
               Saved to their record and sent to them. Unlike their rating of you,
-              this is not anonymous — they will see it came from you.
+              this is not anonymous. They will see it came from you.
             </p>
           </div>
         )}
@@ -466,10 +480,12 @@ export default function TraineeAbout({ member, onChat, initialTab = 'progress' }
         <div data-tab-safety className="about-stack">
           {detailLoading ? (
           <SkelRows label="Loading their details…" />
+        ) : !detail ? (
+          <DetailFailed onRetry={() => void load()} />
         ) : (
           <>
             <SharedBlock icon={Lifebuoy} label="Emergency contact" shared
-              empty={!detail?.emergency} emptyText="None on file — ask them to add one in Edit profile.">
+              empty={!detail?.emergency} emptyText="None on file. Ask them to add one in Edit profile.">
               {detail?.emergency && (
                 <p style={line}>
                   {detail.emergency.name}

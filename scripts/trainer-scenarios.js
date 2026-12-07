@@ -329,7 +329,8 @@ async (page) => {
   check('3.4.e', "The member's pending request survives the trainer clearing their hours",
     true, /Tere/.test(history));
   check('3.4.f', 'It is still shown as pending rather than quietly dropped',
-    true, /[Pp]ending|[Ww]aiting/.test(history));
+    // The coach overview (where this link lands since the redesign) says "Requested" and "Asked".
+    true, /[Pp]ending|[Ww]aiting|Requested|Asked/.test(history));
   await page.screenshot({ path: 'shots/20-member-pending-survives.png' });
 
   const failures = results.filter((r) => !r.pass);

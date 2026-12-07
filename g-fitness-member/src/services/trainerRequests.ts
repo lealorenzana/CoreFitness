@@ -67,7 +67,7 @@ export async function decideRequest(req: TrainerRequest, status: 'approved' | 'r
 
 /** The words after a decision, the same on both screens. */
 export function decidedText(req: TrainerRequest, status: 'approved' | 'rejected', modes: BookingModes, name: string | undefined): string {
-  if (status === 'approved' && modeFor(req, modes) === 'coach_desk') return 'Accepted — the front desk confirms it next.';
+  if (status === 'approved' && modeFor(req, modes) === 'coach_desk') return 'Accepted. The front desk confirms it next.';
   if (status === 'approved') return `Confirmed for ${name ?? 'the member'}.`;
   return `Declined. ${name ?? 'The member'} has been told.`;
 }

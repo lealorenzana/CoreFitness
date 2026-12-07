@@ -85,7 +85,6 @@ const CoachingHistory = lazyPage(() => import('./pages/CoachingHistory'));
 const CoachingPackage = lazyPage(() => import('./pages/CoachingPackage'));
 const CoachInbox = lazyPage(() => import('./pages/CoachInbox'));
 const Trainers = lazyPage(() => import('./pages/Trainers'));
-import TrainerHome from './pages/trainer/TrainerHome';
 import { TourHost } from './components/tour/Tour';
 import { DeletionPending } from './components/account/DeleteAccount';
 import Suspended from './components/account/Suspended';
@@ -330,7 +329,8 @@ function App() {
           <Route index element={<Navigate to="/trainer/home" replace />} />
           {/* The hub, Discord style (2026-10-11): Messages, the rooms rail, the coach at the bottom. */}
           <Route path="home" element={<TrainerHub />} />
-          <Route path="today" element={<TrainerHome />} />
+          {/* The old home screen (2026-09) gave way to the hub's Today; old links land there. */}
+          <Route path="today" element={<Navigate to="/trainer/home" replace />} />
           {/* A coach's first steps (0212): the hub sends them here until they finish. */}
           <Route path="welcome" element={<TrainerSetup />} />
           {/* Personal training (simplify, 2026-10-28): one place per trainee — Chat · Classwork · Progress · About. */}

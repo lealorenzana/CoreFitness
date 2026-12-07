@@ -17,7 +17,7 @@ const PHRASES = ['Proud of you', 'Keep it going', 'Let’s go heavier next time'
 function draft(w: TraineeWin): string {
   const did = w.title.startsWith(`${w.firstName} `) ? w.title.slice(w.firstName.length + 1) : w.title;
   const what = w.kind === 'record' ? w.message.split(' — ')[0] : w.message;
-  return `You ${did}${what ? ` — ${what}` : ''}. Great work, ${w.firstName}!`;
+  return `You ${did}${what ? `: ${what}` : ''}. Great work, ${w.firstName}!`;
 }
 
 /**
@@ -69,7 +69,7 @@ export default function TraineeWinCard() {
     setBusy(true);
     try {
       const r = await sendMessageTo(sheet.memberId, sheet.firstName, text);
-      toast.success(r === 'queued' ? `Saved — it goes to ${sheet.firstName} when you are back online.` : `Sent to ${sheet.firstName}.`);
+      toast.success(r === 'queued' ? `Saved. It goes to ${sheet.firstName} when you are back online.` : `Sent to ${sheet.firstName}.`);
       done(sheet);
       setSheet(null);
     } catch (e) {

@@ -1746,7 +1746,10 @@ img { -webkit-user-drag: none; user-select: none; }
 :root[data-mode="light"] {
   --on-secondary: #fff;
   --nb-action-bg: var(--color-secondary);
-  --nb-action-fg: #FFFFFF;
+  /* The words the fill can carry (gymTheme sets it by contrast): amber kept bright in light (2026-12-06) is 2.1:1 under white. */
+  --nb-action-fg: var(--on-secondary, #FFFFFF);
+  /* An action pill's words are text, not a fill: the deeper shade the theme keeps for small text. */
+  --pill-action-fg: var(--color-secondary-300);
   --nb-structure-bg: var(--color-primary-700);
   --nb-structure-fg: #FFFFFF;
   --nb-structure-line: var(--color-primary-700);

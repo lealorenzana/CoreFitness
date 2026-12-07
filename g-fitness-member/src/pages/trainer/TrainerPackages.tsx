@@ -152,7 +152,7 @@ export default function TrainerPackages() {
                     )}
                     <span className="grid grid-cols-2" style={{ gap: 8, marginTop: 8 }}>
                       <NocButton variant="ghost" disabled={busy}
-                        onClick={() => void run(() => respondCoaching(c.id, false), 'Declined — they have been told')}>Decline</NocButton>
+                        onClick={() => void run(() => respondCoaching(c.id, false), 'Declined. They have been told')}>Decline</NocButton>
                       <NocButton disabled={busy || (direct && (prices[c.id] ?? '') === '')}
                         onClick={() => void run(() => respondCoaching(c.id, true, direct ? Number(prices[c.id]) : null), 'Accepted')}>Accept</NocButton>
                     </span>
@@ -172,7 +172,7 @@ export default function TrainerPackages() {
                     <CoachingReceipt id={c.id} />
                     <span className="grid grid-cols-2" style={{ gap: 8, marginTop: 8 }}>
                       <NocButton variant="ghost" disabled={busy} onClick={() => void run(() => confirmCoachingPayment(c.id, false), 'They have been asked to check it')}>Not found</NocButton>
-                      <NocButton disabled={busy} onClick={() => void run(() => confirmCoachingPayment(c.id, true), 'Received — the package has started')}>It arrived</NocButton>
+                      <NocButton disabled={busy} onClick={() => void run(() => confirmCoachingPayment(c.id, true), 'Received. The package has started')}>It arrived</NocButton>
                     </span>
                   </span>
                 </div>
@@ -210,7 +210,7 @@ export default function TrainerPackages() {
               {withDesk.map((c, i) => (
                 <LineRow key={c.id} icon={HandWaving} tone="info" last={i === withDesk.length - 1}
                   title={`${c.memberName.split(' ')[0]} asked for a ${monthsLabel(c.months)} package`}
-                  meta={c.coachOkAt ? 'You said yes — the front desk confirms next' : 'The front desk decides at this gym — you are told when it is yours'} />
+                  meta={c.coachOkAt ? 'You said yes. The front desk confirms next' : 'The front desk decides at this gym. You are told when it is yours'} />
               ))}
             </div>
           )}
@@ -242,7 +242,7 @@ export default function TrainerPackages() {
               <SectionHead title="Waiting" />
               {[...invited, ...unpaid].map((c, i, all) => (
                 <LineRow key={c.id} gutter={person(c)} gutterWidth={48} title={c.memberName} last={i === all.length - 1}
-                  meta={c.status === 'invited' ? 'You offered — waiting for them' : c.status === 'payment_sent' ? 'Paid the gym — the desk confirms' : 'Waiting for their payment'}
+                  meta={c.status === 'invited' ? 'You offered. Waiting for them' : c.status === 'payment_sent' ? 'Paid the gym. The desk confirms' : 'Waiting for their payment'}
                   action={c.status === 'invited' ? 'Cancel' : undefined}
                   onClick={c.status === 'invited' ? () => void run(() => endCoaching(c.id), 'Offer withdrawn') : undefined} />
               ))}
@@ -280,7 +280,7 @@ export default function TrainerPackages() {
           <div data-pay-methods>
             <SectionHead title="How members pay you" />
             <p style={{ fontSize: 12.5, marginBottom: 6, color: 'var(--color-text-muted)' }}>
-              At this gym members pay you directly. The gym never sees this money — only that they have a coach.
+              At this gym members pay you directly. The gym never sees this money, only that they have a coach.
             </p>
             {methods.map((m, i) => <div key={m.id}>
               <LineRow title={m.label} meta={[m.accountName, m.accountNumber].filter(Boolean).join(' · ') || undefined} action={<StatusPill label="Remove" tone="action" />} last={i === methods.length - 1} onClick={() => void run(() => removePaymentMethod(m.id), 'Removed')} />

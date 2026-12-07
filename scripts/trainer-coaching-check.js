@@ -181,7 +181,7 @@ async (page) => {
   COACHINGS[0] = { ...COACHINGS[0], coach_ok_at: iso(0, 9, 0) };
   await reopen();
   out.push('coach then desk, after their yes: no second Accept, and the desk is next: ' + ((await page.getByRole('button', { name: /^Accept$/ }).count()) === 0
-    && /You said yes — the front desk confirms next/.test(await page.locator('[data-with-desk]').innerText().catch(() => '')) ? 'yes' : 'MISSING'));
+    && /You said yes. The front desk confirms next/.test(await page.locator('[data-with-desk]').innerText().catch(() => '')) ? 'yes' : 'MISSING'));
   COACHINGS[0] = { ...COACHINGS[0], coach_ok_at: null };
   await reopen();
   out.push('coach then desk, before their yes: the coach answers first: ' + ((await page.getByRole('button', { name: /^Accept$/ }).count()) >= 1 ? 'yes' : 'MISSING'));

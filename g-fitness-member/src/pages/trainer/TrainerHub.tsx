@@ -21,7 +21,8 @@ import { supabase } from '../../lib/supabaseClient';
 import { myRooms, reviewQueue, syncRooms, type ReviewItem, type Room } from '../../lib/api/rooms';
 import { useLongPress } from '../../hooks/useLongPress';
 import { myConversations, type Conversation } from '../../lib/api/chat';
-import { getCoachingSettings, myCoachings, type Coaching, type CoachingSettings } from '../../lib/api/coaching';
+import { getCoachingSettings, loadPackageAsks, myCoachings, type Coaching, type CoachingSettings } from '../../lib/api/coaching';
+import { awaitsCoach, coachingPauses } from '../../lib/api/coachingRules';
 import { listMyTrainerMembers, type TrainerRosterRow } from '../../lib/api/trainerRoster';
 import { myPresence, setMyPresence, PRESENCE_LABEL, type Presence } from '../../lib/api/presence';
 import { getUnreadCount } from '../../lib/api/notifications';
@@ -75,6 +76,8 @@ export default function TrainerHub() {
   const railRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const [rooms, setRooms] = useState<Room[] | null | undefined>(null);
+  /** Some of the people reads failed: Personal training says so instead of looking empty. */
+  const [failed, setFailed] = useState(false);
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [coachings, setCoachings] = useState<Coaching[]>([]);
   const [roster, setRoster] = useState<TrainerRosterRow[]>([]);
@@ -126,18 +129,21 @@ export default function TrainerHub() {
     return () => { alive = false; timers.forEach(clearTimeout); holdMoments(false); };
   }, []);
 
-  const load = useCallback(async () => {
-    await syncRooms();
+  const load = useCallback(async () => { try { await run(); } catch { setRooms(undefined); setFailed(true); }
+  async function run() {
+    await syncRooms().catch(() => undefined);
     const { data } = await supabase.auth.getUser();
     const uid = data.user?.id ?? null;
     const [r, c, co, ro, st, qu, prof, pres, unread] = await Promise.all([
-      myRooms(), myConversations(), myCoachings().catch(() => null), listMyTrainerMembers().catch(() => [] as TrainerRosterRow[]),
+      myRooms(), myConversations(), myCoachings().catch(() => null), listMyTrainerMembers().catch(() => null),
       getCoachingSettings().catch(() => null), reviewQueue(),
       uid ? supabase.from('profiles').select('first_name, last_name, photo_url').eq('id', uid).maybeSingle() : Promise.resolve({ data: null }),
       uid ? myPresence(uid) : Promise.resolve('available' as Presence),
       uid ? getUnreadCount(uid).catch(() => 0) : Promise.resolve(0),
     ]);
-    setRooms(r); setConvs(c ?? []); setCoachings((co ?? []).filter((x) => x.iAm !== 'member')); setRoster(ro);
+    setRooms(r); setConvs(c ?? []); setCoachings((co ?? []).filter((x) => x.iAm !== 'member')); setRoster(ro ?? []);
+    // A read that failed is said, never shown as "Nobody yet" (data honesty).
+    setFailed(r === undefined || c === undefined || co === null || ro === null);
     setSettings(st); setQueue(qu); setPresence(pres); setBell(unread);
     // Before 0200 the column does not exist: no button, never an error.
     const door = await supabase.from('gym_settings').select('coach_checkin_on').maybeSingle();
@@ -148,15 +154,21 @@ export default function TrainerHub() {
     const tid = await getCurrentTrainerId().catch(() => null);
     setTrainerId(tid);
     if (tid) {
-      const [reqs, modes, cls] = await Promise.all([loadTrainerRequests(tid).catch(() => null), getBookingModes().catch(() => null),
-        classesOn ? listTrainerClasses(tid).catch(() => [] as ClassRow[]) : Promise.resolve([] as ClassRow[])]);
+      const [reqs, modes, cls, asks, pauses] = await Promise.all([loadTrainerRequests(tid).catch(() => null), getBookingModes().catch(() => null),
+        classesOn ? listTrainerClasses(tid).catch(() => [] as ClassRow[]) : Promise.resolve([] as ClassRow[]),
+        loadPackageAsks().catch(() => [] as Coaching[]), coachingPauses()]);
       setToday(cls.filter((x) => !!x.scheduled_at && new Date(x.scheduled_at).toDateString() === new Date().toDateString()));
-      if (reqs && modes) setRequests(reqs.filter((rq) => coachDecides(rq, modes)).length);
+      // The same count Today shows: booking requests (classes only where the gym runs them), package asks and payments, pauses to decide.
+      if (reqs && modes) {
+        setRequests(reqs.filter((rq) => (rq.kind === 'pt' || classesOn) && coachDecides(rq, modes)).length
+          + asks.length + (pauses ?? []).filter((p) => awaitsCoach(p, tid)).length);
+      }
       // Monday 00:00 to next Monday 00:00, on the phone's own clock.
       const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
       const next = new Date(monday); next.setDate(monday.getDate() + 7);
       setClassesWeek(cls.filter((x) => x.scheduled_at && new Date(x.scheduled_at) >= monday && new Date(x.scheduled_at) < next).length);
     }
+  }
   }, [classesOn]);
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
   // A coach who has not finished their first steps (0212) is taken there — once a session if they chose Later.
@@ -277,7 +289,13 @@ export default function TrainerHub() {
                 className="flex-1 min-w-0 bg-transparent outline-none" style={{ fontSize: 14, color: 'var(--color-text-primary)' }} />
               {q && <button type="button" aria-label="Clear the search" onClick={() => setQ('')} style={{ color: 'var(--color-text-muted)' }}><X size={15} /></button>}
             </label>
-            <PtList people={people} q={q} unreadOf={unreadOf} onOpen={(id, single) => navigate(`/trainer/pt/${id}${single ? '?tab=chat' : ''}`)} canOffer={canOffer} onOffer={() => setOffering(true)} />
+            {failed && (
+              <p role="alert" data-pt-failed style={{ fontSize: 13, lineHeight: 1.5, marginTop: 12, color: 'var(--color-text-muted)' }}>
+                Some of your trainees could not be loaded, so this list may be missing people.{' '}
+                <button type="button" onClick={() => void load()} style={{ fontWeight: 600, color: 'var(--color-secondary)' }}>Try again</button>
+              </p>
+            )}
+            <PtList people={people} q={q} unreadOf={unreadOf} failed={failed} onOpen={(id, single) => navigate(`/trainer/pt/${id}${single ? '?tab=chat' : ''}`)} canOffer={canOffer} onOffer={() => setOffering(true)} />
           </>
         )}
       </section>
@@ -288,7 +306,7 @@ export default function TrainerHub() {
           style={{ left: 8, right: 8, bottom: 'calc(env(safe-area-inset-bottom) + 8px)', gap: 10, padding: '8px 10px', borderRadius: 18, zIndex: 30,
             // Solid (the owner, 2026-11-07): it floats over the list, so glass let the rows show through it.
             background: 'var(--rail-card, color-mix(in srgb, var(--surface-solid) 92%, #000))', border: '1px solid var(--color-separator)', boxShadow: 'var(--rail-card-shadow, 0 8px 24px rgba(0,0,0,.35))' }}>
-          <button type="button" onClick={() => setYouOpen(true)} aria-label="You — your status and screens" data-you-button className="flex items-center min-w-0 flex-1 text-left noc-press" style={{ gap: 10 }}>
+          <button type="button" onClick={() => setYouOpen(true)} aria-label="You: your status and screens" data-you-button className="flex items-center min-w-0 flex-1 text-left noc-press" style={{ gap: 10 }}>
             <span className="relative flex-none">
               <Avatar name={me.name} photoUrl={me.photo} size={38} zoom={false} />
               <span className="absolute" style={{ right: -1, bottom: -1, width: 13, height: 13, borderRadius: 7, border: '2px solid var(--color-surface)', background: PRESENCE_TONE[presence] }} />
@@ -406,14 +424,15 @@ const ago = (iso: string | null) => {
 };
 
 /** Personal training: one row per person — on a package first, then single sessions. */
-function PtList({ people, q, unreadOf, onOpen, canOffer, onOffer }: {
-  people: PtPerson[]; q: string; unreadOf: (x: PtPerson) => number; onOpen: (id: string, single: boolean) => void; canOffer: boolean; onOffer: () => void;
+function PtList({ people, q, unreadOf, onOpen, canOffer, onOffer, failed }: {
+  people: PtPerson[]; q: string; unreadOf: (x: PtPerson) => number; onOpen: (id: string, single: boolean) => void; canOffer: boolean; onOffer: () => void; failed: boolean;
 }) {
   const shown = people.filter((x) => x.name.toLowerCase().includes(q.trim().toLowerCase()));
   const at = (x: PtPerson) => x.conv?.lastMessageAt ?? x.room?.lastPostAt ?? null;
   const sorted = (list: PtPerson[]) => [...list].sort((a, b) => unreadOf(b) - unreadOf(a) || (at(b) ?? '').localeCompare(at(a) ?? '') || a.name.localeCompare(b.name));
   const pkg = sorted(shown.filter((x) => x.coaching)), single = sorted(shown.filter((x) => !x.coaching));
   if (people.length === 0) {
+    if (failed) return null; // the alert above already says the list did not load
     return (
       <div style={{ marginTop: 18 }} data-pt-empty>
         <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>

@@ -183,8 +183,8 @@ function PostSheet({ open, onClose, onPosted }: { open: boolean; onClose: () => 
             {source && (
               <p style={{ fontSize: 12.5, marginTop: 6, color: 'var(--color-text-secondary)' }}>
                 {reelEmbedUrl(url)
-                  ? `${t('From')} ${REEL_SOURCE_WORDS[source]} — ${t('it plays inside the app.')}`
-                  : `${t('From')} ${REEL_SOURCE_WORDS[source]} — ${t('members get a button that opens it in that app.')}`}
+                  ? `${t('From')} ${REEL_SOURCE_WORDS[source]}. ${t('It plays inside the app.')}`
+                  : `${t('From')} ${REEL_SOURCE_WORDS[source]}. ${t('Members get a button that opens it in that app.')}`}
               </p>
             )}
           </div>

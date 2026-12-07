@@ -35,43 +35,13 @@ export interface TrainerTab {
   module?: FeatureKey;
 }
 
-export const TRAINER_TABS: TrainerTab[] = [
+const TRAINER_TABS: TrainerTab[] = [
   { id: 'home', label: 'Home', path: '/trainer/home', icon: House, eyebrow: 'Your coaching day' },
   // Personal training, packages and each trainee's place live under the hub (simplify, 2026-10-28).
   // Schedule holds sessions and hours, so no switch hides it.
   { id: 'schedule', label: 'Schedule', path: '/trainer/schedule', icon: CalendarBlank, eyebrow: 'Sessions and hours' },
   { id: 'profile', label: 'Profile', path: '/trainer/profile', icon: User, eyebrow: 'Account and ratings' },
 ];
-
-/**
- * Every path that lights each tab, **one row per tab, in `TRAINER_TABS` order**
- * — the same load-bearing order as `memberNav.ts`. Longest prefix wins.
- */
-const TRAINER_TAB_PATHS: string[][] = [
-  ['/trainer/home', '/trainer/notifications', '/trainer/messages', '/trainer/pt', '/trainer/packages',
-   '/trainer/rooms', '/trainer/members'],
-  ['/trainer/schedule', '/trainer/availability'],
-  ['/trainer/profile', '/trainer/settings', '/trainer/achievements',
-   '/trainer/change-password', '/trainer/change-email', '/trainer/reels', '/trainer/gym-chat'],
-];
-
-/** The tab a path belongs to, or null. */
-export function trainerTabForPath(pathname: string): TrainerTabId | null {
-  if (import.meta.env.DEV && TRAINER_TAB_PATHS.length !== TRAINER_TABS.length) {
-    console.error(`trainerNav: ${TRAINER_TAB_PATHS.length} path rows for ${TRAINER_TABS.length} tabs`);
-  }
-  let best: TrainerTabId | null = null;
-  let bestLen = -1;
-  for (let i = 0; i < TRAINER_TAB_PATHS.length; i++) {
-    for (const p of TRAINER_TAB_PATHS[i]) {
-      if ((pathname === p || pathname.startsWith(`${p}/`)) && p.length > bestLen) {
-        best = TRAINER_TABS[i].id;
-        bestLen = p.length;
-      }
-    }
-  }
-  return best;
-}
 
 /** The tab whose root this exact path is, or null on a pushed screen. */
 export function trainerTabRootFor(pathname: string): TrainerTab | null {
@@ -98,7 +68,7 @@ export function trainerRail(id: TrainerTabId, app: GymApp | null): Destination[]
 }
 
 /** Each tab's rail: the screens under it the bar does not carry. Empty draws none. */
-export const TRAINER_RAILS: Record<TrainerTabId, Destination[]> = {
+const TRAINER_RAILS: Record<TrainerTabId, Destination[]> = {
   home: [
     { label: 'Updates', path: '/trainer/notifications', icon: Bell },
     // Coaching terms (0181): requests, Received, trainees and until when.

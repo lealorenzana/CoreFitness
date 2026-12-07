@@ -15,7 +15,7 @@ import { useGymApp } from '../../../hooks/useGymApp';
 import { moduleOn } from '../../../lib/gymApp';
 import { errorMessage } from '../../../utils/errorMessage';
 import { loadPackageAsks, monthsLabel, peso, type Coaching } from '../../../lib/api/coaching';
-import { coachingPauses, decidePause, type CoachingPause } from '../../../lib/api/coachingRules';
+import { awaitsCoach, coachingPauses, decidePause, type CoachingPause } from '../../../lib/api/coachingRules';
 import PinnedAnnouncementCard from '../../../components/home/PinnedAnnouncementCard';
 import {
   coachDecides, decideRequest, decidedText, loadTrainerRequests, waitedLabel, type TrainerRequest,
@@ -35,7 +35,7 @@ const isToday = (iso: string) => {
   return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
 };
 
-interface Slot { key: string; at: string; title: string; meta: string; open: () => void; live: boolean }
+interface Slot { key: string; at: string; minutes: number; title: string; meta: string; open: () => void; live: boolean }
 
 /**
  * Today — the coach's control panel (wave 1 of the lively coach app, 2026-10-27;
@@ -66,6 +66,7 @@ export default function TodayPanel({ trainerId, classes, queue, onRequests, arri
   const [q, setQ] = useState('');
   // Trainees whose membership froze, waiting for this coach to say whether coaching pauses too (0235).
   const [pauses, setPauses] = useState<CoachingPause[]>([]);
+  const [pausesFailed, setPausesFailed] = useState(false);
   // Read once when the panel opens (a clock read during render is not pure).
   const [now] = useState(() => Date.now());
 
@@ -88,7 +89,8 @@ export default function TodayPanel({ trainerId, classes, queue, onRequests, arri
       const p = await coachingPauses();
       if (alive) {
         setSessions(s); setRoster(r); setAsks(a);
-        setPauses(p.filter((x) => x.trainerId === trainerId && x.decision === 'pending' && !x.resumedOn));
+        setPauses((p ?? []).filter((x) => awaitsCoach(x, trainerId)));
+        setPausesFailed(p === null);
       }
     })();
     return () => { alive = false; };
@@ -97,22 +99,24 @@ export default function TodayPanel({ trainerId, classes, queue, onRequests, arri
   // Class requests only where the gym runs classes (0220: off unless the owner switches them on).
   const open = (requests ?? []).filter((r) => (r.kind === 'pt' || classesOn) && (coachDecides(r, modes) || decided[r.id]));
   const waiting = open.filter((r) => !decided[r.id]).length;
-  useEffect(() => { if (requests) onRequests?.(waiting); }, [requests, waiting, onRequests]);
+  // The rail badge is everything that waits on the coach here: requests, package asks and payments, pauses to decide.
+  const waitsOnCoach = waiting + asks.length + pauses.length;
+  useEffect(() => { if (requests) onRequests?.(waitsOnCoach); }, [requests, waitsOnCoach, onRequests]);
 
   const names = new Map(roster.map((m) => [m.member_id, m]));
   const slots: Slot[] = [
     ...(classesOn ? classes : []).filter((c) => c.scheduled_at && isToday(c.scheduled_at)).map((c) => ({
-      key: `c${c.id}`, at: c.scheduled_at as string, title: c.name,
+      key: `c${c.id}`, at: c.scheduled_at as string, minutes: c.duration_minutes, title: c.name,
       meta: [c.location, c.capacity ? `${c.capacity} places` : null].filter(Boolean).join(' · '),
       open: () => navigate('/trainer/schedule'), live: false,
     })),
     ...sessions.filter((s) => s.status === 'approved' && isToday(s.starts_at)).map((s) => ({
-      key: `p${s.id}`, at: s.starts_at, title: names.get(s.member_id) ? `1-on-1 · ${names.get(s.member_id)!.name}` : '1-on-1',
+      key: `p${s.id}`, at: s.starts_at, minutes: s.duration_minutes, title: names.get(s.member_id) ? `1-on-1 · ${names.get(s.member_id)!.name}` : '1-on-1',
       meta: `${s.duration_minutes} min`, open: () => navigate(`/trainer/pt/${s.member_id}`), live: false,
     })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   // The one happening now, or the next to come, carries the lit dot.
-  const nextIdx = slots.findIndex((s) => new Date(s.at).getTime() + 60 * 60_000 > now);
+  const nextIdx = slots.findIndex((s) => new Date(s.at).getTime() + (s.minutes || 60) * 60_000 > now);
   if (nextIdx >= 0) slots[nextIdx].live = true;
 
   const quiet = roster
@@ -277,6 +281,12 @@ export default function TodayPanel({ trainerId, classes, queue, onRequests, arri
             ))}
           </section>
         </>
+      )}
+
+      {pausesFailed && (
+        <p role="alert" data-pauses-failed style={{ fontSize: 13, marginTop: 14, color: 'var(--color-text-muted)' }}>
+          Paused memberships could not be checked, so a trainee may be waiting on your answer.
+        </p>
       )}
 
       <p className="eyebrow" style={{ marginTop: 18 }}>Your day</p>

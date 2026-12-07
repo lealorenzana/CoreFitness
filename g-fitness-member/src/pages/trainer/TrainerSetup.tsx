@@ -12,7 +12,7 @@ interface Setup { onboarded: boolean; photo: boolean; bio: boolean; hours: numbe
 
 /** How this gym's 1-on-1 bookings reach a coach, in the coach's words (0204's modes). */
 const PT_WORDS: Record<string, string> = {
-  instant: 'Members book your open hours and it is confirmed straight away — you see it on your Schedule.',
+  instant: 'Members book your open hours and it is confirmed straight away. You see it on your Schedule.',
   coach: 'A member asks for a time and you accept or decline it on Today or your Schedule. You decide your own sessions.',
   desk: 'A member asks for a time and the front desk confirms it. You see it on your Schedule once it is.',
   coach_desk: 'You accept a member’s request first, then the front desk confirms it.',
@@ -64,14 +64,14 @@ export default function TrainerSetup() {
       body: t('Members choose a coach by face and by what you do. Add a photo, your specialty and a short bio.'),
       go: ['/trainer/profile/edit', t('Edit my profile')] },
     { icon: CalendarClock, title: t('Your weekly hours'), done: s.hours > 0,
-      body: s.hours > 0 ? t('Members can book you in these hours. Change them any time.') : t('Set the hours you coach each week — members book 1-on-1s only inside them.'),
+      body: s.hours > 0 ? t('Members can book you in these hours. Change them any time.') : t('Set the hours you coach each week. Members book 1-on-1s only inside them.'),
       go: ['/trainer/schedule?tab=hours', s.hours > 0 ? t('See my hours') : t('Set my hours')] },
     { icon: Inbox, title: t('How 1-on-1s reach you'), done: null,
       body: t(PT_WORDS[s.pt_approval ?? 'coach'] ?? PT_WORDS.coach), go: ['/trainer/schedule', t('Open your schedule')] },
     ...(s.coach_checkin ? [{ icon: QrCode, title: t('Check in when you arrive'), done: null,
       body: t('Your gym checks coaches in too. On your hub, tap the violet QR button in the bar at the bottom and hold your code up at the desk or the kiosk.') }] : []),
     { icon: MessageCircle, title: t('Everyone you train'), done: null,
-      body: t('Your hub is like a chat app: Personal training lists everyone you train, and each member on a package has a photo on the rail — their chat, classwork and progress in one place.') },
+      body: t('Your hub is like a chat app: Personal training lists everyone you train, and each member on a package has a photo on the rail: their chat, classwork and progress in one place.') },
   ];
   const todo = steps.filter((x) => x.done !== null);
   const done = todo.filter((x) => x.done).length;
@@ -104,7 +104,7 @@ export default function TrainerSetup() {
         ))}
       </div>
       <div className="flex flex-col" style={{ gap: 8, marginTop: 16, marginBottom: 24 }}>
-        <NocButton onClick={() => void finish()} disabled={busy}>{busy ? t('Saving…') : t('I’m set — take me to my hub')}</NocButton>
+        <NocButton onClick={() => void finish()} disabled={busy}>{busy ? t('Saving…') : t('I’m set, take me to my hub')}</NocButton>
         <NocButton variant="ghost" onClick={later}>{t('Later')}</NocButton>
       </div>
     </Page>

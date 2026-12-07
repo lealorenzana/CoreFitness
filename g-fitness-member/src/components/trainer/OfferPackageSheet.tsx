@@ -36,7 +36,7 @@ export default function OfferPackageSheet({ open, onClose, settings, member: pre
     setBusy(true);
     try {
       await inviteCoaching(invite.member, Number(invite.months), direct ? Number(invite.price) : null);
-      toast.success('Offer sent — they say yes in their app');
+      toast.success('Offer sent. They say yes in their app');
       setInvite({ member: '', months: '', price: '' });
       onClose();
       onSent?.();

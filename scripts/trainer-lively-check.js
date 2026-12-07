@@ -118,7 +118,7 @@ async (page) => {
   await card.getByRole('button', { name: 'Send congrats' }).click();
   await page.waitForTimeout(800);
   const draft = await page.getByLabel('Your message').inputValue();
-  out.push('…Send congrats offers a draft in her own numbers: ' + (/You set a new record — Barbell Squat · 80 kg\. Great work, Ana!/.test(draft) ? 'yes' : 'MISSING ' + draft));
+  out.push('…Send congrats offers a draft in her own numbers: ' + (/You set a new record: Barbell Squat · 80 kg\. Great work, Ana!/.test(draft) ? 'yes' : 'MISSING ' + draft));
   await page.screenshot({ path: 'shots/coach-congrats.png' });
   await page.getByRole('button', { name: 'Send to Ana' }).click();
   await page.waitForTimeout(1200);

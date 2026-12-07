@@ -102,7 +102,8 @@ export default function Trainers({ packageMode = false }: { packageMode?: boolea
 
   // The deck and the details scroll apart (owner, 2026-12-05): the details are a panel that rises over the deck and
   // scrolls on its own; See their profile glides the front card into the panel's head (a view transition).
-  const [open, setOpen] = useState(false);
+  // A link to one coach (chat, a notification, /member/trainer/:id) opens their details, not the deck.
+  const [open, setOpen] = useState(!!wanted);
   const openDetails = () => { setOpen(true); if (sheetRef.current) sheetRef.current.scrollTop = 0; };
   // The panel's head drags (owner, 2026-12-05): pull it down to go back to the deck, push it up to open. The sheet
   // follows the finger through its style, not React state, so the profile under it does not re-render per frame.

@@ -176,7 +176,7 @@ export default function TrainerAvailability({ embedded = false }: { embedded?: b
       );
       setRows(next);
       setShowForm(false);
-      toast.success('Hours added — members can book these now.');
+      toast.success('Hours added. Members can book these now.');
     } catch (err) {
       toast.error(errorMessage(err, 'Could not add those hours'));
     } finally {
@@ -363,7 +363,7 @@ export default function TrainerAvailability({ embedded = false }: { embedded?: b
           <p className="flex items-start" style={{ gap: 8, fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
             <WarningCircle size={16} className="flex-none" style={{ color: 'var(--color-secondary)', marginTop: 1 }} />
             You already have a session booked on a {DAY_SHORT[confirmDelete.day_of_week]}. It stays
-            booked — cancel it from Bookings if you can’t make it.
+            booked. Cancel it from Bookings if you can’t make it.
           </p>
         ) : <span />}
       </Modal>

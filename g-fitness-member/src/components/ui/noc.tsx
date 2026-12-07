@@ -21,7 +21,7 @@ import { CaretRight, type Icon } from '@phosphor-icons/react';
 type Tone = 'action' | 'structure' | 'muted';
 
 const TONE_TEXT: Record<Tone, string> = {
-  action: 'var(--color-secondary)',
+  action: 'var(--pill-action-fg, var(--color-secondary))',
   structure: 'var(--color-primary-300)',
   muted: 'var(--color-text-secondary)',
 };

@@ -6,7 +6,7 @@ import {
   listMeasurements, listWorkoutLogs,
   type BodyMeasurementRow, type WorkoutLogRow,
 } from '../lib/api/progress';
-import { getSharePrefs, SHARE_ALL, type SharePrefs } from '../lib/api/sharePrefs';
+import { getSharePrefs, type SharePrefs } from '../lib/api/sharePrefs';
 import {
   catalogFor, getAchievementProgress, getProgression, loadCatalogue, progressFraction, type Progression,
 } from '../lib/api/achievements';
@@ -18,23 +18,17 @@ import type { BookingStatus, ClassRow } from '../types/db';
  * The seam between the trainer screens and real data — the member app's
  * counterpart to the admin's dashboardService.
  *
- * Same honesty rule applies: where an entity isn't migrated yet, these return
- * **zero or an empty list, never a plausible invention**. Before this existed
- * every trainer screen rendered `TRAINER = { name: 'Cyrelle Joy Duhac', … }`,
- * so whoever logged in was greeted as Cyrelle and shown her numbers.
+ * Same honesty rule applies: a number nothing records is **zero or absent,
+ * never a plausible invention** (before this, every coach was greeted as one
+ * hard-coded trainer with her numbers).
  *
- * What is genuinely real today: the trainer's own identity, the classes they
- * teach (`classes.trainer_id`), and the bookings against those classes. What
- * has no source at all yet, and so is deliberately absent rather than faked:
- *
- *   - ratings and lifetime "sessions completed" — no table
- *   - trainer↔member assignment — no table. `membersAssigned` below counts
- *     distinct members who hold an approved booking for one of this trainer's
- *     classes, which is the closest real answer available.
- *   - attendance rate per trainer — needs attendance tied to a class, which
- *     the booking model will add.
- *
- * These fill in when the classes/personal-training booking model lands.
+ * Scope (2026-12-07): `getTrainerOverview` feeds the Profile screen with the
+ * coach's identity and class-booking counts only. Trainees, 1-on-1s, packages,
+ * ratings and attendance each have their own source, read by the screens that
+ * show them: `trainerRoster` (who a coach trains), `ptSessions`, `coaching`,
+ * `trainerRatings` (the member-facing average is withheld below three) and
+ * the came/no-show marks (0260). `getMemberDetailForTrainer` is a trainee's
+ * About tab, gated by what the member chose to share (0032).
  */
 
 export interface TrainerOverview {
@@ -139,7 +133,8 @@ async function achievementsFor(memberId: string): Promise<MemberDetailForTrainer
 }
 
 export async function getMemberDetailForTrainer(memberId: string): Promise<MemberDetailForTrainer> {
-  const shared = await getSharePrefs(memberId).catch(() => SHARE_ALL);
+  // Unreadable choices fail the whole read: guessing "shares everything" drew empty panels as if they had nothing.
+  const shared = await getSharePrefs(memberId);
 
   // Each read is independent and allowed to fail on its own. A trainer looking
   // at a member must not get a blank screen because one optional panel errored.

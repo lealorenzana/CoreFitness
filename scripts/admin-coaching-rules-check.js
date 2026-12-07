@@ -72,7 +72,12 @@ async (page) => {
       day_pass_on: true, day_pass_price: 150, pack5_price: 650, pack10_price: 1200, guest_nudge_visits: 3 }],
   };
   const RPC_CALLS = [];
-  const RPC = { guest_visits_on: [], my_gym_modules: [], my_gyms: [], my_announcements: [], my_gym_features: [], list_invitations: [] };
+  const RPC = { guest_visits_on: [], my_gym_modules: [], my_gyms: [], my_announcements: [], my_gym_features: [], list_invitations: [],
+    // A frozen member whose coach has not said yet, and one already answered (0235).
+    my_coaching_pauses: [
+      { id: 'zp1', coaching_id: 'k1', member_id: 'm1', member_name: 'Rina Cruz', trainer_id: 't1', trainer_name: 'Rae Santos', frozen_on: '2026-12-01', decision: 'pending', decided_at: null, resumed_on: null, days_credited: null, ends_on: '2027-03-01' },
+      { id: 'zp2', coaching_id: 'k2', member_id: 'm2', member_name: 'Old Answer', trainer_id: 't1', trainer_name: 'Rae Santos', frozen_on: '2026-11-01', decision: 'keep', decided_at: null, resumed_on: null, days_credited: null, ends_on: '2027-01-01' },
+    ] };
 
   await page.route(`**://${REF}.supabase.co/**`, async (route) => {
     const req = route.request();
@@ -173,7 +178,9 @@ async (page) => {
         const c = ratio(fg, bg);
         if (c < 3) { bad.push(`${label(el)} ${c.toFixed(1)}:1`); continue; }
         // A coloured fill (saturated, not a pale tint) or a dark one carries light words.
-        if (!field && ((sat(bg) > 0.45 && lum(bg) < 0.5) || lum(bg) < 0.2) && lum(fg) < lum(bg)) bad.push(`dark words on a fill ${label(el)}`);
+        // Amber kept amber in light (owner, 2026-12-06) carries dark words when they read at 4.5:1: white on it is 2.1:1.
+        const amberFill = bg[0] > 200 && bg[2] < 90 && bg[0] - bg[2] > 150 && c >= 4.5;
+        if (!field && !amberFill && ((sat(bg) > 0.45 && lum(bg) < 0.5) || lum(bg) < 0.2) && lum(fg) < lum(bg)) bad.push(`dark words on a fill ${label(el)}`);
         continue;
       }
       const c = rgb(cs.backgroundColor);
@@ -296,6 +303,15 @@ async (page) => {
   await page.waitForTimeout(800);
   const needs = await page.locator('body').innerText();
   say('Needs you counts the coach still behind on dues', /1 coach behind on dues/.test(needs), (needs.match(/.{0,30}behind on dues.{0,30}/) ?? ['(not shown)'])[0]);
+
+  // ---- Personal training → To decide: a frozen member's coaching waits on the coach; the owner may answer ----
+  await go('/personal-training');
+  const pz = await page.locator('[data-coaching-pauses]').innerText().catch(() => '');
+  say('To decide lists the coaching pause still waiting, and only that one', /Rina Cruz/.test(pz) && /waiting for Rae Santos/.test(pz) && !/Old Answer/.test(pz), pz.replace(/\s+/g, ' ').slice(0, 200));
+  await page.locator('[data-pause-yes]').click();
+  await page.waitForTimeout(600);
+  const dp = RPC_CALLS.find(([f]) => f === 'decide_coaching_pause');
+  say('the owner answers for the coach: pause too', dp?.[1]?.p_id === 'zp1' && dp?.[1]?.p_pause === true, JSON.stringify(dp));
 
   // ---- the same screens in dark, to look at ----
   await page.emulateMedia({ colorScheme: 'dark' });

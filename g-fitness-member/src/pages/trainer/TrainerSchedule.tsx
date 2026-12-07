@@ -327,7 +327,7 @@ function ClassEditor({
           </Field>
 
           <div className="grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
-            <Field label="Places" hint={booked > 0 ? `At least ${booked} — already booked` : 'How many fit'}>
+            <Field label="Places" hint={booked > 0 ? `At least ${booked}, already booked` : 'How many fit'}>
               <TextInput type="number" inputMode="numeric" min={Math.max(1, booked)} value={capacity}
                 onChange={(e) => setCapacity(e.target.value)}
                 style={sizeOk ? undefined : { borderColor: 'var(--color-secondary)' }} />
@@ -469,7 +469,7 @@ function ClassesTab() {
         });
       } catch (err) {
         console.error('Trainer schedule load failed:', err);
-        // Quiet when a schedule is already on screen — see TrainerHome.
+        // Quiet when a schedule is already on screen: a cached one stays, no error over it.
         if (!cancelled && !cached) setError(errorMessage(err, 'Failed to load schedule'));
       } finally {
         if (!cancelled) setLoading(false);
@@ -560,7 +560,7 @@ function ClassesTab() {
             <Eyebrow tone={noHours ? 'action' : undefined}>Bookable hours</Eyebrow>
             <p style={{ fontSize: 14, marginTop: 4, color: 'var(--color-text-primary)' }}>
               {noHours
-                ? 'Not set — members can’t book you 1-on-1 yet'
+                ? 'Not set. Members can’t book you 1-on-1 yet'
                 : `${slotsPerWeek} ${slotsPerWeek === 1 ? 'slot' : 'slots'} a week across ${hourDays} ${hourDays === 1 ? 'day' : 'days'}`}
             </p>
           </div>
@@ -676,7 +676,7 @@ function ClassesTab() {
             {undated.length} {undated.length === 1 ? 'class has' : 'classes have'} no time set
           </p>
           <p style={{ fontSize: 12.5, marginTop: 4, color: 'var(--color-text-secondary)' }}>
-            {undated.map((c) => c.name).join(', ')} — ask the front desk to schedule {undated.length === 1 ? 'it' : 'them'}.
+            {undated.map((c) => c.name).join(', ')}: ask the front desk to schedule {undated.length === 1 ? 'it' : 'them'}.
           </p>
         </Panel>
       )}

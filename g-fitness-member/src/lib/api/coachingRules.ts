@@ -56,10 +56,10 @@ export interface CoachingPause {
   frozenOn: string; decision: 'pending' | 'pause' | 'keep'; resumedOn: string | null; daysCredited: number | null; endsOn: string | null;
 }
 
-/** Pauses the caller may see: their own as a member, their trainees' as a coach. */
-export async function coachingPauses(): Promise<CoachingPause[]> {
+/** Pauses the caller may see: their own as a member, their trainees' as a coach. Null when the read failed. */
+export async function coachingPauses(): Promise<CoachingPause[] | null> {
   const { data, error } = await supabase.rpc('my_coaching_pauses');
-  if (error) return [];
+  if (error) return null;
   return ((data ?? []) as {
     id: string; coaching_id: string; member_id: string; member_name: string; trainer_id: string; trainer_name: string;
     frozen_on: string; decision: 'pending' | 'pause' | 'keep'; resumed_on: string | null; days_credited: number | null; ends_on: string | null;
@@ -69,6 +69,10 @@ export async function coachingPauses(): Promise<CoachingPause[]> {
     daysCredited: r.days_credited, endsOn: r.ends_on,
   }));
 }
+
+/** A pause still waiting on this coach's answer (Today lists these; the rail badge counts them). */
+export const awaitsCoach = (p: CoachingPause, coachId: string | null) =>
+  p.trainerId === coachId && p.decision === 'pending' && !p.resumedOn;
 
 export const decidePause = (id: string, pause: boolean) => rpc('decide_coaching_pause', { p_id: id, p_pause: pause });
 

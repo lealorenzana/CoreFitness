@@ -194,7 +194,7 @@ function GuideSheet({ row, media, me, onSaved }: {
 
   return (
     <div className="flex flex-col" style={{ gap: 12 }}>
-      <Field label="Video link" hint={badLink ? `${ALLOWED_VIDEO_HINT} — this one will not play.` : `${ALLOWED_VIDEO_HINT}. Unlisted YouTube works.`}>
+      <Field label="Video link" hint={badLink ? `${ALLOWED_VIDEO_HINT}. This one will not play.` : `${ALLOWED_VIDEO_HINT}. Unlisted YouTube works.`}>
         <TextInput value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://youtu.be/…" aria-label="Video link" />
       </Field>
       {preview && (

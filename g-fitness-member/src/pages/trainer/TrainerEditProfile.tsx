@@ -165,7 +165,7 @@ export default function TrainerEditProfile() {
         focus_areas: toList(form.focusAreas),
         achievements: form.achievements.trim() || null,
       });
-      if (a === 'queued' || b === 'queued') toast.info('Saved on this phone — it goes when you are back online.');
+      if (a === 'queued' || b === 'queued') toast.info('Saved on this phone. It goes when you are back online.');
       else toast.success('Profile updated');
       navigate('/trainer/profile');
     } catch (err) {
@@ -247,7 +247,7 @@ export default function TrainerEditProfile() {
         {/* Background. Every one of these is optional and the member profile
             renders each section only when it is filled, so a coach who skips
             the lot gets a clean page rather than a column of empty headings. */}
-        <Field label="Years coaching" hint="Leave blank rather than guessing — blank shows nothing at all">
+        <Field label="Years coaching" hint="Leave blank rather than guessing. Blank shows nothing at all">
           <TextInput
             type="number"
             inputMode="numeric"
@@ -259,12 +259,12 @@ export default function TrainerEditProfile() {
           />
         </Field>
 
-        <Field label="Trains for" hint="Separate with commas — e.g. Weight Loss, Strength, Rehab">
+        <Field label="Trains for" hint="Separate with commas, e.g. Weight Loss, Strength, Rehab">
           <TextInput value={form.focusAreas} placeholder="Weight Loss, Strength"
             onChange={(e) => setForm({ ...form, focusAreas: e.target.value })} />
         </Field>
 
-        <Field label="Certifications" hint="Separate with commas. Shown as your own statement — the gym does not verify them">
+        <Field label="Certifications" hint="Separate with commas. Shown as your own statement. The gym does not verify them">
           <TextInput value={form.certifications} placeholder="NASM-CPT, First Aid / CPR"
             onChange={(e) => setForm({ ...form, certifications: e.target.value })} />
         </Field>
@@ -292,7 +292,7 @@ export default function TrainerEditProfile() {
               <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-primary-300)' }}>How members find you</p>
               <p style={{ fontSize: 12.5, marginTop: 4, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
                 {found.length === 0
-                  ? 'Members pick a goal under Coaches → Find your coach. Nothing you have written matches one yet — say what you train in Specialization or Trains for.'
+                  ? 'Members pick a goal under Coaches → Find your coach. Nothing you have written matches one yet. Say what you train in Specialization or Trains for.'
                   : 'Members who pick one of these goals under Coaches → Find your coach will see you:'}
               </p>
               {found.length > 0 && (
@@ -300,7 +300,7 @@ export default function TrainerEditProfile() {
                   {found.map(({ goal, words }) => (
                     <li key={goal.id} style={{ fontSize: 13, color: 'var(--color-text-primary)' }}>
                       {goal.label}
-                      <span style={{ color: 'var(--color-text-muted)' }}> — from “{words.join('”, “')}”</span>
+                      <span style={{ color: 'var(--color-text-muted)' }}> · from “{words.join('”, “')}”</span>
                     </li>
                   ))}
                 </ul>
@@ -314,7 +314,7 @@ export default function TrainerEditProfile() {
         <SectionHead title="Availability" />
         {/* Still description only — nothing generates a bookable slot from this
             text, so the real hours screen sits right under it. */}
-        <Field label="Availability note" hint="Just a description members read — it doesn't create slots">
+        <Field label="Availability note" hint="Just a description members read. It doesn't create slots">
           <TextInput value={form.availability} placeholder="e.g. Mornings and weekends"
             onChange={(e) => setForm({ ...form, availability: e.target.value })} />
         </Field>

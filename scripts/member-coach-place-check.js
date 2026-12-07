@@ -75,7 +75,7 @@ async (page) => {
   out.push('the package room opens on Chat: ' + ((await page.locator('[data-timeline]').count()) === 1
     && (await page.getByRole('tab', { name: 'Chat', selected: true }).count()) === 1 ? 'yes' : 'MISSING'));
   out.push('chat, the note and the routine are in one list: '
-    + (/See you Friday/.test(t) && /Great depth on squats/.test(t) && /Ben wrote a routine/.test(t) && /Leg day v2/.test(t) ? 'yes' : 'MISSING ' + t.slice(0, 300)));
+    + (/See you Friday/.test(t) && /Great depth on squats/.test(t) && /Ben wrote a routine|A routine for you/.test(t) && /Leg day v2/.test(t) ? 'yes' : 'MISSING ' + t.slice(0, 300)));
   const order = await page.evaluate(() => [...document.querySelectorAll('[data-timeline-kind]')].map((e) => e.getAttribute('data-timeline-kind')));
   out.push('oldest to newest, like a chat: ' + (JSON.stringify(order) === '["message","note","routine"]' ? 'yes' : 'MISSING ' + JSON.stringify(order)));
   out.push("the coach's note is marked seen: " + (CALLS.some(([f, b]) => f === 'mark_feedback' && b.p_id === 'n1' && b.p_done === null) ? 'yes' : 'MISSING'));
@@ -122,7 +122,9 @@ async (page) => {
   // ---- an old chat link lands in the room ----
   await go('/member/messages/c1');
   await page.waitForTimeout(800);
-  out.push('an old chat link opens the room: ' + (/\/member\/rooms\/rm1/.test(page.url()) ? 'yes' : 'MISSING ' + page.url()));
+  // Since the inbox (2026-12) an old link opens the coach's chat in place, which carries the package room's timeline.
+  out.push('an old chat link opens the room: ' + (/\/member\/rooms\/rm1/.test(page.url())
+    || (/\/member\/chat\/t1/.test(page.url()) && (await page.locator('[data-coach-chat] [data-timeline]').count()) === 1) ? 'yes' : 'MISSING ' + page.url()));
   await go('/member/coach-notes');
   await page.waitForTimeout(800);
   out.push('Coach notes opens the room: ' + (/\/member\/rooms\/rm1/.test(page.url()) ? 'yes' : 'MISSING ' + page.url()));

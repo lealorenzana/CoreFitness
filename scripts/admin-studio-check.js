@@ -170,7 +170,9 @@ async (page) => {
         const c = ratio(fg, bg);
         if (c < 3) { bad.push(`${label(el)} ${c.toFixed(1)}:1`); continue; }
         // A coloured fill (saturated, not a pale tint) or a dark one carries light words.
-        if (!field && ((sat(bg) > 0.45 && lum(bg) < 0.5) || lum(bg) < 0.2) && lum(fg) < lum(bg)) bad.push(`dark words on a fill ${label(el)}`);
+        // Amber kept amber in light (owner, 2026-12-06) carries dark words when they read at 4.5:1: white on it is 2.1:1.
+        const amberFill = bg[0] > 200 && bg[2] < 90 && bg[0] - bg[2] > 150 && c >= 4.5;
+        if (!field && !amberFill && ((sat(bg) > 0.45 && lum(bg) < 0.5) || lum(bg) < 0.2) && lum(fg) < lum(bg)) bad.push(`dark words on a fill ${label(el)}`);
         continue;
       }
       const c = rgb(cs.backgroundColor);

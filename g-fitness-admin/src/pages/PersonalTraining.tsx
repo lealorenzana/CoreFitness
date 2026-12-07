@@ -17,6 +17,8 @@ import { useTour } from '../components/tour/Tour';
 import { tourFor } from '../lib/tours';
 import SkelRows from '../components/ui/SkelRows';
 import PackageCancelDecision from '../components/PackageCancelDecision';
+import { coachingPauses, decidePause, type CoachingPause } from '../lib/api/coachingRules';
+import { getGymContext } from '../lib/gymContext';
 
 type Tab = 'decide' | 'sessions' | 'packages';
 
@@ -56,11 +58,17 @@ export default function PersonalTraining() {
   const [approval, setApproval] = useState<CoachingApproval>('coach');
   /** A member's ask to cancel a paid package, open for the refund decision (0308). */
   const [deciding, setDeciding] = useState<CancelRequest | null>(null);
+  /** Frozen members whose coach has not yet said whether coaching pauses too (0235); null when the read failed. */
+  const [pauses, setPauses] = useState<CoachingPause[] | null>([]);
+  const [isOwner, setIsOwner] = useState(false);
 
   const load = useCallback(async () => {
     try {
       // What the gym (not the coach) answers: services/deskActions, shared with Notifications' Needs you.
-      const [todo, ms, ts] = await Promise.all([loadToDecide(), listMembers().catch(() => []), listTrainers().catch(() => [])]);
+      const [todo, ms, ts, ps, ctx] = await Promise.all([loadToDecide(), listMembers().catch(() => []), listTrainers().catch(() => []),
+        coachingPauses(), getGymContext().catch(() => null)]);
+      setPauses(ps && ps.filter((x) => x.decision === 'pending' && !x.resumedOn));
+      setIsOwner(ctx?.role === 'admin');
       setApproval(todo.approval);
       setData(todo);
       setNames(Object.fromEntries([
@@ -110,6 +118,19 @@ export default function PersonalTraining() {
       setBusy('');
     }
   };
+  // The coach decides; the owner may answer for them (decide_coaching_pause), the desk only sees who it waits on.
+  const answerPause = async (r: CoachingPause, pause: boolean) => {
+    setBusy(r.id);
+    try {
+      await decidePause(r.id, pause);
+      showToast(pause ? 'Coaching paused: its end date moves by the days they are away' : 'Coaching keeps running', 'success');
+      await load();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'That could not be saved', 'error');
+    } finally {
+      setBusy('');
+    }
+  };
   const confirmPay = async (r: CoachingRow, found: boolean) => {
     setBusy(r.id);
     try {
@@ -145,7 +166,7 @@ export default function PersonalTraining() {
         data === undefined ? <div className="a-card" style={{ flex: 1 }}><SkelRows label="Loading…" /></div>
           : data === null ? <div className="a-card" style={{ flex: 1 }} data-to-decide><p className="a-sub" style={{ padding: 18, color: 'var(--a-a300)' }}>What waits could not be loaded. Refresh to try again.</p></div>
           : (() => {
-              const total = data.sessions.length + data.payments.length + data.asked.length + data.cancels.length;
+              const total = data.sessions.length + data.payments.length + data.asked.length + data.cancels.length + (pauses?.length ?? 0);
               const owed = data.payments.reduce((s, r) => s + (r.price ?? 0), 0);
               let amberUsed = false;
               /** The answer that moves things on: amber for the first one on the page, plain after that. */
@@ -164,6 +185,7 @@ export default function PersonalTraining() {
               data.payments.forEach((r) => tally(name(r.trainer_id)));
               data.asked.forEach((r) => tally(name(r.trainer_id)));
               data.cancels.forEach((r) => tally(r.trainerName));
+              pauses?.forEach((r) => tally(r.trainerName));
               const oldest = data.sessions.map((r) => r.requestedAt).sort()[0];
               return (
                 <div className="mb-split">
@@ -229,6 +251,18 @@ export default function PersonalTraining() {
                             </>))}
                         </section>
                       )}
+                      {pauses && pauses.length > 0 && (
+                        <section data-coaching-pauses>
+                          <h3>Coaching pauses <span>{pauses.length}</span></h3>
+                          {pauses.map((r) => row(`z:${r.id}`, 'pause', r.memberName, names[r.memberId]?.photo,
+                            <>{r.memberName} <span className="ptd-what">Membership frozen: does coaching with {r.trainerName} pause too?</span></>,
+                            <>Frozen since {new Date(`${r.frozenOn}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })} · waiting for {r.trainerName} · no answer by the time they are back keeps it running</>,
+                            isOwner ? (<>
+                              <button type="button" className="nb-btn" disabled={busy === r.id} onClick={() => void answerPause(r, false)} data-pause-keep>Keep running</button>
+                              <button type="button" className={yes()} disabled={busy === r.id} onClick={() => void answerPause(r, true)} data-pause-yes>Pause too</button>
+                            </>) : null))}
+                        </section>
+                      )}
                       {data.asked.length > 0 && (
                         <section>
                           <h3>Package asks <span>{data.asked.length}</span></h3>
@@ -247,6 +281,7 @@ export default function PersonalTraining() {
                       )}
                     </div>
                   )}
+                  {pauses === null && <p className="a-sub" style={{ padding: '0 22px 18px', color: 'var(--a-a300)' }} data-pauses-failed>Coaching pauses could not be loaded, so a frozen member's coaching may be waiting on an answer.</p>}
                 </div>
                   </div>
                 </div>

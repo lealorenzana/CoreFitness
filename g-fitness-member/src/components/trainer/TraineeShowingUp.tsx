@@ -38,7 +38,7 @@ export default function TraineeShowingUp({ memberId, firstName }: { memberId: st
       ))}
       {pause && (
         <p style={{ fontSize: 12, marginTop: 4, color: 'var(--color-secondary)' }}>
-          {firstName} can’t book in the app until {new Date(pause.until).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })} — {pause.reason}. The front desk can still book.
+          {firstName} can’t book in the app until {new Date(pause.until).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })}: {pause.reason}. The front desk can still book.
         </p>
       )}
     </div>

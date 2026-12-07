@@ -117,9 +117,10 @@ export interface CoachingPause {
   frozenOn: string; decision: 'pending' | 'pause' | 'keep'; resumedOn: string | null; daysCredited: number | null; endsOn: string | null;
 }
 
-export async function coachingPauses(): Promise<CoachingPause[]> {
+/** Null when the read failed, so a screen can say so rather than show nothing waiting. */
+export async function coachingPauses(): Promise<CoachingPause[] | null> {
   const { data, error } = await supabase.rpc('my_coaching_pauses');
-  if (error) return [];
+  if (error) return null;
   return ((data ?? []) as {
     id: string; coaching_id: string; member_id: string; member_name: string; trainer_id: string; trainer_name: string;
     frozen_on: string; decision: 'pending' | 'pause' | 'keep'; resumed_on: string | null; days_credited: number | null; ends_on: string | null;
@@ -147,10 +148,10 @@ export async function freezeCoachingNote(memberId: string, firstName: string): P
   const coach = t ? `${t.first_name ?? ''} ${t.last_name ?? ''}`.trim() || 'their coach' : 'their coach';
   const ends = c.ends_on ? new Date(`${c.ends_on}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : null;
   if (rules.pause === 'with_membership') {
-    return `${firstName}'s coaching with ${coach} pauses too — its end date${ends ? ` (${ends})` : ''} moves by the days they are away.`;
+    return `${firstName}'s coaching with ${coach} pauses too: its end date${ends ? ` (${ends})` : ''} moves by the days they are away.`;
   }
   if (rules.pause === 'coach_decides') {
     return `${coach} is asked whether ${firstName}'s coaching pauses too. If ${coach} has not answered by the time the membership is back on, it keeps running.`;
   }
-  return `${firstName}'s coaching with ${coach} keeps running${ends ? ` and still ends ${ends}` : ''} — your gym does not pause coaching on a freeze.`;
+  return `${firstName}'s coaching with ${coach} keeps running${ends ? ` and still ends ${ends}` : ''}. Your gym does not pause coaching on a freeze.`;
 }

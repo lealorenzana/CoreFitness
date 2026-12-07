@@ -121,7 +121,7 @@ async (page) => {
   await page.screenshot({ path: 'shots/trainer-booking-modes.png' });
   const t = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
   out.push('a class the desk decides says so: ' + (/The front desk decides this one/.test(t) ? 'yes' : 'MISSING'));
-  out.push('a session this coach accepted is waiting for the desk: ' + (/You accepted — waiting for the front desk/.test(t) ? 'yes' : 'MISSING'));
+  out.push('a session this coach accepted is waiting for the desk: ' + (/You accepted. Waiting for the front desk/.test(t) ? 'yes' : 'MISSING'));
   out.push('the waiting nudge counts only what the coach can decide (1, not 3): ' + (/One member has been waiting more than a day/.test(t) ? 'yes' : 'MISSING'));
   out.push('the heading no longer claims the coach decides everything: ' + (!/You decide these/.test(t) ? 'yes' : 'STILL SHOWN'));
   const accepts = await page.getByRole('button', { name: /^Accept$/ }).count();

@@ -70,7 +70,7 @@ export default function WorkoutRest({
           <button className="noc-press" style={pill} onClick={() => onAdjust(15)}>+15 s</button>
         </div>
         <div className="w-full" style={{ ...glassCard, padding: '14px 16px' }}>
-          <p style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-secondary)' }}>Up next</p>
+          <p style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--color-secondary-300)' }}>Up next</p>
           <p className="truncate" style={{ fontSize: 17, fontWeight: 700, marginTop: 4, color: 'var(--color-text-primary)' }}>{upNext.title}</p>
           <p style={{ fontSize: 13, marginTop: 2, color: 'var(--color-text-secondary)' }}>{upNext.detail}</p>
         </div>

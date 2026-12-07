@@ -100,7 +100,7 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
     setRequests(r);
     const open = (l ?? []).find((x) => x.iAm === 'member' && x.status === 'active');
     // A pause still open on it (0235): paused, kept running, or waiting for the coach to decide.
-    setPause(open ? (await coachingPauses()).find((p) => p.coachingId === open.id && !p.resumedOn) ?? null : null);
+    setPause(open ? (await coachingPauses())?.find((p) => p.coachingId === open.id && !p.resumedOn) ?? null : null);
     const conv = open ? (await myConversations().catch(() => null))?.find((x) => x.otherId === open.trainerId) : undefined;
     setUnread(conv?.unread ?? 0);
   }, []);
@@ -256,7 +256,7 @@ export default function MyPackage({ next, onCurrent, hideHistory = false, onPast
             <Panel>
               <p style={{ fontSize: 13.5, color: 'var(--color-text-secondary)' }}>
                 {approval === 'desk' ? 'The front desk has your request. You will be told the moment they answer.'
-                  : current.coachOkAt ? `${current.trainerName.split(' ')[0]} said yes. The front desk confirms next — you will be told.`
+                  : current.coachOkAt ? `${current.trainerName.split(' ')[0]} said yes. The front desk confirms next, and you will be told.`
                   : `${current.trainerName.split(' ')[0]} has your request.${approval === 'coach_desk' ? ' After their yes, the front desk confirms.' : ''} You will be told the moment they answer.`}
               </p>
               <NocButton variant="ghost" className="w-full" disabled={busy} onClick={() => setCancelOpen(true)} style={{ marginTop: 10 }}>Cancel the request</NocButton>

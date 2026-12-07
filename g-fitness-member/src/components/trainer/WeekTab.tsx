@@ -104,7 +104,7 @@ export default function WeekTab({ trainerId, classesOn }: { trainerId: string | 
     const res = await markAttendance(s.kind, s.id, came);
     setBusy(null);
     if (!res.ok) { toast.error(res.message); return; }
-    toast.success(came ? `${names.get(s.memberId)?.name ?? 'They'} came` : 'Marked as a no-show — your gym’s rules apply');
+    toast.success(came ? `${names.get(s.memberId)?.name ?? 'They'} came` : 'Marked as a no-show. Your gym’s rules apply');
     await load();
   };
 
@@ -115,7 +115,7 @@ export default function WeekTab({ trainerId, classesOn }: { trainerId: string | 
           <p style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--color-secondary)' }}>
             {overdue === 1 ? 'One member has been waiting more than a day.' : `${overdue} members have been waiting more than a day.`}
           </p>
-          <p style={{ fontSize: 12.5, marginTop: 4, color: 'var(--color-text-secondary)' }}>Declining is a decision too — it lets them book someone else.</p>
+          <p style={{ fontSize: 12.5, marginTop: 4, color: 'var(--color-text-secondary)' }}>Declining is a decision too. It lets them book someone else.</p>
         </Panel>
       )}
 
@@ -147,7 +147,7 @@ export default function WeekTab({ trainerId, classesOn }: { trainerId: string | 
                 {/* The gym chose who decides (0180): then the row says so instead of offering buttons the database would refuse. */}
                 {!mine && (
                   <p data-desk-decides style={{ marginTop: 6, paddingLeft: p ? 44 : 0, fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-                    {r.coachOk ? 'You accepted — waiting for the front desk to confirm.' : mode === 'off' ? 'Bookings are paused at your gym.' : 'The front desk decides this one at your gym.'}
+                    {r.coachOk ? 'You accepted. Waiting for the front desk to confirm.' : mode === 'off' ? 'Bookings are paused at your gym.' : 'The front desk decides this one at your gym.'}
                   </p>
                 )}
               </div>
@@ -160,7 +160,7 @@ export default function WeekTab({ trainerId, classesOn }: { trainerId: string | 
         <p style={{ fontSize: 13, color: 'var(--color-secondary)' }}>Your sessions could not be loaded. Pull to try again.</p>
       ) : week.length === 0 ? (
         <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }} data-week-empty>
-          Nothing booked this week. Members book you inside your hours — set them on Your hours.
+          Nothing booked this week. Members book you inside your hours. Set them on Your hours.
         </p>
       ) : days.map((d) => {
         const list = week.filter((s) => dayKey(new Date(s.startsAt)) === dayKey(d));
