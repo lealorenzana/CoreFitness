@@ -57,7 +57,7 @@ export default function BookingApproval() {
   return (
     <div className="space-y-6" data-booking-approval>
       {(['class', 'pt'] as const).map((kind) => (
-        <div key={kind}>
+        <div key={kind} data-focus={`booking-approval-${kind}`}>
           <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>
             {kind === 'class' ? 'Group classes' : '1-on-1 sessions'}
           </p>

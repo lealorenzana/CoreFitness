@@ -37,7 +37,7 @@ async (page) => {
     { ...base, id: 'p-past', starts_at: at(-0.05), status: 'approved', attended: null, late_cancel: false, repeat_id: null },
     { ...base, id: 'p-late', starts_at: at(2), status: 'cancelled', attended: null, late_cancel: true, repeat_id: null, cancelled_by_role: 'member' },
     { ...base, id: 'p-weekly', starts_at: at(30), status: 'approved', attended: null, late_cancel: false, repeat_id: 'r1' },
-    { ...base, id: 'p-ahead', starts_at: at(50), status: 'approved', attended: null, late_cancel: false, repeat_id: null },
+    { ...base, id: 'p-ahead', starts_at: at(50), status: 'approved', notes: 'Want to work on my squat form, my left knee clicks on the way down', attended: null, late_cancel: false, repeat_id: null },
   ];
   const TABLES = { profiles: [admin], notifications: [], gym_settings: [SETTINGS], pt_sessions: PT };
 
@@ -155,5 +155,18 @@ async (page) => {
   await page.screenshot({ path: 'shots/admin-booking-marks-dark.png' });
   await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(500);
   await page.screenshot({ path: 'shots/admin-booking-marks-light.png' });
+  // Owner, 2026-12-08: a row opens its details in full before anyone decides, and Change lands on the right setting.
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.locator('[data-booking-row]', { hasText: 'Want to work on' }).locator('td').nth(1).click(); await page.waitForTimeout(500);
+  const det = page.locator('[data-booking-detail]');
+  say('clicking a row opens its details with the whole note', (await det.count()) === 1 && /my left knee clicks on the way down/.test(await det.innerText()));
+  say('...and the same buttons as the row', (await det.locator('[data-desk-repeat-btn]').count()) === 1);
+  await page.screenshot({ path: 'shots/admin-booking-detail.png' });
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+  await page.setViewportSize({ width: 1600, height: 900 }); await page.waitForTimeout(300);
+  await page.locator('[data-who-decides]').getByRole('button', { name: 'Change' }).click(); await page.waitForTimeout(1500);
+  say('Change opens Settings on the 1-on-1 approval', /tab=bookings&focus=booking-approval-pt/.test(page.url()), page.url());
+  say('...and highlights that group', (await page.locator('[data-focus="booking-approval-pt"][data-spotlight]').count()) === 1);
+  await page.screenshot({ path: 'shots/admin-booking-change-spot.png' });
   return out.join(String.fromCharCode(10));
 }

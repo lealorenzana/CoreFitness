@@ -2,6 +2,7 @@ import { exportToCSV } from '../utils/exportUtils';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import Modal from '../components/ui/Modal';
 import DatePicker from '../components/ui/DatePicker';
 import DeskBookCard from '../components/bookings/DeskBookCard';
 import { Av, Pager } from './attendance/parts';
@@ -206,6 +207,9 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
   /** 0296: small groups, when the owner runs them; null hides the control. */
   const [smallGroups, setSmallGroups] = useState<GroupRules | null>(null);
   const [groupRow, setGroupRow] = useState<QueueRow | null>(null);
+  const [detailRow, setDetailRow] = useState<QueueRow | null>(null);
+  // The open details follow the list, so a decision made inside them shows at once.
+  const detail = detailRow ? rows.find((r) => r.kind === detailRow.kind && r.id === detailRow.id) ?? detailRow : null;
   useEffect(() => { void groupRules().then((r) => setSmallGroups(r?.on ? r : null), () => undefined); }, []);
   useEffect(() => { void (async () => { const r = await getBookingRules(); setBookingRules(r); setMarking(!!r && r.noshowsOn && r.noshowMode !== 'off'); })(); }, []);
   /** The desk sets a repeat only where the owner lets it (0260): a booking that is still ahead and not already weekly. */
@@ -367,6 +371,41 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
     'Decided by': r.decidedByRole ? (r.decidedByRole === 'system' ? 'automatic' : `${r.decidedByName ?? DECIDER_WORD[r.decidedByRole]}`) : '',
   })), `bookings-${today}`, false, 'Bookings');
 
+  /** The buttons a row offers, shared by the table and its details window. */
+  const actions = (row: QueueRow) => (
+    row.status === 'pending' && !gymMayApprove(row) ? (
+                              <button type="button" className="a-btn sm" disabled={reminded.has(row.id)} onClick={() => void remindCoach(row)} data-remind-coach
+                                data-tip={`Send ${row.trainerName ?? 'the coach'} a reminder in the app`}>{reminded.has(row.id) ? 'Reminded' : 'Remind coach'}</button>
+                            ) : row.status === 'pending' ? (
+                              <span className="inline-flex gap-1">
+                                <button type="button" className="a-btn violet sm" disabled={busyId === row.id} onClick={() => void decide(row, 'approved')}>{row.coachOkName ? 'Confirm' : 'Approve'}</button>
+                                {gymMayReject(row) && <button type="button" className="a-btn ghost sm" aria-label="Reject" data-tip="Reject: the member is told" disabled={busyId === row.id} onClick={() => void decide(row, 'rejected')}><XCircle size={14} /></button>}
+                              </span>
+                            ) : canRepeat(row) || (smallGroups && row.kind === 'pt' && row.status === 'approved' && !!row.when && new Date(row.when).getTime() > nowMs) ? (
+                              <span className="inline-flex gap-1">
+                                {smallGroups && row.kind === 'pt' && (
+                                  <button type="button" className="a-btn ghost sm" onClick={() => setGroupRow(row)} data-desk-group-btn data-tip="Make it a small group, add people, mark who paid">Group</button>
+                                )}
+                                {canRepeat(row) && <button type="button" className="a-btn ghost sm" disabled={busyId === row.id} onClick={() => setRepeatRow(row)} data-desk-repeat-btn
+                                  data-tip="Book the same time every week">Repeat</button>}
+                                {gymMayReverse(row) && (
+                                  <button type="button" className="a-btn ghost sm" aria-label="Change decision" disabled={busyId === row.id} onClick={() => setToReverse(row)}
+                                    data-tip="Change decision: make it rejected"><RotateCcw size={14} /></button>
+                                )}
+                              </span>
+                            ) : canMark(row) ? (
+                              <span className="inline-flex gap-1" data-mark-buttons>
+                                <button type="button" className={`a-btn sm ${row.attended === 'came' ? 'violet' : 'ghost'}`} disabled={busyId === row.id || row.attended === 'came'}
+                                  aria-label="Came" onClick={() => void mark(row, true)} data-tip={row.attended === 'no_show' ? 'They were here: undoes the no-show' : 'They came'}><CheckCircle size={14} /></button>
+                                <button type="button" className={`a-btn sm ${row.attended === 'no_show' ? 'soft' : 'ghost'}`} disabled={busyId === row.id || row.attended === 'no_show'}
+                                  aria-label="No-show" onClick={() => void mark(row, false)} data-tip="They did not come: your no-show rules apply"><XCircle size={14} /></button>
+                              </span>
+                            ) : (row.status === 'approved' || row.status === 'rejected') && gymMayReverse(row) ? (
+                              <button type="button" className="a-btn ghost sm" aria-label="Change decision" disabled={busyId === row.id} onClick={() => setToReverse(row)}
+                                data-tip={`Change decision: make it ${row.status === 'approved' ? 'rejected' : 'approved'}`}><RotateCcw size={14} /></button>
+                            ) : null
+  );
+
   const outcome = (row: QueueRow) => {
     if (row.cancelled) return (
       <span data-cancelled-why className="a-sub">Cancelled{row.cancelled.byRole ? ` by ${CANCELLER_WORD[row.cancelled.byRole] ?? row.cancelled.byRole}` : ''}
@@ -430,7 +469,7 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
           {scope !== 'pt' && seatC > 0 && <span><b>{Math.round((seatT / seatC) * 100)}%</b> of seats filled, next 7 days</span>}
           {modes && (
             <span data-who-decides>Who decides: {scope === 'class' ? MODE_SAY[modes.class] : scope === 'pt' ? MODE_SAY[modes.pt] : `classes, ${MODE_SAY[modes.class]}; 1-on-1, ${MODE_SAY[modes.pt]}`}
-              {' '}<button type="button" className="a-link" onClick={() => navigate('/settings?tab=bookings&focus=booking-approval')}>Change</button></span>
+              {' '}<button type="button" className="a-link" onClick={() => navigate(`/settings?tab=bookings&focus=booking-approval${scope ? `-${scope}` : ''}`)}>Change</button></span>
           )}
         </span>
       </div>
@@ -468,7 +507,9 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
                     {g.rows.map((row) => {
                       const full = !!row.seats && row.seats.taken >= row.seats.capacity;
                       return (
-                        <tr key={`${row.kind}-${row.id}`} data-booking-row>
+                        <tr key={`${row.kind}-${row.id}`} data-booking-row tabIndex={0} style={{ cursor: 'pointer' }} data-tip="Open the details"
+                          onClick={(e) => { if (!(e.target as HTMLElement).closest('button, input, a')) setDetailRow(row); }}
+                          onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) setDetailRow(row); }}>
                           <td>
                             {row.status === 'pending' && gymMayApprove(row) && (
                               <input type="checkbox" className="accent-[var(--color-primary)]" checked={selected.has(row.id)} onChange={() => toggle(row.id)} aria-label={`Select ${row.memberName}'s booking`} />
@@ -484,37 +525,7 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
                             {row.repeating && <span className="a-sub" style={{ marginLeft: 6 }} data-repeating>· weekly</span>}
                             <div>{outcome(row)}</div></td>
                           <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                            {row.status === 'pending' && !gymMayApprove(row) ? (
-                              <button type="button" className="a-btn sm" disabled={reminded.has(row.id)} onClick={() => void remindCoach(row)} data-remind-coach
-                                data-tip={`Send ${row.trainerName ?? 'the coach'} a reminder in the app`}>{reminded.has(row.id) ? 'Reminded' : 'Remind coach'}</button>
-                            ) : row.status === 'pending' ? (
-                              <span className="inline-flex gap-1">
-                                <button type="button" className="a-btn violet sm" disabled={busyId === row.id} onClick={() => void decide(row, 'approved')}>{row.coachOkName ? 'Confirm' : 'Approve'}</button>
-                                {gymMayReject(row) && <button type="button" className="a-btn ghost sm" aria-label="Reject" data-tip="Reject: the member is told" disabled={busyId === row.id} onClick={() => void decide(row, 'rejected')}><XCircle size={14} /></button>}
-                              </span>
-                            ) : canRepeat(row) || (smallGroups && row.kind === 'pt' && row.status === 'approved' && !!row.when && new Date(row.when).getTime() > nowMs) ? (
-                              <span className="inline-flex gap-1">
-                                {smallGroups && row.kind === 'pt' && (
-                                  <button type="button" className="a-btn ghost sm" onClick={() => setGroupRow(row)} data-desk-group-btn data-tip="Make it a small group, add people, mark who paid">Group</button>
-                                )}
-                                {canRepeat(row) && <button type="button" className="a-btn ghost sm" disabled={busyId === row.id} onClick={() => setRepeatRow(row)} data-desk-repeat-btn
-                                  data-tip="Book the same time every week">Repeat</button>}
-                                {gymMayReverse(row) && (
-                                  <button type="button" className="a-btn ghost sm" aria-label="Change decision" disabled={busyId === row.id} onClick={() => setToReverse(row)}
-                                    data-tip="Change decision: make it rejected"><RotateCcw size={14} /></button>
-                                )}
-                              </span>
-                            ) : canMark(row) ? (
-                              <span className="inline-flex gap-1" data-mark-buttons>
-                                <button type="button" className={`a-btn sm ${row.attended === 'came' ? 'violet' : 'ghost'}`} disabled={busyId === row.id || row.attended === 'came'}
-                                  aria-label="Came" onClick={() => void mark(row, true)} data-tip={row.attended === 'no_show' ? 'They were here: undoes the no-show' : 'They came'}><CheckCircle size={14} /></button>
-                                <button type="button" className={`a-btn sm ${row.attended === 'no_show' ? 'soft' : 'ghost'}`} disabled={busyId === row.id || row.attended === 'no_show'}
-                                  aria-label="No-show" onClick={() => void mark(row, false)} data-tip="They did not come: your no-show rules apply"><XCircle size={14} /></button>
-                              </span>
-                            ) : (row.status === 'approved' || row.status === 'rejected') && gymMayReverse(row) ? (
-                              <button type="button" className="a-btn ghost sm" aria-label="Change decision" disabled={busyId === row.id} onClick={() => setToReverse(row)}
-                                data-tip={`Change decision: make it ${row.status === 'approved' ? 'rejected' : 'approved'}`}><RotateCcw size={14} /></button>
-                            ) : null}
+                            {actions(row)}
                           </td>
                         </tr>
                       );
@@ -537,6 +548,24 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
           <BookingAttentionPanel onChanged={load} only={scope} />
         </div>
       </div>
+
+      <Modal isOpen={!!detail} onClose={() => setDetailRow(null)} title={detail ? `${detail.memberName} · ${detail.title}` : ''}
+        subtitle={detail?.when ? `${dayTitle(localDateKey(detail.when))}, ${fmtTime(detail.when)}` : 'Not scheduled'} hideFooter size="md">
+        {detail && (
+          <div className="space-y-4" data-booking-detail>
+            <dl className="pcd-sum">
+              <div><dt>Member</dt><dd>{detail.memberName}</dd></div>
+              <div><dt>Session</dt><dd>{detail.title} · {detail.seats ? `${detail.seats.taken}/${detail.seats.capacity} seats` : '1-on-1'}</dd></div>
+              <div><dt>Coach</dt><dd>{detail.trainerName ?? 'No coach'}</dd></div>
+              <div><dt>Status</dt><dd>{STATUS_BADGE[detail.status]}{detail.attended ? (detail.attended === 'no_show' ? ' · No-show' : ' · Came') : ''}{detail.lateCancel ? ' · Late cancel' : ''}{detail.repeating ? ' · weekly' : ''}<div>{outcome(detail)}</div></dd></div>
+              <div><dt>Asked</dt><dd>{new Date(detail.requestedAt).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</dd></div>
+              {detail.notes && <div><dt>Their note</dt><dd style={{ whiteSpace: 'pre-wrap' }} data-booking-note>{detail.notes}</dd></div>}
+              {detail.warnings.length > 0 && <div><dt>Check first</dt><dd style={{ color: 'var(--a-a300)' }}>{detail.warnings.map((w) => w.message).join(' · ')}</dd></div>}
+            </dl>
+            <div className="flex justify-end">{actions(detail)}</div>
+          </div>
+        )}
+      </Modal>
 
       <DeskBookCard open={bookOpen} onClose={() => setBookOpen(false)} onBooked={() => void load()} only={scope} />
 
