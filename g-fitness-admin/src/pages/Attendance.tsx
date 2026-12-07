@@ -441,13 +441,24 @@ Let ${member.profile.first_name} in anyway?`)) return;
   const realCount = items.length;
   /** The "Not in yet" heading sits right above the first member not in, on whichever page that falls (never alone at a page's end). */
   const firstOut = !q && show === 'all' ? items.findIndex((i) => i.k === 'out') : -1;
-  // The heading takes about a row's height, so a list that has it pages one row shorter: no row is ever cut off.
-  const per = firstOut > 0 ? Math.max(1, perPage - 1) : perPage;
-  const pages = Math.max(1, Math.ceil(items.length / per));
+  // The heading takes about a row's height, so only the page it sits on holds one row fewer (every page used to,
+  // leaving an empty row under the members who are in, 2026-12-07); it never sits alone at a page's end.
+  const starts: number[] = [];
+  for (let i = 0; i < items.length || !starts.length;) {
+    starts.push(i);
+    let room = perPage, j = i;
+    while (j < items.length && room > 0) {
+      if (j === firstOut && firstOut > 0) { if (room < 2 && j > i) break; room--; }
+      j++; room--;
+    }
+    i = Math.max(j, i + 1);
+  }
+  const pages = starts.length;
   const page = Math.min(listPage, pages);
-  const pageItems = items.slice((page - 1) * per, page * per);
+  const start = starts[page - 1];
+  const pageItems = items.slice(start, starts[page] ?? items.length);
   const onlyOne = q && matches === 1;
-  const rowH = items.length > per ? fitRowHeight : undefined;
+  const rowH = pages > 1 ? fitRowHeight : undefined;
 
   /** A member not in yet: why the desk cannot check them in, when the plan says so (the service still decides). */
   const outState = (id: string): { text: string; tone: 'v' | 'a' | ''; blocked: boolean } => {
@@ -636,7 +647,7 @@ Let ${member.profile.first_name} in anyway?`)) return;
                   <thead><tr><th>Member</th><th>Today</th><th>How</th><th>Activity</th><th>By</th><th /></tr></thead>
                   <tbody>
                     {pageItems.map((it, i) => [
-                      firstOut > 0 && (page - 1) * per + i === firstOut
+                      firstOut > 0 && start + i === firstOut
                         && <tr key="sub" className="a-subrow" data-not-in-head><td colSpan={6}>Not in yet · A to Z</td></tr>,
                       (() => {
                       if (it.k === 'in') return (
