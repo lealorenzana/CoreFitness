@@ -119,6 +119,12 @@ async (page) => {
   has('the right column and the page do not scroll', await page.evaluate(() => { const s = document.querySelector('.rt-side'); const m = document.querySelector('main');
     return !!s && s.scrollHeight <= s.clientHeight + 1 && (!m || m.scrollHeight <= m.clientHeight + 1); }));
   await page.screenshot({ path: 'shots/admin-retention-1700.png' });
+  // Message in a row lights the message card and puts the cursor in the editable words (owner, 2026-12-08).
+  await page.locator('[data-winback-row]').nth(1).getByRole('button', { name: 'Message' }).click();
+  await page.waitForTimeout(250);
+  has('Message lights the message card and focuses the words', (await page.locator('[data-message-card][data-flash]').count()) === 1
+    && await page.evaluate(() => document.activeElement?.id === 'rt-words') && /The words are a draft/.test(await page.locator('[data-message-card]').innerText()));
+  await page.screenshot({ path: 'shots/admin-retention-message.png' });
   // Every total opens the people it counts (owner, 2026-12-08).
   await page.locator('[data-tile-open="high"]').click();
   await page.waitForSelector('[data-tile-window="high"]', { timeout: 5000 }).catch(() => {});

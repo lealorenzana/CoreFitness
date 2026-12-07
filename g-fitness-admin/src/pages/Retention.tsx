@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import CallButton from '../components/ui/CallButton';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { HeartHandshake, MessageCircleHeart, Download, Search, MessageCircle, Phone, PhoneCall, Send, LineChart, Pencil, Info, Check, Users } from 'lucide-react';
@@ -157,7 +157,13 @@ export default function Retention() {
   const monthStart = (() => { const d = new Date(now); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime(); })();
   const tileRadar = (t: Tile): AtRisk[] => (radar ?? []).filter((r) => t === 'high' ? r.level === 'high' : t === 'ending' ? r.reasons.some((x) => x.startsWith('Membership ends'))
     : t === 'slipping' ? gone(r) >= 14 : t === 'fresh' ? !contacts.has(r.memberId) : false);
-  const pick = (r: AtRisk) => { setWho(r.memberId); setDraft(templates(r)[0][1]); };
+  /** Message in a row lights the message card and puts the cursor in the words (owner, 2026-12-08): they are a draft to edit. */
+  const [flash, setFlash] = useState(0);
+  const boxRef = useRef<HTMLTextAreaElement | null>(null);
+  const pick = (r: AtRisk) => {
+    setWho(r.memberId); setDraft(templates(r)[0][1]); setFlash((n) => n + 1);
+    setTimeout(() => { const t = boxRef.current; if (!t) return; t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 60);
+  };
   const text = picked && who === picked.memberId ? draft : picked ? templates(picked)[0][1] : '';
 
   const send = async () => {
@@ -315,13 +321,14 @@ export default function Retention() {
           </div>
 
           <div className="rt-side">
-            <div className="a-card glow" data-message-card>
+            <div className={`a-card glow ${flash ? 'rt-flash' : ''}`} style={flash ? { animationName: flash % 2 ? 'rt-flash-a' : 'rt-flash-b' } : undefined} data-message-card data-flash={flash || undefined}>
               <div className="a-ct"><h3><MessageCircle size={16} />{picked ? `Message ${picked.name.split(' ')[0]}` : 'Message'}</h3><small>in the app</small></div>
               {!picked ? <p className="a-sub">Nobody to message: the list is empty.</p> : (<>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
                   {templates(picked).map(([l, t]) => <button key={l} type="button" className={`a-chip ${text === t ? 'v' : ''}`} onClick={() => { setWho(picked.memberId); setDraft(t); }}>{l}</button>)}
                 </div>
-                <textarea className="a-bubble" rows={4} maxLength={300} value={text} onChange={(e) => { setWho(picked.memberId); setDraft(e.target.value); }} aria-label="Message"
+                <label htmlFor="rt-words" className="rt-edit-hint"><Pencil size={12} />The words are a draft: click to change them before you send</label>
+                <textarea id="rt-words" ref={boxRef} className="a-bubble rt-words" rows={4} maxLength={300} value={text} onChange={(e) => { setWho(picked.memberId); setDraft(e.target.value); }} aria-label="Message"
                   style={{ width: '100%', resize: 'none', outline: 'none', font: 'inherit', fontSize: 12 }} />
                 <button type="button" className="a-btn amber" style={{ marginTop: 10 }} disabled={sending || !text.trim()} onClick={() => void send()} data-send-winback>
                   <Send size={15} />Send to {picked.name.split(' ')[0]}</button>

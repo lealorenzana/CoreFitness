@@ -16,3 +16,12 @@
 .att .rt-tile { text-align: left; align-items: stretch; justify-content: flex-start; cursor: pointer; transition: border-color .15s; }
 .att .rt-tile:hover { border-color: color-mix(in srgb, var(--color-primary) 55%, transparent); }
 .att .rt-tile:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+
+/* Message in a row lights the message card (owner, 2026-12-08); two names so every click replays it. */
+.att .rt-flash { animation-duration: 1.6s; animation-timing-function: ease-out; }
+@keyframes rt-flash-a { 0%, 35% { box-shadow: 0 0 0 3px var(--color-secondary); border-color: var(--color-secondary); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@keyframes rt-flash-b { 0%, 35% { box-shadow: 0 0 0 3px var(--color-secondary); border-color: var(--color-secondary); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .att .rt-flash { animation-duration: 0s; outline: 2px solid var(--color-secondary); } }
+.att .rt-edit-hint { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--a-muted); margin-bottom: 6px; cursor: text; }
+.att .rt-words { cursor: text; border: 1px dashed color-mix(in srgb, var(--color-secondary) 55%, transparent) !important; }
+.att .rt-words:focus { border-style: solid !important; border-color: var(--color-secondary) !important; }
