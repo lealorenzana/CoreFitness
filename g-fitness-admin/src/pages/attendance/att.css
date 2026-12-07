@@ -400,10 +400,10 @@
 :root[data-mode="light"] .att .a-status, :root[data-mode="light"] .att .a-status.off { background: transparent; color: var(--a-text2); }
 
 /* ── Attendance › Today, the desk console (owner's pick A, 2026-11-22) ── */
-.att .a-v2 { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+.att .a-v2 { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 284px; gap: 16px; }
 .att .a-v2-main { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
 .att .a-v2-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
-@media (max-width: 1400px) { .att .a-v2 { grid-template-columns: minmax(0, 1fr) 300px; } }
+@media (max-width: 1400px) { .att .a-v2 { grid-template-columns: minmax(0, 1fr) 268px; } }
 /* Check someone in: the field, the last check-in on one line, the tag for the next one. */
 /* Today's log fills the rest of the column. */
 /* The day's figures: one box, rows split by hairlines; who is in today is the hero. */

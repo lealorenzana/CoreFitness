@@ -335,7 +335,7 @@ export default function WalkIns() {
           </div>
           {regulars && (
             <div className="a-card wb-railcard" data-regular-guests>
-              <div className="a-ct"><h3><HeartHandshake size={16} />Guests who could join</h3><small>3+ visits, 30 days</small></div>
+              <div className="a-ct"><h3><HeartHandshake size={16} />Guests who could join</h3><small>3+ in 30 days</small></div>
               {regulars.length === 0 ? <p className="a-sub" style={{ padding: '10px 16px' }}>Nobody yet. A guest who comes three times in a month shows here.</p> : (
                 <div className="a-scroll">
                   {regulars.slice(0, 6).map((g) => (
