@@ -1248,3 +1248,7 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 .ivp-hero { background: none !important; min-height: 0; padding: 16px 20px 14px; border-bottom: 1px solid var(--color-border); align-items: flex-start; }
 .ivp-hero::before, .ivp-hero::after { content: none !important; }
 .ivp-hero p { margin-bottom: 6px; }
+/* The button a member's request asks for, marked when the request's Open brings you here (2026-12-07). */
+.md-asked { box-shadow: 0 0 0 2px var(--a-amber, #f59e0b) !important; animation: md-asked 1.4s ease-out 2; }
+@keyframes md-asked { 0% { box-shadow: 0 0 0 2px var(--a-amber, #f59e0b), 0 0 0 0 rgb(245 158 11 / .5); } 100% { box-shadow: 0 0 0 2px var(--a-amber, #f59e0b), 0 0 0 10px rgb(245 158 11 / 0); } }
+@media (prefers-reduced-motion: reduce) { .md-asked { animation: none; } }

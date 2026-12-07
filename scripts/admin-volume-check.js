@@ -148,6 +148,18 @@ async (page) => {
     let rows = await page.locator('[data-member-row]').count();
     // Requests are a tab (2026-12-07): none sits above the table, however many there are.
     has(`${at} Members: requests wait behind the Requests tab, none above the table`, (await page.locator('[data-ms-requests]:visible').count()) === 0 && (await page.locator('[data-open-requests]').count()) === 1);
+    if (w === 1600) {
+      // A request's Open (2026-12-07): the window closes, the member opens on Membership with the asked-for button marked.
+      await page.locator('[data-open-requests]').click(); await page.waitForTimeout(400);
+      await page.locator('[data-requests-window] [data-ms-requests] > .a-card').first().getByRole('button', { name: 'Open' }).click();
+      await page.waitForTimeout(1200);
+      const asked = page.locator('[data-asked]');
+      has(`${at} Members: a pause request's Open shows Membership with Freeze marked`, (await page.locator('[data-requests-window]:visible').count()) === 0
+        && (await asked.count()) === 1 && /Freeze/.test(await asked.innerText()) && await asked.isVisible());
+      await page.screenshot({ path: 'shots/vol-request-open.png' });
+      await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+      t = await visit('/members', `vol-members-${w}`);
+    }
     has(`${at} Members: 240 members, the page does not scroll`, (await overflow()) <= 2 && /of 220 members|of 2\d\d members/.test(t));
     has(`${at} Members: the table shows only what fits (${rows} rows) and the pager stays short (${await pagerButtons()} buttons)`, rows >= 3 && rows < 40 && (await pagerButtons()) <= 7);
     await page.locator('[data-pager] button[aria-label="Next page"]').click(); await page.waitForTimeout(300);

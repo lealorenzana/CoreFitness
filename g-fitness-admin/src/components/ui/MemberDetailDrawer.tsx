@@ -104,13 +104,15 @@ interface Props {
   onChanged: () => void | Promise<void>;
   /** In the page beside the roster (the View menu's Details pane), not sliding over it. */
   docked?: boolean;
+  /** Opened from a member's request to pause or cancel (2026-12-07): start on Membership with that button marked. */
+  focus?: 'freeze' | 'cancel' | null;
 }
 
-export default function MemberDetailDrawer({ memberId, onClose, onChanged, docked }: Props) {
+export default function MemberDetailDrawer({ memberId, onClose, onChanged, docked, focus = null }: Props) {
   const [detail, setDetail] = useState<MemberDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<TabId>('overview');
+  const [tab, setTab] = useState<TabId>(focus ? 'membership' : 'overview');
   /** 0226: Core Fitness suspended this person — shown as a fact, never with the reason. */
   const [byPlatform, setByPlatform] = useState(false);
   /** 0227: switching in from another gym, or switched out to one. */
@@ -143,7 +145,7 @@ export default function MemberDetailDrawer({ memberId, onClose, onChanged, docke
   const [shownFor, setShownFor] = useState(memberId);
   if (shownFor !== memberId) {
     setShownFor(memberId);
-    setTab('overview');
+    setTab(focus ? 'membership' : 'overview');
     setDetail(null);
   }
 
@@ -168,7 +170,7 @@ export default function MemberDetailDrawer({ memberId, onClose, onChanged, docke
   ) : error ? (
     <DrawerMessage onClose={onClose} text={error} />
   ) : detail ? (
-    <DrawerBody detail={detail} onClose={onClose} tab={tab} setTab={setTab} onRefresh={refresh} byPlatform={byPlatform} switchMark={switchMark} wide={!docked} />
+    <DrawerBody detail={detail} onClose={onClose} tab={tab} setTab={setTab} onRefresh={refresh} byPlatform={byPlatform} switchMark={switchMark} wide={!docked} focus={focus} />
   ) : null;
 
   // The Members View menu's Details pane (2026-11-27): the same record, beside the roster instead of over it.
@@ -221,8 +223,9 @@ function DrawerMessage({ text, onClose }: { text: string; onClose: () => void })
 /* ─────────────────────────── Body ─────────────────────────── */
 
 function DrawerBody({
-  detail, onClose, tab, setTab, onRefresh, byPlatform, switchMark, wide,
+  detail, onClose, tab, setTab, onRefresh, byPlatform, switchMark, wide, focus,
 }: {
+  focus: 'freeze' | 'cancel' | null;
   /** The sliding drawer (owner, 2026-11-27): a side column of who they are; the docked pane stays one column. */
   wide: boolean;
   switchMark: 'in' | 'out' | null;
@@ -299,7 +302,7 @@ function DrawerBody({
   const panel = (
     <div className="flex-1 min-h-0 overflow-y-auto p-5 scrollbar-thin scrollbar-thumb-dark-border">
       {tab === 'overview'   && <OverviewTab detail={detail} wide={wide} />}
-      {tab === 'membership' && <MembershipTab detail={detail} onRefresh={onRefresh} />}
+      {tab === 'membership' && <MembershipTab detail={detail} onRefresh={onRefresh} focus={focus} />}
       {tab === 'attendance' && <AttendanceTab detail={detail} />}
       {tab === 'progress'   && <ProgressTab detail={detail} />}
       {tab === 'bookings'   && <BookingsTab detail={detail} />}
@@ -621,7 +624,7 @@ function OverviewTab({ detail, wide }: { detail: MemberDetail; wide: boolean }) 
 
 /* ─────────────────────────── Membership ─────────────────────────── */
 
-function MembershipTab({ detail, onRefresh }: { detail: MemberDetail; onRefresh: () => Promise<void> }) {
+function MembershipTab({ detail, onRefresh, focus = null }: { detail: MemberDetail; onRefresh: () => Promise<void>; focus?: 'freeze' | 'cancel' | null }) {
   const current = detail.memberships[0] ?? null;
   const history = detail.memberships.slice(1);
   const { stats } = detail;
@@ -731,11 +734,13 @@ function MembershipTab({ detail, onRefresh }: { detail: MemberDetail; onRefresh:
                       and an admin can override it, so a hard-disabled button
                       would refuse the person allowed to say yes. The dialog
                       shows the count and the database enforces it. */}
-                  <Button size="sm" variant="outline" disabled={busy}
+                  <Button size="sm" variant="outline" disabled={busy} className={focus === 'freeze' ? 'md-asked' : undefined} data-asked={focus === 'freeze' ? '' : undefined}
+                    ref={focus === 'freeze' ? (el: HTMLButtonElement | null) => el?.scrollIntoView({ block: 'center' }) : undefined}
                     onClick={() => setAction('freeze')}>
                     <Pause size={13} /> Freeze
                   </Button>
-                  <Button size="sm" variant="danger" disabled={busy}
+                  <Button size="sm" variant="danger" disabled={busy} className={focus === 'cancel' ? 'md-asked' : undefined} data-asked={focus === 'cancel' ? '' : undefined}
+                    ref={focus === 'cancel' ? (el: HTMLButtonElement | null) => el?.scrollIntoView({ block: 'center' }) : undefined}
                     onClick={() => setAction('cancel')}>
                     <Ban size={13} /> Cancel
                   </Button>

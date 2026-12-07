@@ -208,6 +208,8 @@ export default function Members() {
   const [msRequests, setMsRequests] = useState<OpenMembershipRequest[] | null>(null);
   /** Requests to transfer days (0291), counted for the Requests tab; the window lists them itself. */
   const [transferCount, setTransferCount] = useState(0);
+  /** A request's Open: the member opens on Membership with Freeze or Cancel marked (2026-12-07). */
+  const [reqFocus, setReqFocus] = useState<{ id: string; kind: 'freeze' | 'cancel' } | null>(null);
   const requestTotal = (msRequests?.length ?? 0) + transferCount;
   /** The decline box, open on one request. */
   const [decliningId, setDecliningId] = useState<string | null>(null);
@@ -250,7 +252,7 @@ export default function Members() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const closeDrawer = () => {
-    setViewingId(null);
+    setViewingId(null); setReqFocus(null);
     if (searchParams.has('open')) {
       setSearchParams((prev) => { prev.delete('open'); return prev; }, { replace: true });
     }
@@ -626,7 +628,7 @@ export default function Members() {
                   <div className="a-sub truncate">&ldquo;{r.reason}&rdquo;{r.expiryDate ? ` · term ends ${r.expiryDate}` : ''} · {r.kind === 'freeze' ? 'freezing' : 'cancelling'} them closes the request</div>
                 </div>
                 {more > 0 && <button type="button" className="a-btn ghost sm" style={{ color: 'var(--a-a300)' }} onClick={() => setRequestsOpen(true)} data-see-all-requests>See all {more + 1}</button>}
-                <button type="button" className="a-btn soft sm" onClick={() => { setRequestsOpen(false); setViewingId(r.memberId); }} data-tip={`Open ${r.memberName} to ${r.kind === 'freeze' ? 'freeze' : 'cancel'} their plan`}>Open</button>
+                <button type="button" className="a-btn soft sm" onClick={() => { setRequestsOpen(false); setReqFocus({ id: r.memberId, kind: r.kind === 'freeze' ? 'freeze' : 'cancel' }); setViewingId(r.memberId); }} data-tip={`Open ${r.memberName} to ${r.kind === 'freeze' ? 'freeze' : 'cancel'} their plan`}>Open</button>
                 <button type="button" className="a-btn ghost sm" onClick={() => { setDecliningId(r.id); setDeclineWhy(''); }}>Turn down</button>
               </div>
               {decliningId === r.id && (
@@ -895,7 +897,7 @@ export default function Members() {
         )}
       </div>
 
-      {pane && <MemberDetailDrawer docked memberId={viewingId} onClose={closeDrawer} onChanged={load} />}
+      {pane && <MemberDetailDrawer docked memberId={viewingId} onClose={closeDrawer} onChanged={load} focus={reqFocus?.id === viewingId ? reqFocus.kind : null} />}
       </div>
       </div>
       </div>
@@ -919,7 +921,7 @@ export default function Members() {
       {/* The whole member record, opened by clicking a row. Reloads the roster
           behind it after any write, so a payment taken in the drawer moves the
           membership badge in the table without a manual refresh. */}
-      {!pane && <MemberDetailDrawer memberId={viewingId} onClose={closeDrawer} onChanged={load} />}
+      {!pane && <MemberDetailDrawer memberId={viewingId} onClose={closeDrawer} onChanged={load} focus={reqFocus?.id === viewingId ? reqFocus.kind : null} />}
 
       {isAddOpen && (
         <AddMemberWizard plans={plans} onClose={() => setIsAddOpen(false)} onCreated={load} />
