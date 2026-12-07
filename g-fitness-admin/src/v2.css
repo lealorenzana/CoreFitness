@@ -1286,3 +1286,11 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 /* The member drawer's tab strip never shows a scrollbar (owner, 2026-12-07): the tabs' -1px underline made it scroll down a pixel. */
 .md-tabs { overflow-y: hidden; }
 .md-tabs::-webkit-scrollbar { display: none; }
+/* Invitations (owner, 2026-12-07): a narrower form, the list takes the rest and fits it, never a sideways scroll. */
+@media (min-width: 1280px) { .rd-fit-split.ivp-split { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); } }
+[data-invite-list] table { table-layout: fixed; width: 100%; min-width: 0 !important; }
+[data-invite-list] .overflow-x-auto, [data-invite-list] [class*="overflow"] { overflow-x: hidden !important; }
+[data-invite-list] th:nth-child(1) { width: 34%; }
+[data-invite-list] th:last-child { width: 88px; }
+[data-invite-list] td, [data-invite-list] th { padding-left: 10px !important; padding-right: 10px !important; }
+[data-invite-list] td p { white-space: normal !important; }

@@ -195,7 +195,7 @@ export default function Invitations() {
             sub: `${all.filter((r) => r.role === k && r.state === 'accepted').length} joined so far` }))} />
       </div>
 
-      <div className="rd-fit-split">
+      <div className="rd-fit-split ivp-split">
         <RdCard className="flex flex-col min-h-0 overflow-hidden" data-invite-ways>
           {/* The band (owner, 2026-11-27, the Add member window's look): the gym's colour, the two ways in, and a
               mascot that changes with who is being invited. */}
@@ -404,7 +404,7 @@ export default function Invitations() {
             return (
               <Tr key={r.id} data-invite-row style={{ height: (rows?.length ?? 0) > paged.perPage ? fit.rowHeight : undefined }}>
                 <Td>
-                  <p className="text-[15px] text-white">{isStandInEmail(r.email) ? `@${r.email.split('@')[0]}` : r.email}</p>
+                  <p className="text-[13.5px] text-white" style={{ overflowWrap: 'anywhere' }}>{isStandInEmail(r.email) ? `@${r.email.split('@')[0]}` : r.email}</p>
                   {isStandInEmail(r.email) && <p className="text-[12.5px]" style={muted}>No email: signs in with a username</p>}
                   {name && <p className="text-[13px]" style={muted}>{name}</p>}
                 </Td>
