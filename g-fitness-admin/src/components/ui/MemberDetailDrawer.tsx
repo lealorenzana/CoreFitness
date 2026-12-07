@@ -514,7 +514,7 @@ function OverviewTab({ detail, wide }: { detail: MemberDetail; wide: boolean }) 
   const hasEmergencyContact = !!(member.emergency_contact_name || member.emergency_contact_phone);
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-5 md-ov">
       {wide && <RecentActivity detail={detail} />}
       <Section title={wide ? 'Login' : 'Contact'}>
         {!wide && (
@@ -528,7 +528,7 @@ function OverviewTab({ detail, wide }: { detail: MemberDetail; wide: boolean }) 
       </Section>
 
       <Section title="Intake">
-        <div className="grid grid-cols-3 gap-x-6 gap-y-4">
+        <div className="grid grid-cols-2 md-ov-grid">
           {/* Age is derived from the birth date on every read (0031). A stored age
               is right for one year and then lies without anything noticing. */}
           <InfoCell
@@ -576,7 +576,7 @@ function OverviewTab({ detail, wide }: { detail: MemberDetail; wide: boolean }) 
       </Section>}
 
       <Section title="Training level">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+        <div className="grid grid-cols-2 md-ov-grid">
           {/* Two different levels, deliberately named apart. Labelling both
               "level" is what made the member app contradict itself. */}
           <div className="py-3" style={{ borderBottom: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)' }}>
@@ -611,7 +611,7 @@ function OverviewTab({ detail, wide }: { detail: MemberDetail; wide: boolean }) 
       <AccountHistorySection profileId={profile.id} />
 
       <Section title="Activity">
-        <div className="grid grid-cols-4 gap-x-6 gap-y-4">
+        <div className="grid grid-cols-4 md-ov-grid">
           <MiniStat label="Visits logged" value={String(stats.visits)} />
           <MiniStat label="Days last 30" value={String(stats.visitDaysLast30)} />
           <MiniStat label="Class bookings" value={String(stats.bookingsApproved)} sub={stats.bookingsPending > 0 ? `${stats.bookingsPending} pending` : undefined} />
@@ -1108,10 +1108,10 @@ function ProgressTab({ detail }: { detail: MemberDetail }) {
   const band = latestBmi != null ? bmiBand(latestBmi) : null;
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-5 md-ov">
       {progression && (
         <Section title="Progression">
-          <div className="grid grid-cols-4 gap-x-6 gap-y-4">
+          <div className="grid grid-cols-4 md-ov-grid">
             <MiniStat label="Training days" value={String(progression.training_days)} />
             <MiniStat label="Verified" value={String(progression.verified_days)} sub="staff check-in" />
             <MiniStat label="Self-logged" value={String(progression.logged_days)} />
@@ -1842,7 +1842,7 @@ function StreakSection({ memberId }: { memberId: string }) {
   const field = { background: 'var(--color-bg)', border: '1px solid var(--color-border)' };
   return (
     <Section title="Gym streak">
-      <div className="grid grid-cols-4 gap-x-6 gap-y-4">
+      <div className="grid grid-cols-4 md-ov-grid">
         <MiniStat label="Current" value={`${s.current} ${s.current === 1 ? 'week' : 'weeks'}`} />
         <MiniStat label="Best" value={`${s.best} ${s.best === 1 ? 'week' : 'weeks'}`} />
         <MiniStat label="Target" value={`${s.target} days`} sub="a week, their choice" />
