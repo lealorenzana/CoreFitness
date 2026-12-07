@@ -176,6 +176,7 @@ export default function DatePicker({
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-label={triggerAriaLabel}
         data-date-trigger
         onClick={() => { setOpen((o) => !o); setShowYears(startView === 'year' && !value); }}
         className="w-full px-3 py-2 rounded-xl text-xs text-left flex items-center justify-between gap-2 transition-colors"

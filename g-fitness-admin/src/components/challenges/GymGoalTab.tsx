@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Building2, History, Target, Megaphone, CalendarPlus, Check, X, Calculator, RotateCcw } from 'lucide-react';
+import { Building2, History, Target, Megaphone, CalendarPlus, Check, X, Calculator, RotateCcw, Ban } from 'lucide-react';
 import Popover from '../ui/Popover';
 import DatePicker from '../ui/DatePicker';
-import SentenceDate from './SentenceDate';
 import { showToast } from '../../utils/toast';
 import { supabase } from '../../lib/supabaseClient';
 import { assertWrote } from '../../lib/api/mutate';
@@ -15,6 +14,12 @@ import SkelRows from '../ui/SkelRows';
 
 const UNIT: Record<string, string> = { training_days: 'training days', workouts_logged: 'workouts', checkins: 'check-ins' };
 const fmt = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+/** Starting points for a gym goal (owner, 2026-12-08: what was missing next to the challenge ideas). */
+const IDEAS: { name: string; metric: string; target: number; days: number; points: number; title: string }[] = [
+  { name: 'Busy month', metric: 'training_days', target: 500, days: 30, points: 50, title: 'A busy month together' },
+  { name: 'Check-in drive', metric: 'checkins', target: 400, days: 30, points: 50, title: '400 check-ins this month' },
+  { name: 'Workout push', metric: 'workouts_logged', target: 150, days: 14, points: 30, title: '150 workouts in two weeks' },
+];
 interface Goal {
   id: string; title: string; metric: string; target: number; starts_on: string; ends_on: string;
   reward_points: number; is_active: boolean; reached_at: string | null;
@@ -26,7 +31,7 @@ interface Goal {
  * next one as a sentence. Progress is the database's (`gym_goal_progress`),
  * reaching it is `settle_gym_goals()`'s — nobody types a number in.
  */
-export default function GymGoalTab({ onChanged }: { onChanged?: () => void }) {
+export default function GymGoalTab({ onChanged, head }: { onChanged?: () => void; head?: React.ReactNode }) {
   const pointsOn = usePointsOn();
   const [today] = useState(() => todayKey());
   const [goals, setGoals] = useState<Goal[] | null | undefined>(undefined);
@@ -35,6 +40,7 @@ export default function GymGoalTab({ onChanged }: { onChanged?: () => void }) {
   const [form, setForm] = useState({ title: '', metric: 'training_days', target: '500', starts_on: today, ends_on: addDays(today, 29), reward_points: '50' });
   const [busy, setBusy] = useState(false);
   const [moreAt, setMoreAt] = useState<HTMLElement | null>(null);
+  const [idea, setIdea] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     await supabase.rpc('settle_gym_goals').then(() => undefined, () => undefined);
@@ -120,7 +126,8 @@ export default function GymGoalTab({ onChanged }: { onChanged?: () => void }) {
 
   return (
     <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 380px', flex: 1 }} data-gym-goal>
-      <div className="a-grid" style={{ gridTemplateRows: 'auto minmax(0, 1fr)' }}>
+      <div className="ch-goal-main">
+        {head}
         {current && cp ? (
           <div className="a-card glow" data-goal-now>
             <div className="a-ct"><h3><Building2 size={16} />{current.title}: the whole gym</h3><span className="a-pill v">running · {left} day{left === 1 ? '' : 's'} left</span></div>
@@ -159,6 +166,7 @@ export default function GymGoalTab({ onChanged }: { onChanged?: () => void }) {
                     <small>{coming ? `starts ${fmt(g.starts_on)} · runs to ${fmt(g.ends_on)}`
                       : reached ? `reached ${fmt(localDateKey(g.reached_at!))} · ${p?.contributors ?? 0} members${g.reward_points ? ` got ${g.reward_points} points` : ''}`
                       : `${g.is_active ? 'ended' : 'stopped'} at ${(p?.progress ?? 0).toLocaleString()} · nobody got points`}</small></div>
+                  {coming && <button type="button" className="a-btn ghost sm" onClick={() => void patch(g, { is_active: false }, `${g.title} is cancelled: it will not start`)} data-goal-cancel><Ban size={13} />Cancel</button>}
                   {!reached && !g.is_active && g.ends_on >= today && <button type="button" className="a-btn ghost sm" onClick={() => void patch(g, { is_active: true }, `${g.title} is running again`)}><RotateCcw size={13} />Resume</button>}
                 </div>
               );
@@ -167,32 +175,71 @@ export default function GymGoalTab({ onChanged }: { onChanged?: () => void }) {
         </div>
       </div>
 
-      <div className="a-card" style={{ overflowY: 'auto' }} data-goal-new>
-        <div className="a-ct"><h3><Target size={16} />{current ? 'Next gym goal' : 'A gym goal'}</h3><small>{current ? 'starts when this one ends' : 'one target for everyone'}</small></div>
-        <div className="a-sentence" style={{ marginBottom: 10 }}>
-          Together, the gym reaches <input aria-label="Goal target" inputMode="numeric" value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value.replace(/\D/g, '') })} />{' '}
-          <select aria-label="What counts" value={form.metric} onChange={(e) => setForm({ ...form, metric: e.target.value })}>
-            <option value="training_days">training days</option><option value="workouts_logged">workouts</option><option value="checkins">check-ins</option>
-          </select>{' '}
-          from <SentenceDate label="Goal starts" value={form.starts_on} onChange={(v) => setForm({ ...form, starts_on: v, ends_on: form.ends_on < v ? addDays(v, 29) : form.ends_on })} />{' '}
-          to <SentenceDate label="Goal ends" value={form.ends_on} min={form.starts_on} onChange={(v) => setForm({ ...form, ends_on: v })} />; everyone who helped gets{' '}
-          <input aria-label="Reward points" inputMode="numeric" value={form.reward_points} onChange={(e) => setForm({ ...form, reward_points: e.target.value.replace(/\D/g, '') })} /> points.
+      {/* The next goal as a form in four steps (owner, 2026-12-08), like New challenge: labelled fields, the sentence
+          as a read back, the button pinned at the foot with what is still missing. */}
+      <div className="a-card ch-new" data-goal-new>
+        <div className="ch-new-h"><h3><Target size={16} />{current ? 'Next gym goal' : 'A gym goal'}</h3><small>{current ? 'starts when this one ends' : 'one target for everyone'}</small></div>
+        <div className="ch-new-body">
+          <section className="ch-step">
+            <div className="ch-step-h"><span className="ch-num">1</span>Start from an idea</div>
+            <div className="ch-ideas">
+              {IDEAS.map((x) => (
+                <button key={x.name} type="button" className={`a-chip ${idea === x.name ? 'on' : ''}`} data-goal-idea={x.name}
+                  onClick={() => { setIdea(x.name); setForm({ ...form, metric: x.metric, target: String(x.target), reward_points: String(x.points), title: x.title, ends_on: addDays(form.starts_on, x.days - 1) }); }}>{x.name}</button>
+              ))}
+            </div>
+            <p className="a-sub ch-help">An idea fills every field below. Change anything after.</p>
+          </section>
+
+          <section className="ch-step">
+            <div className="ch-step-h"><span className="ch-num">2</span>The goal</div>
+            <div className="a-fld"><label htmlFor="goal-metric">What counts</label>
+              <select id="goal-metric" className="a-in" value={form.metric} onChange={(e) => setForm({ ...form, metric: e.target.value })}>
+                <option value="training_days">Training days</option><option value="workouts_logged">Workouts</option><option value="checkins">Check-ins</option>
+              </select>
+              <p className="a-sub ch-help">{form.metric === 'training_days' ? 'A day a member trained: a check-in or a finished workout, one a day each.' : form.metric === 'checkins' ? 'Every check-in at the desk or the door.' : 'Every finished workout a member logs, at the gym or at home.'}</p></div>
+            <div className="ch-two">
+              <div className="a-fld"><label htmlFor="goal-target">Goal target</label>
+                <input id="goal-target" className="a-in" inputMode="numeric" value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value.replace(/\D/g, '') })} /></div>
+              <div className="a-fld"><label htmlFor="goal-points">Reward points</label>
+                <input id="goal-points" className="a-in" inputMode="numeric" value={form.reward_points} onChange={(e) => setForm({ ...form, reward_points: e.target.value.replace(/\D/g, '') })} /></div>
+            </div>
+            <div className="ch-two">
+              <div className="a-fld"><span className="ch-lbl">Starts</span>
+                <DatePicker mode="future" value={form.starts_on} triggerAriaLabel="Goal starts" onChange={(v) => setForm({ ...form, starts_on: v, ends_on: form.ends_on < v ? addDays(v, 29) : form.ends_on })} /></div>
+              <div className="a-fld"><span className="ch-lbl">Ends</span>
+                <DatePicker mode="future" min={form.starts_on} value={form.ends_on} triggerAriaLabel="Goal ends" onChange={(v) => setForm({ ...form, ends_on: v })} /></div>
+            </div>
+            <p className="ch-readback" data-goal-readback>Together, the gym reaches <b>{target ? target.toLocaleString() : '?'} {UNIT[form.metric]}</b> from <b>{fmt(form.starts_on)}</b> to <b>{fmt(form.ends_on)}</b>; everyone who helped gets <b>{Number(form.reward_points) || 0} points</b>.</p>
+            {monthDays != null && form.metric !== 'workouts_logged' && (
+              <div className="a-hint"><Calculator size={14} />
+                <span>In the last 30 days your members checked in on <b>{monthDays.toLocaleString()} days</b> between them{form.metric === 'training_days' ? ' (logged workouts at home add to training days)' : ''}.
+                  {target > 0 && monthDays > 0 ? ` ${target.toLocaleString()} over ${daysBetween(form.starts_on, form.ends_on) + 1} days is ${target > monthDays * 1.3 ? 'a lot more than that, it may be out of reach' : target > monthDays ? 'reachable with a push' : 'within what they already do'}.` : ''}
+                  {monthDays > 0 && <>{' '}<button type="button" className="ch-link" data-goal-suggest
+                    onClick={() => setForm({ ...form, target: String(Math.max(1, Math.round((monthDays * 1.1 * (daysBetween(form.starts_on, form.ends_on) + 1)) / 30 / 10) * 10)) })}>Use a target a little above that</button></>}</span></div>
+            )}
+            <PointsOffNote what="reaching the goal earns no points" />
+          </section>
+
+          <section className="ch-step">
+            <div className="ch-step-h"><span className="ch-num">3</span>What members read</div>
+            <div className="a-fld"><label htmlFor="goal-name">Name on Today</label>
+              <input id="goal-name" className="a-in" maxLength={80} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. November days" /></div>
+          </section>
+
+          <section className="ch-step">
+            <div className="ch-step-h"><span className="ch-num">4</span>Check how it looks on Today</div>
+            <div className="a-prev"><b>{form.title.trim() || 'Your goal'}</b>
+              <div className="a-sub" style={{ margin: '3px 0 8px' }}>The whole gym · 0 of {target.toLocaleString()} {UNIT[form.metric]}</div>
+              <div className="a-big"><i style={{ width: '2%' }} /></div>
+              <div className="a-sub" style={{ marginTop: 6 }}>Every visit counts.{Number(form.reward_points) > 0 && pointsOn ? ` Reach it together: ${form.reward_points} points each.` : ''}</div></div>
+          </section>
         </div>
-        <PointsOffNote what="reaching the goal earns no points" />
-        <div className="a-fld"><label htmlFor="goal-name">Name on Today</label>
-          <input id="goal-name" className="a-in" maxLength={80} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. November days" /></div>
-        {monthDays != null && form.metric !== 'workouts_logged' && (
-          <div className="a-hint" style={{ marginTop: 10 }}><Calculator size={14} />
-            <span>In the last 30 days your members checked in on <b style={{ color: '#fff' }}>{monthDays.toLocaleString()} days</b> between them{form.metric === 'training_days' ? ' (logged workouts at home add to training days)' : ''}.
-              {target > 0 && monthDays > 0 ? ` ${target.toLocaleString()} over ${daysBetween(form.starts_on, form.ends_on) + 1} days is ${target > monthDays * 1.3 ? 'a lot more than that, it may be out of reach' : target > monthDays ? 'reachable with a push' : 'within what they already do'}.` : ''}</span></div>
-        )}
-        <div className="a-lbl" style={{ margin: '12px 0 6px' }}>What members see on Today</div>
-        <div className="a-prev"><b>{form.title.trim() || 'Your goal'}</b>
-          <div className="a-sub" style={{ margin: '3px 0 8px' }}>The whole gym · 0 of {target.toLocaleString()} {UNIT[form.metric]}</div>
-          <div className="a-big"><i style={{ width: '2%' }} /></div>
-          <div className="a-sub" style={{ marginTop: 6 }}>Every visit counts.{Number(form.reward_points) > 0 && pointsOn ? ` Reach it together: ${form.reward_points} points each.` : ''}</div></div>
-        <button type="button" className="a-btn violet" style={{ marginTop: 12 }} disabled={busy} onClick={() => void add()} data-set-goal>
-          <Check size={15} />{form.starts_on <= today ? 'Set the goal' : `Set it to start ${fmt(form.starts_on)}`}</button>
+        <div className="ch-new-foot">
+          {(form.title.trim().length < 2 || target <= 0) && <p className="a-sub" data-goal-missing>{form.title.trim().length < 2 ? 'Add the name members see on Today to set it.' : 'Set a target above zero to set it.'}</p>}
+          <button type="button" className="a-btn violet" disabled={busy} onClick={() => void add()} data-set-goal>
+            <Check size={15} />{form.starts_on <= today ? 'Set the goal' : `Set it to start ${fmt(form.starts_on)}`}</button>
+        </div>
       </div>
     </div>
   );

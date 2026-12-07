@@ -7,7 +7,7 @@ import { refreshGymModules } from '../hooks/useGymModules';
 import { ChallengeStandingsModal } from '../components/ui/EngagementRules';
 import ImageField from '../components/ui/ImageField';
 import Popover from '../components/ui/Popover';
-import SentenceDate from '../components/challenges/SentenceDate';
+import DatePicker from '../components/ui/DatePicker';
 import GymGoalTab from '../components/challenges/GymGoalTab';
 import './attendance/att.css';
 import './challenges.css';
@@ -238,56 +238,84 @@ export default function Challenges() {
             </div>
           </div>
 
+          {/* The new challenge as a form in four steps (owner, 2026-12-08: professional and easy): labelled fields
+              instead of the dashed sentence, the sentence kept as a read back, the start button pinned at the foot. */}
           <div className="a-card ch-new" data-challenge-new>
-            <div className="a-ct"><h3><Sparkles size={16} />New challenge</h3><small>read it like a sentence</small></div>
-            <div className="a-lbl" style={{ marginBottom: 6 }}>Start from an idea</div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {PRESETS.filter((p) => !metrics.length || metrics.some((m) => m.key === p.metric)).map((p) => (
-                <button key={p.name} type="button" className={`a-chip ${preset === p.name ? 'on' : ''}`} onClick={() => applyPreset(p)}>{p.name}</button>
-              ))}
-              <button type="button" className={`a-chip ${preset === 'Blank' ? 'on' : ''}`} onClick={() => applyPreset(null)}>Blank</button>
+            <div className="ch-new-h"><h3><Sparkles size={16} />New challenge</h3><small>fill the four steps, then start it</small></div>
+            <div className="ch-new-body">
+              <section className="ch-step">
+                <div className="ch-step-h"><span className="ch-num">1</span>Start from an idea</div>
+                <div className="ch-ideas">
+                  {PRESETS.filter((p) => !metrics.length || metrics.some((m) => m.key === p.metric)).map((p) => (
+                    <button key={p.name} type="button" className={`a-chip ${preset === p.name ? 'on' : ''}`} onClick={() => applyPreset(p)}>{p.name}</button>
+                  ))}
+                  <button type="button" className={`a-chip ${preset === 'Blank' ? 'on' : ''}`} onClick={() => applyPreset(null)}>Blank</button>
+                </div>
+                <p className="a-sub ch-help">An idea fills every field below. Change anything after.</p>
+              </section>
+
+              <section className="ch-step">
+                <div className="ch-step-h"><span className="ch-num">2</span>The goal</div>
+                <div className="a-fld"><label htmlFor="ch-metric">What is counted</label>
+                  <select id="ch-metric" className="a-in" value={form.metric_key} onChange={(e) => setForm({ ...form, metric_key: e.target.value })}>
+                    {metrics.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+                  </select>
+                  <p className="a-sub ch-help">{COUNTS[form.metric_key]}</p></div>
+                <div className="ch-two">
+                  <div className="a-fld"><label htmlFor="ch-target">Target</label>
+                    <input id="ch-target" className="a-in" inputMode="numeric" value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value.replace(/\D/g, '') })} /></div>
+                  <div className="a-fld"><label htmlFor="ch-points">Points</label>
+                    <input id="ch-points" className="a-in" inputMode="numeric" value={form.reward_points} onChange={(e) => setForm({ ...form, reward_points: e.target.value.replace(/\D/g, '') })} /></div>
+                </div>
+                <div className="ch-two">
+                  <div className="a-fld"><span className="ch-lbl">{form.repeatsWeekly ? 'Runs from' : 'Starts'}</span>
+                    <DatePicker mode="future" value={form.starts_on} triggerAriaLabel="Starts" onChange={(v) => setForm({ ...form, starts_on: v, ends_on: form.ends_on < v ? addDays(v, 29) : form.ends_on })} /></div>
+                  <div className="a-fld"><span className="ch-lbl">{form.repeatsWeekly ? 'Until' : 'Ends'}</span>
+                    <DatePicker mode="future" min={form.starts_on} value={form.ends_on} triggerAriaLabel="Ends" onChange={(v) => setForm({ ...form, ends_on: v })} /></div>
+                </div>
+                <div className="a-setting ch-repeat">
+                  <div className="t"><b>Repeat every week</b><small>A fresh start each Monday, everyone in, paid once a week</small></div>
+                  <button type="button" className={`a-toggle ${form.repeatsWeekly ? '' : 'off'}`} aria-pressed={form.repeatsWeekly} aria-label="Repeat every week" onClick={() => setForm({ ...form, repeatsWeekly: !form.repeatsWeekly })} />
+                </div>
+                <p className="ch-readback" data-challenge-readback>Members who join reach <b>{target || '?'} {metricLabel(form.metric_key)}</b> {form.repeatsWeekly ? 'every week, from' : 'between'} <b>{fmt(form.starts_on)}</b> {form.repeatsWeekly ? 'until' : 'and'} <b>{fmt(form.ends_on)}</b>, and earn <b>{Number(form.reward_points) || 0} points</b>.</p>
+                {avgDays != null && (form.metric_key === 'training_days' || form.metric_key === 'verified_days') && target > 0 && (
+                  <div className="a-hint" style={{ marginTop: 8 }}><Lightbulb size={14} />
+                    <span>A good target is one most members can reach by trying. Members who came in the last 30 days checked in on <b>{avgDays} days</b> on average
+                      {!form.repeatsWeekly && span > 0 ? `: ${target} in ${span} days is ${target > avgDays * 1.6 * (span / 30) ? 'likely to lose people' : target > avgDays * (span / 30) ? 'a stretch' : 'within reach'}` : ''}.</span></div>
+                )}
+                <PointsOffNote what="finishing a challenge earns no points" />
+              </section>
+
+              <section className="ch-step">
+                <div className="ch-step-h"><span className="ch-num">3</span>What members read</div>
+                <div className="a-fld"><label htmlFor="ch-name">Name members see</label><input id="ch-name" className="a-in" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. 10 days in November" /></div>
+                <div className="a-fld" style={{ marginTop: 10 }}><label htmlFor="ch-line">A line to get them going <span style={{ fontWeight: 500 }}>· optional</span></label>
+                  <input id="ch-line" className="a-in" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+                <div style={{ marginTop: 10 }}><ImageField value={form.imageUrl} onChange={(imageUrl) => setForm({ ...form, imageUrl })} kind="challenges" label="Picture" hint="Optional: shown with the challenge in the app." /></div>
+              </section>
+
+              <section className="ch-step">
+                <div className="ch-step-h"><span className="ch-num">4</span>Check how it looks</div>
+                <div className="a-prev">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b>{form.title.trim() || 'Your challenge'}</b>{Number(form.reward_points) > 0 && <span className="a-pill a">{form.reward_points} pts</span>}</div>
+                  <div className="a-sub" style={{ margin: '4px 0 8px' }}>{form.repeatsWeekly ? 'Every week' : `${fmt(form.starts_on)} to ${fmt(form.ends_on)}`}{form.description.trim() ? ` · ${form.description.trim()}` : ''}</div>
+                  <div className="a-big"><i style={{ width: '0%' }} /></div>
+                  <div className="a-sub" style={{ marginTop: 6 }}>You: 0 of {target} {metricLabel(form.metric_key)}</div>
+                  <span className="a-btn amber sm" style={{ marginTop: 10, alignSelf: 'flex-start', pointerEvents: 'none' }}>Join</span>
+                </div>
+              </section>
             </div>
-            <div className="a-sentence" style={{ margin: '14px 0 6px' }}>
-              Members who join reach <input aria-label="Target" inputMode="numeric" value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value.replace(/\D/g, '') })} />{' '}
-              <select aria-label="What is counted" value={form.metric_key} onChange={(e) => setForm({ ...form, metric_key: e.target.value })} data-tip={COUNTS[form.metric_key]}>
-                {metrics.map((m) => <option key={m.key} value={m.key}>{m.label.toLowerCase()}</option>)}
-              </select>{' '}
-              {form.repeatsWeekly ? 'every week, from ' : 'between '}<SentenceDate label="Starts" value={form.starts_on} onChange={(v) => setForm({ ...form, starts_on: v, ends_on: form.ends_on < v ? addDays(v, 29) : form.ends_on })} />{' '}
-              {form.repeatsWeekly ? 'until ' : 'and '}<SentenceDate label="Ends" value={form.ends_on} min={form.starts_on} onChange={(v) => setForm({ ...form, ends_on: v })} />, and earn{' '}
-              <input aria-label="Points" inputMode="numeric" value={form.reward_points} onChange={(e) => setForm({ ...form, reward_points: e.target.value.replace(/\D/g, '') })} /> points.
+            <div className="ch-new-foot">
+              {(!form.title.trim() || target <= 0) && <p className="a-sub" data-challenge-missing>{!form.title.trim() ? 'Add the name members see to start it.' : 'Set a target above zero to start it.'}</p>}
+              <button type="button" className="a-btn violet" disabled={busy || !form.title.trim() || target <= 0} onClick={() => void add()} data-start-challenge>
+                <Check size={15} />{form.starts_on <= today ? 'Start the challenge today' : `Start the challenge on ${fmt(form.starts_on)}`}</button>
             </div>
-            <div className="a-sub" style={{ marginBottom: 8 }}>{COUNTS[form.metric_key]}</div>
-            <div style={{ marginBottom: 8 }}><PointsOffNote what="finishing a challenge earns no points" /></div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
-              <button type="button" className={`a-toggle ${form.repeatsWeekly ? '' : 'off'}`} aria-pressed={form.repeatsWeekly} aria-label="Repeat every week" onClick={() => setForm({ ...form, repeatsWeekly: !form.repeatsWeekly })} />
-              <span className="a-sub">Repeat every week: a fresh start each Monday, everyone in, paid once a week</span>
-            </div>
-            <div className="a-fld"><label htmlFor="ch-name">Name members see</label><input id="ch-name" className="a-in" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. 10 days in November" /></div>
-            <div className="a-fld" style={{ marginTop: 8 }}><label htmlFor="ch-line">A line to get them going <span style={{ fontWeight: 500 }}>· optional</span></label>
-              <input id="ch-line" className="a-in" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-            <div style={{ marginTop: 8 }}><ImageField value={form.imageUrl} onChange={(imageUrl) => setForm({ ...form, imageUrl })} kind="challenges" label="Picture" hint="Optional: shown with the challenge in the app." /></div>
-            <div className="a-lbl" style={{ margin: '12px 0 6px' }}>What members see</div>
-            <div className="a-prev">
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b>{form.title.trim() || 'Your challenge'}</b>{Number(form.reward_points) > 0 && <span className="a-pill a">{form.reward_points} pts</span>}</div>
-              <div className="a-sub" style={{ margin: '4px 0 8px' }}>{form.repeatsWeekly ? 'Every week' : `${fmt(form.starts_on)} to ${fmt(form.ends_on)}`}{form.description.trim() ? ` · ${form.description.trim()}` : ''}</div>
-              <div className="a-big"><i style={{ width: '0%' }} /></div>
-              <div className="a-sub" style={{ marginTop: 6 }}>You: 0 of {target} {metricLabel(form.metric_key)}</div>
-              <span className="a-btn amber sm" style={{ marginTop: 10, alignSelf: 'flex-start', pointerEvents: 'none' }}>Join</span>
-            </div>
-            {avgDays != null && (form.metric_key === 'training_days' || form.metric_key === 'verified_days') && target > 0 && (
-              <div className="a-hint" style={{ marginTop: 10 }}><Lightbulb size={14} />
-                <span>A good target is one most members can reach by trying. Members who came in the last 30 days checked in on <b style={{ color: '#fff' }}>{avgDays} days</b> on average
-                  {!form.repeatsWeekly && span > 0 ? `: ${target} in ${span} days is ${target > avgDays * 1.6 * (span / 30) ? 'likely to lose people' : target > avgDays * (span / 30) ? 'a stretch' : 'within reach'}` : ''}.</span></div>
-            )}
-            <button type="button" className="a-btn violet" style={{ marginTop: 12 }} disabled={busy || !form.title.trim() || target <= 0} onClick={() => void add()} data-start-challenge>
-              <Check size={15} />{form.starts_on <= today ? 'Start the challenge today' : `Start the challenge on ${fmt(form.starts_on)}`}</button>
           </div>
         </>
       )}
       {view === 'gg' && (
         <div className="ch-goal">
-          <div className="ch-head"><h2>{ideas[1][2]}</h2><p className="a-sub">{ideas[1][3]}</p></div>
-          <GymGoalTab onChanged={() => void loadSummary()} />
+          <GymGoalTab onChanged={() => void loadSummary()} head={<div className="ch-head"><h2>{ideas[1][2]}</h2><p className="a-sub">{ideas[1][3]}</p></div>} />
         </div>
       )}
       </div>
