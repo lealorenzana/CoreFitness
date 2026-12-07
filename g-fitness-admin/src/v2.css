@@ -1239,3 +1239,6 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 .dv2-task-ic { width: 30px; height: 30px; position: relative; }
 .dv2-task-ic.warn::after { content: ''; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%;
   background: var(--amber-solid, #F59E0B); box-shadow: 0 0 0 2px var(--surface-solid); }
+/* Needs you's header stays while the list scrolls (owner, 2026-12-07); a jump lands below it, not under it. */
+.nb-hd { position: sticky; top: 0; z-index: 2; background: var(--a-surface, var(--surface-solid)); }
+.nb-home { scroll-padding-top: 190px; }
