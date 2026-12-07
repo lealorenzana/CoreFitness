@@ -80,7 +80,14 @@ async (page) => {
       if (fn === 'my_gym_context') return json([{ gym_id: 'gym-1', gym_name: 'Harbour Strength', slug: 'harbour', role: 'admin', status: 'active',
         lock_reason: null, short_name: null, logo_url: null, accent: 'violet', gym_count: 1, onboarded: true, onboarding_step: null, gym_state: 'open' }]);
       if (fn === 'count_audience' || fn === 'broadcast_audience_count') return json(12);
-      return json(fn === 'my_gym_modules' || fn === 'my_support_grant' ? [] : null);
+      // Challenge settings (2026-12-08): the three switches the page depends on; any other switch reads as on.
+      if (fn === 'my_gym_modules') return json([
+        { feature_key: 'engagement', label: 'Points, rewards and challenges', description: 'Points, badges, rewards and challenges.', state: 'on', enabled: true, sort_order: 1, parent_key: null },
+        { feature_key: 'points', label: 'Points', description: 'Members earn points.', state: 'on', enabled: true, sort_order: 2, parent_key: 'engagement' },
+        { feature_key: 'quests', label: 'Weekly quests', description: 'Small repeating challenges.', state: 'not_sold', enabled: false, sort_order: 3, parent_key: 'engagement' },
+      ]);
+      if (fn === 'set_gym_module') return json(null);
+      return json(fn === 'my_support_grant' ? [] : null);
     }
     if (path.startsWith('/rest/v1/')) {
       const t = path.split('/rest/v1/')[1].replace('gym_people', 'profiles');
@@ -154,6 +161,19 @@ async (page) => {
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'shots/admin-challenges.png' });
   t = await text();
+  // The owner's layout (2026-12-08): three containers the same height, no photo banner.
+  const cbox = await page.evaluate(() => ['.ch-side', '[data-challenge-list]', '[data-challenge-new]'].map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [Math.round(r.top), Math.round(r.bottom), Math.round(r.left)] : null; }));
+  out.push('three containers side by side, the same height, no banner: ' + (cbox.every(Boolean) && new Set(cbox.map((b) => b[0])).size === 1 && new Set(cbox.map((b) => b[1])).size === 1
+    && cbox[0][2] < cbox[1][2] && cbox[1][2] < cbox[2][2] && (await page.locator('.v3-banner').count()) === 0 ? 'yes' : 'MISSING ' + JSON.stringify(cbox)));
+  await page.locator('[data-challenge-settings]').click();
+  await page.locator('[data-challenge-settings-window] [data-module]').first().waitFor({ timeout: 5000 }).catch(() => {});
+  out.push('Settings opens the switches this page depends on: ' + ((await page.locator('[data-challenge-settings-window] [data-module]').count()) === 3
+    && (await page.locator('[data-challenge-settings-window] [data-module="quests"] button').count()) === 0 ? 'yes' : 'MISSING'));
+  await page.locator('[data-challenge-settings-window] [data-module="points"] button').click();
+  await page.waitForTimeout(400);
+  out.push('...and a switch saves through set_gym_module: ' + (CALLS.some((c) => c[1] === 'set_gym_module') ? 'yes' : 'MISSING ' + JSON.stringify(CALLS.slice(-3))));
+  await page.screenshot({ path: 'shots/admin-challenge-settings.png' });
+  await page.keyboard.press('Escape');
   // Since 2026-11-23 the ideas are a list down the left and only the open one's explanation leads the page.
   // Two since teams (0273) and members' own goals (0274) were removed: challenges and the gym goal.
   out.push('the two ideas listed, the open one explained: ' + ((await page.locator('[data-idea]').count()) === 2 && /dates that members join/.test(t) ? 'yes' : 'MISSING'));

@@ -13,7 +13,7 @@ export default function PointsOffNote({ what }: { what: string }) {
   return (
     <div className="a-hint" data-points-off style={{ marginTop: 8 }}>
       <Info size={14} />
-      <span>Your gym runs no points, so {what} — nothing is paid and members are not told about it. The number is kept for when you{' '}
+      <span>Your gym runs no points, so {what}: nothing is paid and members are not told about it. The number is kept for when you{' '}
         <Link to="/gym-app?tab=runs" style={{ textDecoration: 'underline' }}>switch Points on</Link>.</span>
     </div>
   );

@@ -1,0 +1,31 @@
+/* Challenges & goals (owner's layout, 2026-12-08): three containers in a row, the same height, no photo banner.
+   The first holds the page title and the two ideas; each container scrolls inside itself, the page never does. */
+.att .ch-grid { flex: 1; min-height: 0; display: grid; gap: 14px; grid-template-columns: 264px minmax(0, 1fr) 380px; }
+.att .ch-side { min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px 12px; overflow-y: auto; }
+.att .ch-title { padding: 0 6px 12px; border-bottom: 1px solid var(--a-border); }
+.att .ch-title h1 { margin: 0; font-size: 20px; font-weight: 700; color: var(--a-ink); letter-spacing: -0.01em; }
+.att .ch-title p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--a-muted); }
+.att .ch-nav { display: flex; flex-direction: column; gap: 2px; }
+.att .ch-li { display: flex; align-items: flex-start; gap: 11px; padding: 9px 10px; border-radius: 10px; text-align: left; border: 1px solid transparent; color: var(--a-ink); }
+.att .ch-li:hover { background: rgb(var(--hair-rgb, 255 255 255) / 0.04); }
+.att .ch-li.on { background: rgb(var(--hair-rgb, 255 255 255) / 0.06); border-color: var(--a-border); }
+.att .ch-mark { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; border: 1px solid var(--a-border); color: var(--a-muted); }
+.att .ch-li.on .ch-mark { background: var(--color-primary); border-color: transparent; color: #fff; }
+.att .ch-li-t { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.att .ch-li-t b { font-size: 13.5px; font-weight: 600; color: var(--a-ink); }
+.att .ch-li-t small { font-size: 12px; line-height: 1.35; color: var(--a-muted); font-weight: 500; }
+.att .ch-head { margin-bottom: 12px; }
+.att .ch-head h2 { margin: 0; font-size: 17px; font-weight: 700; color: var(--a-ink); }
+.att .ch-head p { margin: 4px 0 0; }
+.att .ch-list { min-height: 0; display: flex; flex-direction: column; }
+.att .ch-list .a-scroll.grow { flex: 1; min-height: 0; overflow-y: auto; }
+.att .ch-new { min-height: 0; overflow-y: auto; }
+.att .ch-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 32px 12px; margin: auto; }
+.att .ch-empty b { font-size: 14px; color: var(--a-ink); }
+.att .ch-goal { grid-column: 2 / 4; min-height: 0; display: flex; flex-direction: column; }
+.att .ch-goal > [data-gym-goal] { flex: 1; min-height: 0; }
+@media (max-width: 1279px) {
+  .att .ch-grid { grid-template-columns: minmax(0, 1fr); }
+  .att .ch-goal { grid-column: 1; }
+}
+.att .ch-settings { margin-top: auto; border-top: 1px solid var(--a-border); border-radius: 0 0 10px 10px; padding-top: 12px; }

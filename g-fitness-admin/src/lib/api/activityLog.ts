@@ -66,6 +66,8 @@ export interface ActivityQuery {
   search?: string;
   /** Only what the owner's team did by hand: an admin or the front desk (owner, 2026-12-08). */
   teamOnly?: boolean;
+  /** Hide the rows 0037 reconstructed from pre-existing timestamps. */
+  liveOnly?: boolean;
   limit?: number;
   offset?: number;
 }
@@ -108,6 +110,7 @@ export async function listActivity(q: ActivityQuery = {}): Promise<ActivityPage>
   if (q.from)      query = query.gte('occurred_at', q.from);
   if (q.before)    query = query.lt('occurred_at', q.before);
   if (q.teamOnly)  query = query.in('actor_role', TEAM_ROLES);
+  if (q.liveOnly)  query = query.eq('reconstructed', false);
   if (q.search?.trim()) {
     // `%` and `_` are wildcards in ilike; a member searching for "50%" must not
     // accidentally match everything.

@@ -104,6 +104,7 @@ async (page) => {
   out.push('the team\'s actions are listed: ' + (/Posted "Leg day"/.test(t) && /50 points/.test(t) && /First Aid/.test(t) && /Ben Desk \(front desk\)/.test(t) ? 'yes' : 'MISSING'));
   out.push('only an admin or the front desk, asked of the database: ' + (ROLES.length > 0 && ROLES.every((r) => r === 'in.(admin,staff)') ? 'yes' : 'MISSING ' + JSON.stringify(ROLES)));
   out.push('members\' own actions, automatic sends and milestones stay out: ' + (!/Arm day/.test(t) && !/win-back/.test(t) && !/12-week streak/.test(t) ? 'yes' : 'MISSING'));
+  out.push('Recorded live only is still in the rail: ' + ((await page.getByRole('button', { name: 'Recorded live only' }).count()) === 1 ? 'yes' : 'MISSING'));
   out.push('who did it is admins or front desk only: ' + ((await page.locator('[data-activity-filters] .grid button').allInnerTexts()).join('|') === 'Admins|Front desk' ? 'yes' : 'MISSING'));
   const [lb, rb] = [await page.locator('[data-activity-list]').boundingBox(), await page.locator('[data-activity-filters]').boundingBox()];
   out.push('the rail is as tall as the list: ' + (lb && rb && Math.abs(lb.y - rb.y) < 2 && Math.abs((lb.y + lb.height) - (rb.y + rb.height)) < 2 ? 'yes' : 'MISSING ' + JSON.stringify([lb, rb])));

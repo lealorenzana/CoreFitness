@@ -124,6 +124,7 @@ export default function Activity() {
   const [actorId, setActorIdState] = useState<string>('');
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
+  const [liveOnly, setLiveOnlyState] = useState(false);
   const [rawPage, setPage] = useState(1);
 
   /**
@@ -195,6 +196,7 @@ export default function Activity() {
   const setRange    = (v: RangeId)              => { setRangeState(v);    setPage(1); };
   const setRole     = (v: UserRole | null)      => { setRoleState(v);     setPage(1); };
   const setActorId  = (v: string)               => { setActorIdState(v);  setPage(1); };
+  const setLiveOnly = (v: boolean)              => { setLiveOnlyState(v); setPage(1); };
 
   useEffect(() => {
     // Search resets the page when the debounce actually fires, not on keystroke
@@ -211,13 +213,14 @@ export default function Activity() {
       actorId: actorId || undefined,
       search: debounced.trim() || undefined,
       teamOnly: true,
+      liveOnly: liveOnly || undefined,
       // Local midnight, via the project's date helpers — never `toISOString()`,
       // which would put the boundary at 8am Manila and drop the morning's rows.
       from: days === null ? undefined : new Date(`${addDays(dateKey(new Date()), -days)}T00:00:00`).toISOString(),
       limit: pageSize,
       offset: (page - 1) * pageSize,
     };
-  }, [group, range, role, actorId, debounced, page, pageSize]);
+  }, [group, range, role, actorId, debounced, liveOnly, page, pageSize]);
 
   /** Set once the first page has arrived: later loads keep the rows on screen, dimmed. */
   const [loadedOnce, setLoadedOnce] = useState(false);
@@ -269,10 +272,10 @@ export default function Activity() {
     }
     return out;
   }, [rows]);
-  const filtersActive = group !== null || role !== null || actorId !== '' || debounced !== '';
+  const filtersActive = group !== null || role !== null || actorId !== '' || debounced !== '' || liveOnly;
 
   const clearFilters = () => {
-    setGroup(null); setRole(null); setActorId(''); setSearch('');
+    setGroup(null); setRole(null); setActorId(''); setSearch(''); setLiveOnly(false);
   };
 
   /** One rail filter: a full-width row, raised when on (Design V2: flat, the kit's chosen look). */
@@ -304,6 +307,13 @@ export default function Activity() {
             {r.label}
           </button>
         ))}
+      </div>
+      <div className="mt-2.5 pt-2.5" style={{ borderTop: `1px solid ${LINE}` }}>
+        <button type="button" onClick={() => setLiveOnly(!liveOnly)} aria-pressed={liveOnly}
+          className="w-full h-8 px-2.5 rounded-lg text-[13.5px] font-medium text-left" style={railBtn(liveOnly)}
+          data-tip="Hide entries reconstructed from data that predates the log">
+          Recorded live only
+        </button>
       </div>
     </RdCard>
   );

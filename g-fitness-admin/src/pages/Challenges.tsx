@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Flag, Building2, Sparkles, Repeat, Eye, EyeOff, BarChart3, Lightbulb, Check, MoreHorizontal } from 'lucide-react';
+import { Flag, Building2, Sparkles, Repeat, Eye, EyeOff, BarChart3, Lightbulb, Check, MoreHorizontal, Settings2, Lock } from 'lucide-react';
+import FloatingWindow from '../components/ui/FloatingWindow';
+import { getGymModules, setGymModule, type GymModule } from '../lib/api/gymApp';
+import { refreshGymModules } from '../hooks/useGymModules';
 import { ChallengeStandingsModal } from '../components/ui/EngagementRules';
 import ImageField from '../components/ui/ImageField';
 import Popover from '../components/ui/Popover';
 import SentenceDate from '../components/challenges/SentenceDate';
 import GymGoalTab from '../components/challenges/GymGoalTab';
 import './attendance/att.css';
+import './challenges.css';
 import { showToast } from '../utils/toast';
 import { supabase } from '../lib/supabaseClient';
 import { todayKey, addDays, daysBetween, localDateKey } from '../utils/dates';
@@ -55,6 +59,15 @@ export default function Challenges() {
   const [today] = useState(() => todayKey());
   const [params, setParams] = useSearchParams();
   const view = (['ch', 'gg'].includes(params.get('tab') ?? '') ? params.get('tab') : 'ch') as View;
+  /** The switches in Your app → What you run that this page depends on (owner, 2026-12-08), opened here too. */
+  const [setOpen, setSetOpen] = useState(false);
+  const [mods, setMods] = useState<GymModule[] | null>(null);
+  const openSettings = async () => { setSetOpen(true); setMods(await getGymModules().catch(() => null)); };
+  const flip = async (m: GymModule) => {
+    if (m.state === 'not_sold' || m.state === 'parent_off') return;
+    try { await setGymModule(m.feature_key, !m.enabled); setMods(await getGymModules()); refreshGymModules(); }
+    catch (e) { showToast(e instanceof Error ? e.message : 'That could not be saved', 'error'); }
+  };
   const go = (v: View) => setParams(v === 'ch' ? {} : { tab: v }, { replace: true });
 
   const [metrics, setMetrics] = useState<Metric[]>([]);
@@ -166,28 +179,28 @@ export default function Challenges() {
 
   return (
     <div className="att" data-challenges>
-      <div className="a-head">
-        <div className="min-w-0 v3-banner" style={{ ['--art' as string]: 'url(/art/tile-challenges.webp)' }}><h1>Challenges &amp; goals</h1><p>Two ways to keep members coming back, every one counted from real check-ins and workouts, never typed in</p></div>
-      </div>
-
-      {/* The ideas down the left (owner, 2026-11-23, after Discord's settings): each with its live count; the open
-          one's explanation leads its page instead of four big cards. */}
-      <div className="ya-shell v3-shell">
-      <nav className="ya-nav" role="tablist" aria-label="Two ideas" aria-orientation="vertical">
-        {ideas.map(([k, Icon, title, , em]) => (
-          <button key={k} type="button" role="tab" aria-selected={view === k} className={`ya-item v3-li ${view === k ? 'on' : ''}`} onClick={() => go(k)} data-idea={k}>
-            <span className="v3-mark"><Icon size={16} /></span>
-            <span className="v3-li-t"><b>{title}</b><small>{em}</small></span>
-          </button>
-        ))}
-      </nav>
-      <div className="ya-main v3-main">
-        {ideas.filter(([k]) => k === view).map(([k, , title, body]) => (
-          <div key={k} className="v3-sec-h v3-page-h"><div><h2 className="ya-h">{title}</h2><p className="a-sub v3-lead">{body}</p></div></div>
-        ))}
+      {/* Owner's layout (2026-12-08): three containers side by side, the page title and the two ideas in the first,
+          no photo banner; each scrolls inside itself, the page never does. */}
+      <div className="ch-grid">
+      <aside className="a-card ch-side">
+        <div className="ch-title"><h1>Challenges &amp; goals</h1><p>Two ways to keep members coming back, every one counted from real check-ins and workouts, never typed in</p></div>
+        <nav className="ch-nav" role="tablist" aria-label="Two ideas" aria-orientation="vertical">
+          {ideas.map(([k, Icon, title, , em]) => (
+            <button key={k} type="button" role="tab" aria-selected={view === k} className={`ch-li ${view === k ? 'on' : ''}`} onClick={() => go(k)} data-idea={k}>
+              <span className="ch-mark"><Icon size={16} /></span>
+              <span className="ch-li-t"><b>{title}</b><small>{em}</small></span>
+            </button>
+          ))}
+        </nav>
+        <button type="button" className="ch-li ch-settings" onClick={() => void openSettings()} data-challenge-settings>
+          <span className="ch-mark"><Settings2 size={16} /></span>
+          <span className="ch-li-t"><b>Settings</b><small>points, challenges and weekly quests on or off</small></span>
+        </button>
+      </aside>
       {view === 'ch' && (
-        <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 380px', flex: 1 }}>
-          <div className="a-card" data-challenge-list>
+        <>
+          <div className="a-card ch-list" data-challenge-list>
+            <div className="ch-head"><h2>{ideas[0][2]}</h2><p className="a-sub">{ideas[0][3]}</p></div>
             <div className="a-ct">
               <div style={{ display: 'flex', gap: 6 }}>
                 {([['running', 'Running', running.length], ['upcoming', 'Upcoming', upcoming.length], ['finished', 'Finished', past.length]] as const).map(([k, l, n]) => (
@@ -198,7 +211,7 @@ export default function Challenges() {
             </div>
             <div className="a-scroll grow">
               {items === undefined ? <SkelRows label="Loading…" /> : items === null ? <p className="a-sub">Challenges could not be loaded: a connection problem, not an empty list.</p>
-                : shown.length === 0 ? <div className="v3-emptyart"><img src="/art/empty-trophy.webp" alt="" /><b>{show === 'running' ? 'Nothing running right now' : show === 'upcoming' ? 'Nothing scheduled' : 'Nothing has finished yet'}</b>{show === 'running' && <span className="a-sub">Start one with the form beside this list.</span>}</div> : (
+                : shown.length === 0 ? <div className="ch-empty"><b>{show === 'running' ? 'Nothing running right now' : show === 'upcoming' ? 'Nothing scheduled' : 'Nothing has finished yet'}</b>{show === 'running' && <span className="a-sub">Start one with the form beside this list.</span>}</div> : (
                 <table className="a-table">
                   <thead><tr><th>Challenge</th><th>Dates</th><th>Joined</th><th>Finished</th><th>Points</th><th /></tr></thead>
                   <tbody>
@@ -225,7 +238,7 @@ export default function Challenges() {
             </div>
           </div>
 
-          <div className="a-card glow" style={{ overflowY: 'auto' }} data-challenge-new>
+          <div className="a-card ch-new" data-challenge-new>
             <div className="a-ct"><h3><Sparkles size={16} />New challenge</h3><small>read it like a sentence</small></div>
             <div className="a-lbl" style={{ marginBottom: 6 }}>Start from an idea</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -269,10 +282,14 @@ export default function Challenges() {
             <button type="button" className="a-btn violet" style={{ marginTop: 12 }} disabled={busy || !form.title.trim() || target <= 0} onClick={() => void add()} data-start-challenge>
               <Check size={15} />{form.starts_on <= today ? 'Start the challenge today' : `Start the challenge on ${fmt(form.starts_on)}`}</button>
           </div>
+        </>
+      )}
+      {view === 'gg' && (
+        <div className="ch-goal">
+          <div className="ch-head"><h2>{ideas[1][2]}</h2><p className="a-sub">{ideas[1][3]}</p></div>
+          <GymGoalTab onChanged={() => void loadSummary()} />
         </div>
       )}
-      {view === 'gg' && <GymGoalTab onChanged={() => void loadSummary()} />}
-      </div>
       </div>
 
       <Popover anchor={menu?.at ?? null} open={!!menu} onClose={() => setMenu(null)} width={210}>
@@ -288,6 +305,26 @@ export default function Challenges() {
         )}
       </Popover>
       <ChallengeStandingsModal challenge={standing} onClose={() => setStanding(null)} />
+      <FloatingWindow open={setOpen} onClose={() => setSetOpen(false)} title="Challenge settings" icon={Settings2} width={560} data-challenge-settings-window>
+        <div className="att" style={{ padding: '8px 20px 16px' }}>
+          <p className="a-sub" style={{ margin: '6px 0 10px' }}>The same switches as Your app, What you run. Switching off hides it from members; nothing is deleted.</p>
+          {mods === null ? <SkelRows label="Loading…" /> : (() => {
+            const keep = mods.filter((m) => ['engagement', 'points', 'quests'].includes(m.feature_key));
+            if (!keep.length) return <p className="a-sub">The switches could not be loaded: a connection problem, not an empty list.</p>;
+            return keep.map((m) => {
+              const locked = m.state === 'not_sold'; const held = m.state === 'parent_off';
+              return (
+                <div key={m.feature_key} className="a-setting" style={m.parent_key ? { paddingLeft: 20 } : undefined} data-module={m.feature_key}>
+                  <div className="t"><b>{m.label}</b><small>{locked ? 'Your Core Fitness plan does not include this.' : held ? 'Off because Points, rewards and challenges is off.' : m.description}</small></div>
+                  {locked ? <Lock size={15} style={{ color: 'var(--a-muted)' }} aria-label={`${m.label} is not on your plan`} />
+                    : <button type="button" className={`a-toggle ${m.enabled ? '' : 'off'}`} disabled={held} onClick={() => void flip(m)}
+                        aria-pressed={m.enabled} aria-label={m.enabled ? `Switch off ${m.label}` : `Switch on ${m.label}`} />}
+                </div>
+              );
+            });
+          })()}
+        </div>
+      </FloatingWindow>
     </div>
   );
 }
