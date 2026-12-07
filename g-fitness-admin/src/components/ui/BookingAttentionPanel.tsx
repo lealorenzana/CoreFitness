@@ -197,7 +197,7 @@ export default function BookingAttentionPanel({ onChanged, only }: { onChanged: 
             : <span className="text-[12.5px] font-semibold px-2 rounded-full" style={{ background: 'rgba(245,158,11,0.15)', color: '#FBBF24' }}>{rows.length}</span>}
         </div>
         <p className="text-[12.5px] mt-1" style={{ color: 'var(--color-text-secondary)' }}>Bookings the coach has not answered, worst first.</p>
-        <div className="mt-3 flex flex-col gap-2">
+        <div className="mt-3 flex flex-col gap-2 min-h-0 overflow-y-auto" data-attention-list>
           {rows.slice(0, PREVIEW).map(card)}
         </div>
       </RdCard>

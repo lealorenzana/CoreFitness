@@ -199,6 +199,8 @@ export default function Coaching({ embedded = false }: { embedded?: boolean } = 
   );
 
   /** A coach's load bar; clicking shows only their pairings. */
+  // The rail fits the screen with no scroll (owner, 2026-12-08): fewer coaches while payments wait above them.
+  const loadShown = toConfirm.length > 0 ? 3 : 5;
   const loadOf = (c: { id: string; name: string }) => (
               <button key={c.id} type="button" className="a-row w-full text-left" onClick={() => { setCoachFilter(coachFilter === c.id ? '' : c.id); setFilter('active'); setWin(null); }}
                 style={coachFilter === c.id ? { background: '#7c3aed14', borderRadius: 10 } : undefined} data-tip="Show only their pairings">
@@ -306,7 +308,7 @@ export default function Coaching({ embedded = false }: { embedded?: boolean } = 
           )}
         </div>
 
-        <div className="a-scroll coaching-side" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+        <div className="coaching-side" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflow: 'hidden' }} data-coaching-side>
           {toConfirm.length > 0 && (
             <div className="a-card" style={{ borderColor: 'var(--a-warn-line, #3e310f)' }} data-coaching-confirm>
               <div className="a-ct"><h3><Wallet size={16} style={{ color: 'var(--a-a300)' }} />Payments to confirm</h3></div>
@@ -319,8 +321,8 @@ export default function Coaching({ embedded = false }: { embedded?: boolean } = 
           <div className="a-card">
             <div className="a-ct"><h3><BarChart3 size={16} />Coach load</h3><small>active trainees</small></div>
             <div data-coach-load>
-            {coaches.length === 0 ? <p className="a-sub">No coaches yet.</p> : byBusy.slice(0, 4).map(loadOf)}
-            {coaches.length > 4 && <button type="button" className="a-link" style={{ color: 'var(--a-p300)', marginTop: 6 }} onClick={() => setWin('load')} data-see-all-load>See all {coaches.length} coaches</button>}
+            {coaches.length === 0 ? <p className="a-sub">No coaches yet.</p> : byBusy.slice(0, loadShown).map(loadOf)}
+            {coaches.length > loadShown && <button type="button" className="a-link" style={{ color: 'var(--a-p300)', marginTop: 6 }} onClick={() => setWin('load')} data-see-all-load>See all {coaches.length} coaches</button>}
             </div>
           </div>
           {!settings.modes.includes('desk_assigns') && (

@@ -1379,3 +1379,36 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 .pcd-money input { flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: 0; font-size: 14px; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
 .pcd-help { font-size: 12px; line-height: 1.5; color: var(--color-text-secondary); }
 .pcd textarea { width: 100%; resize: none; border: 1px solid var(--color-border); border-radius: 8px; padding: 9px 12px; font-size: 13px; background: var(--color-bg); color: var(--color-text-primary); }
+
+/* Booking details window (owner, 2026-12-08: in the admin's own look, not a bare list). */
+.bkd { gap: 14px; }
+.bkd-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--a-raised, var(--color-surface-high)); }
+.bkd-head b { font-size: 14px; }
+.bkd-sum { margin: 0; border: 1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1); border-radius: 12px; overflow: hidden; }
+.bkd-sum > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; padding: 10px 14px; font-size: 13px; }
+.bkd-sum > div + div { border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08); }
+.bkd-sum dt { color: var(--a-text2); }
+.bkd-sum dd { margin: 0; color: var(--a-ink); }
+.bkd-sum dd .a-sub { font-size: 13px; }
+.bkd-note { border-left: 3px solid var(--a-p400); padding: 4px 0 4px 12px; }
+.bkd-note p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; color: var(--a-ink); }
+.bkd-warn { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--a-alight); color: var(--a-a300); font-size: 12.5px; }
+.bkd-foot { display: flex; justify-content: flex-end; padding-top: 12px; border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08); }
+
+/* Requires attention (owner, 2026-12-08): the card fills the rail and its list scrolls inside it, never the rail. */
+[data-bookings-rail] > [data-attention-panel] { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
+[data-bookings-rail] [data-attention-list] { flex: 1 1 auto; scrollbar-width: thin; padding-right: 2px; }
+
+/* Personal training settings window (owner, 2026-12-08): the parts on a rail, the chosen part beside it. */
+.att.pts { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 0; min-height: min(72vh, 760px); height: min(72vh, 760px); }
+.pts-rail { display: flex; flex-direction: column; gap: 4px; padding: 14px 12px; border-right: 1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08); }
+.pts-rail > button { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; text-align: left; color: var(--a-text2); }
+.pts-rail > button svg { margin-top: 2px; flex-shrink: 0; }
+.pts-rail > button b { display: block; font-size: 13px; font-weight: 600; color: var(--a-ink); }
+.pts-rail > button small { display: block; font-size: 11.5px; margin-top: 2px; color: var(--a-text2); }
+.pts-rail > button:hover { background: rgb(var(--hair-rgb, 255 255 255) / 0.04); }
+.pts-rail > button.on { background: var(--a-plight); color: var(--a-p300); }
+.pts-rail > button.on b { color: var(--a-ink); }
+.pts-foot { margin-top: auto; padding: 12px; border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08); font-size: 11.5px; color: var(--a-text2); display: flex; flex-direction: column; gap: 6px; }
+.pts-foot a { color: var(--a-p300); font-weight: 600; font-size: 12.5px; }
+.pts-body { overflow-y: auto; padding: 20px 24px; min-height: 0; scrollbar-width: thin; }

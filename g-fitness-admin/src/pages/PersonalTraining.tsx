@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import FigBreakdown from '../components/ui/FigBreakdown';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarDays, ChevronLeft, ChevronRight, Handshake, Inbox } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Handshake, Inbox, Settings2 } from 'lucide-react';
+import PtSettingsWindow from '../components/PtSettingsWindow';
 import { Av } from './attendance/parts';
 import './attendance/att.css';
 import Bookings from './Bookings';
@@ -62,6 +63,7 @@ export default function PersonalTraining() {
   /** Frozen members whose coach has not yet said whether coaching pauses too (0235); null when the read failed. */
   const [pauses, setPauses] = useState<CoachingPause[] | null>([]);
   const [isOwner, setIsOwner] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -159,8 +161,10 @@ export default function PersonalTraining() {
           <button type="button" className={tab === 'sessions' ? 'on' : ''} onClick={() => setTab('sessions')}><CalendarDays size={14} />Sessions</button>
           {packagesOn && <button type="button" className={tab === 'packages' ? 'on' : ''} onClick={() => setTab('packages')}><Handshake size={14} />Packages</button>}
         </nav>
+        {isOwner && <button type="button" className="a-btn" onClick={() => setSettingsOpen(true)} data-pt-settings-btn data-tip="Coaching, small groups, meal plans, approval and marking"><Settings2 size={15} />Settings</button>}
       </div>
 
+      <PtSettingsWindow open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       {tab === 'sessions' && <Bookings scope="pt" embedded />}
       {tab === 'packages' && <Coaching embedded />}
       {tab === 'decide' && (

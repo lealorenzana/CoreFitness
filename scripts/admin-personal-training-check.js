@@ -241,5 +241,17 @@ async (page) => {
   say('...a changed refund offers the suggested one back', (await dlg.getByRole('button', { name: /Use suggested/ }).count()) === 1);
   await dlg.getByRole('radio', { name: 'Decline' }).click(); await page.waitForTimeout(200);
   say('...declining hides the refund and asks why', (await page.locator('[data-refund-amount]').count()) === 0 && /required, the member reads this/.test(await dlg.innerText()));
+  // Owner, 2026-12-08: the page's own settings in a window, the same parts as Settings.
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  await go('/personal-training');
+  await page.locator('[data-pt-settings-btn]').click(); await page.waitForTimeout(600);
+  say('Settings opens a window on the page', (await page.locator('[data-pt-settings]').count()) === 1);
+  for (const t of ['coaching', 'bookings']) {
+    await page.locator(`[data-pt-settings-tab="${t}"]`).click(); await page.waitForTimeout(500);
+    const txt = await page.locator('[data-pt-settings] [data-window-body]').innerText();
+    say(`...the ${t} part shows its settings`, txt.trim().length > 20, txt.slice(0, 80));
+  }
+  await page.screenshot({ path: 'shots/admin-pt-settings-window.png' });
+  say('...and links to the full Settings page', (await page.locator('[data-pt-settings] a[href*="/settings?tab=bookings"]').count()) === 1);
   return out.join('\n');
 }

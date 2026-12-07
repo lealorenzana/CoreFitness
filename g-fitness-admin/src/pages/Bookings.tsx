@@ -562,26 +562,39 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
           )}
         </div>
 
-        <div className="a-scroll" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }} data-bookings-rail>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflow: 'hidden' }} data-bookings-rail>
           {/* What nobody answered comes first: it is the urgent part of the rail. */}
           <BookingAttentionPanel onChanged={load} only={scope} />
         </div>
       </div>
 
-      <Modal isOpen={!!detail} onClose={() => setDetailRow(null)} title={detail ? `${detail.memberName} · ${detail.title}` : ''}
+      <Modal isOpen={!!detail} onClose={() => setDetailRow(null)} title="Booking details"
         subtitle={detail?.when ? `${dayTitle(localDateKey(detail.when))}, ${fmtTime(detail.when)}` : 'Not scheduled'} hideFooter size="md">
         {detail && (
-          <div className="space-y-4" data-booking-detail>
-            <dl className="pcd-sum">
-              <div><dt>Member</dt><dd>{detail.memberName}</dd></div>
-              <div><dt>Session</dt><dd>{detail.title} · {detail.seats ? `${detail.seats.taken}/${detail.seats.capacity} seats` : '1-on-1'}</dd></div>
+          // .att: the page's tokens and buttons, since the window sits outside the page.
+          <div className="att bkd" data-booking-detail>
+            <div className="bkd-head">
+              <Av name={detail.memberName} />
+              <div className="min-w-0 flex-1">
+                <b className="block truncate">{detail.memberName}</b>
+                <span className="a-sub">{detail.title} · {detail.seats ? `${detail.seats.taken}/${detail.seats.capacity} seats` : '1-on-1'}{detail.trainerName ? ` with ${detail.trainerName}` : ''}</span>
+              </div>
+              <span className={`a-pill ${detail.status === 'approved' ? 'v' : detail.status === 'pending' ? 'a' : ''}`}>{STATUS_BADGE[detail.status]}</span>
+            </div>
+            <dl className="bkd-sum">
+              <div><dt>Where it stands</dt><dd>{outcome(detail) ?? STATUS_BADGE[detail.status]}</dd></div>
+              {detail.attended && <div><dt>Attendance</dt><dd>{detail.attended === 'no_show' ? 'No-show' : 'Came'}{detail.attendedBy ? `, marked by ${detail.attendedBy}` : ''}</dd></div>}
               <div><dt>Coach</dt><dd>{detail.trainerName ?? 'No coach'}</dd></div>
-              <div><dt>Status</dt><dd>{STATUS_BADGE[detail.status]}{detail.attended ? `${detail.attended === 'no_show' ? ' · No-show' : ' · Came'}${detail.attendedBy ? ` (marked by ${detail.attendedBy})` : ''}` : ''}{detail.lateCancel ? ' · Late cancel' : ''}{detail.repeating ? ' · weekly' : ''}<div>{outcome(detail)}</div></dd></div>
               <div><dt>Asked</dt><dd>{new Date(detail.requestedAt).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</dd></div>
-              {detail.notes && <div><dt>Their note</dt><dd style={{ whiteSpace: 'pre-wrap' }} data-booking-note>{detail.notes}</dd></div>}
-              {detail.warnings.length > 0 && <div><dt>Check first</dt><dd style={{ color: 'var(--a-a300)' }}>{detail.warnings.map((w) => w.message).join(' · ')}</dd></div>}
+              {(detail.lateCancel || detail.repeating) && <div><dt>Also</dt><dd>{[detail.lateCancel && 'Late cancel', detail.repeating && 'Repeats weekly'].filter(Boolean).join(' · ')}</dd></div>}
             </dl>
-            <div className="flex justify-end">{actions(detail, true)}</div>
+            {detail.notes && (
+              <div className="bkd-note"><span className="a-sub">Their note</span><p data-booking-note>{detail.notes}</p></div>
+            )}
+            {detail.warnings.length > 0 && (
+              <div className="bkd-warn"><AlertTriangle size={14} /><span>{detail.warnings.map((w) => w.message).join(' · ')}</span></div>
+            )}
+            <div className="bkd-foot">{actions(detail, true)}</div>
           </div>
         )}
       </Modal>
