@@ -1340,3 +1340,8 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 /* People (owner, 2026-12-07): Members and Trainers, a line, then Invitations and Referrals. */
 .cf-tabs .cf-tab[href="/invitations"] { position: relative; margin-left: 14px; }
 .cf-tabs .cf-tab[href="/invitations"]::before { content: ''; position: absolute; left: -16px; top: 50%; height: 16px; transform: translateY(-50%); border-left: 1px solid var(--color-border); }
+
+/* Clickable figure tiles (Invitations) are buttons with their own box: in the two-by-two, only the dividing lines. */
+.ref-split .ref-figs > [data-stat-tile] { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: 0; background: transparent; }
+.ref-split .ref-figs > [data-stat-tile]:nth-child(odd) { border-right: 1px solid var(--color-border) !important; }
+.ref-split .ref-figs > [data-stat-tile]:nth-child(n+3) { border-top: 1px solid var(--color-border) !important; }
