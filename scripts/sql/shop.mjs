@@ -119,5 +119,20 @@ check("another gym sees none of it", (await all(`select id from shop_products`))
   && (await all(`select * from shop_catalog()`)).length === 0 && (await all(`select id from shop_sales`)).length === 0);
 check("and cannot sell Gym A's product", !!(await tryExec(`select record_sale('[{"product_id":"${water}","qty":1}]'::jsonb)`)));
 
+// ---- 6. who is buying (0319): a coach, a desk account or a typed guest, one at most ---------------
+await as(P.staff);
+const W = `'[{"product_id":"${towel}","qty":1}]'::jsonb`;
+const sc = (await one(`select record_sale(${W}, null, '${P.coach}') as id`)).id;
+check('a coach can be the buyer', (await one(`select buyer_id from shop_sales where id = '${sc}'`)).buyer_id === P.coach);
+const sg = (await one(`select record_sale(${W}, null, null, '  Walk in Ben ') as id`)).id;
+check('a guest is kept as a typed name', (await one(`select buyer_name from shop_sales where id = '${sg}'`)).buyer_name === 'Walk in Ben');
+check('a member is not a coach buyer', !!(await tryExec(`select record_sale(${W}, null, '${P.mem}')`)));
+check('a coach is not a member buyer', !!(await tryExec(`select record_sale(${W}, '${P.coach}')`)));
+check('two buyers at once are refused', !!(await tryExec(`select record_sale(${W}, '${P.mem}', null, 'Ben')`)));
+check('another gym\'s owner is not a buyer here', !!(await tryExec(`select record_sale(${W}, null, '${P.adminB}')`)));
+const sb = (await one(`select record_sale(${W}, null, null, '   ') as id`)).id;
+check('a blank guest name is no buyer', (await one(`select buyer_name from shop_sales where id = '${sb}'`)).buyer_name === null);
+check('the coach earns no member points', (await one(`select count(*)::int as n from point_ledger where source_id = '${sc}'`)).n === 0);
+
 console.log(failures ? `\n${failures} FAILED` : '\nall 0133 checks passed');
 process.exit(failures ? 1 : 0);

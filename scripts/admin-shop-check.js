@@ -73,7 +73,7 @@ async (page) => {
     const t = path.split('/rest/v1/')[1];
     if (t === 'shop_products') return json(PRODUCTS);
     if (t === 'shop_sales') return json(SALES);
-    if (t === 'gym_people' && /role=eq\.member/.test(req.url())) return json([{ id: 'm1', first_name: 'Ana', last_name: 'Reyes', email: 'ana@x.ph', photo_url: null }]);
+    if (t === 'gym_people' && /role=in\./.test(req.url())) return json([{ id: 'm1', first_name: 'Ana', last_name: 'Reyes', email: 'ana@x.ph', photo_url: null, role: 'member' }, { id: 'c1', first_name: 'Carlo', last_name: 'Coach', email: 'carlo@x.ph', photo_url: null, role: 'trainer' }]);
     if (t === 'gym_settings') return json(one ? { gym_name: 'Harbour Strength', address: 'Rizal St', phone: null, email: null, logo_url: null } : []);
     if (t === 'profiles' || t === 'gym_people') return json(one ? desk : [desk]);
     return json(one ? null : []);
@@ -105,7 +105,18 @@ async (page) => {
   await page.getByRole('group', { name: 'Category' }).getByRole('button', { name: 'All' }).click();
   // Who is buying: a member picker, and what it does is said where it is asked.
   seen = await text();
-  out.push('who is buying is explained: ' + (/Who is buying\? \(optional\)/.test(seen) && /shows on their profile/.test(seen) ? 'yes' : 'MISSING'));
+  out.push('who is buying is explained: ' + (/Who is buying\? \(optional\)/.test(seen) && /on their profile/.test(seen) && /coach or a guest/.test(seen) ? 'yes' : 'MISSING'));
+  // Three columns (owner, 2026-12-08): today's sales | the shelf | the ticket, side by side.
+  const bx = async (sel) => (await page.locator(sel).boundingBox()) ?? { x: -1, y: -1, height: 0 };
+  const [tb, sb, kb] = [await bx('[data-today-sales]'), await bx('[data-shelf]'), await bx('[data-ticket]')];
+  out.push('three columns, today | shelf | ticket: ' + (tb.x >= 0 && tb.x < sb.x && sb.x < kb.x && Math.abs(tb.y - sb.y) < 2 && Math.abs(tb.height - sb.height) < 4 ? 'yes' : 'MISSING ' + JSON.stringify([tb, sb, kb])));
+  // A coach is found too, labelled; anybody else is a guest by name.
+  await page.getByLabel('Who is buying').fill('Ca');
+  out.push('coaches are found and labelled: ' + (/Coach/.test(await page.getByRole('option', { name: /Carlo Coach/ }).innerText()) ? 'yes' : 'MISSING'));
+  await page.getByLabel('Who is buying').fill('Ben Walk');
+  await page.getByRole('option', { name: /Use .Ben Walk. as a guest/ }).click();
+  out.push('a guest is named, not made a member: ' + ((await page.locator('[data-buyer-picked="guest"]').count()) === 1 && /never as an account/.test(await page.locator('[data-buyer-explain]').innerText()) ? 'yes' : 'MISSING'));
+  await page.getByRole('button', { name: 'Remove the buyer' }).click();
   await page.getByLabel('Who is buying').fill('Ana Re');
   await page.getByRole('option', { name: /Ana Reyes/ }).click();
   // Cash received -> change; short cash cannot be recorded.
@@ -168,6 +179,20 @@ async (page) => {
   await page.waitForTimeout(600);
   seen = await text();
   out.push('sales report: ' + (/₱840/.test(seen) && /Best sellers/.test(seen) && /Every sale/.test(seen) ? 'totals, best sellers, every sale' : 'MISSING'));
+  out.push('five totals with the average sale: ' + ((await page.locator('[data-sales-stats] > *').count()) === 5 && /Average sale/.test(seen) ? 'yes' : 'MISSING'));
+  out.push('a right column by day, who buys and category: ' + ((await page.locator('[data-sales-by-day]').count()) === 1 && /Who buys/.test(seen) && /By category/.test(seen) ? 'yes' : 'MISSING'));
+  out.push('both lists are paged: ' + (/of 2 products/.test(seen) && /of \d+ sales/.test(seen) ? 'yes' : 'MISSING ' + seen.slice(0, 0)));
+  await page.locator('[data-sale-row]').first().click();
+  await page.locator('[data-sale-window]').waitFor({ timeout: 4000 }).catch(() => {});
+  const sw = (await page.locator('[data-sale-window]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  out.push('a sale opens its own window: ' + (/Served by Dee Desk/.test(sw) && /Bought by/.test(sw) && /Receipt/.test(sw) ? 'yes' : 'MISSING ' + sw));
+  await page.screenshot({ path: 'shots/admin-shop-sale-window.png' });
+  await page.keyboard.press('Escape');
+  await page.locator('[data-best-row]').first().click();
+  await page.locator('[data-product-window]').waitFor({ timeout: 4000 }).catch(() => {});
+  const pw = (await page.locator('[data-product-window]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  out.push('a best seller opens its own window: ' + (/Water 500ml/.test(pw) && /Sales with it/.test(pw) && /Share/.test(pw) ? 'yes' : 'MISSING ' + pw));
+  await page.keyboard.press('Escape');
   await page.screenshot({ path: 'shots/admin-shop-sales.png' });
   return out.join('\n');
 }

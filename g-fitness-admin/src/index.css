@@ -352,16 +352,27 @@
 .rd-fit-two { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1024px) { .rd-fit-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (min-width: 1280px) { .rd-fit-two { flex: 1; min-height: 0; } .rd-fit-two > * { min-height: 0; } }
-/* Shop's till (2026-10-12): the shelf over today's sales, the ticket beside them. */
+/* Shop's till (owner, 2026-12-08): three columns, today's sales | the shelf | the ticket, each the full height. */
 .rd-shop-sell { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-.rd-shop-left { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-@media (min-width: 1024px) { .rd-shop-sell { grid-template-columns: minmax(0, 1fr) 340px; } }
+.rd-shop-sell > .rd-shop-today { order: 3; }
+@media (min-width: 1024px) {
+  .rd-shop-sell { grid-template-columns: 270px minmax(0, 1fr) 330px; }
+  .rd-shop-sell > .rd-shop-today { order: 0; }
+}
 @media (min-width: 1280px) {
-  .rd-shop-sell { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 360px; }
+  .rd-shop-sell { flex: 1; min-height: 0; grid-template-columns: 290px minmax(0, 1fr) 350px; }
   .rd-shop-sell > * { min-height: 0; }
-  .rd-shop-left { min-height: 0; }
-  .rd-shop-shelf { flex: 1; min-height: 0; }
-  .rd-shop-today { flex: none; max-height: 30%; }
+}
+@media (min-width: 1536px) { .rd-shop-sell { grid-template-columns: 320px minmax(0, 1fr) 370px; } }
+/* Shop → Sales (owner, 2026-12-08): five equal totals, then best sellers | every sale | by day, who, category. */
+.rd-sales-stats { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.rd-sales-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { .rd-sales-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); } .rd-sales-grid > [data-sales-side] { grid-column: 1 / -1; } }
+@media (min-width: 1280px) {
+  .rd-sales-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .rd-sales-grid { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.9fr); }
+  .rd-sales-grid > * { min-height: 0; }
+  .rd-sales-grid > [data-sales-side] { grid-column: auto; }
 }
 /* Activity's reload line (2026-10-12): the rows stay put, a light runs across the top. */
 @keyframes activity-progress { from { transform: translateX(-100%); } to { transform: translateX(300%); } }

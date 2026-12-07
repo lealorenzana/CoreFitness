@@ -72,7 +72,7 @@ async (page) => {
     const t = path.split('/rest/v1/')[1];
     if (t === 'shop_products') return json(PRODUCTS);
     if (t === 'shop_sales') return json(SALES);
-    if (t === 'gym_people' && /role=eq\.member/.test(req.url())) return json([{ id: 'm1', first_name: 'Ana', last_name: 'Reyes', email: 'ana@x.ph', photo_url: null }]);
+    if (t === 'gym_people' && /role=in\./.test(req.url())) return json([{ id: 'm1', first_name: 'Ana', last_name: 'Reyes', email: 'ana@x.ph', photo_url: null, role: 'member' }, { id: 'c1', first_name: 'Carlo', last_name: 'Coach', email: 'carlo@x.ph', photo_url: null, role: 'trainer' }]);
     if (t === 'gym_settings') return json(one ? { gym_name: 'Harbour Strength', address: 'Rizal St', phone: null, email: null, logo_url: null } : []);
     if (t === 'profiles' || t === 'gym_people') return json(one ? desk : [desk]);
     return json(one ? null : []);
@@ -104,7 +104,7 @@ async (page) => {
   await page.getByRole('group', { name: 'Category' }).getByRole('button', { name: 'All' }).click();
   // Who is buying: a member picker, and what it does is said where it is asked.
   seen = await text();
-  out.push('who is buying is explained: ' + (/Who is buying\? \(optional\)/.test(seen) && /shows on their profile/.test(seen) ? 'yes' : 'MISSING'));
+  out.push('who is buying is explained: ' + (/Who is buying\? \(optional\)/.test(seen) && /on their profile/.test(seen) && /coach or a guest/.test(seen) ? 'yes' : 'MISSING'));
   await page.getByLabel('Who is buying').fill('Ana Re');
   await page.getByRole('option', { name: /Ana Reyes/ }).click();
   // Cash received -> change; short cash cannot be recorded.

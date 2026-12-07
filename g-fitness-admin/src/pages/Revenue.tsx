@@ -128,7 +128,7 @@ export default function Revenue() {
       out.push({ id: `p-${p.id}`, kind: 'membership', day: p.paid_on, at: p.created_at, who: who ? `${who.first_name} ${who.last_name}` : '', what: p.plan_name ?? 'Membership',
         how: howWord(p.method), amount: Number(p.amount), receipt: p.invoice_number });
     }
-    for (const s of sales) out.push({ id: `s-${s.id}`, kind: 'shop', day: s.saleDay, at: s.createdAt, who: s.memberName ?? 'Counter sale', what: `Shop · ${s.items.reduce((n, i) => n + i.qty, 0)} item${s.items.reduce((n, i) => n + i.qty, 0) === 1 ? '' : 's'}`, how: 'Cash', amount: s.total, receipt: null });
+    for (const s of sales) out.push({ id: `s-${s.id}`, kind: 'shop', day: s.saleDay, at: s.createdAt, who: s.buyerName ?? 'Counter sale', what: `Shop · ${s.items.reduce((n, i) => n + i.qty, 0)} item${s.items.reduce((n, i) => n + i.qty, 0) === 1 ? '' : 's'}`, how: 'Cash', amount: s.total, receipt: null });
     for (const g of passes) out.push({ id: `g-${g.id}`, kind: 'pass', day: g.visit_day, at: g.visited_at, who: g.guests ? `Walk-in · ${g.guests.name}` : 'Walk-in', what: PASS_WORD[g.kind] ?? 'Day pass', how: howWord(g.method), amount: Number(g.amount), receipt: null });
     return out.sort((a, b) => (b.day + b.at).localeCompare(a.day + a.at));
   }, [payments, sales, passes]);

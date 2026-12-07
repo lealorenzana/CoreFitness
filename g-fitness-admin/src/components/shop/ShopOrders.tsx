@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ClipboardList, Image as ImageIcon } from 'lucide-react';
+import { ProductThumb } from './ShopSell';
+import type { Product } from '../../lib/api/shop';
 import { RdCard, RdButton, Pill, EmptyBlock, FilterChips } from '../ui/rd';
 import Modal from '../ui/Modal';
 import { RD_INPUT, RD_INPUT_STYLE } from '../ui/rdTokens';
@@ -29,8 +31,10 @@ const STATUS: Record<Status, { label: string; tone: 'violet' | 'amber' | 'gray' 
  * Shop → Orders (0299): what members reserved or paid for in the app. Hold it, confirm a reference, hand it over
  * (a held order is paid in cash then, and joins the drawer), decline, or refund a paid order not yet picked up.
  * Stock and sales change only when a payment is confirmed; the server checks every step.
+ * 2026-12-08 (owner): each order is a ticket with every product's photo, quantity and line total.
  */
-export default function ShopOrders({ onChanged }: { onChanged: () => void }) {
+export default function ShopOrders({ onChanged, products }: { onChanged: () => void; products: Product[] }) {
+  const photo = (id: string) => products.find((p) => p.id === id)?.photoUrl ?? null;
   const [view, setView] = useState<'open' | 'all'>('open');
   const [orders, setOrders] = useState<DeskOrder[] | null | undefined>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -66,60 +70,79 @@ export default function ShopOrders({ onChanged }: { onChanged: () => void }) {
       <FilterChips<'open' | 'all'> compact value={view} onChange={setView} items={[
         { key: 'open', label: 'To do', count: view === 'open' ? orders.length : undefined }, { key: 'all', label: 'Last 100' },
       ]} />
-      <RdCard className="flex-1 min-h-0 overflow-auto">
+      <div className="flex-1 min-h-0 overflow-auto" data-orders-grid>
         {orders.length === 0 ? (
-          <EmptyBlock icon={ClipboardList} title={view === 'open' ? 'Nothing to do' : 'No orders yet'}
-            body="Orders members reserve or pay for in the app show here. How they buy is set in Settings → Shop for members." />
-        ) : orders.map((o) => {
-          const st = STATUS[o.status];
-          const b = busy === o.id;
-          return (
-            <div key={o.id} className="flex items-start gap-4 px-5 py-4" style={{ borderBottom: LINE }} data-desk-order={o.status}>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <b className="text-[14px]" style={{ color: 'var(--color-text-primary)' }}>{o.member ?? 'A former member'}</b>
-                  <Pill tone={st.tone}>{st.label}</Pill>
-                  <span className="text-[12.5px]" style={{ color: MUTED }}>{when(o.created_at)}</span>
-                </div>
-                <p className="text-[13px] mt-1" style={{ color: 'var(--color-text-secondary)' }}>
-                  {o.items.map((i) => `${i.qty} × ${i.name}`).join(', ')}
-                </p>
-                <p className="text-[12.5px] mt-1" style={{ color: MUTED }}>
-                  <b style={{ color: 'var(--color-text-primary)' }}>{formatCurrency(Number(o.total))}</b>
-                  {o.pay_via === 'desk' && ' · pays at the desk'}
-                  {o.pay_via === 'paymongo' && ' · PayMongo'}
-                  {o.pay_via === 'transfer' && ` · ${o.method_label ?? 'Transfer'}, ref ${o.reference ?? ''}`}
-                  {o.status === 'reserved' && o.hold_until && ` · held until ${when(o.hold_until)}`}
-                  {o.close_note && ` · ${o.close_note}`}
-                </p>
-              </div>
-              <div className="flex items-center gap-2 flex-wrap justify-end">
-                {o.has_proof && <RdButton size="sm" variant="ghost" icon={ImageIcon} onClick={() => void showProof(o)}>Screenshot</RdButton>}
-                {o.status === 'pending_confirm' && (
-                  <RdButton size="sm" variant="primary" disabled={b} data-order-confirm
-                    onClick={() => void run(o, 'shop_order_confirm', {}, 'Payment confirmed. The sale is recorded.')}>Payment received</RdButton>
-                )}
-                {(o.status === 'reserved' || o.status === 'paid' || o.status === 'refund_requested') && (
-                  <RdButton size="sm" variant={o.status === 'reserved' ? 'primary' : 'secondary'} disabled={b} data-order-hand-over
-                    onClick={() => void run(o, 'shop_order_hand_over', {},
-                      o.status === 'reserved' ? 'Paid in cash and handed over' : 'Handed over')}>
-                    {o.status === 'reserved' ? `Paid ${formatCurrency(Number(o.total))} cash, hand over` : 'Hand over'}
-                  </RdButton>
-                )}
-                {(o.status === 'reserved' || o.status === 'pending_confirm' || o.status === 'awaiting_payment') && (
-                  <RdButton size="sm" variant="ghost" disabled={b} data-order-decline onClick={() => setAsk({ o, kind: 'decline', note: '' })}>
-                    {o.status === 'pending_confirm' ? 'Decline' : 'Release'}
-                  </RdButton>
-                )}
-                {(o.status === 'paid' || o.status === 'refund_requested') && (
-                  <RdButton size="sm" variant={o.status === 'refund_requested' ? 'amber' : 'ghost'} disabled={b} data-order-refund
-                    onClick={() => setAsk({ o, kind: 'refund', note: '' })}>Refund</RdButton>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </RdCard>
+          <RdCard><EmptyBlock icon={ClipboardList} title={view === 'open' ? 'Nothing to do' : 'No orders yet'}
+            body="Orders members reserve or pay for in the app show here. How they buy is set in Settings → Shop for members." /></RdCard>
+        ) : (
+          <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', alignItems: 'start' }}>
+            {orders.map((o) => {
+              const st = STATUS[o.status];
+              const b = busy === o.id;
+              const count = o.items.reduce((n, i) => n + i.qty, 0);
+              const done = ['picked_up', 'cancelled', 'expired', 'declined', 'refunded'].includes(o.status);
+              return (
+                <RdCard key={o.id} className="flex flex-col overflow-hidden" data-desk-order={o.status} style={done ? { opacity: 0.7 } : undefined}>
+                  <div className="flex items-start gap-3 px-4 pt-3.5 pb-3" style={{ borderBottom: LINE }}>
+                    <div className="min-w-0 flex-1">
+                      <b className="block text-[14.5px] truncate" style={{ color: 'var(--color-text-primary)' }}>{o.member ?? 'A former member'}</b>
+                      <span className="block text-[12px] mt-0.5" style={{ color: MUTED }}>Ordered {when(o.created_at)} · {count} {count === 1 ? 'item' : 'items'}</span>
+                    </div>
+                    <Pill tone={st.tone}>{st.label}</Pill>
+                  </div>
+                  <div className="px-4 py-3 flex flex-col gap-2.5" data-order-items>
+                    {o.items.map((i) => (
+                      <div key={i.product_id} className="flex items-center gap-3">
+                        <ProductThumb p={{ name: i.name, photoUrl: photo(i.product_id) }} size={46} />
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-[13.5px] truncate" style={{ color: 'var(--color-text-primary)' }}>{i.name}</span>
+                          <span className="block text-[12px] tabular-nums" style={{ color: MUTED }}>{i.qty} × {formatCurrency(Number(i.unit_price))}</span>
+                        </span>
+                        <span className="text-[13.5px] font-semibold tabular-nums" style={{ color: 'var(--color-text-primary)' }}>{formatCurrency(i.qty * Number(i.unit_price))}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="px-4 py-3 flex flex-col gap-2.5" style={{ borderTop: LINE, background: 'rgb(var(--hair-rgb, 255 255 255) / 0.015)' }}>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-[12.5px] min-w-0" style={{ color: MUTED }}>
+                        {o.pay_via === 'desk' && 'Pays at the desk'}
+                        {o.pay_via === 'paymongo' && 'PayMongo'}
+                        {o.pay_via === 'transfer' && `${o.method_label ?? 'Transfer'}, ref ${o.reference ?? ''}`}
+                        {o.status === 'reserved' && o.hold_until && ` · held until ${when(o.hold_until)}`}
+                        {o.close_note && ` · ${o.close_note}`}
+                      </span>
+                      <b className="text-[18px] tabular-nums flex-none" style={{ color: 'var(--color-text-primary)' }}>{formatCurrency(Number(o.total))}</b>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {(o.status === 'reserved' || o.status === 'paid' || o.status === 'refund_requested') && (
+                        <RdButton size="sm" variant={o.status === 'reserved' ? 'primary' : 'secondary'} disabled={b} data-order-hand-over
+                          onClick={() => void run(o, 'shop_order_hand_over', {},
+                            o.status === 'reserved' ? 'Paid in cash and handed over' : 'Handed over')}>
+                          {o.status === 'reserved' ? `Paid ${formatCurrency(Number(o.total))} cash, hand over` : 'Hand over'}
+                        </RdButton>
+                      )}
+                      {o.status === 'pending_confirm' && (
+                        <RdButton size="sm" variant="primary" disabled={b} data-order-confirm
+                          onClick={() => void run(o, 'shop_order_confirm', {}, 'Payment confirmed. The sale is recorded.')}>Payment received</RdButton>
+                      )}
+                      {o.has_proof && <RdButton size="sm" variant="ghost" icon={ImageIcon} onClick={() => void showProof(o)}>Screenshot</RdButton>}
+                      {(o.status === 'reserved' || o.status === 'pending_confirm' || o.status === 'awaiting_payment') && (
+                        <RdButton size="sm" variant="ghost" disabled={b} data-order-decline onClick={() => setAsk({ o, kind: 'decline', note: '' })}>
+                          {o.status === 'pending_confirm' ? 'Decline' : 'Release'}
+                        </RdButton>
+                      )}
+                      {(o.status === 'paid' || o.status === 'refund_requested') && (
+                        <RdButton size="sm" variant={o.status === 'refund_requested' ? 'amber' : 'ghost'} disabled={b} data-order-refund
+                          onClick={() => setAsk({ o, kind: 'refund', note: '' })}>Refund</RdButton>
+                      )}
+                    </div>
+                  </div>
+                </RdCard>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <Modal isOpen={!!ask} onClose={() => setAsk(null)}
         title={ask?.kind === 'refund' ? 'Refund this order' : 'Decline or release this order'}

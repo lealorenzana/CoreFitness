@@ -18,7 +18,7 @@ export function saleReceipt(sale: Sale, gym: GymSettingsRow | null, tendered: nu
     date: when.toLocaleString('en-PH', { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
     status: sale.voidedAt ? { text: 'Voided', tone: 'void' } : { text: 'Paid in cash', tone: 'done' },
     lines: [
-      ...(sale.memberName ? [{ label: 'Member', value: sale.memberName }] : []),
+      ...(sale.buyerName ? [{ label: sale.buyerKind === 'member' ? 'Member' : sale.buyerKind === 'team' ? 'Bought by' : 'Customer', value: sale.buyerName }] : []),
       ...(sale.soldByName ? [{ label: 'Served by', value: sale.soldByName }] : []),
       ...(sale.voidedAt && sale.voidReason ? [{ label: 'Voided because', value: sale.voidReason }] : []),
     ],

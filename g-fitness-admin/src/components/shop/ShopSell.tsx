@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Minus, Plus, Receipt, Search, ShoppingCart, Trash2, UserRound, X } from 'lucide-react';
+import { Clock3, Minus, Plus, Receipt, Search, ShoppingCart, Trash2, UserRound, X } from 'lucide-react';
 import { RdCard, RdButton, EmptyBlock } from '../ui/rd';
 import { formatCurrency } from '../../utils/formatters';
-import { findMembers, type MemberHit, type Product, type Sale } from '../../lib/api/shop';
+import { findMembers, type Buyer, type MemberHit, type Product, type Sale } from '../../lib/api/shop';
 import { realEmail } from '../../lib/api/logins';
 
 const MUTED = 'var(--color-text-muted)';
 const FIELD = { background: 'rgba(255,255,255,0.03)', border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)' };
 const PANEL = { background: 'var(--color-surface)', border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)' };
 const LINE = '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.06)';
+const ROLE: Record<MemberHit['role'], string> = { member: 'Member', trainer: 'Coach', staff: 'Desk', admin: 'Owner' };
 const initialsOf = (name: string) => (name.split(/\s+/).filter((w) => /^\p{L}/u.test(w)).map((w) => w[0]).join('') || name).slice(0, 2).toUpperCase();
 
 /** A product's tile picture: its photo, or its initials on a tint — never a stock image. */
@@ -50,7 +51,7 @@ interface Props {
   owner: boolean;
   busy: boolean;
   /** Records the sale; resolves true when it was recorded (a failure has already said so). */
-  onRecord: (items: { productId: string; qty: number }[], member: MemberHit | null, tendered: number | null) => Promise<boolean>;
+  onRecord: (items: { productId: string; qty: number }[], buyer: Buyer | null, tendered: number | null) => Promise<boolean>;
   onReceipt: (sale: Sale) => void;
   onVoid: (sale: Sale, reason: string) => Promise<boolean>;
   onAddProducts: () => void;
@@ -62,14 +63,15 @@ interface Props {
  * cash and see the change. Prices and stock are the database's — the till only
  * stops you adding more than the shelf has.
  *
- * 2026-10-12: three boxes that hold the screen — the shelf (photo tiles), today's
- * sales under it, and the ticket beside them with Total and Record pinned to its foot.
+ * 2026-12-08 (owner's layout): three columns that hold the screen: today's sales on the left, the shelf
+ * (photo tiles) in the middle, the ticket on the right with Total and Record pinned to its foot.
+ * The buyer can be a member, a coach or desk account, or a guest typed in by name (0319).
  */
 export default function ShopSell({ products, today, owner, busy, onRecord, onReceipt, onVoid, onAddProducts }: Props) {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('All');
-  const [member, setMember] = useState<MemberHit | null>(null);
+  const [member, setMember] = useState<Buyer | null>(null);
   const [memberQ, setMemberQ] = useState('');
   const [hits, setHits] = useState<MemberHit[]>([]);
   const [cash, setCash] = useState('');
@@ -105,7 +107,55 @@ export default function ShopSell({ products, today, owner, busy, onRecord, onRec
 
   return (
     <div className="rd-shop-sell">
-      <div className="rd-shop-left">
+      {/* ── Today at the counter: its own column, newest first ── */}
+      <RdCard className="flex flex-col min-h-0 overflow-hidden rd-shop-today" data-today-sales>
+        <div className="px-4 py-3" style={{ borderBottom: LINE }}>
+          <p className="text-[15px] font-semibold text-white flex items-center gap-2"><Clock3 size={16} /> Today at the counter</p>
+          <p className="text-[12.5px] tabular-nums mt-0.5" style={{ color: MUTED }}>{live.length} {live.length === 1 ? 'sale' : 'sales'}, {formatCurrency(live.reduce((s, x) => s + x.total, 0))}</p>
+        </div>
+        <div className="rd-fit-scroll px-4">
+          {today.length === 0 ? <p className="text-[13px] py-4" style={{ color: MUTED }}>No sales yet today.</p> : today.map((s) => (
+            <div key={s.id} className="py-2.5" style={{ borderBottom: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.045)' }} data-today-sale>
+              <div style={{ opacity: s.voidedAt ? 0.55 : 1 }}>
+                <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+                  <span className="tabular-nums" style={{ color: MUTED }}>{new Date(s.createdAt).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}</span>
+                  <span className="tabular-nums text-white font-semibold text-[13.5px]">{formatCurrency(s.total)}</span>
+                </div>
+                <p className="text-[13px] text-white leading-snug mt-0.5">{s.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}</p>
+                {(s.buyerName || s.voidedAt) && (
+                  <p className="text-[12px] mt-0.5 truncate" style={{ color: s.voidedAt ? '#FBBF24' : MUTED }}>
+                    {s.voidedAt ? `Voided: ${s.voidReason}` : `${s.buyerName}${s.buyerKind === 'guest' ? ' (guest)' : s.buyerKind === 'team' ? ' (team)' : ''}`}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 mt-1.5">
+                <button type="button" onClick={() => onReceipt(s)} aria-label={`Receipt for the ${formatCurrency(s.total)} sale`}
+                  className="h-7 px-2 rounded-lg text-[12px] flex items-center gap-1 hover:bg-white/[0.06]" style={{ color: MUTED }}><Receipt size={13} /> Receipt</button>
+                {!s.voidedAt && (
+                  <RdButton size="sm" variant="ghost" disabled={busy} onClick={() => setVoiding({ id: s.id, reason: '' })}
+                    data-tip="Undo a mistaken sale: today only, before the drawer is closed. The stock goes back; the sale stays listed as voided.">Void</RdButton>
+                )}
+              </div>
+              {voiding?.id === s.id && (
+                <form className="flex flex-col gap-2 mt-2" onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (await onVoid(s, voiding.reason)) setVoiding(null);
+                }}>
+                  <input autoFocus value={voiding.reason} onChange={(e) => setVoiding({ ...voiding, reason: e.target.value })}
+                    placeholder="Why? e.g. rang up twice" aria-label="Why is this sale voided"
+                    className="w-full h-9 px-3 rounded-lg text-[13px] text-white outline-none" style={FIELD} />
+                  <span className="flex gap-2">
+                    <RdButton size="sm" variant="amber" type="submit" disabled={busy || !voiding.reason.trim()}>Void sale</RdButton>
+                    <RdButton size="sm" variant="ghost" type="button" onClick={() => setVoiding(null)}>Keep it</RdButton>
+                  </span>
+                </form>
+              )}
+            </div>
+          ))}
+          <p className="text-[11.5px] py-2.5" style={{ color: MUTED }}>A void puts the stock back and takes the sale out of the drawer. Only today&rsquo;s sales, before the drawer is closed.</p>
+        </div>
+      </RdCard>
+
         {/* ── The shelf: find, filter, tap in ── */}
         <RdCard className="flex flex-col min-h-0 overflow-hidden rd-shop-shelf" data-shelf>
           <div className="flex items-center gap-2.5 flex-wrap px-4 py-3" style={{ borderBottom: LINE }}>
@@ -168,48 +218,6 @@ export default function ShopSell({ products, today, owner, busy, onRecord, onRec
           </div>
         </RdCard>
 
-        {/* ── Today at the counter ── */}
-        <RdCard className="flex flex-col min-h-0 overflow-hidden rd-shop-today" data-today-sales>
-          <div className="flex items-center justify-between gap-3 px-4 py-3" style={{ borderBottom: LINE }}>
-            <p className="text-[15px] font-semibold text-white">Today at the counter</p>
-            <p className="text-[12.5px] tabular-nums" style={{ color: MUTED }}>{live.length} {live.length === 1 ? 'sale' : 'sales'} — {formatCurrency(live.reduce((s, x) => s + x.total, 0))}</p>
-          </div>
-          <div className="rd-fit-scroll px-4">
-            {today.length === 0 ? <p className="text-[13px] py-4" style={{ color: MUTED }}>No sales yet today.</p> : today.map((s) => (
-              <div key={s.id} className="py-2" style={{ borderBottom: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.045)' }}>
-                <div className="flex items-center gap-3 text-[13px]" style={{ opacity: s.voidedAt ? 0.55 : 1 }}>
-                  <span className="w-16 tabular-nums" style={{ color: MUTED }}>{new Date(s.createdAt).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}</span>
-                  <span className="flex-1 min-w-0 text-white truncate">
-                    {s.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}
-                    {s.memberName && <span style={{ color: MUTED }}> — {s.memberName}</span>}
-                    {s.voidedAt && <span style={{ color: '#FBBF24' }}> — voided: {s.voidReason}</span>}
-                  </span>
-                  <span className="w-20 text-right tabular-nums text-white font-semibold">{formatCurrency(s.total)}</span>
-                  <button type="button" onClick={() => onReceipt(s)} aria-label={`Receipt for the ${formatCurrency(s.total)} sale`} data-tip="Receipt"
-                    className="w-8 h-8 rounded-lg grid place-items-center hover:bg-white/[0.06]" style={{ color: MUTED }}><Receipt size={14} /></button>
-                  {!s.voidedAt && (
-                    <RdButton size="sm" variant="ghost" disabled={busy} onClick={() => setVoiding({ id: s.id, reason: '' })}
-                      data-tip="Undo a mistaken sale: today only, before the drawer is closed. The stock goes back; the sale stays listed as voided.">Void</RdButton>
-                  )}
-                </div>
-                {voiding?.id === s.id && (
-                  <form className="flex items-center gap-2 mt-2" onSubmit={async (e) => {
-                    e.preventDefault();
-                    if (await onVoid(s, voiding.reason)) setVoiding(null);
-                  }}>
-                    <input autoFocus value={voiding.reason} onChange={(e) => setVoiding({ ...voiding, reason: e.target.value })}
-                      placeholder="Why is it voided? e.g. rang up twice" aria-label="Why is this sale voided"
-                      className="flex-1 h-9 px-3 rounded-lg text-[13px] text-white outline-none" style={FIELD} />
-                    <RdButton size="sm" variant="amber" type="submit" disabled={busy || !voiding.reason.trim()}>Void sale</RdButton>
-                    <RdButton size="sm" variant="ghost" type="button" onClick={() => setVoiding(null)}>Keep it</RdButton>
-                  </form>
-                )}
-              </div>
-            ))}
-            <p className="text-[11.5px] py-2.5" style={{ color: MUTED }}>A void puts the stock back and takes the sale out of the drawer. Only today&rsquo;s sales, before the drawer is closed.</p>
-          </div>
-        </RdCard>
-      </div>
 
       {/* ── The ticket: its own box beside the shelf, so Record is always in reach ── */}
       <RdCard className="flex flex-col min-h-0 overflow-hidden" aria-label="This sale" data-ticket>
@@ -245,33 +253,50 @@ export default function ShopSell({ products, today, owner, busy, onRecord, onRec
             </div>
           )}
 
-          {/* Who is buying: optional, and what it does is said where it is asked. */}
-          <div className="rounded-xl p-3" style={FIELD}>
+          {/* Who is buying: optional; a member, a coach or desk account, or a guest by name (0319). */}
+          <div className="rounded-xl p-3" style={FIELD} data-buyer>
             <p className="text-[13px] font-semibold text-white flex items-center gap-1.5"><UserRound size={14} /> Who is buying? <span className="font-normal" style={{ color: MUTED }}>(optional)</span></p>
             {member ? (
-              <div className="flex items-center gap-2 mt-2">
-                {member.photoUrl ? <img src={member.photoUrl} alt="" className="w-8 h-8 rounded-full object-cover" /> : <span className="w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-bold" style={{ background: 'rgba(124,58,237,0.25)', color: '#C4B5FD' }}>{member.name.slice(0, 1)}</span>}
-                <span className="flex-1 min-w-0 text-[13px] text-white truncate">{member.name}</span>
-                <button type="button" aria-label="Not a member sale" onClick={() => setMember(null)} style={{ color: MUTED }}><X size={15} /></button>
+              <div className="flex items-center gap-2 mt-2" data-buyer-picked={member.kind}>
+                <span className="w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-bold" style={{ background: 'var(--color-primary)', color: '#fff' }}>{initialsOf(member.name)}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[13px] text-white truncate">{member.name}</span>
+                  <span className="block text-[11.5px]" style={{ color: MUTED }}>{member.kind === 'member' ? 'Member' : member.kind === 'team' ? 'Coach or desk' : 'Guest, not a member'}</span>
+                </span>
+                <button type="button" aria-label="Remove the buyer" onClick={() => setMember(null)} style={{ color: MUTED }}><X size={15} /></button>
               </div>
             ) : (
               <div className="relative mt-2">
-                <input value={memberQ} onChange={(e) => setMemberQ(e.target.value)} placeholder="Type a member's name or email" aria-label="Who is buying"
+                <input value={memberQ} onChange={(e) => setMemberQ(e.target.value)} placeholder="Name of a member, coach or guest" aria-label="Who is buying"
                   className="w-full h-10 px-3 rounded-lg text-[13px] text-white outline-none" style={{ background: 'var(--color-surface)', border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)' }} />
-                {hits.length > 0 && memberQ.trim().length >= 2 && (
+                {memberQ.trim().length >= 2 && (
                   <div className="absolute left-0 right-0 top-11 z-10 rounded-lg overflow-hidden shadow-xl" style={PANEL} role="listbox">
                     {hits.map((m) => (
                       <button key={m.id} type="button" role="option" aria-selected={false} className="flex w-full items-center gap-2 text-left px-3 py-2 hover:bg-white/5"
-                        onClick={() => { setMember(m); setMemberQ(''); setHits([]); }}>
-                        <span className="text-[13px] text-white">{m.name}</span>
-                        {realEmail(m.email) && <span className="text-[11.5px] truncate" style={{ color: MUTED }}>{realEmail(m.email)}</span>}
+                        onClick={() => { setMember({ kind: m.role === 'member' ? 'member' : 'team', id: m.id, name: m.name }); setMemberQ(''); setHits([]); }}>
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-[13px] text-white truncate">{m.name}</span>
+                          {realEmail(m.email) && <span className="block text-[11.5px] truncate" style={{ color: MUTED }}>{realEmail(m.email)}</span>}
+                        </span>
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full flex-none" style={{ background: 'rgb(var(--hair-rgb, 255 255 255) / 0.06)', color: 'var(--color-text-secondary)' }}>{ROLE[m.role]}</span>
                       </button>
                     ))}
+                    <button type="button" role="option" aria-selected={false} data-buyer-guest className="flex w-full items-center gap-2 text-left px-3 py-2 hover:bg-white/5"
+                      style={{ borderTop: hits.length ? LINE : undefined }}
+                      onClick={() => { setMember({ kind: 'guest', name: memberQ.trim().slice(0, 80) }); setMemberQ(''); setHits([]); }}>
+                      <Plus size={14} style={{ color: MUTED }} />
+                      <span className="text-[13px] text-white truncate">Use &ldquo;{memberQ.trim().slice(0, 40)}&rdquo; as a guest</span>
+                    </button>
                   </div>
                 )}
               </div>
             )}
-            <p className="text-[11.5px] mt-2" style={{ color: MUTED }}>Links the sale to their account: it shows on their profile under Shop purchases. Leave it empty for a walk-in.</p>
+            <p className="text-[11.5px] mt-2" style={{ color: MUTED }} data-buyer-explain>
+              {member?.kind === 'member' ? 'The sale shows on their profile under Shop purchases and earns their shop points.'
+                : member?.kind === 'team' ? 'Their name is on the sale and its receipt. Coaches and desk accounts earn no member points.'
+                : member?.kind === 'guest' ? 'Not a member: the name is kept on this sale and its receipt only, never as an account.'
+                : 'A member gets it on their profile. A coach or a guest is named on the sale and receipt only. Leave it empty for a walk in.'}
+            </p>
           </div>
         </div>
 

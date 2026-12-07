@@ -1,5 +1,17 @@
 # Roadmap and migration history
 
+**Shop redesign and who is buying, 0319 (2026-12-08, owner's layouts).** `0319_shop_buyers.sql` is **not yet pasted**.
+**Sell** is three columns: Today at the counter (its own full height column) | the shelf | the ticket. **Who is buying**
+now finds members, coaches, desk and owner accounts (labelled), or takes any typed name as a guest: a member stays
+`member_id` (their profile, their shop points, 0159 reads only that column); a coach or desk account is `buyer_id`
+(named on the sale and receipt, no member points); a guest is `buyer_name` (the sale and receipt only, never an
+account). One at most (`shop_sales_one_buyer_check`); `record_sale()` gained `p_buyer`, `p_buyer_name`. Until 0319 is
+pasted the app reads sales the old way (`readSales` falls back), but naming a coach or a guest fails. **Orders** are
+tickets with each product's photo, quantity and line total. **Sales** is the owner's mock-up: five equal totals
+(Average sale added), Best sellers | Every sale (both paged to what fits) | a right column of sales by day, who buys and
+by category; a sale and a best seller each open a `FloatingWindow`. Checks: `scripts/sql/shop.mjs` section 6,
+`admin-shop-check.js` (columns, coach and guest buyer, five totals, both windows).
+
 **The drawer after a close, and Payments' settings, 0318 (2026-12-08, owner).** `0318_drawer_after_close.sql` is **not yet
 pasted**. Before it every gym carried the whole count into tomorrow (0271) and a gym with a change fund recorded the owner's
 collection by hand each night. Now the owner picks (`gym_settings.drawer_after_close`): **Keep it all** (the default, so

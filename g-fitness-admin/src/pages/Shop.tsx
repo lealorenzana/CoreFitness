@@ -100,9 +100,9 @@ export default function Shop() {
           onAddProducts={() => { setTab('products'); setForm(null); }}
           onReceipt={(sale) => setReceipt({ sale, tendered: null })}
           onVoid={(s, reason) => run(() => voidSale(s.id, reason), 'Sale voided; the stock is back')}
-          onRecord={async (items, member, tendered) => {
+          onRecord={async (items, buyer, tendered) => {
             let id: string | null = null;
-            const ok = await run(async () => { id = await recordSale(items, member?.id ?? null); }, 'Cash sale recorded');
+            const ok = await run(async () => { id = await recordSale(items, buyer); }, 'Cash sale recorded');
             if (ok && id) {
               // The receipt is the sale as the database recorded it — its prices, not the till's.
               const fresh = (await salesOn(todayKey())).find((s) => s.id === id);
@@ -112,7 +112,7 @@ export default function Shop() {
           }} />
       )}
 
-      {tab === 'orders' && <ShopOrders onChanged={() => void load()} />}
+      {tab === 'orders' && <ShopOrders products={products} onChanged={() => void load()} />}
 
       {tab === 'products' && (
         <ShopProducts products={products} owner={owner} busy={busy} form={form} setForm={setForm} stockFor={stockFor} setStockFor={setStockFor}
@@ -128,7 +128,7 @@ export default function Shop() {
           onToggle={(p) => void run(() => saveProduct({ ...p, active: !p.active }), p.active ? `${p.name} retired, past sales keep it` : `${p.name} is back on sale`)} />
       )}
 
-      {tab === 'sales' && <ShopSales refresh={refresh} onReceipt={(sale) => setReceipt({ sale, tendered: null })} />}
+      {tab === 'sales' && <ShopSales refresh={refresh} products={products} onReceipt={(sale) => setReceipt({ sale, tendered: null })} />}
 
       {receipt && (
         <ReceiptSheet doc={saleReceipt(receipt.sale, gym, receipt.tendered)} filename={`Receipt-${saleNo(receipt.sale.id)}`} onClose={() => setReceipt(null)} />
