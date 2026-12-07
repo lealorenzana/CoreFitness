@@ -20,6 +20,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { feelLikeAnApp } from './lib/appFeel';
 import { refreshPushKey } from './lib/api/push';
 import './lib/outboxSenders';
+import { saveScreensInBackground } from './lib/offlineWarmup';
 
 // Registers the service worker and reloads onto a new deploy — see appUpdate.ts.
 keepAppUpdated();
@@ -29,6 +30,9 @@ installErrorReporter('member');
 forgetGymWhenAccountChanges();
 // No browser long-press menu on pictures — see appFeel.ts.
 feelLikeAnApp();
+
+// The main screens saved on the phone while there is signal — see offlineWarmup.ts.
+saveScreensInBackground();
 
 // Light or dark before the first paint: the device's setting until the account's choice is read (0234).
 applyColorMode();
