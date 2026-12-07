@@ -676,7 +676,9 @@ function MembershipTab({ detail, onRefresh, focus = null }: { detail: MemberDeta
       <Section title="Current membership">
         {current ? (
           <div className="py-3" style={{ borderBottom: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)' }}>
-            <div className="flex items-start justify-between gap-3">
+            {/* One bordered box, each part divided by a line (owner, 2026-12-07): the plan, its dates, this term. */}
+            <div className="md-cm" data-current-membership>
+            <div className="md-cm-head flex items-start justify-between gap-3">
               <div>
                 <p className="text-base font-bold text-white">{current.membership_plans?.name ?? 'Unknown plan'}</p>
                 <p className="text-[11px] mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
@@ -689,7 +691,7 @@ function MembershipTab({ detail, onRefresh, focus = null }: { detail: MemberDeta
               <Badge variant={MEMBERSHIP_BADGE[current.status]}>{current.status}</Badge>
             </div>
 
-            <div className="grid grid-cols-3 gap-x-6 gap-y-4 mt-3">
+            <div className="md-cells" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
               <MiniStat label="Started" value={current.start_date ? formatDate(current.start_date) : 'not started'} />
               {/* A null expiry means two different things (0024) and the two must
                   not share a dash: a lifetime plan, or a membership never paid for. */}
@@ -705,12 +707,12 @@ function MembershipTab({ detail, onRefresh, focus = null }: { detail: MemberDeta
 
             {/* The same four figures the member sees under You → This term so far. */}
             {detail.termUse && current.status !== 'frozen' && (
-              <div className="mt-3">
-                <p className="text-[12px] mb-1.5" style={{ color: 'var(--color-text-muted)' }}>
+              <div>
+                <p className="md-cm-sub">
                   This term so far · {detail.termUse.elapsedDays} day{detail.termUse.elapsedDays === 1 ? '' : 's'} in
                   {' '}· came in on {Math.round((detail.termUse.visitDays / detail.termUse.elapsedDays) * 100)}% of days
                 </p>
-                <div className="grid grid-cols-4 gap-x-6 gap-y-4">
+                <div className="md-cells" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
                   <MiniStat label="Visit days" value={String(detail.termUse.visitDays)} />
                   <MiniStat label="Classes" value={String(detail.termUse.classes)} />
                   <MiniStat label="1-on-1" value={String(detail.termUse.sessions)} />
@@ -718,6 +720,7 @@ function MembershipTab({ detail, onRefresh, focus = null }: { detail: MemberDeta
                 </div>
               </div>
             )}
+            </div>
 
             <div className="flex flex-wrap items-center gap-2 mt-4 pt-3" style={{ borderTop: '1px solid var(--color-border)' }}>
               <Button size="sm" variant="secondary" disabled={busy} onClick={() => setShowPayment((v) => !v)}>
