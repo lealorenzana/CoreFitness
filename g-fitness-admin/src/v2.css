@@ -1263,3 +1263,12 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 /* The Members table scrolls with no bar showing (owner, 2026-12-07); the pager says where you are. */
 [data-members-table] .a-scroll { scrollbar-width: none; }
 [data-members-table] .a-scroll::-webkit-scrollbar { display: none; }
+/* Member requests window (owner, 2026-12-07): a plain list, a line between requests, no amber cards. */
+[data-requests-window] .att { gap: 0 !important; padding: 0 !important; }
+[data-requests-window] .att > div { gap: 0 !important; }
+[data-requests-window] .a-card { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  border-bottom: 1px solid var(--color-border) !important; padding: 14px 20px !important; }
+[data-requests-window] .att > :last-child > .a-card:last-child, [data-requests-window] .att > .a-card:last-child { border-bottom: 0 !important; }
+[data-requests-window] .a-card svg:first-child { color: var(--color-text-muted) !important; }
+[data-requests-window] .a-card b { font-weight: 600; }
+[data-requests-window] .att > p.a-sub { padding: 16px 20px; }
