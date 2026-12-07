@@ -163,6 +163,22 @@ async (page) => {
   let t = await text();
   out.push('ready: ' + grab(t, 'Ready to collect', 90));
   await page.screenshot({ path: 'shots/admin-rewards.png' });
+  // The owner's layout (2026-12-08): three totals over the section, the right column's three boxes from the top, no picture, no page scroll.
+  const rw = await page.evaluate(() => {
+    const r = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return { t: Math.round(b.top), b: Math.round(b.bottom), l: Math.round(b.left) }; };
+    const m = document.querySelector('main');
+    return { tiles: document.querySelectorAll('.rw-tiles > *').length, tilesBox: r('.rw-tiles'), rail: r('.rw-rail'), month: r('[data-rail-month]'), low: r('[data-rail-low]'), list: r('[data-requests]'),
+      banner: document.querySelectorAll('.v3-banner').length, scroll: !!m && m.scrollHeight > m.clientHeight + 1 };
+  });
+  out.push('layout: ' + (rw.tiles === 3 && rw.rail && rw.tilesBox && Math.abs(rw.rail.t - rw.tilesBox.t) < 2 && rw.month && rw.low && rw.list && Math.abs(rw.low.b - rw.list.b) < 3
+    && rw.banner === 0 && !rw.scroll ? 'yes' : 'WRONG ' + JSON.stringify(rw)));
+  await page.locator('[data-rail-out]').click();
+  await page.waitForTimeout(400);
+  out.push('out of stock opens the catalogue: ' + (/tab=catalogue/.test(page.url()) ? 'yes' : 'WRONG ' + page.url()));
+  await page.locator('[data-catalogue] button', { hasText: /^All/ }).first().click();
+  await page.waitForTimeout(200);
+  await page.getByRole('tab', { name: 'Requests' }).click();
+  await page.waitForTimeout(300);
   // The catalogue is its own tab (2026-10-04); demand shows there.
   await page.getByRole('tab', { name: 'Catalogue' }).click();
   await page.waitForTimeout(400);
