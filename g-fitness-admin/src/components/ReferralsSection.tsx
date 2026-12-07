@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ChevronRight, Gift, HelpCircle, Trophy, UserPlus } from 'lucide-react';
+import { ArrowRight, ChevronRight, Gift, HelpCircle, Settings2, Trophy, UserPlus } from 'lucide-react';
 import { RdCard, RdButton, Pill, EmptyBlock, StatTile, FilterChips, SearchField, RdTable, Tr, Td, FitBody, RailCard, Initials } from './ui/rd';
 import DetailSheet, { SheetRow } from './ui/DetailSheet';
 import { supabase } from '../lib/supabaseClient';
@@ -231,6 +231,10 @@ export default function ReferralsSection() {
               : 'Your gym runs no points, so a friend’s first payment earns the desk rewards below instead.'}
           </p>
         </div>
+        {pointsOn && owner && (
+          <button type="button" className="a-btn ghost sm" onClick={() => navigate('/rewards?tab=earning')} data-referral-settings
+            data-tip="Change how many points the member and the friend get"><Settings2 size={15} />Reward settings</button>
+        )}
         <button type="button" className="a-btn ghost sm" aria-label="How a referral is counted" data-tip={howCounted} data-referral-how
           style={{ width: 32, height: 32, padding: 0, justifyContent: 'center', borderRadius: 999 }}><HelpCircle size={16} /></button>
       </div>
