@@ -52,3 +52,9 @@
   .att .pl-renew, .att .pl-shell, .att .pl-tiles { grid-column: 1; grid-row: auto; }
   .att .pl-renew-list { overflow: visible; }
 }
+
+/* The plan list and the editor sit in their own containers (owner, 2026-12-08), like the totals and Renewals. */
+.att .pl-shell { gap: 14px; }
+.att .pl-shell > .ya-nav { border: 1px solid var(--a-border); border-radius: 14px; background: var(--a-surface); padding: 12px 8px 10px 10px; }
+.att .pl-shell > .ya-main { border: 1px solid var(--a-border); border-radius: 14px; background: var(--a-surface); padding: 14px 16px 16px; }
+.att .pl-shell > .ya-main .pl-top { background: var(--a-surface); }

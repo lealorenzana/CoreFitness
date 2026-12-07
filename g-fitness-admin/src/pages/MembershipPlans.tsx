@@ -387,13 +387,13 @@ export default function MembershipPlans() {
             {/* Who is on what, over the plans themselves. */}
             <div className="pl-mix" data-plan-mix>
               <div className="a-stack">
-                {paidNow.length > 0 && <i style={{ flex: paidNow.length, background: 'var(--a-p400, #a78bfa)' }} />}
-                {freeNow.length > 0 && <i style={{ flex: freeNow.length, background: '#5eead4' }} />}
-                {trialNow.length > 0 && <i style={{ flex: trialNow.length, background: 'var(--a-amber, #f59e0b)' }} />}
+                {paidNow.length > 0 && <i style={{ flex: paidNow.length, background: 'var(--color-primary)' }} />}
+                {freeNow.length > 0 && <i style={{ flex: freeNow.length, background: 'var(--color-primary-300)' }} />}
+                {trialNow.length > 0 && <i style={{ flex: trialNow.length, background: 'var(--color-secondary)' }} />}
                 {otherNow > 0 && <i style={{ flex: otherNow, background: '#52525b' }} />}
               </div>
               <div className="a-legend">
-                <span><span className="a-dot v" />Paid {paidNow.length}</span><span><span className="a-dot" style={{ background: '#5eead4' }} />Free {freeNow.length}</span><span><span className="a-dot a" />Trial {trialNow.length}</span>
+                <span><span className="a-dot" style={{ background: 'var(--color-primary)' }} />Paid {paidNow.length}</span><span><span className="a-dot" style={{ background: 'var(--color-primary-300)' }} />Free {freeNow.length}</span><span><span className="a-dot" style={{ background: 'var(--color-secondary)' }} />Trial {trialNow.length}</span>
               </div>
             </div>
             {onSale.map((p) => {

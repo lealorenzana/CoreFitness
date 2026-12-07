@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Receipt, Tag, Wallet, ShoppingBag, Hourglass, Download, CalendarRange, Search } from 'lucide-react';
+import { BarChart3, Receipt, Tag, Wallet, ShoppingBag, Hourglass, Download, CalendarRange, Search, Crown } from 'lucide-react';
 import Popover from '../components/ui/Popover';
 import DatePicker from '../components/ui/DatePicker';
 import { Pager } from './attendance/parts';
 import './attendance/att.css';
+import './revenue.css';
 import { moduleOn, useGymModules } from '../hooks/useGymModules';
 import { usePaged } from '../hooks/usePaged';
 import { useFitRows } from '../hooks/useFitRows';
+import { useBoxRows } from '../hooks/useBoxRows';
 import { salesBetween, type Sale } from '../lib/api/shop';
 import { listMemberships } from '../lib/api/memberships';
 import { listPlans } from '../lib/api/membershipPlans';
@@ -23,7 +25,8 @@ interface PaymentLite { id: string; amount: number; status: 'completed' | 'pendi
   plan_name: string | null; plan_id: string | null; notes: string | null; member_profiles: { profiles: { first_name: string; last_name: string } | null } | null }
 interface PassLite { id: string; visit_day: string; visited_at: string; kind: string; amount: number; method: string; guests: { name: string } | null }
 
-const COLOR: Record<Kind, string> = { membership: 'var(--color-primary)', shop: '#5eead4', pass: '#f59e0b' };
+// The gym's own two colours (owner, 2026-12-08): no fixed teal or amber, so every theme reaches the charts.
+const COLOR: Record<Kind, string> = { membership: 'var(--color-primary)', shop: 'var(--color-primary-300)', pass: 'var(--color-secondary)' };
 const KIND_WORD: Record<Kind, string> = { membership: 'Memberships', shop: 'Shop', pass: 'Day passes' };
 const PASS_WORD: Record<string, string> = { day: 'Day pass', pack5: '5-visit pack', pack10: '10-visit pack' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -165,18 +168,32 @@ export default function Revenue() {
     for (const s of sales) if (s.saleDay >= range.from && s.saleDay <= range.to) for (const i of s.items) {
       const r = m.get(i.name) ?? { qty: 0, revenue: 0 }; r.qty += i.qty; r.revenue += i.qty * i.unitPrice; m.set(i.name, r);
     }
-    return [...m.entries()].sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 3);
+    return [...m.entries()].sort((a, b) => b[1].revenue - a[1].revenue);
   })();
 
   const shown = now.filter((x) => (kind === 'all' || x.kind === kind)
     && (!search.trim() || `${x.who} ${x.what} ${x.receipt ?? ''}`.toLowerCase().includes(search.trim().toLowerCase())));
-  const { ref: fitRef, perPage } = useFitRows(6);
+  const { ref: fitRef, perPage } = useFitRows(8);
+  // Top payers (owner's layout, 2026-12-08): who paid the most in the period, members and named shop buyers.
+  const payers = (() => {
+    const m = new Map<string, { n: number; total: number }>();
+    for (const x of now) if (x.kind !== 'pass' && x.who && x.who !== 'Counter sale') {
+      const r = m.get(x.who) ?? { n: 0, total: 0 }; r.n++; r.total += x.amount; m.set(x.who, r);
+    }
+    return [...m.entries()].sort((a, b) => b[1].total - a[1].total);
+  })();
+  const { ref: payRef, per: payPer } = useBoxRows(46, 5);
+  const payersPaged = usePaged(payers, payPer);
+  const { ref: bestRef, per: bestPer } = useBoxRows(56, 3, 1);
+  const bestPaged = usePaged(best, bestPer);
+  // Average a day: the period's total over its days so far (a period ending in the future counts to today).
+  const daysSoFar = Math.max(1, Math.round((new Date(`${[range.to, today].sort()[0]}T00:00:00`).getTime() - new Date(`${range.from}T00:00:00`).getTime()) / 86400000) + 1);
   const paged = usePaged(shown, perPage);
 
   const exportPeriod = () => exportToCSV(shown.map((x) => ({ 'Paid on': x.day, Member: x.who, For: x.what, How: x.how, Amount: x.amount, Receipt: x.receipt ?? '' })), `revenue-${range.from}-to-${range.to}`);
   const exportYear = () => exportToCSV(byMonth.map((b) => ({ Month: `${MONTHS[b.i]} ${year}`, Memberships: b.membership, Shop: b.shop, 'Day passes': b.pass, Total: b.all })), `revenue-${year}`);
   const kinds: Kind[] = ['membership', ...(shopOn ? ['shop' as Kind] : []), 'pass'];
-  const colors = ['var(--a-p400)', '#5eead4', 'var(--a-amber)', '#52525b', '#f472b6'];
+  const colors = ['var(--color-primary)', 'var(--color-primary-300)', 'var(--color-secondary)', 'var(--color-primary-700)', 'var(--color-secondary-300)'];
   const howTotal = byHow.reduce((s, [, v]) => s + v, 0);
 
   return (
@@ -207,43 +224,46 @@ export default function Revenue() {
         </div>
       </Popover>
 
-      <div className="a-grid" style={{ gridTemplateColumns: `1.3fr repeat(${kinds.length + 1}, minmax(0, 1fr))`, flex: 'none' }} data-revenue-tiles>
-        <div className="a-card glow" style={{ padding: '12px 16px' }}>
+      {payments === 'failed' && <div className="a-hint" style={{ flex: 'none' }}><Receipt size={14} /><span>The payments could not be loaded: a connection problem, not an empty ledger. Reload to try again.</span></div>}
+
+      {/* The owner's layout (2026-12-08): totals over the chart and the payments, Coming in 30 days over the right
+          column; Month by month and Top payers on the left, every payment the whole height in the middle. */}
+      <div className="rv-grid">
+        <div className="rv-tiles" data-revenue-tiles>
+        <div className="a-card glow" style={{ padding: '12px 16px', order: 0 }}>
           <div className="a-lbl">Collected in {range.name}</div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
             <div className="a-num" style={{ fontSize: 32 }}>{payments === null ? '…' : peso(total)}</div>
             <span className="a-sub">{change == null ? (prevTotal === 0 && total > 0 ? `nothing in ${before.name}` : '') : <><span className={change >= 0 ? 'a-up' : 'a-dn'}>{change >= 0 ? '▲' : '▼'} {Math.abs(change)}%</span> vs {before.name}</>}</span>
           </div>
         </div>
-        {kinds.map((k) => {
+        {kinds.map((k, ki) => {
           const xs = now.filter((x) => x.kind === k);
           return (
-            <div key={k} className="a-card" style={{ padding: '12px 14px' }}>
+            <div key={k} className="a-card" style={{ padding: '12px 14px', order: ki === 0 ? 1 : 3 }}>
               <div className="a-lbl"><span className="a-dot" style={{ background: COLOR[k] }} /> {KIND_WORD[k]}</div>
               <div className="a-num" style={{ fontSize: 22 }}>{peso(sum(xs))}</div>
               <div className="a-sub">{k === 'shop' ? `${sales.filter((s) => s.saleDay >= range.from && s.saleDay <= range.to).reduce((n, s) => n + s.items.reduce((a, i) => a + i.qty, 0), 0)} items` : k === 'pass' ? `${xs.length} walk-in${xs.length === 1 ? '' : 's'}` : `${xs.length} payment${xs.length === 1 ? '' : 's'}`}</div>
             </div>
           );
         })}
-        <div className="a-card" style={{ padding: '12px 14px', borderColor: 'var(--a-warn-line, #3e310f)' }}>
+        <div className="a-card" style={{ padding: '12px 14px', order: 2 }} data-revenue-average>
+          <div className="a-lbl">Average a day</div>
+          <div className="a-num" style={{ fontSize: 22 }}>{payments === null ? '…' : peso(total / daysSoFar)}</div>
+          <div className="a-sub">{now.length} payment{now.length === 1 ? '' : 's'} over {daysSoFar} day{daysSoFar === 1 ? '' : 's'}</div>
+        </div>
+        </div>
+        <div className="a-card rv-coming" style={{ padding: '12px 14px', borderColor: 'var(--a-warn-line, #3e310f)' }} data-revenue-coming>
           <div className="a-lbl" style={{ color: 'var(--a-a300)' }}>Coming in 30 days</div>
           <div className="a-num" style={{ fontSize: 22 }}>{coming ? peso(coming.due) : '…'}</div>
           <div className="a-sub">{coming ? `${coming.n} renewal${coming.n === 1 ? '' : 's'}, if all renew` : ''}</div>
         </div>
-      </div>
 
-      {payments === 'failed' && <div className="a-hint" style={{ flex: 'none' }}><Receipt size={14} /><span>The payments could not be loaded: a connection problem, not an empty ledger. Reload to try again.</span></div>}
-
-      <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 340px', flex: 1 }}>
-        <div className="a-grid" style={{ gridTemplateRows: 'minmax(0, 1.1fr) minmax(0, 1fr)' }}>
-          <div className="a-card" data-month-bars>
+          <div className="a-card rv-month" data-month-bars>
             <div className="a-ct"><h3><BarChart3 size={16} />Month by month</h3>
-              <div className="a-legend">
-                {kinds.map((k) => <span key={k}><span className="a-dot" style={{ background: COLOR[k] }} />{KIND_WORD[k]}</span>)}
-                <select className="a-chip" value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Year">
-                  {[thisYear, thisYear - 1, thisYear - 2].map((y) => <option key={y} value={y}>{y}</option>)}
-                </select>
-              </div>
+              <select className="a-chip" value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Year">
+                {[thisYear, thisYear - 1, thisYear - 2].map((y) => <option key={y} value={y}>{y}</option>)}
+              </select>
             </div>
             <div className="a-bars">
               {byMonth.map((b) => {
@@ -263,13 +283,39 @@ export default function Revenue() {
                 );
               })}
             </div>
-            <div className="a-sub" style={{ paddingTop: 8 }}>Click a month to see its payments. Bars count money by the day it was paid, not the day it was recorded.</div>
+            <div className="a-legend" style={{ paddingTop: 8 }}>
+              {kinds.map((k) => <span key={k}><span className="a-dot" style={{ background: COLOR[k] }} />{KIND_WORD[k]}</span>)}
+            </div>
+            <div className="a-sub" style={{ paddingTop: 4 }}>Click a month to see its payments. Bars count money by the day it was paid, not the day it was recorded.</div>
           </div>
 
-          <div className="a-card" data-revenue-payments>
+          <div className="a-card rv-payers" data-top-payers>
+            <div className="a-ct"><h3><Crown size={16} />Top payers</h3><small>{range.name}</small></div>
+            <div className="a-scroll grow" ref={payRef} style={{ overflow: 'hidden' }}>
+              {payers.length === 0 ? <p className="a-sub" style={{ padding: '10px 0' }}>{payments === null ? 'Loading…' : `Nobody named paid in ${range.name}.`}</p>
+                : payersPaged.visible.map(([who, r]) => {
+                  const i = payers.findIndex(([w]) => w === who);
+                  return (
+                    <div key={who} className="a-row" style={{ height: 46 }} data-payer-row>
+                      <span className={`a-rank ${i === 0 ? 'g' : ''}`}>{i + 1}</span>
+                      <div className="t"><b className="truncate">{who}</b><small>{r.n} payment{r.n === 1 ? '' : 's'}</small></div>
+                      <b>{peso(r.total)}</b>
+                    </div>
+                  );
+                })}
+            </div>
+            {payers.length > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
+                <span className="a-sub">{(payersPaged.page - 1) * payersPaged.perPage + 1} to {Math.min(payersPaged.total, payersPaged.page * payersPaged.perPage)} of {payersPaged.total}</span>
+                <Pager page={payersPaged.page} pages={payersPaged.totalPages} onPage={payersPaged.setPage} />
+              </div>
+            )}
+          </div>
+
+          <div className="a-card rv-payments" data-revenue-payments>
             <div className="a-ct"><h3><Receipt size={16} />Payments in {range.name}</h3>
               <div style={{ display: 'flex', gap: 6 }}>
-                <label className="a-input" style={{ padding: '6px 10px', fontSize: 12, width: 200 }}><Search size={14} />
+                <label className="a-input" style={{ padding: '6px 10px', fontSize: 12, width: 170 }}><Search size={14} />
                   <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Member or receipt…" aria-label="Search payments" /></label>
                 <select className={`a-chip ${kind !== 'all' ? 'on' : ''}`} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} aria-label="Kind">
                   <option value="all">All kinds</option>{kinds.map((k) => <option key={k} value={k}>{KIND_WORD[k]}</option>)}
@@ -294,16 +340,15 @@ export default function Revenue() {
                 </table>
               )}
             </div>
-            {paged.totalPages > 1 && (
+            {shown.length > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
-                <span className="a-sub">{(paged.page - 1) * paged.perPage + 1}–{Math.min(paged.total, paged.page * paged.perPage)} of {paged.total}</span>
+                <span className="a-sub">{(paged.page - 1) * paged.perPage + 1} to {Math.min(paged.total, paged.page * paged.perPage)} of {paged.total}</span>
                 <Pager page={paged.page} pages={paged.totalPages} onPage={paged.setPage} />
               </div>
             )}
           </div>
-        </div>
 
-        <div className="a-grid" style={{ alignContent: 'start', overflowY: 'auto' }}>
+        <div className="rv-side">
           <div className="a-card" data-by-plan>
             <div className="a-ct"><h3><Tag size={16} />By plan</h3><small>{range.name}</small></div>
             {byPlan.length === 0 ? <p className="a-sub">No plans yet.</p> : byPlan.slice(0, 5).map(([name, v]) => (
@@ -323,11 +368,20 @@ export default function Revenue() {
             </>)}
           </div>
           {shopOn && (
-            <div className="a-card" data-best-sellers>
+            <div className="a-card rv-best" data-best-sellers>
               <div className="a-ct"><h3><ShoppingBag size={16} />Shop best sellers</h3><button type="button" className="a-btn ghost sm" onClick={() => navigate('/shop')}>Open shop</button></div>
-              {best.length === 0 ? <p className="a-sub">No counter sales in {range.name}.</p> : best.map(([name, r], i) => (
-                <div key={name} className="a-row"><span className={`a-rank ${i === 0 ? 'g' : ''}`}>{i + 1}</span><div className="t"><b>{name}</b><small>{r.qty} sold</small></div><b>{peso(r.revenue)}</b></div>
-              ))}
+              <div className="rv-best-list" ref={bestRef}>
+                {best.length === 0 ? <p className="a-sub">No counter sales in {range.name}.</p> : bestPaged.visible.map(([name, r]) => {
+                  const i = best.findIndex(([n]) => n === name);
+                  return <div key={name} className="a-row" style={{ height: 56 }} data-best-row><span className={`a-rank ${i === 0 ? 'g' : ''}`}>{i + 1}</span><div className="t"><b className="truncate">{name}</b><small>{r.qty} sold</small></div><b>{peso(r.revenue)}</b></div>;
+                })}
+              </div>
+              {best.length > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
+                  <span className="a-sub">{(bestPaged.page - 1) * bestPaged.perPage + 1} to {Math.min(bestPaged.total, bestPaged.page * bestPaged.perPage)} of {bestPaged.total}</span>
+                  <Pager page={bestPaged.page} pages={bestPaged.totalPages} onPage={bestPaged.setPage} />
+                </div>
+              )}
             </div>
           )}
           {pending.length > 0 && (

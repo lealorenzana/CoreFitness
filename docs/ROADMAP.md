@@ -1,5 +1,12 @@
 # Roadmap and migration history
 
+**Revenue in the owner's layout (2026-12-08).** Totals across the chart and the payments (Collected, each kind, and
+**Average a day**, the total over the period's days so far), Coming in 30 days over the right column. Month by month and
+**Top payers** (members and named shop buyers, paged) on the left; Payments the whole height in the middle; By plan, How
+they paid and Shop best sellers (every product now, paged to what fits) on the right, with no scrolling. Revenue's and
+the Plans mix bar's colours are the gym's own (`--color-primary`, `--color-primary-300`, `--color-secondary`), never a
+fixed teal or amber. Plans' list and editor sit in their own containers (`plans.css`).
+
 **Plans in the owner's layout (2026-12-08).** Plans on sale: five totals across the list and the editor (Members on a
 paid plan, **Collected this month** by `paid_on`, Monthly value, **Most chosen plan**, Trials that became paid); the
 Paid/Free/Trial bar sits over the plan list; **Renewals** runs the whole height on the right: Next 7 days or **Ended, not
