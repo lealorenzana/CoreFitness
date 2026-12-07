@@ -67,48 +67,46 @@ export default function PackageCancelDecision({ request, ending, names, onClose,
       confirmLabel={busy ? 'Saving…' : declining ? 'Decline request' : 'Cancel package and record refund'}
       cancelLabel="Back" onConfirm={() => void submit()}
       confirmDisabled={busy || (declining ? note.trim() === '' : badAmount)}>
-      <div className="space-y-4" data-package-cancel-decision>
+      <div className="pcd" data-package-cancel-decision>
         {request && (
-          <div className="rounded-lg border px-3.5 py-3 text-sm" style={{ borderColor: 'var(--color-border)' }}>
-            <p style={{ color: 'var(--color-text-primary)' }}><b>Reason:</b> {request.reason}</p>
-            {request.note && <p className="mt-1" style={{ color: 'var(--color-text-secondary)' }}>{request.note}</p>}
-            <p className="mt-1 text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-              Asked {new Date(request.createdAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })}. The package keeps running until you decide.
-            </p>
-          </div>
+          <dl className="pcd-sum">
+            <div><dt>Reason</dt><dd>{request.reason}</dd></div>
+            {request.note && <div><dt>In their words</dt><dd>{request.note}</dd></div>}
+            <div><dt>Asked</dt><dd>{new Date(request.createdAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })} · the package keeps running until you decide</dd></div>
+            {price > 0 && <div><dt>Paid</dt><dd>{peso(price)}{direct ? ` to ${coach}` : ' at the desk'}</dd></div>}
+          </dl>
         )}
         {request && (
-          <div className="flex gap-2" role="radiogroup" aria-label="Your decision">
+          <div className="pcd-seg" role="radiogroup" aria-label="Your decision">
             {[false, true].map((d) => (
               <button key={String(d)} type="button" role="radio" aria-checked={declining === d} disabled={busy}
-                onClick={() => setDeclining(d)} className="h-9 flex-1 rounded-lg border text-xs font-semibold"
-                style={{ borderColor: declining === d ? 'var(--color-primary)' : 'var(--color-border)', color: declining === d ? 'var(--color-primary)' : 'var(--color-text-secondary)' }}>
+                onClick={() => setDeclining(d)} data-on={declining === d || undefined}>
                 {d ? 'Decline' : 'Approve'}
               </button>
             ))}
           </div>
         )}
         {!declining && (
-          <label className="block">
-            <span className="block text-sm font-medium" style={{ color: 'var(--color-text-primary)' }}>Refund to give back (₱)</span>
-            <input inputMode="decimal" value={refund} disabled={busy} data-refund-amount
-              onChange={(e) => setRefund(e.target.value.replace(/[^0-9.]/g, ''))}
-              className="mt-1.5 w-40 rounded-lg border px-3 py-2 text-sm"
-              style={{ borderColor: badAmount ? 'var(--color-warning, #d97706)' : 'var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text-primary)' }} />
-            <span className="block text-xs mt-1" style={{ color: 'var(--color-text-secondary)' }}>
-              Suggested {peso(suggested)}: the unused days of the term. Between ₱0 and {peso(price)}.
+          <div className="pcd-field">
+            <div className="pcd-lbl"><label htmlFor="pcd-refund">Refund to give back</label>
+              {Number(refund) !== suggested && <button type="button" className="pcd-link" onClick={() => setRefund(String(suggested))}>Use suggested {peso(suggested)}</button>}
+            </div>
+            <div className="pcd-money" data-bad={badAmount || undefined}>
+              <span>₱</span>
+              <input id="pcd-refund" inputMode="decimal" value={refund} disabled={busy} data-refund-amount
+                onChange={(e) => setRefund(e.target.value.replace(/[^0-9.]/g, ''))} />
+            </div>
+            <p className="pcd-help">
+              Suggested {peso(suggested)} for the unused days of the term, any amount from ₱0 to {peso(price)}.
               {direct ? ` Paid to the coach, so ${coach.split(' ')[0]} returns it and taps Returned.` : ' The member collects it at the desk; it shows in the drawer as a refund.'}
-            </span>
-          </label>
+            </p>
+          </div>
         )}
-        <label className="block">
-          <span className="block text-sm font-medium" style={{ color: 'var(--color-text-primary)' }}>
-            {declining ? 'Why (the member reads this)' : 'Note (optional, the member reads it)'}
-          </span>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500} disabled={busy}
-            className="mt-1.5 w-full resize-none rounded-lg border px-3 py-2 text-sm"
-            style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text-primary)' }} />
-        </label>
+        <div className="pcd-field">
+          <div className="pcd-lbl"><label htmlFor="pcd-note">{declining ? 'Why' : 'Note'}</label><span>{declining ? 'required, the member reads this' : 'optional, the member reads it'}</span></div>
+          <textarea id="pcd-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500} disabled={busy}
+            placeholder={declining ? 'e.g. The package has two weeks left; finish it and we will not renew.' : ''} />
+        </div>
       </div>
     </Modal>
   );

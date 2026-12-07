@@ -55,6 +55,7 @@ async (page) => {
   };
   const CLAIMS = [];
 
+  const CANCELS = [];
   await page.route(`**://${REF}.supabase.co/**`, async (route) => {
     const req = route.request();
     const after = req.url().replace(/^https?:\/\/[^/]+/, '');
@@ -87,6 +88,7 @@ async (page) => {
       if (fn === 'set_coaching_price') { CALLS.push([fn, body]); return json(null); }
       if (fn === 'confirm_coaching_payment' || fn === 'assign_coaching' || fn === 'end_coaching') { CALLS.push([fn, body]); return json('ok'); }
       if (fn === 'coaching_sweep') return json(0);
+      if (fn === 'coaching_cancel_requests_list') return json(CANCELS);
       if (fn === 'set_booking_approval') { CALLS.push([fn, body]); return json(null); }
       if (fn === 'set_join_settings') { CALLS.push([fn, body]); return json('PPDSSJ'); }
       if (fn === 'set_join_policy') { CALLS.push([fn, body]); return json('PPDSSJ'); }
@@ -224,5 +226,20 @@ async (page) => {
   APPROVAL.mode = 'coach';
   await go('/gym-app?tab=runs');
   say('Your app lists the Events switch', (await page.locator('[data-module="events"]').count()) === 1 || /events/i.test(await text()));
+  // The cancel request dialog (owner, 2026-12-08: a summary with lines, one segmented choice, a money field)
+  CANCELS.push({ id: 'cr1', coaching_id: 'k9', member_id: 'm1', member_name: 'Mika Cruz', trainer_id: 't1', trainer_name: 'Rae Santos',
+    months: 3, price: 6900, fee_mode: 'gym', coaching_status: 'active', asked_by: 'member', reason_label: 'My schedule changed',
+    note: 'New work shift, mornings only now', status: 'pending', quote: 4600, refund_amount: null, refund_by: null, created_at: new Date().toISOString() });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await go('/personal-training');
+  await page.locator('[data-cancel-review]').first().click(); await page.waitForTimeout(700);
+  const dlg = page.locator('[data-package-cancel-decision]');
+  say('the cancel dialog shows the request as a summary', (await dlg.locator('.pcd-sum > div').count()) >= 3 && /My schedule changed/.test(await dlg.innerText()));
+  say('...the refund starts at the suggested amount', (await page.locator('[data-refund-amount]').inputValue()) === '4600');
+  await page.screenshot({ path: 'shots/admin-pt-cancel-dialog.png' });
+  await page.locator('[data-refund-amount]').fill('100');
+  say('...a changed refund offers the suggested one back', (await dlg.getByRole('button', { name: /Use suggested/ }).count()) === 1);
+  await dlg.getByRole('radio', { name: 'Decline' }).click(); await page.waitForTimeout(200);
+  say('...declining hides the refund and asks why', (await page.locator('[data-refund-amount]').count()) === 0 && /required, the member reads this/.test(await dlg.innerText()));
   return out.join('\n');
 }
