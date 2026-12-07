@@ -928,3 +928,8 @@
 .att .a-figs3 > .a-doorcard > .a-row, .att .a-figs3 > .a-doorcard [data-coaches-off], .att .a-figs3 > .a-doorcard [data-coaches-row-wrap] { padding: 2px 0 !important; border-top: 0; }
 .att .a-figs3 > .a-doorcard > .a-row .t small { margin-top: 0; }
 .att .a-doorhead .a-doorfoot button { height: 22px; padding: 0 8px; font-size: 11.5px; }
+/* The figures fill the strip's height (owner, 2026-12-07): label at the top, number in the middle, line at the foot. */
+.att .a-figs3 > .a-card:not(.a-doorcard) { justify-content: space-between; }
+.att .a-figs3 [data-fig-today] .a-num { font-size: 40px; }
+.att .a-figs3 .a-num { font-size: 34px; }
+.att .a-figs3 .a-fig-row .a-trend, .att .a-figs3 .a-fig-row .a-trend .v2-spark { height: 44px; }
