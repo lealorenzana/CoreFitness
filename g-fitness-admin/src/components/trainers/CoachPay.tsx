@@ -5,7 +5,7 @@ import { showToast } from '../../utils/toast';
 import { todayKey } from '../../utils/dates';
 import { getGymContext } from '../../lib/gymContext';
 import {
-  behindOnDues, coachDues, coachEarnings, DUES_METHODS, getHouseRules, recordDues, settleCut, undoDues, unsettleCut,
+  behindOnDues, coachDues, coachDuesMonth, coachEarnings, coachEarningsMonth, coachPayFirstMonths, DUES_METHODS, getHouseRules, recordDues, settleCut, undoDues, unsettleCut,
   type DuesMethod, type DuesMonth, type EarningsMonth, type HouseRules,
 } from '../../lib/api/coachingRules';
 import SkelRows from '../ui/SkelRows';
@@ -13,6 +13,16 @@ import FigBreakdown from '../ui/FigBreakdown';
 
 const peso = (n: number) => `₱${n.toLocaleString('en-PH', { maximumFractionDigits: 2 })}`;
 const monthLabel = (m: string) => new Date(`${m}T00:00:00`).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+
+/** Every month from the first one the gym has (0316) to this month, newest first; before 0316, the months loaded. */
+function monthsFrom(from: string | null | undefined, rows: { month: string }[] | null, now: string): string[] {
+  const have = new Set((rows ?? []).map((x) => x.month));
+  if (from) {
+    const d = new Date(`${from.slice(0, 7)}-01T00:00:00`);
+    for (let m = `${from.slice(0, 7)}-01`; m <= now; d.setMonth(d.getMonth() + 1), m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`) have.add(m);
+  }
+  return [...have].sort().reverse();
+}
 
 /**
  * Trainers → Coach pay (0235): the gym's share of what members paid each coach
@@ -31,6 +41,8 @@ export default function CoachPay() {
   const [earnMonth, setEarnMonth] = useState<string | null>(null);
   const [duesMonth, setDuesMonth] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // 0316: the first month each table has, so the picker reaches every month, not just the ones loaded.
+  const [first, setFirst] = useState<{ shareFrom: string | null; duesFrom: string | null } | null>(null);
   // The coach whose dues are being recorded, and the form's values.
   const [recording, setRecording] = useState<{ trainerId: string; amount: string; method: DuesMethod } | null>(null);
   const thisMonth = `${todayKey().slice(0, 7)}-01`;
@@ -42,16 +54,30 @@ export default function CoachPay() {
     setIsOwner(ctx?.role === 'admin');
     if (!r) return;
     try {
-      const [e, d] = await Promise.all([r.cutOn ? coachEarnings(24) : Promise.resolve([]), r.duesOn ? coachDues(36) : Promise.resolve([])]);
-      setEarn(e); setDues(d);
+      const [e, d, f] = await Promise.all([r.cutOn ? coachEarnings(24) : Promise.resolve([]), r.duesOn ? coachDues(36) : Promise.resolve([]), coachPayFirstMonths()]);
+      setEarn(e); setDues(d); setFirst(f);
     } catch (err) {
       setFailed(err instanceof Error ? err.message : 'Coach pay could not be loaded.');
     }
   }, []);
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
 
-  const earnMonths = useMemo(() => [...new Set((earn ?? []).map((x) => x.month))].sort().reverse(), [earn]);
-  const duesMonths = useMemo(() => [...new Set((dues ?? []).map((x) => x.month))].sort().reverse(), [dues]);
+  const earnMonths = useMemo(() => monthsFrom(first?.shareFrom, earn, thisMonth), [earn, first, thisMonth]);
+  const duesMonths = useMemo(() => monthsFrom(first?.duesFrom, dues, thisMonth), [dues, first, thisMonth]);
+  // A month older than the loaded window: fetch just that month, once, kept apart so "behind" still counts
+  // only the recent months it always did.
+  const [oldEarn, setOldEarn] = useState<Record<string, EarningsMonth[]>>({});
+  const [oldDues, setOldDues] = useState<Record<string, DuesMonth[]>>({});
+  useEffect(() => {
+    if (earnMonth && earn && !earn.some((x) => x.month === earnMonth) && !(earnMonth in oldEarn)) {
+      void coachEarningsMonth(earnMonth).then((rows) => setOldEarn((c) => ({ ...c, [earnMonth]: rows }))).catch(() => setOldEarn((c) => ({ ...c, [earnMonth]: [] })));
+    }
+  }, [earnMonth, earn, oldEarn]);
+  useEffect(() => {
+    if (duesMonth && dues && !dues.some((x) => x.month === duesMonth) && !(duesMonth in oldDues)) {
+      void coachDuesMonth(duesMonth).then((rows) => setOldDues((c) => ({ ...c, [duesMonth]: rows }))).catch(() => setOldDues((c) => ({ ...c, [duesMonth]: [] })));
+    }
+  }, [duesMonth, dues, oldDues]);
   const em = earnMonth ?? earnMonths[0] ?? null;
   const dm = duesMonth ?? duesMonths[0] ?? null;
   const behind = useMemo(() => new Map(behindOnDues(dues ?? [], thisMonth).map((b) => [b.trainerId, b.months])), [dues, thisMonth]);
@@ -75,14 +101,13 @@ export default function CoachPay() {
     </div>
   );
   // One picker however many months there are (owner, 2026-12-07): older ‹ the month › newer, or pick from the list.
-  // shortcut: the database returns the last 24 months of shares and 36 of dues (0235); older needs a migration.
   const months = (list: string[], value: string | null, set: (m: string) => void, name: string) => {
     if (list.length === 0 || !value) return null;
     const i = list.indexOf(value);
     return (
       <div className="flex items-center gap-1.5" data-month-picker aria-label={name}>
         <button type="button" className="a-btn sm" aria-label="Older month" disabled={i >= list.length - 1} onClick={() => set(list[i + 1])}><ChevronLeft size={14} /></button>
-        <select className="a-in" style={{ height: 32, width: 190 }} value={value} onChange={(e) => set(e.target.value)} aria-label={name}>
+        <select className="a-in" style={{ height: 32, width: 190, padding: '0 30px 0 10px', lineHeight: '30px', appearance: 'none', WebkitAppearance: 'none' }} value={value} onChange={(e) => set(e.target.value)} aria-label={name}>
           {list.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
         </select>
         <button type="button" className="a-btn sm" aria-label="Newer month" disabled={i <= 0} onClick={() => set(list[i - 1])}><ChevronRight size={14} /></button>
@@ -91,8 +116,8 @@ export default function CoachPay() {
     );
   };
 
-  const earnRows = (earn ?? []).filter((x) => x.month === em);
-  const duesRows = (dues ?? []).filter((x) => x.month === dm);
+  const earnRows = [...(earn ?? []), ...(em ? oldEarn[em] ?? [] : [])].filter((x) => x.month === em);
+  const duesRows = [...(dues ?? []), ...(dm ? oldDues[dm] ?? [] : [])].filter((x) => x.month === dm);
 
   // The Schedule's layout (owner, 2026-11-28): this month's figures in a column on the left, the two tables stacked.
   const shareTotal = earnRows.reduce((a, r) => a + r.owed, 0);

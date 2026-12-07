@@ -55,6 +55,15 @@ export interface EarningsMonth {
 export async function coachEarnings(months = 6): Promise<EarningsMonth[]> {
   const { data, error } = await supabase.rpc('coach_earnings', { p_months: months });
   if (error) throw new Error(error.message);
+  return mapEarnings(data);
+}
+/** One month's share, any month (0316). */
+export async function coachEarningsMonth(month: string): Promise<EarningsMonth[]> {
+  const { data, error } = await supabase.rpc('coach_earnings_month', { p_month: month });
+  if (error) throw new Error(error.message);
+  return mapEarnings(data);
+}
+function mapEarnings(data: unknown): EarningsMonth[] {
   return ((data ?? []) as {
     trainer_id: string; trainer_name: string; month: string; paid_total: number; packages: number;
     percent: number; owed: number; settled: boolean; settled_at: string | null;
@@ -83,6 +92,22 @@ export interface DuesMonth {
 export async function coachDues(months = 12): Promise<DuesMonth[]> {
   const { data, error } = await supabase.rpc('coach_dues', { p_months: months });
   if (error) throw new Error(error.message);
+  return mapDues(data);
+}
+/** One month's dues, any month (0316). */
+export async function coachDuesMonth(month: string): Promise<DuesMonth[]> {
+  const { data, error } = await supabase.rpc('coach_dues_month', { p_month: month });
+  if (error) throw new Error(error.message);
+  return mapDues(data);
+}
+/** The first month each table has (0316); null before 0316 is pasted, so the screen keeps the months it loaded. */
+export async function coachPayFirstMonths(): Promise<{ shareFrom: string | null; duesFrom: string | null } | null> {
+  const { data, error } = await supabase.rpc('coach_pay_first_months');
+  if (error) return null;
+  const r = ((data ?? []) as { share_from: string | null; dues_from: string | null }[])[0];
+  return r ? { shareFrom: r.share_from, duesFrom: r.dues_from } : null;
+}
+function mapDues(data: unknown): DuesMonth[] {
   return ((data ?? []) as {
     trainer_id: string; trainer_name: string; month: string; due: number; paid: number | null; method: DuesMethod | null; recorded_at: string | null;
   }[]).map((r) => ({

@@ -196,6 +196,41 @@ check('the desk cannot undo it', /Only the gym owner/.test((await tryExec(`selec
 await as(AD);
 check('the owner can', (await tryExec(`select undo_coach_dues('${T}', manila_today())`)) === null);
 
+// ---- 0316: any month, one at a time ----
+await owner();
+// A package Rae was paid 40 months ago: older than coach_earnings() reaches (24 months).
+await db.exec(`insert into coachings (id, gym_id, member_id, trainer_id, kind, months, status, fee_mode, price, paid_at, starts_on, ends_on, started_by)
+  values ('${id('6e')}', '${GYM}', '${A}', '${T}', 'pt', 1, 'ended', 'trainer_direct', 1500,
+          (date_trunc('month', manila_today()) - interval '40 months' + interval '3 days')::timestamptz,
+          manila_today() - 1220, manila_today() - 1190, 'member')`);
+await as(AD);
+await db.exec(setRules('never', true, 10, true, 500));
+const OLD = `(date_trunc('month', manila_today()) - interval '40 months')::date`;
+await as(ST);
+check('coach_earnings() still stops at 24 months', !(await all(`select * from coach_earnings(24) where month = ${OLD}`)).length);
+let fm = await one(`select share_from = ${OLD} s, dues_from from coach_pay_first_months()`);
+check('the first share month is the oldest package paid (40 months ago)', fm?.s === true, JSON.stringify(fm));
+e = await all(`select * from coach_earnings_month(${OLD}) order by trainer_name`);
+let rae = e.find((x) => x.trainer_id === T);
+check("that month opens: Rae paid ₱1,500 for 1 package, the gym's 10% is ₱150",
+  Number(rae?.paid_total) === 1500 && rae?.packages === 1 && Number(rae?.owed) === 150, JSON.stringify(e));
+check('the desk sees every coach in that month', e.length === 2, JSON.stringify(e));
+check('this month reads the same through either function', JSON.stringify(await all(`select * from coach_earnings_month(manila_today()) order by trainer_name`))
+  === JSON.stringify(await all(`select * from coach_earnings() where month = date_trunc('month', manila_today())::date order by trainer_name`)));
+check('a month that has not happened returns nothing', !(await all(`select * from coach_earnings_month((manila_today() + interval '2 months')::date)`)).length);
+d = await all(`select * from coach_dues_month(manila_today()) order by trainer_name`);
+check('dues for this month: both coaches, ₱500 each', d.length === 2 && d.every((x) => Number(x.due) === 500), JSON.stringify(d));
+check('dues before they were switched on are not owed', !(await all(`select * from coach_dues_month(${OLD})`)).length);
+await as(T);
+check('a coach sees only their own old month', (await all(`select * from coach_earnings_month(${OLD})`)).every((x) => x.trainer_id === T));
+check('…and only their own dues', (await all(`select * from coach_dues_month(manila_today())`)).every((x) => x.trainer_id === T));
+await as(A);
+for (const f of [`coach_pay_first_months()`, `coach_earnings_month(manila_today())`, `coach_dues_month(manila_today())`]) {
+  check(`a member cannot call ${f.split('(')[0]}`, /Only coaches and the front desk/.test((await tryExec(`select * from ${f}`)) ?? ''));
+}
+await db.exec(`reset role; set role anon;`);
+check('a visitor cannot call them', !!(await tryExec(`select * from coach_earnings_month(current_date)`)));
+
 // ---- no back doors ----
 await as(T);
 check('a coach cannot write a settlement row directly', (await tryExec(`insert into coach_cut_settlements (gym_id, trainer_id, month, paid_total, percent, amount) values ('${GYM}', '${T}', date_trunc('month', manila_today())::date, 0, 0, 0)`)) !== null);
