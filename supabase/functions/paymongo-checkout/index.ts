@@ -116,11 +116,13 @@ Deno.serve(async (req) => {
         metadata: { checkout_id: row.id, account: row.account },
       } } }),
     });
+    // A method the account cannot take does not always say so: PayMongo has answered
+    // "Received non-200 response: 404" (2026-12-07, a test key). So any refusal tries QRPh alone,
+    // then everything but QRPh (test mode), before giving up. A refused POST opens nothing.
     let res = await open(wanted);
-    if (!res.ok && res.status < 500 && wanted.length > 1 && wanted.includes("qrph")) {
-      const first = await res.clone().json().catch(() => null);
-      const why = JSON.stringify(first?.errors ?? "");
-      if (/payment_method|not (enabled|activated|available)|inactive/i.test(why)) res = await open(["qrph"]);
+    for (const alt of [["qrph"], wanted.filter((m) => m !== "qrph")]) {
+      if (res.ok || res.status >= 500) break;
+      if (alt.length && alt.join() !== wanted.join()) res = await open(alt);
     }
     const out = await res.json().catch(() => null);
     if (!res.ok || !out?.data?.id) {
