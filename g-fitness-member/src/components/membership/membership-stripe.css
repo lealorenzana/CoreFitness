@@ -7,3 +7,81 @@
 .membership-pass .membership-days i { background: #fff; }
 .membership-pass .membership-days i[data-day="used"] { background: #666; }
 .membership-pass .membership-days i[data-day="today"] { box-shadow: 0 0 0 2px #000, 0 0 0 3.5px #fff; }
+
+/* The membership remains a gym pass; chip and contactless marks are decorative. */
+.membership-credit-card { position:relative; overflow:hidden; border:1px solid #ffffff2b; border-radius:22px; isolation:isolate; }
+.membership-credit-card::after { content:''; position:absolute; z-index:-1; pointer-events:none; inset:0; border-radius:inherit; background:radial-gradient(ellipse at 110% 0%,transparent 25%,#ffffff09 25.3%,transparent 25.8%,transparent 34%,#ffffff06 34.3%,transparent 34.8%); }
+.membership-credit-card .membership-pass-top > span:first-child { font-size:11px; letter-spacing:.055em; text-transform:uppercase; }
+.membership-credit-card .membership-pass-status { font-size:10px; letter-spacing:0; }
+.membership-credit-chip-row { display:flex; align-items:center; gap:12px; margin-top:18px; }
+.membership-credit-chip { width:39px; height:30px; fill:#e5d4a0; stroke:#7b692f; stroke-width:1; opacity:.9; }
+.membership-contactless { width:18px; height:23px; stroke:currentColor; stroke-width:1.6; opacity:.75; }
+.membership-credit-card .membership-pass-main { margin:10px 0 15px; }
+.membership-credit-card .membership-plan-name { font-size:clamp(25px,7.5vw,32px); font-weight:650; letter-spacing:-.025em; }
+.membership-credit-card .membership-renew { min-height:38px; padding-inline:14px; font-size:12px; }
+.membership-credit-card .membership-pass-term { font-size:11px; }
+.membership-credit-card .membership-pass-term strong { font-size:17px; }
+.membership-credit-card .membership-days { margin-top:14px; padding-block:9px; }
+.membership-credit-holder { display:flex; align-items:start; justify-content:space-between; gap:18px; padding-top:14px; }
+.membership-credit-holder > span { display:grid; gap:5px; min-width:0; }
+.membership-credit-holder > span:last-child:not(:first-child) { text-align:right; flex-shrink:0; }
+.membership-credit-holder small { font-size:8px; font-weight:500; letter-spacing:.1em; text-transform:uppercase; opacity:.75; }
+.membership-credit-holder strong { font-size:12px; font-weight:550; letter-spacing:.035em; overflow-wrap:anywhere; }
+.membership-credit-card .membership-pass-copy { margin-top:13px; padding-top:10px; border-top:1px solid #ffffff24; font-size:11px; line-height:1.5; }
+
+/* Bank-card proportions: a stable size, centred rather than stretched. */
+.membership-pass.membership-credit-card { width:340px; max-width:100%; aspect-ratio:1.586; min-height:0; padding:14px 18px 12px; margin-inline:auto; box-sizing:border-box; }
+.membership-credit-card .membership-pass-top { min-height:19px; }
+.membership-credit-card .membership-credit-chip-row { position:absolute; right:18px; top:53px; margin:0; gap:7px; }
+.membership-credit-card .membership-credit-chip { width:31px; height:24px; }
+.membership-credit-card .membership-contactless { width:14px; height:20px; }
+.membership-credit-card .membership-pass-main { margin:19px 0 8px; min-height:31px; padding-right:65px; }
+.membership-credit-card .membership-plan-name { font-size:25px; line-height:1.15; }
+.membership-credit-card .membership-renew { position:absolute; right:18px; top:91px; min-height:30px; padding-inline:11px; font-size:10px; }
+.membership-credit-card .membership-pass-term { padding-right:75px; min-height:20px; font-size:10px; }
+.membership-credit-card .membership-pass-term > span:last-child:not(:first-child) { display:none; }
+.membership-credit-card .membership-days { margin-top:8px; padding-block:7px; row-gap:4px; }
+.membership-credit-card .membership-days i { width:min(6px,100%); }
+.membership-credit-card .membership-credit-holder { padding-top:9px; gap:12px; }
+.membership-credit-card .membership-credit-holder > span { gap:3px; }
+.membership-credit-card .membership-credit-holder strong { font-size:11px; line-height:1.2; }
+.membership-credit-card .membership-credit-holder small { font-size:7px; }
+.membership-credit-card .membership-pass-copy { margin-top:7px; padding-top:6px; font-size:9px; line-height:1.35; }
+.membership-credit-card .membership-pass-copy svg { width:11px; height:11px; }
+.membership-credit-card .membership-renewal-status { margin-top:6px; font-size:9px; }
+@media(max-width:380px) { .membership-pass.membership-credit-card { padding-top:12px; } .membership-credit-card .membership-pass-main { margin-top:13px; } .membership-credit-card .membership-credit-chip-row { top:47px; } .membership-credit-card .membership-renew { top:82px; } }
+/* Today's flip uses the same stable footprint. */
+.mp-flip { width:340px; max-width:100%; margin-inline:auto; }
+
+.membership-pass.membership-credit-card { height:214px; min-height:214px; }
+.membership-credit-card .membership-pass-main { margin-top:10px; }
+.membership-credit-card .membership-credit-chip-row { top:48px; }
+.membership-credit-card .membership-renew { top:82px; }
+.membership-credit-card .membership-days { position:absolute; top:110px; left:18px; right:18px; margin-top:0; }
+.membership-credit-card .membership-credit-holder { position:absolute; top:148px; left:18px; right:18px; padding-top:0; }
+.membership-credit-card .membership-pass-copy.flex { position:absolute; top:179px; left:18px; right:18px; margin:0; padding-top:5px; font-size:8px; line-height:1.25; }
+.membership-credit-card .membership-renewal-status { position:absolute; left:18px; right:18px; bottom:6px; background:#000b; padding:5px; }
+
+/* Front is the member identity; the magnetic stripe belongs on the reverse. */
+.membership-credit-card .membership-pass-main { margin-top:20px; }
+.membership-credit-card .membership-pass-term { margin-top:8px; padding-right:92px; }
+.membership-credit-card .membership-renew { top:91px; }
+.membership-credit-card .membership-credit-holder { top:143px; }
+.membership-card-stripe { background:#000; min-height:30px; margin:10px -18px 0; padding:8px 18px; }
+.membership-pass .membership-card-stripe .membership-days { position:static; margin:0; padding:0; row-gap:4px; }
+.mp-flip .membership-pass.mp-back { width:100%; height:214px; min-height:214px; padding:14px 18px 12px; border-radius:22px; box-sizing:border-box; }
+.mp-back .mp-back-name { font-size:12px !important; font-weight:600 !important; }
+.mp-back .mp-back-facts { margin:10px 0 0; gap:7px 18px; }
+.mp-back .mp-back-facts > div { padding:0; background:none; border-radius:0; }
+.mp-back .mp-back-facts dt { font-size:9px; }
+.mp-back .mp-back-facts dd { font-size:12px; margin-top:2px; }
+.mp-back .membership-renewal-status { min-height:30px; padding:5px 0; font-size:10px; background:transparent; border-radius:0; }
+
+.membership-card-checkin { position:absolute; top:48px; right:18px; z-index:2; display:grid; justify-items:center; align-content:center; gap:3px; min-width:48px; min-height:48px; color:currentColor; border:1px solid #ffffff35; border-radius:10px; background:#00000013; }
+.membership-card-checkin > span { font-size:8px; font-weight:600; line-height:1; }
+.membership-card-checkin:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+
+/* Match the warm metallic chip finish requested for the real check-in control. */
+.membership-credit-card .membership-card-checkin { background:linear-gradient(135deg,#f1e4b8,#cdb878 55%,#e6d6a1); border:1px solid #b6a064; color:#54431c; box-shadow:inset 0 1px #fff7,0 2px 5px #0002; }
+
+.membership-pass.membership-credit-card .membership-renew, .membership-pass.membership-credit-card[data-opens] .membership-renew { position:absolute; top:103px; right:18px; left:auto; bottom:auto; margin:0; z-index:2; transform:none; }

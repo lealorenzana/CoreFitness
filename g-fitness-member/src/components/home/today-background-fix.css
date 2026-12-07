@@ -1,0 +1,5 @@
+/* Moving full-size, non-repeating layers exposed straight seams at the edges. */
+:root:not([data-mode="light"]) .member-clean-shell.member-today-shell #phone-screen {
+  animation:none !important;
+  background-position:center !important;
+}

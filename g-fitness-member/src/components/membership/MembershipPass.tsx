@@ -1,12 +1,14 @@
 import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowCounterClockwise, ArrowUpRight, CaretRight, IdentificationCard, PaperPlaneTilt, Warning } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, ArrowUpRight, CaretRight, IdentificationCard, PaperPlaneTilt, QrCode, Warning } from '@phosphor-icons/react';
+import CheckInSheet from '../ui/CheckInSheet';
 import { ProgressBar } from '../ui/noc';
 import { membershipTerm } from '../../utils/membershipTerm';
 import type { MemberHome } from '../../services/memberHomeService';
 import '../../pages/membership-hub.css';
 import '../ui/widget-gradients.css';
 import './membership-stripe.css';
+import '../home/today-background-fix.css';
 
 /** 'YYYY-MM-DD' as a local date, never through UTC (Manila is UTC+8). */
 function localDate(key: string): Date {
@@ -26,6 +28,7 @@ export default function MembershipPass({ home, renewalRequest, onFlip, inert }: 
   onFlip?: () => void;
   inert?: boolean;
 }) {
+  const [checkInOpen, setCheckInOpen] = useState(false);
   const term = membershipTerm(home.daysLeft, home.neverExpires);
   const termTotal = home.startDate && home.expiryDate
     ? Math.round((localDate(home.expiryDate).getTime() - localDate(home.startDate).getTime()) / 86_400_000)
@@ -39,13 +42,17 @@ export default function MembershipPass({ home, renewalRequest, onFlip, inert }: 
     : { label: 'Active', tone: 'structure' };
 
   return (
-    <section className="membership-pass" aria-label="Membership pass" data-status-tone={status.tone} data-opens={onFlip ? '' : undefined} inert={inert}>
+    <section className="membership-pass membership-credit-card" aria-label="Membership pass" data-status-tone={status.tone} data-opens={onFlip ? '' : undefined} inert={inert}>
       {/* A tap anywhere turns the card over; Renew and the request line sit above this button. */}
       {onFlip && <button type="button" className="membership-pass-open" onClick={onFlip} aria-label="Show membership details" />}
       <div className="membership-pass-top">
         <span><IdentificationCard size={19} aria-hidden="true" /> Membership pass</span>
         <span className="membership-pass-status">{status.label}</span>
       </div>
+      <button className="membership-card-checkin" type="button" aria-label="Show check-in code" onClick={() => setCheckInOpen(true)}>
+        <QrCode size={30} weight="regular" aria-hidden /><span>Check in</span>
+      </button>
+      <CheckInSheet open={checkInOpen} onClose={() => setCheckInOpen(false)} />
       <div className="membership-pass-main">
         <h2 className="membership-plan-name">{home.planName ?? 'No membership'}</h2>
         {!home.frozen && home.planName && (
@@ -71,18 +78,7 @@ export default function MembershipPass({ home, renewalRequest, onFlip, inert }: 
               <span>{home.cancelled ? 'access until' : 'ends'} {shortDate(localDate(home.expiryDate))}</span>
             )}
           </div>
-          {termTotal <= 62 ? (
-            // One dot a day of the term (2026-12-04): spent days faint, today ringed, the rest bright.
-            <div className="membership-days" role="img" aria-label={`${home.daysLeft} of ${termTotal} days left`}
-              style={{ '--cols': termTotal <= 31 ? termTotal : Math.ceil(termTotal / 2) } as CSSProperties}>
-              {Array.from({ length: termTotal }, (_, i) => {
-                const used = termTotal - home.daysLeft!;
-                return <i key={i} data-day={i < used ? 'used' : i === used ? 'today' : undefined} />;
-              })}
-            </div>
-          ) : (
-            <ProgressBar fraction={home.daysLeft / termTotal} label="Membership term remaining" style={{ marginTop: 8 }} />
-          )}
+
         </>
       ) : term.kind === 'unlimited' ? (
         <p className="membership-pass-copy">Does not expire</p>
@@ -91,6 +87,12 @@ export default function MembershipPass({ home, renewalRequest, onFlip, inert }: 
           Ended {shortDate(localDate(home.expiryDate))} : you cannot check in or book until you renew.
         </p>
       ) : null}
+
+      <div className="membership-credit-holder">
+        <span><small>Member</small><strong>{home.fullName}</strong></span>
+        {home.expiryDate && <span><small>{home.cancelled ? 'Access until' : home.expired ? 'Expired' : 'Valid until'}</small><strong>{shortDate(localDate(home.expiryDate))}</strong></span>}
+        {home.neverExpires && <span><small>Validity</small><strong>No expiry</strong></span>}
+      </div>
 
       {(home.expiringSoon || home.expired) && !home.frozen && (
         <p className="membership-pass-copy flex items-start" style={{ gap: 8 }}>
@@ -118,6 +120,24 @@ export default function MembershipPass({ home, renewalRequest, onFlip, inert }: 
  * inside it, with only what Today already read: who, when it started and ends, visits this month and this week,
  * and the way to the full Membership page (the one tap the owner asked for, 2026-11-11).
  */
+function CardStripe({ home }: { home: MemberHome }) {
+  const termTotal = home.startDate && home.expiryDate ? Math.round((localDate(home.expiryDate).getTime() - localDate(home.startDate).getTime()) / 86_400_000) : null;
+  return <div className="membership-card-stripe">{termTotal && termTotal > 0 && home.daysLeft != null ? <>
+          {termTotal <= 62 ? (
+            // One dot a day of the term (2026-12-04): spent days faint, today ringed, the rest bright.
+            <div className="membership-days" role="img" aria-label={`${home.daysLeft} of ${termTotal} days left`}
+              style={{ '--cols': termTotal <= 31 ? termTotal : Math.ceil(termTotal / 2) } as CSSProperties}>
+              {Array.from({ length: termTotal }, (_, i) => {
+                const used = termTotal - home.daysLeft!;
+                return <i key={i} data-day={i < used ? 'used' : i === used ? 'today' : undefined} />;
+              })}
+            </div>
+          ) : (
+            <ProgressBar fraction={home.daysLeft / termTotal} label="Membership term remaining" style={{ marginTop: 8 }} />
+          )}
+  </> : <span aria-hidden className="membership-stripe-empty" />}</div>;
+}
+
 export function FlippingPass({ home, ...rest }: { home: MemberHome } & { [k: `data-${string}`]: unknown }) {
   const [flipped, setFlipped] = useState(false);
   const weekDays = home.weekCheckIns.filter(Boolean).length;
@@ -131,6 +151,7 @@ export function FlippingPass({ home, ...rest }: { home: MemberHome } & { [k: `da
             <span className="mp-back-name">{home.fullName}</span>
             <ArrowCounterClockwise size={18} weight="bold" aria-hidden="true" />
           </div>
+          <CardStripe home={home} />
           <dl className="mp-back-facts">
             <div><dt>Started</dt><dd>{home.startDate ? shortDate(localDate(home.startDate)) : 'Not set'}</dd></div>
             <div><dt>{home.cancelled ? 'Access until' : home.expired ? 'Ended' : 'Ends'}</dt>
