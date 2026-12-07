@@ -1304,3 +1304,13 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 [data-invite-ways] .ivp-hero p { margin-bottom: 4px; }
 [data-invite-list] [data-rd-table] { overflow-x: hidden !important; overflow-y: auto; scrollbar-width: thin; }
 [data-invite-list] th:last-child { width: 104px; }
+/* Referrals' figures (owner, 2026-12-07): the four numbers two by two, the six months under them taking the rest. */
+.ref-split .ref-figs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); align-content: stretch; }
+.ref-split .ref-figs > [data-stat-tile] { border-top: 0 !important; border-left: 0 !important; padding: 12px !important; min-width: 0; }
+.ref-split .ref-figs > [data-stat-tile]:nth-child(odd) { border-right: 1px solid var(--color-border) !important; }
+.ref-split .ref-figs > [data-stat-tile]:nth-child(n+3) { border-top: 1px solid var(--color-border) !important; }
+.ref-split .ref-figs > :not([data-stat-tile]) { grid-column: 1 / -1; border-top: 1px solid var(--color-border) !important; min-height: 0; overflow-y: auto; }
+.ref-split .ref-figs > [data-stat-tile] * { overflow-wrap: anywhere; }
+.ref-split { grid-template-columns: 260px minmax(0, 1fr); }
+.ref-split .ref-figs [data-stat-tile] * { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+.ref-split .ref-figs [data-stat-tile] p:first-child, .ref-split .ref-figs [data-stat-tile] span { line-height: 1.3; }
