@@ -7,7 +7,8 @@ import { listOpenMembershipRequests } from '../lib/api/membershipRequests';
 import { cashDay } from '../lib/api/cash';
 import { retentionRadar, type AtRisk } from '../lib/api/retention';
 import { dashboardService, type ExpiringMember } from './dashboardService';
-import { behindOnDues, coachDues, getHouseRules } from '../lib/api/coachingRules';
+import { behindOnDues, coachDues, coachingPauses, getHouseRules } from '../lib/api/coachingRules';
+import { cancelRequests, listCoachings } from '../lib/api/coaching';
 import { openChatReports } from '../lib/api/gymChat';
 import { openTransfers } from '../lib/api/membershipTransfer';
 
@@ -53,6 +54,14 @@ export interface NeedsYou {
   transfers: { count: number } | null;
   /** Shop → Orders' To do (0299): payments to check, orders to hand over, refunds asked. Null when the read failed or the shop is not this person's. */
   shopOrders: { count: number; check: number; handOver: number; refunds: number } | null;
+  /** Packages paid to the gym (GCash, Maya…) waiting for the desk to confirm: Personal training → To decide (0181). */
+  packagePayments: { count: number; total: number } | null;
+  /** Members asking to cancel a paid package: the refund is reviewed on Personal training (0308). */
+  packageCancels: { count: number; names: string[] } | null;
+  /** Frozen members whose coaching may pause too, not answered yet (0235): Personal training. */
+  packagePauses: { count: number; names: string[] } | null;
+  /** Equipment problems members reported, still open: Equipment. */
+  equipmentReports: { count: number } | null;
 }
 
 const daysAgo = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
@@ -119,8 +128,33 @@ export async function loadNeedsYou(): Promise<NeedsYou> {
     return { count: st.length, check: n('pending_confirm'), handOver: n('reserved', 'paid'), refunds: n('refund_requested') };
   })().catch(() => null);
 
-  const [b, s, p, r, e, d, c, t, o] = await Promise.all([bookings, signups, payments, requests, expiring, coachDuesBehind, chatReports, transfers, shopOrders]);
-  return { bookings: b, signups: s, payments: p, requests: r, expiring: e, coachDues: d, chatReports: c, transfers: t, shopOrders: o };
+  // The same reads Personal training's To decide uses (services/deskActions), so the counts match the page they open.
+  const packagePayments = listCoachings().then((rows) => {
+    if (rows === null) return null;
+    const sent = rows.filter((r) => r.fee_mode === 'gym_priced' && r.status === 'payment_sent');
+    return { count: sent.length, total: sent.reduce((sum, r) => sum + Number(r.price ?? 0), 0) };
+  }).catch(() => null);
+  const packageCancels = cancelRequests().then((rows) => {
+    if (rows === null) return null;
+    const open = rows.filter((r) => r.status === 'pending');
+    return { count: open.length, names: open.slice(0, 2).map((r) => r.memberName) };
+  }).catch(() => null);
+  const packagePauses = coachingPauses().then((rows) => {
+    if (rows === null) return null;
+    const open = rows.filter((p) => p.decision === 'pending' && !p.resumedOn);
+    return { count: open.length, names: open.slice(0, 2).map((p) => p.memberName) };
+  }).catch(() => null);
+  // The same list Equipment opens with.
+  const equipmentReports = (async () => {
+    const { data, error } = await supabase.rpc('open_equipment_reports');
+    if (error) throw error;
+    return { count: Array.isArray(data) ? data.length : 0 };
+  })().catch(() => null);
+
+  const [b, s, p, r, e, d, c, t, o, pp, pc, pz, er] = await Promise.all([bookings, signups, payments, requests, expiring, coachDuesBehind,
+    chatReports, transfers, shopOrders, packagePayments, packageCancels, packagePauses, equipmentReports]);
+  return { bookings: b, signups: s, payments: p, requests: r, expiring: e, coachDues: d, chatReports: c, transfers: t, shopOrders: o,
+    packagePayments: pp, packageCancels: pc, packagePauses: pz, equipmentReports: er };
 }
 
 // ── Today ─────────────────────────────────────────────────────────────────────

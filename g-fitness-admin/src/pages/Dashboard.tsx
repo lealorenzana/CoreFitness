@@ -8,7 +8,7 @@ import {
 import {
   ChevronRight, ChevronDown,
   QrCode, Banknote, Award, BellRing, CalendarCheck, UserPlus, Wallet, Snowflake, ArrowLeftRight,
-  ShoppingBag, CalendarClock, HandCoins, Flag, ClipboardList, type LucideIcon,
+  ShoppingBag, CalendarClock, HandCoins, Flag, ClipboardList, Dumbbell, PauseCircle, Wrench, type LucideIcon,
 } from 'lucide-react';
 
 import DetailSheet from '../components/ui/DetailSheet';
@@ -458,6 +458,41 @@ export default function Dashboard() {
         title={plural(o.count, 'shop order')}
         detail={parts.join(', ')}
         action="Open" onClick={() => navigate('/shop?tab=orders')} />) });
+  }
+  // Coaching packages (Personal training → To decide): paid and waiting, cancels to review, pauses to answer.
+  if (needs?.packagePayments && needs.packagePayments.count > 0) {
+    const pp = needs.packagePayments;
+    tasks.push({ key: 'packagepay', count: pp.count, node: (
+      <TaskRow key="packagepay" testId="packagepay" icon={Banknote} waiting
+        title={`${plural(pp.count, 'package payment')} to confirm`}
+        detail={pp.total > 0 ? `paid to the gym · ${peso(pp.total)}` : 'paid to the gym'}
+        action="Confirm" onClick={() => navigate('/personal-training')} />) });
+  }
+  if (needs?.packageCancels && needs.packageCancels.count > 0) {
+    const pc = needs.packageCancels;
+    const rest = pc.count - pc.names.length;
+    tasks.push({ key: 'packagecancel', count: pc.count, node: (
+      <TaskRow key="packagecancel" testId="packagecancel" icon={Dumbbell} waiting
+        title={`${plural(pc.count, 'package cancel request')}`}
+        detail={`${pc.names.join(', ')}${rest > 0 ? `, +${rest}` : ''}`}
+        action="Review" onClick={() => navigate('/personal-training')} />) });
+  }
+  if (needs?.packagePauses && needs.packagePauses.count > 0) {
+    const pz = needs.packagePauses;
+    const rest = pz.count - pz.names.length;
+    tasks.push({ key: 'packagepause', count: pz.count, node: (
+      <TaskRow key="packagepause" testId="packagepause" icon={PauseCircle}
+        title={`${plural(pz.count, 'coaching pause')} to answer`}
+        detail={`${pz.names.join(', ')}${rest > 0 ? `, +${rest}` : ''} froze their membership`}
+        action="Decide" onClick={() => navigate('/personal-training')} />) });
+  }
+  if (needs?.equipmentReports && needs.equipmentReports.count > 0) {
+    const er = needs.equipmentReports;
+    tasks.push({ key: 'equipment', count: er.count, node: (
+      <TaskRow key="equipment" testId="equipment" icon={Wrench}
+        title={`${plural(er.count, 'equipment problem')} reported`}
+        detail="members flagged them from the gym floor"
+        action="Open" onClick={() => navigate('/equipment')} />) });
   }
   if (needs?.expiring && needs.expiring.length > 0) {
     const e = needs.expiring;

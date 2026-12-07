@@ -97,6 +97,12 @@ async (page) => {
       { id: 'pa4', amount: 999, status: 'pending', paid_on: today, member_id: 'ivy' },
     ],
     membership_plans: [{ id: 'p1', name: 'Premium' }, { id: 'p2', name: 'Monthly' }],
+    // Two packages paid to the gym, waiting for the desk; one the coach prices (not the gym's to confirm).
+    coachings: [
+      { id: 'co1', member_id: 'ivy', trainer_id: 't1', kind: 'pt', months: 1, status: 'payment_sent', fee_mode: 'gym_priced', price: 2500, created_at: at(today, '06:00') },
+      { id: 'co2', member_id: 'rhea', trainer_id: 't1', kind: 'pt', months: 1, status: 'payment_sent', fee_mode: 'gym_priced', price: 3000, created_at: at(today, '06:10') },
+      { id: 'co3', member_id: 'rhea', trainer_id: 't1', kind: 'pt', months: 1, status: 'payment_sent', fee_mode: 'coach_priced', price: 999, created_at: at(today, '06:20') },
+    ],
   };
   const RPC = {
     // Shop → Orders' To do (0299): one reference to check, a hold and a paid order to hand over.
@@ -113,7 +119,16 @@ async (page) => {
       { member_id: 'ivy', name: 'Ivy Aquino', phone: null, photo_url: null, score: 35, level: 'medium', reasons: ['membership ends in 3 days'], last_visit: null, visits_14: 4, usual_14: 6, expires_on: addDays(today, 3), last_contact: null },
     ],
     gym_traffic: [1, 2, 3, 4, 5, 6, 0].flatMap((dow) => ['6am', '9am', '12pm', '3pm', '6pm', '9pm'].map((band, k) => ({ dow, band, visits: [8, 5, 2, 4, 14, 0][k] * (dow === 6 ? 2 : 1), weeks: 4 }))),
-    sweep_stale_requests: 0, my_gym_modules: [], my_support_grant: [], my_gyms: [], my_announcements: [], billing_reminders_sweep: 0,
+    coaching_cancel_requests_list: [
+      { id: 'cr1', coaching_id: 'co9', member_id: 'ivy', member_name: 'Ivy Aquino', trainer_id: 't1', trainer_name: 'Gabby', reason_label: 'Schedule', note: null, status: 'pending', created_at: at(today, '07:00') },
+      { id: 'cr2', coaching_id: 'co8', member_id: 'rhea', member_name: 'Rhea Santos', trainer_id: 't1', trainer_name: 'Gabby', reason_label: 'Moving', note: null, status: 'declined', created_at: at(today, '07:00') },
+    ],
+    my_coaching_pauses: [
+      { id: 'cp1', coaching_id: 'co7', member_id: 'ivy', member_name: 'Ivy Aquino', trainer_id: 't1', trainer_name: 'Gabby', frozen_on: today, decision: 'pending', resumed_on: null, days_credited: null, ends_on: null },
+    ],
+    open_equipment_reports: [{ id: 'er1' }, { id: 'er2' }],
+    sweep_stale_requests: 0,
+ my_gym_modules: [], my_support_grant: [], my_gyms: [], my_announcements: [], billing_reminders_sweep: 0,
   };
 
   // Filters: eq / neq / gte / gt / lte / lt / in / is, compared as dates when both sides are dates.
@@ -179,7 +194,7 @@ async (page) => {
   out.push('…freeze and cancel asks: ' + (/2 freeze \/ cancel requests/.test(needs) ? 'yes' : 'MISSING'));
   out.push('…memberships ending, soonest first: ' + (/2 memberships end this week Ivy Aquino in 3 days View/.test(needs) ? 'yes' : 'MISSING'));
   out.push('…shop orders, what each needs: ' + (/3 shop orders 1 payment to check, 2 to hand over Open/.test(needs) ? 'yes' : 'MISSING'));
-  out.push('…and the count of things to do: ' + (/14 to do/.test(await text('[data-dashboard="v2"]')) ? 'yes' : 'MISSING'));
+  out.push('…and the count of things to do (14 + 2 package payments, 1 cancel, 1 pause, 2 equipment): ' + (/20 to do/.test(await text('[data-dashboard="v2"]')) ? 'yes' : 'MISSING'));
   const dash = await text('[data-dashboard="v2"]');
   out.push('checked in today (not "in the gym now"), walk-ins apart, voided ones left out: ' + (/Checked in today 18 Walk-ins 2/.test(dash) && !/in the gym now/i.test(dash) ? 'yes' : 'MISSING'));
   out.push('cash today from the drawer’s figure: ' + (/Cash today ₱4,350(\.00)? 6 payments · drawer open/.test(dash) ? 'yes' : 'MISSING'));
@@ -215,5 +230,16 @@ async (page) => {
   await page.locator('[data-task="shoporders"] button').click();
   await page.waitForURL(/\/shop\?tab=orders/, { timeout: 5000 }).catch(() => {});
   out.push('"Open" on shop orders lands on Shop → Orders: ' + (/\/shop\?tab=orders$/.test(page.url()) ? 'yes' : 'MISSING ' + page.url()));
+  await page.goto(page.url().replace(/\/shop.*$/, '/dashboard'));
+  await page.locator('[data-task="equipment"]').waitFor({ timeout: 15000 }).catch(() => {});
+  const rowText = async (k) => ((await page.locator(`[data-task="${k}"]`).count()) ? (await page.locator(`[data-task="${k}"] .t b`).innerText()) : 'MISSING');
+  const pp = await rowText('packagepay'), pc = await rowText('packagecancel'), pz = await rowText('packagepause'), er = await rowText('equipment');
+  out.push('package payments to confirm, gym-priced only (2, not 3): ' + (pp === '2 package payments to confirm' ? 'yes' : 'MISSING ' + pp));
+  out.push('package cancels, pending only (1, not 2): ' + (pc === '1 package cancel request' ? 'yes' : 'MISSING ' + pc));
+  out.push('coaching pauses to answer: ' + (pz === '1 coaching pause to answer' ? 'yes' : 'MISSING ' + pz));
+  out.push('equipment problems reported: ' + (er === '2 equipment problems reported' ? 'yes' : 'MISSING ' + er));
+  await page.locator('[data-task="equipment"] button').click();
+  await page.waitForURL(/\/equipment$/, { timeout: 5000 }).catch(() => {});
+  out.push('"Open" on equipment lands on Equipment: ' + (/\/equipment$/.test(page.url()) ? 'yes' : 'MISSING ' + page.url()));
   return out.join(String.fromCharCode(10));
 }
