@@ -738,6 +738,11 @@
 .att[data-walkins] .wb-railcard { padding: 0; display: flex; flex-direction: column; overflow: hidden; flex: 1 1 0; min-height: 120px; }
 .att[data-walkins] .wb-railcard > .a-ct { height: 44px; margin: 0; padding: 0 16px; border-bottom: 1px solid var(--a-border); flex: none; }
 .att[data-walkins] .wb-railcard > .a-ct small { white-space: nowrap; }
+/* The list fills what the card gets and scrolls inside it: at its own height the card clipped the last guest (2026-12-07). */
+.att[data-walkins] .wb-railcard > .a-scroll { flex: 0 1 auto; min-height: 0; }
+/* The pack guests are picked from at the desk: their box takes the height its rows need first, the regulars the rest. */
+.att[data-walkins] [data-walkins-rail] > .a-card.wb-railcard[data-pack-guests],
+:root[data-mode="light"] .att[data-walkins] [data-walkins-rail] > .a-card.wb-railcard[data-pack-guests] { flex: 0 1 auto; }
 .att[data-walkins] .wb-railcard .a-row { padding: 8px 16px; margin: 0; border-bottom: 1px solid var(--a-border); width: 100%; text-align: left; }
 .att[data-walkins] .wb-pack.on { background: var(--a-raised); box-shadow: inset 2px 0 0 var(--color-primary); }
 .att[data-walkins] .wb-pack > b { font-size: 15px; }

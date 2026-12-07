@@ -66,7 +66,11 @@ async (page) => {
   };
   const CALLED = [];
   const RPC = {
-    guests_with_visits: [{ id: 'gu1', name: 'Pia Cruz', phone: '09175551212', visits_left: 3, visits_this_month: 2, last_visit: day(-2) }],
+    guests_with_visits: [{ id: 'gu1', name: 'Pia Cruz', phone: '09175551212', visits_left: 3, visits_this_month: 2, last_visit: day(-2) },
+      // Four in all, so the box has more than fits beside the regulars (2026-12-07: the fourth was cut off and nothing scrolled).
+      { id: 'gu2', name: 'Ana Ituralde', phone: null, visits_left: 2, visits_this_month: 1, last_visit: day(-12) },
+      { id: 'gu3', name: 'Gab Reyes', phone: null, visits_left: 9, visits_this_month: 0, last_visit: day(-14) },
+      { id: 'gu4', name: 'Neil Cruz', phone: null, visits_left: 4, visits_this_month: 0, last_visit: day(-41) }],
     guest_visits_on: [], frequent_guests: [], find_guest: [],
     delete_or_retire_program: 'deleted',
     record_reason: null,
@@ -148,6 +152,16 @@ async (page) => {
 
   // ── Walk-ins ──
   await go('/attendance/walk-ins');
+  // Every guest the count names can be reached: the list scrolls inside its box, the last row comes fully into view.
+  const reach = await page.evaluate(() => {
+    const card = document.querySelector('[data-pack-guests]'); const list = card?.querySelector('.a-scroll');
+    if (!card || !list) return 'no box';
+    list.scrollTop = list.scrollHeight;
+    const rows = list.querySelectorAll('[data-pack-guest]'); const last = rows[rows.length - 1];
+    return rows.length === 4 && last.getBoundingClientRect().bottom <= card.getBoundingClientRect().bottom + 1 ? 'yes' : `rows ${rows.length}, last at ${Math.round(last?.getBoundingClientRect().bottom)} of ${Math.round(card.getBoundingClientRect().bottom)}`;
+  });
+  out.push('all 4 pack guests can be reached in their box: ' + (reach === 'yes' ? 'yes' : 'MISSING ' + reach));
+  await page.evaluate(() => { const l = document.querySelector('[data-pack-guests] .a-scroll'); if (l) l.scrollTop = 0; });
   const chip = page.locator('[data-pack-guest="Pia Cruz"]');
   out.push('a guest with pack visits left is a choice: ' + ((await chip.count()) === 1 && /3\s*left/.test(await chip.innerText()) ? 'yes' : 'MISSING'));
   await chip.click();
