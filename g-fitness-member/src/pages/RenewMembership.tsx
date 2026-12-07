@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { planCardPalette } from '../components/membership/planCardPalette';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CaretLeft, CaretRight, Check, Clock, CrownSimple, Diamond, HandCoins, IdentificationCard, Lightning, Lock, PaperPlaneTilt, Sparkle, X } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, CaretLeft, CaretRight, Check, Clock, CrownSimple, Diamond, Lightning, Lock, Sparkle, X } from '@phosphor-icons/react';
 import { toast } from '../components/ui/Toast';
 import { SkeletonList } from '../components/ui/Skeleton';
 import { errorMessage } from '../utils/errorMessage';
@@ -15,10 +16,10 @@ import {
 } from '../lib/api/memberships';
 import type { MembershipPlanRow, PlanTier } from '../types/db';
 import { Page, PageTitle } from '../components/ui/page';
-import { Chip, Eyebrow, NocButton, Panel, SectionHead, StatusPill } from '../components/ui/noc';
-import Disclosure from '../components/ui/Disclosure';
-import CenteredDialog from '../components/ui/CenteredDialog';
+import { Chip, Eyebrow, NocButton, Panel, SectionHead } from '../components/ui/noc';
 import './renew-membership.css';
+import WarpCarousel, { type WarpCard } from '../components/ui/WarpCarousel';
+import { RecordRow as Row, RecordSection as Section } from '../components/account/record';
 import PayChooser from '../components/payments/PayChooser';
 import PayMongoPay from '../components/payments/PayMongoPay';
 import RenewalReceipt from '../components/payments/RenewalReceipt';
@@ -85,6 +86,7 @@ import { basisLine, formatPeso, getRefundQuote, type RefundQuote } from '../lib/
 /** Cheapest commitment first, so the list reads as a ladder. Typed as a full
  *  Record on purpose: a new tier without a rank is a compile error. */
 const TIER_ORDER: Record<PlanTier, number> = { free: 0, freemium: 1, premium: 2, pro: 3 };
+const tierWord = (tier: PlanTier) => (tier === 'free' ? 'Free' : tier === 'freemium' ? 'Trial' : tier === 'pro' ? 'Pro' : 'Premium');
 const TIER_SIGIL = { free: Diamond, freemium: Sparkle, premium: Lightning, pro: CrownSimple };
 
 /** What moving from the current plan to this one actually is. */
@@ -100,6 +102,61 @@ function describeTerm(plan: MembershipPlanRow): string {
 }
 
 const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
+
+type Rgb = [number, number, number];
+/** A gym colour as the browser resolves it (themes set hex, color-mix or var chains). */
+function themeRgb(cssVar: string, fallback: Rgb): Rgb {
+  if (typeof document === 'undefined') return fallback;
+  const el = document.createElement('span');
+  el.style.color = `var(${cssVar})`;
+  el.style.display = 'none';
+  document.body.appendChild(el);
+  const color = getComputedStyle(el).color;
+  el.remove();
+  // color-mix() computes to color(srgb …), which only a canvas turns back into bytes.
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!ctx || !color) return fallback;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 1, 1);
+  const d = ctx.getImageData(0, 0, 1, 1).data;
+  return [d[0], d[1], d[2]];
+}
+
+
+/**
+ * The plans as a ring of cards (owner, 2026-12-07: 21st.dev's Warp Carousel). Each card shows only the plan's own
+ * name, term and price, painted in the gym's two colours; the details and the button stay in the article below.
+ */
+function PlanWarp({ plans, index, onIndex, footers, labels, onOpen, children }: {
+  plans: MembershipPlanRow[]; index: number; onIndex: (i: number) => void; footers: string[]; labels: string[][];
+  onOpen: () => void; children?: ReactNode;
+}) {
+  // Read once per plan list: the theme is set before this page can load its plans.
+  const cards = useMemo<WarpCard[]>(() => {
+    const primary = themeRgb('--color-primary', [124, 58, 237]);
+    const secondary = themeRgb('--color-secondary', [245, 158, 11]);
+    return plans.map((plan, i) => {
+      const price = Number(plan.price);
+      return {
+        title: `${plan.name}\n${describeTerm(plan)}`,
+        labels: labels[i],
+        value: price === 0 ? 'Free' : peso(price),
+        footer: footers[i],
+        ...planCardPalette(plan.tier, price, plan.name, primary, secondary),
+        detail: 'plan',
+      };
+    });
+  }, [plans, footers, labels]);
+  const [background] = useState(() => `rgb(${themeRgb('--color-bg', [8, 8, 14]).join(', ')})`);
+  return (
+    <div className="renewal-warp">
+      <WarpCarousel cards={cards} index={index} onIndexChange={onIndex} autoplay={false} step={1} onFrontClick={onOpen}
+        background={background} ariaLabel="Membership plans. Tap the front card for its details" className="renewal-warp-stage"
+        style={{ height: '100%', minHeight: 0, aspectRatio: 'auto' }} />
+      {children}
+    </div>
+  );
+}
 
 /** Included in violet with a tick; excluded muted, struck through, with a cross. */
 function AccessList({ included, excluded }: { included: string[]; excluded: string[] }) {
@@ -132,9 +189,7 @@ export default function RenewMembership() {
   const [current, setCurrent] = useState<MembershipWithPlan | null>(null);
   const [trialUsed, setTrialUsed] = useState(false);
   const [browseId, setBrowseId] = useState<string | null>(null);
-  const [browseDirection, setBrowseDirection] = useState(1);
   const [showBenefits, setShowBenefits] = useState(false);
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirmed, setConfirmed] = useState(false);
@@ -257,10 +312,24 @@ export default function RenewMembership() {
   const focused = plans.find(plan => plan.id === browseId) ?? plans.find(plan => plan.id === currentPlan?.id) ?? plans[0];
   const focusedIndex = focused ? plans.indexOf(focused) : -1;
   const focusedAccess = focused ? planAccess(focused, matrix[focused.id]) : null;
+  // The small line at the foot of each ring card: what the member already knows about that plan.
+  const warpFooters = useMemo(() => plans.map((plan) => {
+    if (plan.id === currentPlan?.id) return 'Your current plan';
+    if (plan.tier === 'freemium') return 'One trial per member';
+    const n = planAccess(plan, matrix[plan.id])?.included.length ?? 0;
+    return n ? `${n} ${n === 1 ? 'thing' : 'things'} included` : describeTerm(plan);
+  }), [plans, currentPlan, matrix]);
+  // what the card in the ring prints: its tier, a per month line when the term is long, and its last three inclusions
+  const warpLabels = useMemo(() => plans.map((plan) => {
+    const price = Number(plan.price);
+    const sub = price > 0 && plan.duration_days != null && plan.duration_days >= 60
+      ? `${peso(Math.round(price / (plan.duration_days / 30)))} a month` : '';
+    const included = planAccess(plan, matrix[plan.id])?.included ?? [];
+    return [tierWord(plan.tier), sub, ...included.slice(-3)];
+  }), [plans, matrix]);
   const browse = (step: number) => {
     const next = plans[focusedIndex + step];
     if (!next) return;
-    setBrowseDirection(step);
     setBrowseId(next.id);
   };
 
@@ -385,22 +454,33 @@ export default function RenewMembership() {
         </header>
         <div className="renewal-checkout" data-tier={selected.tier} key={selected.id}>
           <section className="renewal-checkout-summary" aria-label="Selected membership plan">
-            <div>
-              <h2>{selected.name}</h2>
-              <p><strong>{price > 0 ? peso(price) : 'Free'}</strong><span>{describeTerm(selected)}</span></p>
+            <div className="rcs-head">
+              <div className="min-w-0">
+                <h2>{selected.name}</h2>
+                <span>{describeTerm(selected)}</span>
+              </div>
+              <span className="rcs-badge">{tierWord(selected.tier)}</span>
             </div>
-            <span className="renewal-checkout-sigil"><Sigil size={30} weight="duotone" aria-hidden /></span>
+            <p className="rcs-price">{price > 0 ? peso(price) : 'Free'}</p>
+            {perMonth(selected) && <p className="rcs-rate">{perMonth(selected)}</p>}
+            <span className="renewal-checkout-sigil" aria-hidden><Sigil size={92} weight="duotone" /></span>
           </section>
           {/* 0243: the gym lets members switch online — say exactly what happens to the days left, BEFORE paying. */}
           {payMongo && Number(selected.price) > 0 && switchOnline && switchTerm && (
             <div className="renewal-checkout-terms" data-switch-online={switchRule}>
               <strong>When your plan starts</strong>
-              <span className="block" style={{ marginTop: 3 }}>
-                {switchRule === 'start_now'
-                  ? <>{selected.name} starts today{switchTerm.end ? ` and runs to ${longDate(switchTerm.end)}` : ''}. The {daysLeft} day{daysLeft === 1 ? '' : 's'} left on {current?.membership_plans?.name} end today and are not refunded.</>
-                  : <>Your {daysLeft} {current?.membership_plans?.name} day{daysLeft === 1 ? ' is' : 's are'} kept; {selected.name} starts on {longDate(switchTerm.start)}{switchTerm.end ? ` and runs to ${longDate(switchTerm.end)}` : ''}.</>}
+              <ol className="rct-line" aria-label={`${selected.name} dates`}>
+                <li><small>Starts</small><b>{switchRule === 'start_now' ? 'Today' : longDate(switchTerm.start)}</b></li>
+                <li><small>Ends</small><b>{switchTerm.end ? longDate(switchTerm.end) : 'No expiry'}</b></li>
+              </ol>
+              <span className="block">
+                {daysLeft === 0
+                  ? <>Nothing is left on {current?.membership_plans?.name ?? 'your plan'}, so nothing is lost.</>
+                  : switchRule === 'start_now'
+                    ? <>The {daysLeft} day{daysLeft === 1 ? '' : 's'} left on {current?.membership_plans?.name} end today and are not refunded.</>
+                    : <>Your {daysLeft} {current?.membership_plans?.name} day{daysLeft === 1 ? ' is' : 's are'} kept first.</>}
               </span>
-              <span className="block" style={{ marginTop: 3, color: 'var(--color-text-muted)' }}>{gym?.gym_name ?? 'Your gym'}&rsquo;s rule for switching plans online.</span>
+              <span className="block rct-rule">{gym?.gym_name ?? 'Your gym'}&rsquo;s rule for switching plans online.</span>
             </div>
           )}
           {payMongo && Number(selected.price) > 0 && switchMidTerm && !switchOnline && (
@@ -620,211 +700,151 @@ export default function RenewMembership() {
         </p>
       ) : (
         <>
-          {/* ── A request on its way to the desk (0091) ── */}
-          {openRequest ? (
-            <Panel glow="action">
-              <div className="flex items-center justify-between" style={{ gap: 10 }}>
-                <Eyebrow tone="action">
-                  <span className="inline-flex items-center" style={{ gap: 6 }}>
-                    <PaperPlaneTilt size={13} weight="fill" /> {openRequest.paid ? 'Payment sent' : 'The desk knows you are coming'}
-                  </span>
-                </Eyebrow>
-                <StatusPill label={openRequest.paid ? 'Waiting for approval' : 'Requested'} tone="action" />
-              </div>
-              <p style={{ fontSize: 19, fontWeight: 700, marginTop: 8, color: 'var(--color-text-primary)' }}>
-                {openRequest.planName ?? 'Your plan'}
-              </p>
-              <p style={{ fontSize: 13, marginTop: 4, color: 'var(--color-text-secondary)' }}>
-                {openRequest.paid ? `Paid ${peso(openRequest.paid.amount)} by ${openRequest.paid.method} · ref ${openRequest.paid.reference}`
-                  : openRequest.planPrice ? `Bring ${peso(openRequest.planPrice)} in cash` : 'No payment needed'}
-                {' · '}sent {new Date(openRequest.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                {openRequest.note && !openRequest.paid ? ` · ${openRequest.note}` : ''}
-              </p>
-              <p style={{ fontSize: 12.5, marginTop: 8, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
-                {openRequest.paid
-                  ? 'Waiting for the desk to approve it: they check it reached the gym’s account, then record it. Your plan changes then. If they turn it down, the reason shows here.'
-                  : 'It closes by itself once staff record your payment. Your plan changes then, not before.'}
-              </p>
-              {openRequest.paid && (
-                <NocButton variant="action" className="w-full" style={{ marginTop: 12 }} onClick={() => setReceiptFor(openRequest.id)} data-open-receipt>
-                  Your receipt
-                </NocButton>
-              )}
-              <NocButton variant="ghost" className="w-full" style={{ marginTop: openRequest.paid ? 8 : 12 }} onClick={() => void withdraw()}>
-                Withdraw request
-              </NocButton>
-            </Panel>
-          ) : lastClosed ? (
-            <Panel glow={lastClosed.status === 'declined' ? 'action' : 'structure'}>
-              <Eyebrow tone={lastClosed.status === 'declined' ? 'action' : undefined}>
-                {lastClosed.status === 'fulfilled' ? 'Renewal recorded' : 'Not approved by the desk'}
-              </Eyebrow>
-              <p style={{ fontSize: 14, marginTop: 8, lineHeight: 1.5, color: 'var(--color-text-secondary)' }}>
-                {lastClosed.status === 'fulfilled'
-                  ? `${lastClosed.planName ?? 'Your plan'}: the desk recorded your payment on ${new Date(lastClosed.closedAt as string).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.`
-                  : `${lastClosed.planName ?? 'Your request'}: ${lastClosed.closeNote ? `the reason: ${lastClosed.closeNote}` : 'no reason was given; ask at the desk'}.`}
-              </p>
-              {lastClosed.status === 'fulfilled' && lastClosed.paid && (
-                <NocButton variant="ghost" className="w-full" style={{ marginTop: 12 }} onClick={() => setReceiptFor(lastClosed.id)}>See your receipt</NocButton>
-              )}
-            </Panel>
-          ) : null}
 
           {focused && (() => {
             const isCurrent = focused.id === currentPlan?.id;
             const locked = lockedReason(focused);
             const choice = actionFor(focused);
-            const highlights = focusedAccess?.included.slice(0, 3) ?? [];
             const price = Number(focused.price);
-            const Sigil = TIER_SIGIL[focused.tier];
             return (
-              <section aria-label="Browse membership plans" className="renewal-carousel"
-                onTouchStart={event => {
-                  const point = event.touches[0];
-                  touchStart.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
-                }}
-                onTouchCancel={() => { touchStart.current = null; }}
-                onTouchEnd={event => {
-                  const start = touchStart.current;
-                  touchStart.current = null;
-                  if (!start) return;
-                  const point = event.changedTouches[0];
-                  const dx = point.clientX - start.x;
-                  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(point.clientY - start.y) * 1.4) browse(dx < 0 ? 1 : -1);
-                }}>
-                {plans.length > 1 && (
-                  <div className="renewal-pager">
-                    <button type="button" aria-label="Previous plan" disabled={focusedIndex === 0} onClick={() => browse(-1)}><CaretLeft size={17} /></button>
-                    <span aria-live="polite">Plan {focusedIndex + 1} of {plans.length}</span>
-                    <button type="button" aria-label="Next plan" disabled={focusedIndex === plans.length - 1} onClick={() => browse(1)}><CaretRight size={17} /></button>
-                  </div>
-                )}
-                <article className="renewal-plan" key={focused.id} data-current={isCurrent} data-tier={focused.tier}
-                  data-direction={browseDirection > 0 ? 'next' : 'previous'} aria-labelledby="renewal-plan-name">
-                  <div className="renewal-plan-hero">
-                    <div className="renewal-plan-sigil" aria-hidden="true">
-                      <span className="renewal-plan-orbit" />
-                      <Sigil size={38} weight="duotone" />
-                    </div>
-                    <div className="renewal-plan-identity">
-                      {(isCurrent || focused.tier === 'freemium') && <span className="renewal-plan-status">{isCurrent ? 'Your current plan' : 'One trial per member'}</span>}
-                      <h2 id="renewal-plan-name">{focused.name}</h2>
-                      <p className="renewal-plan-price">
-                        {(price !== 0 || focused.name.trim().toLowerCase() !== 'free') && <strong>{price === 0 ? 'Free' : peso(price)}</strong>}
-                        <span>{describeTerm(focused)}</span>
-                      </p>
-                      {perMonth(focused) && <p className="renewal-plan-rate">{perMonth(focused)} equivalent</p>}
-                    </div>
-                  </div>
-                  <div className="renewal-plan-body">
-                    {focused.description && <p className="renewal-plan-description">{focused.description}</p>}
-                    <AccessList included={highlights} excluded={[]} />
-                    {(focused.description || (focusedAccess && (focusedAccess.excluded.length > 0 || focusedAccess.included.length > highlights.length))) && (
-                      <button type="button" className="renewal-benefits" onClick={() => setShowBenefits(true)}>Plan details <CaretRight size={14} /></button>
-                    )}
-                    {locked && <p className="renewal-plan-note"><Lock size={14} />{locked}</p>}
-                    {choice.note && <p className="renewal-plan-note">{choice.note}</p>}
-                    <button type="button" className="renewal-plan-cta" disabled={!!locked || !choice.enabled}
-                      onClick={() => {
-                        setSelectedId(focused.id);
-                        if (requests) openCheckout(focused.id);
-                        else setConfirmed(true);
-                      }}>
-                      {locked ? 'Trial unavailable' : !choice.enabled ? choice.label : isCurrent ? 'Renew this plan' : 'Choose this plan'}
-                      {!locked && choice.enabled && <ArrowRight size={17} />}
-                    </button>
-                  </div>
-                </article>
+              // One place for the plans (owner, 2026-12-07): the ring fills the screen; tapping the front card turns
+              // it over to that plan's details and its button. Nothing about a plan is printed twice.
+              <section aria-label="Browse membership plans" className="renewal-carousel" data-open={showBenefits || undefined}>
+                <PlanWarp plans={plans} index={focusedIndex} footers={warpFooters} labels={warpLabels} onOpen={() => setShowBenefits(true)}
+                  onIndex={(i) => setBrowseId(plans[i].id)}>
+                  {showBenefits && (
+                    <article className="renewal-face" key={focused.id} data-current={isCurrent}
+                      role="dialog" aria-modal="false"
+                      aria-labelledby="renewal-plan-name" onKeyDown={(e) => { if (e.key === 'Escape') setShowBenefits(false); }}>
+                      <header className="renewal-face-head">
+                        <div className="renewal-face-label">
+                          <h2 id="renewal-plan-name" tabIndex={-1} ref={(el) => el?.focus({ preventScroll: true })}>{focused.name}</h2>
+                          <span>{describeTerm(focused)}</span>
+                        </div>
+                        <button type="button" className="renewal-face-close" aria-label="Back to all plans" onClick={() => setShowBenefits(false)}><X size={16} /></button>
+                      </header>
+                      <div className="renewal-face-hero">
+                        <p className="renewal-face-price">{price === 0 ? 'Free' : peso(price)}</p>
+                        {perMonth(focused) && <p className="renewal-plan-rate">{perMonth(focused)} equivalent</p>}
+                        {(isCurrent || focused.tier === 'freemium') && <span className="renewal-plan-status">{isCurrent ? 'Your current plan' : 'One trial per member'}</span>}
+                      </div>
+                      <div className="renewal-face-body">
+                        {focused.description && <p className="renewal-plan-description">{focused.description}</p>}
+                        {focusedAccess && <AccessList included={focusedAccess.included} excluded={focusedAccess.excluded} />}
+                        {locked && <p className="renewal-plan-note"><Lock size={14} />{locked}</p>}
+                        {choice.note && <p className="renewal-plan-note">{choice.note}</p>}
+                      </div>
+                      <button type="button" className="renewal-plan-cta" disabled={!!locked || !choice.enabled}
+                        onClick={() => {
+                          setSelectedId(focused.id);
+                          if (requests) openCheckout(focused.id);
+                          else setConfirmed(true);
+                        }}>
+                        {locked ? 'Trial unavailable' : !choice.enabled ? choice.label : isCurrent ? 'Renew this plan' : 'Choose this plan'}
+                        {!locked && choice.enabled && <ArrowRight size={17} />}
+                      </button>
+                    </article>
+                  )}
+                </PlanWarp>
+                <div className="renewal-pager">
+                  <button type="button" aria-label="Previous plan" disabled={focusedIndex === 0} onClick={() => browse(-1)}><CaretLeft size={17} /></button>
+                  <button type="button" className="renewal-pager-open" aria-expanded={showBenefits} onClick={() => setShowBenefits((v) => !v)}>
+                    {showBenefits ? 'Back to all plans' : 'See plan details'}
+                    <small aria-live="polite">Plan {focusedIndex + 1} of {plans.length}</small>
+                  </button>
+                  <button type="button" aria-label="Next plan" disabled={focusedIndex === plans.length - 1} onClick={() => browse(1)}><CaretRight size={17} /></button>
+                </div>
               </section>
             );
           })()}
-          <CenteredDialog open={showBenefits && !!focused} onClose={() => setShowBenefits(false)} className="renewal-benefits-dialog"
-            title={focused ? `${focused.name} benefits` : 'Plan benefits'}>
-            {focused?.description && <p className="renewal-full-description">{focused.description}</p>}
-            {focusedAccess && <AccessList included={focusedAccess.included} excluded={focusedAccess.excluded} />}
-          </CenteredDialog>
 
-          {(currentPlan || quote) && <div className="renewal-account-panel" role="group" aria-label="Membership and refund details">
-            {/* ── What you have ── */}
-            {current && currentPlan && (() => {
-              const today = new Date();
-              const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-              const daysLeft = current.expiry_date
-                ? Math.round((new Date(`${current.expiry_date}T00:00:00`).getTime() - midnight.getTime()) / 86_400_000)
-                : null;
-              const usable = current.status === 'active' && (current.never_expires || (daysLeft ?? -1) >= 0);
-              const term = membershipTerm(daysLeft, current.never_expires);
-              const access = planAccess(currentPlan, matrix[currentPlan.id]);
-
-              return (
-                <Disclosure title="Current membership" icon={<IdentificationCard size={17} weight="duotone" />} meta={currentPlan.name}>
-                  <div className="flex items-start justify-between" style={{ gap: 12 }}>
-                    <div className="min-w-0">
-                      <Eyebrow>Your plan today</Eyebrow>
-                      <p style={{ fontSize: 20, fontWeight: 600, marginTop: 6, color: 'var(--color-text-primary)' }}>{currentPlan.name}</p>
-                    </div>
-                    <StatusPill label={usable ? 'Active' : current.status} tone={usable ? 'structure' : 'action'} />
-                  </div>
-
-                  <div className="rule" style={{ margin: '14px 0' }} />
-
-                  {term.kind === 'unlimited' ? (
-                    <p style={{ fontSize: 14, color: 'var(--color-text-primary)' }}>{term.caption}</p>
-                  ) : current.expiry_date ? (
-                    <div className="flex items-end justify-between" style={{ gap: 12 }}>
-                      <div>
-                        <p style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Valid until</p>
-                        <p style={{ fontSize: 14, marginTop: 3, color: 'var(--color-text-primary)' }}>
-                          {new Date(`${current.expiry_date}T00:00:00`).toLocaleDateString('en-US', {
-                            month: 'short', day: 'numeric', year: 'numeric',
-                          })}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="flex items-baseline justify-end" style={{ gap: 5 }}>
-                          <span style={{ fontSize: 26, fontWeight: 600, lineHeight: 1, color: 'var(--color-text-primary)' }}>{term.value}</span>
-                          {term.unit && <span style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>{term.unit}</span>}
-                        </p>
-                        <p style={{ fontSize: 12, marginTop: 3, color: 'var(--color-text-muted)' }}>{term.caption}</p>
-                      </div>
-                    </div>
-                  ) : (
-                    // No date and not a lifetime plan: never activated. Saying
-                    // nothing is how this used to render as a blank card.
-                    <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-                      Not activated yet. The front desk starts it when you first pay.
+          {/* ── Your request, your membership, your refund: one record in Profile's style, under the plans
+               (owner, 2026-12-07). The request (0091) comes first while one is open or just closed. ── */}
+          {(openRequest || lastClosed || (current && currentPlan) || quote) && (() => {
+            const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            let n = 0;
+            const num = () => String(++n).padStart(2, '0');
+            return (
+              <article className="pr-document renewal-record" aria-label="Your membership record">
+                {openRequest ? (
+                  <Section id="request" number={num()} title={openRequest.paid ? 'Payment sent' : 'The desk knows you are coming'}>
+                    <dl className="pr-fields">
+                      <Row label="Plan" value={openRequest.planName ?? 'Your plan'} />
+                      <Row label="Status" value={openRequest.paid ? 'Waiting for approval' : 'Requested'} />
+                      <Row label="Payment"
+                        value={openRequest.paid ? `Paid ${peso(openRequest.paid.amount)} by ${openRequest.paid.method}`
+                          : openRequest.planPrice ? `Bring ${peso(openRequest.planPrice)} in cash` : 'No payment needed'}
+                        note={openRequest.paid ? `Reference ${openRequest.paid.reference}` : undefined} />
+                      <Row label="Sent" value={shortDate(openRequest.createdAt)} note={openRequest.note && !openRequest.paid ? openRequest.note : undefined} />
+                    </dl>
+                    <p className="pr-section-note">
+                      {openRequest.paid
+                        ? 'Waiting for the desk to approve it: they check it reached the gym’s account, then record it. Your plan changes then. If they turn it down, the reason shows here.'
+                        : 'It closes by itself once staff record your payment. Your plan changes then, not before.'}
                     </p>
-                  )}
-
-                  {access && (
-                    <div style={{ marginTop: 14 }}>
-                      <AccessList included={access.included} excluded={access.excluded} />
+                    <div className="renewal-record-actions">
+                      {openRequest.paid && <button type="button" data-open-receipt onClick={() => setReceiptFor(openRequest.id)}>Your receipt</button>}
+                      <button type="button" onClick={() => void withdraw()}>Withdraw request</button>
                     </div>
-                  )}
-                </Disclosure>
-              );
-            })()}
+                  </Section>
+                ) : lastClosed ? (
+                  <Section id="request" number={num()} title={lastClosed.status === 'fulfilled' ? 'Renewal recorded' : 'Not approved by the desk'}
+                    action={lastClosed.status === 'fulfilled' && lastClosed.paid ? { label: 'See your receipt', onClick: () => setReceiptFor(lastClosed.id) } : undefined}>
+                    <dl className="pr-fields">
+                      <Row label="Plan" value={lastClosed.planName ?? 'Your plan'} />
+                      {lastClosed.status === 'fulfilled'
+                        ? <Row label="Recorded" value={shortDate(lastClosed.closedAt as string)} note="The desk recorded your payment." />
+                        : <Row label="Reason" value={lastClosed.closeNote ?? 'No reason was given'} note={lastClosed.closeNote ? undefined : 'Ask at the desk.'} />}
+                    </dl>
+                  </Section>
+                ) : null}
 
-            {/* What cancelling today would pay back — the desk's own figure. */}
-            {quote && (
-              <Disclosure title="Refund estimate" icon={<HandCoins size={17} weight="duotone" />}
-                meta={quote.amount != null ? formatPeso(quote.amount) : 'Ask the desk'}>
-                <p style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--color-text-primary)' }}>{quote.rule_label}</p>
-                {basisLine(quote) && (
-                  <p style={{ fontSize: 12.5, marginTop: 6, color: 'var(--color-text-secondary)' }}>{basisLine(quote)}</p>
+                {current && currentPlan && (() => {
+                  const today = new Date();
+                  const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+                  const daysLeft = current.expiry_date
+                    ? Math.round((new Date(`${current.expiry_date}T00:00:00`).getTime() - midnight.getTime()) / 86_400_000)
+                    : null;
+                  const usable = current.status === 'active' && (current.never_expires || (daysLeft ?? -1) >= 0);
+                  const term = membershipTerm(daysLeft, current.never_expires);
+                  const access = planAccess(currentPlan, matrix[currentPlan.id]);
+                  return (
+                    <Section id="membership" number={num()} title="Current membership">
+                      <dl className="pr-fields">
+                        <Row label="Plan" value={currentPlan.name} />
+                        <Row label="Status" value={usable ? 'Active' : current.status.charAt(0).toUpperCase() + current.status.slice(1)} />
+                        {term.kind === 'unlimited'
+                          ? <Row label="Valid until" value={term.caption} />
+                          : current.expiry_date
+                            ? <Row label="Valid until" value={shortDate(`${current.expiry_date}T00:00:00`)}
+                                note={term.caption === 'remaining' ? `${term.value}${term.unit ? ` ${term.unit}` : ''} remaining` : `${term.value} · ${term.caption}`} />
+                            // No date and not a lifetime plan: never activated, said so rather than left blank.
+                            : <Row label="Valid until" value="Not activated yet" note="The front desk starts it when you first pay." />}
+                      </dl>
+                      {access && (
+                        <div className="pr-subsection">
+                          <h3>What it includes</h3>
+                          <AccessList included={access.included} excluded={access.excluded} />
+                        </div>
+                      )}
+                    </Section>
+                  );
+                })()}
+
+                {/* What cancelling today would pay back: the desk's own figure. */}
+                {quote && (
+                  <Section id="refund" number={num()} title="Refund estimate" action={{ label: 'How refunds work', to: '/terms#refunds' }}>
+                    <dl className="pr-fields">
+                      <Row label="If you cancelled today" value={quote.amount != null ? formatPeso(quote.amount) : 'Ask the desk'}
+                        note={quote.fee_deducted > 0 ? `Less a ${formatPeso(quote.fee_deducted)} processing fee` : undefined} />
+                      <Row label="Rule" value={quote.rule_label} note={basisLine(quote) ?? undefined} />
+                    </dl>
+                    <p className="pr-section-note">The front desk handles cancellations.</p>
+                  </Section>
                 )}
-                {quote.fee_deducted > 0 && (
-                  <p style={{ fontSize: 12.5, marginTop: 4, color: 'var(--color-text-secondary)' }}>
-                    Less a {formatPeso(quote.fee_deducted)} processing fee.
-                  </p>
-                )}
-                <p style={{ fontSize: 12, marginTop: 10, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
-                  This is what you could receive if you cancelled today. The front desk handles cancellations.{' '}
-                  <button onClick={() => navigate('/terms')} style={{ color: 'var(--color-primary-300)' }}>How refunds work</button>
-                </p>
-              </Disclosure>
-            )}
-          </div>}
+              </article>
+            );
+          })()}
 
 
         </>
