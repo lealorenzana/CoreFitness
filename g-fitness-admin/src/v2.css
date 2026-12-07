@@ -1294,3 +1294,13 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 [data-invite-list] th:last-child { width: 88px; }
 [data-invite-list] td, [data-invite-list] th { padding-left: 10px !important; padding-right: 10px !important; }
 [data-invite-list] td p { white-space: normal !important; }
+/* Invitations fit (owner, 2026-12-07): no scrollbars on the form or sideways on the list; the list scrolls up and down only. */
+[data-invite-ways] .rd-fit-scroll { scrollbar-width: none; padding: 14px 20px !important; }
+[data-invite-ways] .rd-fit-scroll::-webkit-scrollbar { display: none; }
+[data-invite-ways] form .mt-4 { margin-top: 10px !important; }
+[data-invite-ways] form .gap-4 { gap: 10px !important; }
+[data-invite-ways] form input, [data-invite-ways] form select { height: 38px; }
+[data-invite-ways] .ivp-hero { padding: 12px 20px 10px; }
+[data-invite-ways] .ivp-hero p { margin-bottom: 4px; }
+[data-invite-list] [data-rd-table] { overflow-x: hidden !important; overflow-y: auto; scrollbar-width: thin; }
+[data-invite-list] th:last-child { width: 104px; }
