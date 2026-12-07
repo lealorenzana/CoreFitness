@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarCheck, ChatCircleText, HourglassMedium, ForkKnife } from '@phosphor-icons/react';
+import { CalendarCheck, ChatCircleText, HourglassMedium } from '@phosphor-icons/react';
 import { myMealPlan, type MyMealPlan } from '../../lib/api/mealPlans';
 import './coach.css';
 import './coach-glass.css';
@@ -43,6 +43,8 @@ export default function CoachHome() {
   const t = useT();
   const [rows, setRows] = useState<MyBooking[] | null | undefined>(undefined);
   const [messageUnread, setMessageUnread] = useState(0);
+  /** Ended and cancelled packages, so they stay reachable with no package running (owner, 2026-12-07). */
+  const [pastPackages, setPastPackages] = useState(0);
   /** The package running now (2026-11-14): one coach, so one card — no session list, no Find a coach. */
   const [pkg, setPkg] = useState<Coaching | null | undefined>(undefined);
   const [packageOpen, setPackageOpen] = useState(false);
@@ -108,18 +110,12 @@ export default function CoachHome() {
       )}
       {!pkg && <div className="coach-package-section" ref={choicesRef}>
         <SectionHead title={pkg === undefined ? 'Coaching' : t('Choose how to train')} />
-        <MyPackage hideHistory onCurrent={receivePackage} />
+        <MyPackage hideHistory onCurrent={receivePackage} onPastCount={setPastPackages} />
+        {pastPackages > 0 && <SeeAll label={t('Past packages')} count={pastPackages} onClick={() => navigate('/member/coaching-history')} />}
       </div>}
       <GlassSheet open={showPackage && !!pkg && !activePackage} onClose={() => { setPackageOpen(false); setDismissedPackageLink(packageLinkKey); }} title={pkg?.status === 'awaiting_payment' || pkg?.status === 'payment_sent' ? 'Coaching payment' : activePackage ? 'Your coaching package' : 'Your package request'} className="coach-package-details-sheet">
         <MyPackage hideHistory next={nextWords} onCurrent={receivePackage} />
       </GlassSheet>
-      {meal && !activePackage && (
-        <div className="noc-rows" data-meal-row>
-          <LineRow icon={ForkKnife} tone="mine" title={t('Your meal plan')} last
-            meta={`${t('From')} ${meal.coach ?? t('your coach')} · ${t('your coach’s guidance, not medical advice')}`}
-            action={t('Open')} onClick={() => navigate('/member/meal-plan')} />
-        </div>
-      )}
 
       {!activePackage && (
       <section aria-label="Upcoming sessions" data-coach-sessions>

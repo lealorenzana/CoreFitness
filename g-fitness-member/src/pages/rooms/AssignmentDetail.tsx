@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { askConfirm } from '../../components/ui/ConfirmHost';
 import { useNavigate, useParams } from 'react-router-dom';
 import Avatar from '../../components/ui/Avatar';
 import { Page, PageTitle } from '../../components/ui/page';
@@ -62,7 +63,7 @@ export default function AssignmentDetail() {
   };
 
   const remove = async () => {
-    if (!window.confirm(`Remove "${work.title}"? Anything turned in for it goes too.`)) return;
+    if (!(await askConfirm(`Remove "${work.title}"?`, { body: 'Anything turned in for it goes too.', confirm: 'Remove' }))) return;
     setBusy(true);
     try { await deleteAssignment(work.id); toast.success('Removed.'); navigate(back, { replace: true }); }
     catch (e) { toast.error(errorMessage(e, 'That could not be removed')); setBusy(false); }

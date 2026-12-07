@@ -2,3 +2,17 @@
 .records-history-prior { margin-top: 4px; color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; }
 .records-history-empty { padding-block: 25px; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; }
 .records-history-row .member-history-title { margin: 0; }
+
+/* The gym's colour (owner, 2026-12-07): the page wore only greys. Accents follow the theme, never a fixed violet. */
+.records-history-page .sessions-filter-panel [role='tab'][aria-selected='true'] { box-shadow: inset 0 -2px var(--fill-primary, var(--color-primary)); }
+.records-history-page .sessions-filter-panel [role='tab'][aria-selected='true'] .noc-tab-count { color: var(--color-primary-300); font-weight: 700; }
+.records-history-page .sessions-activity-heading > span { padding: 3px 9px; border-radius: 999px; font-weight: 600;
+  color: var(--color-primary-300); background: color-mix(in srgb, var(--color-primary) 14%, transparent); }
+.records-history-page .sessions-month-heading { color: var(--color-primary-300); }
+.records-history-row .member-history-day { border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-hairline));
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--surface-solid, var(--color-surface))); }
+.records-history-row .member-history-avatar { color: var(--color-primary-300); background: color-mix(in srgb, var(--color-primary) 16%, var(--surface-solid, var(--color-surface))); }
+.records-history-row:first-of-type .member-history-day { color: #fff; border-color: transparent; background: var(--fill-primary, var(--color-primary)); }
+:root[data-mode='light'] .records-history-page :is(.sessions-month-heading, .sessions-activity-heading > span),
+:root[data-mode='light'] .records-history-row .member-history-avatar,
+:root[data-mode='light'] .records-history-page .sessions-filter-panel [role='tab'][aria-selected='true'] .noc-tab-count { color: var(--color-primary-700); }

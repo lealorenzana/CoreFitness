@@ -127,3 +127,184 @@
   .plab-wave, .plab-bubble, .plab-liquid { animation: none; transition: none; }
   .plab-bubble { display: none; }
 }
+
+/* Logbook and Readings as open sections (owner 2026-12-06, like Attendance): no box and no coloured band, a small
+   uppercase label over a big title, straight on the page with a hairline above. */
+.plab-log, .plab-graph { padding: 18px 0 4px; border-radius: 0; overflow: visible; background: none; box-shadow: none;
+  border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); }
+.plab-log > .plab-band, .plab-graph > .plab-band, :root[data-mode="light"] :is(.plab-log, .plab-graph) > .plab-band { margin: 0 0 4px; padding: 0; background: none; }
+:is(.plab-log, .plab-graph) > .plab-band h3 { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+.plab-log section > :first-child, .plab-graph section > :first-child h2 { font-size: 22px; font-weight: 750; letter-spacing: -.02em; }
+:is(.plab-log, .plab-graph) :is(h2, h3):not(.plab-band h3) { font-size: 22px; font-weight: 750; letter-spacing: -.02em; }
+
+/* The streak as an open section (owner 2026-12-06): the streak page's hero card under a small label, like Attendance. */
+.plab-streak-open { padding: 4px 0 4px; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+.plab-streak-open > .plab-band, :root[data-mode="light"] .plab-streak-open > .plab-band { margin: 0 0 10px; padding: 0; background: none; }
+.plab-streak-open > .plab-band h3 { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+.plab-streak-open .streak-summary-stats > div { display: flex; align-items: center; gap: 6px; padding: 16px 12px; font-size: 11px;
+  background: color-mix(in srgb, var(--color-surface) 55%, transparent); }
+.plab-streak-open .streak-summary-stats > div > span { color: var(--color-text-muted); }
+.plab-streak-open .streak-summary-stats > div + div { border-left: 1px solid var(--color-hairline); }
+.plab-streak-open > .plab-streak-body { margin-top: 14px; }
+
+/* Logbook and Readings in the Profile page's style (owner 2026-12-06): an eyebrow in the gym colour, a big title,
+   flat rows with a muted label column and bold words, square tabs, no tiles or glow. */
+:is(.plab-log, .plab-graph) { border-top: 0; padding-top: 22px; }
+:is(.plab-log, .plab-graph) > .plab-band h3 { font-size: 11.5px; letter-spacing: .1em; color: var(--color-primary-300); }
+:root[data-mode="light"] :is(.plab-log, .plab-graph) > .plab-band h3 { color: var(--color-primary-700); }
+/* The date tile becomes the label column, "Dec 6", like Profile's "Full name". */
+.plab-log .noc-rows .orb-cell { flex-direction: row !important; justify-content: flex-start !important; align-items: baseline !important; gap: 4px;
+  width: 88px !important; height: auto !important; background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+.plab-log .noc-rows .orb-cell::before, .plab-log .noc-rows .orb-cell::after { display: none !important; }
+.plab-log .noc-rows .orb-cell > span { font-size: 13px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--color-text-muted) !important; line-height: 1.4 !important; }
+.plab-log .noc-rows .noc-row { padding: 16px 0 !important; align-items: flex-start !important; }
+.plab-log .noc-rows .noc-row > .flex-1 > span:first-child { font-weight: 700 !important; }
+.plab-log .noc-rows .hair, .plab-graph .hair { background: rgb(var(--hair-rgb, 255 255 255) / .08); }
+.plab-log .noc-rows { border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); border-radius: 0 !important; }
+.plab-log .noc-rows > div:last-child { border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); }
+/* Square tabs like Profile's Personal · Body · Training. */
+.plab-graph .orb-cell { border-radius: 8px !important; padding: 9px 14px !important; font-weight: 650; box-shadow: none !important;
+  background: rgb(var(--hair-rgb, 255 255 255) / .04) !important; border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .1) !important; color: var(--color-text-muted) !important; }
+.plab-graph .orb-cell::before, .plab-graph .orb-cell::after { display: none !important; }
+.plab-graph .orb-cell.orb-cell--on { background: var(--fill-primary, var(--color-primary-700, var(--color-primary))) !important; border-color: transparent !important; color: #fff !important; }
+/* Flat bars: no glow, the latest one in the gym colour. */
+.plab-graph [role="img"] > div > div { box-shadow: none !important; border-radius: 3px !important; }
+
+/* Compact, like the lab report banner (owner 2026-12-06): one line for the count, a small mascot, a slim footer. */
+.plab-streak-open .streak-summary-widget { padding: 16px 16px 0; border-radius: 22px; }
+.plab-streak-open .streak-summary-main { min-height: 0; gap: 10px; padding: 6px 0 2px; }
+.plab-streak-open .streak-summary-main > div { flex-direction: row; align-items: baseline; gap: 8px; }
+.plab-streak-open .streak-summary-number { font-size: 44px; letter-spacing: -.04em; }
+.plab-streak-open .streak-summary-main > div > span { font-size: 15px; font-weight: 650; color: var(--color-text-primary); }
+.plab-streak-open .streak-story-art { width: 64px !important; height: 64px !important; }
+.plab-streak-open .streak-story-art picture img { width: 76px !important; height: 76px !important; top: -6px !important; left: -6px !important; }
+.plab-streak-open .streak-summary-caption { margin: 2px 0 12px; font-size: 13px; line-height: 1.45; max-width: none; }
+.plab-streak-open .streak-summary-stats > div { padding: 10px 12px; }
+
+/* Tighter Logbook (owner 2026-12-06): shorter rows, a narrower date column, the minutes beside the name. */
+.plab-log .noc-rows .noc-row { padding: 10px 0 !important; align-items: center !important; }
+.plab-log .noc-rows .orb-cell { width: 58px !important; align-items: center !important; }
+.plab-log .noc-rows .orb-cell > span { font-size: 12px !important; }
+.plab-log .noc-rows .noc-row > .flex-1 { display: flex; align-items: baseline; gap: 8px; }
+.plab-log .noc-rows .noc-row > .flex-1 > span:first-child { font-size: 14px !important; flex: 0 1 auto; }
+.plab-log .noc-rows .noc-row > .flex-1 > span + span { margin-top: 0 !important; font-size: 12px !important; color: var(--color-text-muted) !important; flex: none; }
+.plab-log section { gap: 8px !important; }
+
+/* The lab report header in the Profile page's style (owner 2026-12-06): an open header, no coloured block. A small label
+   in the gym colour with the flask, a big title, a gray line; then the readouts as one flat strip with dividers. */
+.plab-hero { padding: 4px 0 16px; border-radius: 0; background: none; box-shadow: none; color: var(--color-text-primary);
+  border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); column-gap: 6px; }
+.plab-hero-icon { width: auto; height: auto; background: none; color: var(--color-primary-300); }
+.plab-hero-icon svg { width: 16px; height: 16px; }
+.plab-hero-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--color-primary-300); }
+.plab-hero h2 { margin-top: 8px; font-size: 26px; letter-spacing: -.03em; }
+.plab-hero-lede { font-size: 13px; color: var(--color-text-muted); }
+:root[data-mode="light"] .plab-hero { color: #12121a; }
+:root[data-mode="light"] :is(.plab-hero-icon, .plab-hero-kicker) { color: var(--color-primary-700); }
+:root[data-mode="light"] .plab-hero-lede { color: #5b5b68; }
+
+.plab-ticker { border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); padding-block: 0; }
+.plab-ticker-row { gap: 0; padding: 0; }
+.plab .plab-ticker-row li, :root[data-mode="light"] .plab .plab-ticker-row li { min-width: 138px; padding: 12px 16px; border-radius: 0; background: none; box-shadow: none;
+  border-right: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); }
+.plab-ticker-row b { font-size: 19px; }
+
+/* Widgets (owner, 2026-12-06): Samples and the "Little things" pads are solid gym colour fills, like phone
+   home-screen widgets. Odd cards wear the main colour, even ones the second; words and the icon circle take
+   that fill's readable colour, and the icon itself takes the fill. */
+.plab :is(.plab-sample, .plab-pad) {
+  --w-fill: var(--fill-primary, var(--color-primary-700, var(--color-primary)));
+  --w-ink: #fff;
+  color: var(--w-ink) !important; background: var(--w-fill) !important;
+  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--w-fill) 70%, transparent) !important;
+}
+.plab :is(.plab-sample, .plab-pad):nth-child(even) { --w-fill: var(--color-secondary); --w-ink: var(--on-secondary, #111018); }
+.plab :is(.plab-sample, .plab-pad) :is(.plab-tile-icon, .plab-pad-dial) { color: var(--w-fill) !important; background: var(--w-ink) !important; }
+.plab :is(.plab-sample, .plab-pad) :is(small, b, .plab-sample-empty, .plab-go),
+.plab .plab-pad > span:not(.plab-pad-dial) { color: inherit !important; }
+.plab :is(.plab-sample > small, .plab-pad > span:not(.plab-pad-dial), .plab-sample b small) { opacity: .82; }
+.plab :is(.plab-sample, .plab-pad) .plab-go { opacity: .75; }
+.plab :is(.plab-sample, .plab-pad):active { transform: scale(.98); }
+
+/* The photo pad as a gallery widget (owner, 2026-12-06): a mosaic of your newest three photos, one tall on the
+   left and two stacked on the right, with an add badge. Empty frames are soft panes of the card's ink. */
+.plab .plab-gallery { gap: 0; }
+.plab-gallery-grid { position: relative; display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px;
+  width: 100%; height: 92px; margin-bottom: 4px; }
+.plab-gallery-grid > :is(img, i) { display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; border-radius: 10px; object-fit: cover;
+  background: color-mix(in srgb, var(--w-ink) 16%, transparent); color: var(--w-ink); }
+.plab-gallery-grid > :first-child { grid-row: 1 / 3; border-radius: 14px 10px 10px 14px; }
+.plab-gallery-grid > :nth-child(2) { border-top-right-radius: 14px; }
+.plab-gallery-grid > :nth-child(3) { border-bottom-right-radius: 14px; }
+.plab-gallery-grid > i:not(:first-child) { background: color-mix(in srgb, var(--w-ink) 10%, transparent); }
+.plab-gallery-add { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  color: var(--w-fill); background: var(--w-ink); box-shadow: 0 0 0 3px var(--w-fill); }
+.plab .plab-gallery strong { margin-top: 12px; }
+
+/* One size for every widget (owner, 2026-12-06): Samples and the pads are the same fixed tile, whatever their
+   words; long words clamp rather than stretch a row, and the gallery mosaic takes whatever room is left. */
+.plab-samples, .plab-pads { grid-auto-rows: 176px; }
+.plab .plab-sample, .plab .plab-pad { height: 176px; min-height: 0; overflow: hidden; }
+.plab :is(.plab-sample, .plab-pad) :is(.plab-tile-label, strong) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.plab .plab-sample > small, .plab .plab-pad > span:not(.plab-pad-dial) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.plab .plab-sample > :is(.plab-tile-label), .plab .plab-pad > strong { margin-top: auto; }
+.plab .plab-gallery-grid { flex: none; height: 76px; margin-bottom: 0; }
+.plab .plab-gallery-grid > :is(img, i) { min-width: 0; overflow: hidden; }
+.plab .plab-gallery > strong { margin-top: auto; }
+.plab .plab-gallery > span:not(.plab-gallery-grid) { -webkit-line-clamp: 1; }
+.plab .plab-pad > span.plab-gallery-grid { display: grid; overflow: visible; -webkit-line-clamp: unset; }
+
+/* Player widget (owner, 2026-12-06): your first routine up next, with a round play button. */
+.plab .plab-player { position: relative; justify-content: flex-start; }
+.plab .plab-player-tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .82; }
+.plab .plab-player > strong { margin-top: auto; font-size: 20px; padding-right: 52px; }
+.plab .plab-player > span:not(.plab-player-tag):not(.plab-player-play) { padding-right: 52px; -webkit-line-clamp: 1; }
+.plab .plab-player-play { position: absolute; right: 14px; bottom: 14px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  color: var(--w-fill); background: var(--w-ink); box-shadow: 0 6px 16px rgb(0 0 0 / .25); }
+.plab .plab-player-play svg { margin-left: 2px; }
+/* Player, second pass: a dumbbell across the middle, the play button top right so the name gets the full width. */
+.plab .plab-player-bell { display: block; width: 100%; height: 30px; margin: auto 0; fill: var(--w-ink); opacity: .9; }
+.plab .plab-player > strong { margin-top: 10px; font-size: 17px; padding-right: 0; -webkit-line-clamp: 1; }
+.plab .plab-player > span:not(.plab-player-tag):not(.plab-player-play) { padding-right: 0; }
+.plab .plab-player-play { top: 10px; bottom: auto; right: 10px; width: 36px; height: 36px; background: var(--w-ink) !important; }
+.plab .plab-player-play svg { color: var(--w-fill) !important; fill: var(--w-fill) !important; opacity: 1 !important; }
+.plab .plab-player-play svg { width: 16px !important; height: 16px !important; position: static !important; margin: 0 0 0 2px !important; }
+.plab .plab-pad > span.plab-player-play { display: grid !important; place-items: center; overflow: visible; -webkit-line-clamp: unset; padding: 0; margin: 0; }
+/* Player, aligned (owner, 2026-12-06): one 14px grid. The tag and the play button share a 32px top row,
+   the dumbbell sits centred in the space left, the name takes up to two lines. */
+.plab .plab-player-tag { display: flex; align-items: center; min-height: 32px; padding-right: 44px; }
+.plab .plab-pad > span.plab-player-play { top: 14px; right: 14px; width: 32px; height: 32px; }
+.plab .plab-player-play svg { width: 14px !important; height: 14px !important; }
+.plab .plab-player-bell { flex: 1 1 0; min-height: 18px; max-height: 30px; width: 100%; margin: 6px 0; }
+.plab .plab-player > strong { margin-top: 0; font-size: 16px; line-height: 1.2; letter-spacing: -.01em; -webkit-line-clamp: 2; }
+.plab .plab-player > span:not(.plab-player-tag):not(.plab-player-play) { margin-top: 3px; }
+/* Memory widget (owner, 2026-12-06): built on the player's grid; three activity tiles in the middle. */
+.plab .plab-pad > span.plab-memory-kinds { display: flex !important; align-items: center; gap: 8px; flex: 1 1 0; min-height: 0; margin: 6px 0; overflow: visible; -webkit-line-clamp: unset; }
+.plab .plab-memory-kinds i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: color-mix(in srgb, var(--w-ink) 16%, transparent); }
+.plab .plab-memory-kinds i:nth-child(2) { transform: translateY(-4px); }
+.plab .plab-memory-kinds svg { width: 18px; height: 18px; color: var(--w-ink); fill: var(--w-ink); }
+.plab .plab-player-tag { white-space: nowrap; }
+/* Reading widget (owner, 2026-12-06): a tape measure, ticks every step and taller every fifth, a marker in the middle. */
+.plab .plab-pad > span.plab-tape { position: relative; display: flex !important; align-items: flex-end; justify-content: space-between; flex: 1 1 0; min-height: 22px; max-height: 34px;
+  margin: 6px 0; padding: 0 2px 4px; overflow: visible; -webkit-line-clamp: unset; border-bottom: 2px solid color-mix(in srgb, var(--w-ink) 55%, transparent); }
+.plab .plab-tape i { width: 2px; height: 30%; border-radius: 1px; background: color-mix(in srgb, var(--w-ink) 55%, transparent); }
+.plab .plab-tape i[data-major] { height: 70%; background: var(--w-ink); }
+.plab .plab-tape b { position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--w-ink); box-shadow: 0 0 0 3px var(--w-fill); }
+.plab .plab-pad > span.plab-tape { width: 100%; align-self: stretch; box-sizing: border-box; margin: auto 0 12px; height: 30px; flex: none; }
+.plab .plab-reading > span:not(.plab-player-tag):not(.plab-player-play):not(.plab-tape) { -webkit-line-clamp: 2; }
+/* Body widget (owner, 2026-12-06): full width; tag and button on top, the reading left, its line right, all on the 14px grid. */
+.plab .plab-body { position: relative; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: 32px minmax(0, 1fr);
+  column-gap: 14px; align-items: end; padding: 14px; text-align: left; }
+.plab .plab-body > .plab-player-tag { grid-column: 1 / -1; padding-right: 44px; }
+.plab .plab-body-read { display: grid !important; gap: 4px; align-self: end; overflow: visible; -webkit-line-clamp: unset; }
+.plab .plab-body-read b { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+.plab .plab-body-read b small { font-size: 15px; font-weight: 700; }
+.plab .plab-body-read b.plab-sample-empty { font-size: 22px; }
+.plab .plab-body-read > small { font-size: 12.5px; opacity: .82; }
+.plab .plab-body-line { width: 100%; height: 72px; align-self: end; overflow: visible; }
+.plab .plab-body-line polyline { fill: none; stroke: var(--w-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.plab .plab-body-line circle { fill: var(--w-ink); stroke: var(--w-fill); stroke-width: 3; }
+.plab .plab-body-line line { stroke: var(--w-ink); stroke-width: 2; stroke-dasharray: 4 6; opacity: .5; }
+.plab .plab-body > span.plab-player-play { position: absolute; display: grid !important; place-items: center; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%;
+  color: var(--w-fill); background: var(--w-ink) !important; padding: 0; margin: 0; overflow: visible; }
+.plab .plab-body > span.plab-player-play svg { width: 14px !important; height: 14px !important; color: var(--w-fill) !important; position: static !important; }

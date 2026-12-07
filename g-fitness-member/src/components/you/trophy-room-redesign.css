@@ -77,3 +77,11 @@
 .achievement-level-stats dd { margin-top: 6px; font-size: 23px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .achievement-next-level { margin-top: 18px; font-size: 12px; color: var(--color-text-muted); }
 .achievement-next-level strong { color: var(--color-text-primary); font-weight: 600; }
+
+/* Earned and Locked share one cell: the box keeps the taller list's height on either tab (owner, 2026-12-07). */
+.trophy-panes { display: grid; }
+.trophy-pane { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.trophy-pane[data-on="false"] { visibility: hidden; }
+/* An empty list's line sits in the middle of the kept height. */
+.trophy-pane:has(> .trophy-meta) { justify-content: center; align-items: center; text-align: center; }
+.trophy-pane > .trophy-shelf:empty + .trophy-meta { margin: 0; }

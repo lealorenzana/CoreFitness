@@ -108,3 +108,13 @@
 [data-flow="hud"] .flow-review > div:last-child { border-bottom: 0; }
 [data-flow="hud"] .flow-review dd { color: var(--fh-line); }
 [data-flow="hud"] .flow-warn { padding: 8px 12px; border-left: 2px solid var(--fh-trim); background: color-mix(in srgb, var(--fh-trim) 10%, transparent); color: var(--color-text-primary); }
+
+/* The plain flow's header (owner, 2026-12-06): the PageTitle shape, back arrow, title, step count, close, then the bar. */
+.flow-head { padding: calc(8px + env(safe-area-inset-top)) var(--gutter, 18px) 14px; border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); }
+.flow-head-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 4px; margin-bottom: 12px; }
+.flow-head-back, .flow-head-close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--color-primary-300); }
+.flow-head-close { color: var(--color-text-secondary); }
+.flow-head-text { min-width: 0; }
+.flow-head-text h1 { font-size: 22px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; color: var(--color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flow-head-text p { margin-top: 2px; font-size: 12.5px; color: var(--color-text-muted); }
+:root[data-mode="light"] .flow-head-back { color: var(--color-primary-700); }

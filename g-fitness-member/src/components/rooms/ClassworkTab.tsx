@@ -23,7 +23,8 @@ const needsAction = (work: Classwork) => !work.myStatus || work.myStatus === 'as
  * counts and opens one to review; a member sees only what is set for them,
  * with their own status, and does it from here.
  */
-export default function ClassworkTab({ room, mode }: { room: Room; mode: 'trainer' | 'member' }) {
+/** `within`: a past package (0312), read only, showing only work set between those times. */
+export default function ClassworkTab({ room, mode, within }: { room: Room; mode: 'trainer' | 'member'; within?: { from: string; to: string } }) {
   const navigate = useNavigate();
   const [work, setWork] = useState<Classwork[] | null | undefined>(null);
   const [assigning, setAssigning] = useState(false);
@@ -32,7 +33,10 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
   const [busy, setBusy] = useState(false);
   const [workView, setWorkView] = useState<WorkView | null>(null);
 
-  const load = useCallback(async () => { setWork(await roomClasswork(room.id)); }, [room.id]);
+  const load = useCallback(async () => {
+    const all = await roomClasswork(room.id);
+    setWork(all && within ? all.filter((w) => w.createdAt >= within.from && w.createdAt < within.to) : all);
+  }, [room.id, within]);
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
 
   if (mode === 'member' && !room.fullAccess) {
@@ -56,7 +60,7 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
   const todo = mode === 'member' ? work.filter(needsAction).sort((a, b) => a.dueOn.localeCompare(b.dueOn)) : [];
   const handedIn = mode === 'member' ? work.filter(w => !needsAction(w)).sort((a, b) => b.dueOn.localeCompare(a.dueOn)) : [];
   const view = workView ?? (todo.length > 0 || handedIn.length === 0 ? 'todo' : 'handedIn');
-  const groups = (mode === 'trainer' ? [
+  const groups = (within ? [{ title: '', items: [...work].sort((a, b) => b.dueOn.localeCompare(a.dueOn)) }] : mode === 'trainer' ? [
     { title: 'Due soon', items: work.filter((w) => w.dueOn >= today && w.dueOn <= weekEnd) },
     { title: 'Upcoming', items: work.filter((w) => w.dueOn > weekEnd) },
     { title: 'Past', items: work.filter((w) => w.dueOn < today) },
@@ -111,11 +115,11 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
           <div className="room-classwork-heading">
             <ClipboardText size={20} weight="duotone" aria-hidden />
             <h2>Classwork</h2>
-            {work.length > 0 && todo.length === 0 && (
+            {work.length > 0 && todo.length === 0 && !within && (
               <span className="room-classwork-caught-up"><CheckCircle size={15} aria-hidden /> Caught up</span>
             )}
           </div>
-          {work.length > 0 && (
+          {work.length > 0 && !within && (
             <div className="room-classwork-filters" role="group" aria-label="Filter classwork">
               {([['todo', 'To do', todo.length], ['handedIn', 'Handed in', handedIn.length]] as const).map(([id, label, count]) => (
                 <button key={id} type="button" aria-pressed={view === id} onClick={() => { setWorkView(id); setOpen(null); }}>
@@ -126,12 +130,12 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
           )}
         </div>
       )}
-      {mode === 'trainer' && !room.archived && (
+      {mode === 'trainer' && !room.archived && !within && (
         <NocButton variant="action" icon={<Plus size={16} />} onClick={() => setAssigning(true)}>Assign</NocButton>
       )}
       {work.length === 0 && (
         <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
-          {mode === 'trainer' ? 'Nothing set yet. Assign a workout or a check-in — each member turns it in and you return it with a comment.'
+          {within ? 'No classwork was set during this package.' : mode === 'trainer' ? 'Nothing set yet. Assign a workout or a check-in — each member turns it in and you return it with a comment.'
             : 'Nothing set for you yet.'}
         </p>
       )}
@@ -141,7 +145,7 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
 
       {groups.map((g) => (
         <section key={g.title} className={mode === 'member' ? 'room-classwork-group' : undefined}>
-          {mode === 'trainer' ? <SectionHead title={g.title} meta={`${g.items.length}`} />
+          {mode === 'trainer' ? g.title && <SectionHead title={g.title} meta={`${g.items.length}`} />
             : g.title && <h3 className="room-classwork-group-label">{g.title}</h3>}
           {g.items.map((w, i) => {
             const icon = w.kind === 'workout' ? <Barbell size={18} aria-hidden /> : <ChatCircleText size={18} aria-hidden />;
@@ -176,7 +180,7 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
                         Your coach: <span style={{ color: 'var(--color-text-primary)' }}>{w.myReturnComment}</span>
                       </p>
                     )}
-                    {w.kind === 'workout' ? (
+                    {within ? null : w.kind === 'workout' ? (
                       w.myStatus === 'assigned' || w.myStatus === 'missing' ? (
                         <NocButton variant="action" className="w-full" style={{ marginTop: 10 }} disabled={busy} onClick={() => void act(w)}>
                           Start {w.workoutName ?? 'workout'}
@@ -220,7 +224,7 @@ export default function ClassworkTab({ room, mode }: { room: Room; mode: 'traine
         </section>
       ))}
 
-      {mode === 'trainer' && (
+      {mode === 'trainer' && !within && (
         <AssignSheet roomId={room.id} open={assigning} onClose={() => setAssigning(false)}
           onDone={() => { setAssigning(false); void load(); }} />
       )}

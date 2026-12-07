@@ -19,6 +19,7 @@ export function Coin({ icon: Icon, metal, spin = false, size }: { icon: LucideIc
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- a helper shared with this component; only hot reload in development is affected
 export function achievementMetal(def: AchievementDef, earned: boolean) {
   const tier = `var(--reward-${def.tier}, ${tierStyle(def.tier).ring})`;
   return earned ? tier : def.secret ? '#677287' : `color-mix(in srgb, ${tier} 48%, #677287)`;

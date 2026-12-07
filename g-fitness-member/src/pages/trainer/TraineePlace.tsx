@@ -42,10 +42,12 @@ export default function TraineePlace() {
       myCoachings().catch(() => null), myRooms().catch(() => undefined),
       myConversations().catch(() => undefined), listMyTrainerMembers().catch(() => []),
     ]);
-    // Their package with me: the running one, else the latest that had a room.
+    // Their package with me: the running one, else the latest one.
     const mine = (list ?? []).filter((c) => c.iAm !== 'member' && c.memberId === memberId);
-    const coaching = mine.find((c) => c.status === 'active') ?? mine.filter((c) => c.roomId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
-    const room = coaching?.roomId ? (rooms ?? []).find((r) => r.id === coaching.roomId) ?? null : null;
+    const coaching = mine.find((c) => c.status === 'active') ?? [...mine].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
+    // The package room only while the package runs (0312): a finished one opens read only on its own screen,
+    // as the member sees it. A pt room is reused by the next package with this coach.
+    const room = coaching?.status === 'active' && coaching.roomId ? (rooms ?? []).find((r) => r.id === coaching.roomId) ?? null : null;
     const name = coaching?.memberName ?? convs?.find((c) => c.otherId === memberId)?.otherName
       ?? roster.find((r) => r.member_id === memberId)?.name ?? null;
     setState(name ? { name, coaching, room } : null);
@@ -77,8 +79,10 @@ export default function TraineePlace() {
   const tab: Tab = tabs.some((t) => t.id === wanted) ? (wanted as Tab) : 'chat';
   const subtitle = coaching?.status === 'active'
     ? `Package · ${monthsLabel(coaching.months)}${coaching.endsOn ? ` · until ${fmt(coaching.endsOn)}` : ''}`
-    : room ? `Package ended${coaching?.endsOn ? ` ${fmt(coaching.endsOn)}` : ''} · the room is kept, read-only`
+    : coaching?.status === 'ended' ? `Package ended${coaching.endsOn ? ` ${fmt(coaching.endsOn)}` : ''} · Single sessions`
     : 'Single sessions';
+  /** Their last finished package with me, to open read only (stand-ins never see one). */
+  const past = coaching && coaching.iAm === 'coach' && (coaching.status === 'ended' || coaching.status === 'cancelled') ? coaching : null;
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
     try { await fn(); toast.success(ok); await load(); }
@@ -108,6 +112,11 @@ export default function TraineePlace() {
         <>
           <TraineeAbout member={{ id: memberId, name }} onChat={() => setParams({}, { replace: true })} />
           <TraineeShopPicks memberId={memberId} name={name} />
+          {past && (
+            <NocButton variant="ghost" className="w-full" data-open-past style={{ marginTop: 14 }} onClick={() => navigate(`/trainer/packages/past/${past.id}`)}>
+              Open the last package ({past.status === 'ended' ? 'ended' : 'cancelled'})
+            </NocButton>
+          )}
           {/* The package's room (0128/0169/0220): the coach closes it or turns comments off; it is never deleted. */}
           {room?.isMine && (
             <div className="flex flex-col" data-room-options style={{ gap: 8, marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--color-separator)' }}>

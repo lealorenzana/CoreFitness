@@ -49,7 +49,7 @@ export default function GymUpdatesPanel() {
         <button type="button" onClick={page}>{t('Explore')}<ArrowRight size={15} weight="bold" aria-hidden="true" /></button>
       </div>
       <div className="mb-grid">
-        {reelsOn && <ReelWidget onOpen={() => navigate('/member/reels')} current={false} wide={!pin} />}
+        {reelsOn && <ReelWidget onOpen={() => navigate('/member/reels')} current={false} wide={!pin} shelf={!pin} onExplore={page} />}
         {pin && (
           <button type="button" className="mb-count mb-news" data-tone="light" data-alone={!reelsOn || undefined}
             onClick={() => (pin.action_url ? navigate(pin.action_url) : page())} aria-label={`${t('News')}: ${pin.title}`}>

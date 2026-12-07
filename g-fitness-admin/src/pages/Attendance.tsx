@@ -30,6 +30,7 @@ import OfflineScans from './attendance/OfflineScans';
 import { isOffline, resolveOffline, saveScan } from '../lib/checkinOutbox';
 import { getGymContext } from '../lib/gymContext';
 import { loadToday, type Today } from '../services/todayService';
+import { useLive } from '../lib/live';
 
 const ITEMS_PER_PAGE = 10;
 type Who = { plan: string; status: string; expiry: string | null; usable: boolean };
@@ -168,6 +169,8 @@ export default function Attendance() {
 
   // An IIFE, so no setState runs synchronously in the effect body.
   useEffect(() => { void (async () => { await loadData(); })(); }, []);
+  // A check-in at the kiosk or the member app, a walk-in, a payment: the list follows (0314).
+  useLive(['attendance', 'guest_visit', 'membership', 'payment'], loadData);
 
   const memberById = useMemo(() => {
     const map: Record<string, MemberWithProfile> = {};

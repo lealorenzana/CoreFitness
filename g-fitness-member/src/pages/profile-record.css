@@ -83,3 +83,30 @@
 .pr-end .account-text-link { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-primary-300); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 /* No "Section 01, 02…" over the titles on these pages (owner 2026-12-06): the title alone. Profile keeps its numbers. */
 :is(.settings-page, .gym-visits-page, .member-program-detail, .prg-sheet, .rt2) .pr-section-head h2 > span { display: none; }
+
+/* Edit profile's sections on one card in the gym's colour, deepening all the way down (owner, 2026-12-07).
+   Inside it every grey surface becomes a deeper shade of the gym's colour, and words turn white. */
+.pr-gym-panel { margin-top: 22px; padding: 4px 16px 20px; border-radius: 24px; color: #fff;
+  background: linear-gradient(180deg, var(--fill-primary, var(--color-primary)) 0%, color-mix(in srgb, var(--fill-primary, var(--color-primary)) 72%, #000) 55%, color-mix(in srgb, var(--fill-primary, var(--color-primary)) 42%, #000) 100%);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--color-primary) 30%, transparent);
+  --color-text-primary: #fff; --color-text-secondary: rgb(255 255 255 / .86); --color-text-muted: rgb(255 255 255 / .72);
+  --color-primary-300: #fff; --color-primary-700: #fff;
+  --hair-rgb: 255 255 255; --pr-line: rgb(255 255 255 / .2); --pr-hair: rgb(255 255 255 / .14);
+  --color-hairline: rgb(255 255 255 / .2); --color-border: rgb(255 255 255 / .2); --color-separator: rgb(255 255 255 / .2);
+  --color-surface: rgb(0 0 0 / .2); --surface-solid: rgb(0 0 0 / .2); --color-surface-raised: rgb(0 0 0 / .24); --color-surface-high: rgb(0 0 0 / .28);
+  --color-bg: rgb(0 0 0 / .2); --raised-solid: rgb(0 0 0 / .24); }
+.pr-document .pr-gym-panel > .pr-section:first-child { margin-top: 0; border-top: 0; }
+.pr-gym-panel :is(input, select, textarea, button[aria-haspopup], [role='combobox']) {
+  color: #fff !important; background: rgb(0 0 0 / .22) !important; border-color: rgb(255 255 255 / .22) !important; }
+.pr-gym-panel :is(input, textarea)::placeholder { color: rgb(255 255 255 / .55); }
+.pr-gym-panel select option { color: #111; }
+.pr-gym-panel .orb-cell { color: #fff !important; background: rgb(0 0 0 / .22) !important; border-color: rgb(255 255 255 / .22) !important; }
+.pr-gym-panel .orb-cell--on { color: var(--fill-primary, var(--color-primary)) !important; background: #fff !important; border-color: #fff !important; }
+.pr-gym-panel .pr-section-head h2 > span { color: rgb(255 255 255 / .8); }
+.pr-gym-panel a, .pr-gym-panel .pr-fields button { color: #fff; }
+.pr-gym-panel .pr-confirm-actions button:last-child:not(:disabled) { color: var(--fill-primary, var(--color-primary)) !important; background: #fff !important; }
+/* The date of birth row is a few pixels wider than the card's inside; let its pickers shrink. */
+.pr-gym-panel .pr-body .flex.items-center.gap-2 { min-width: 0; }
+.pr-gym-panel .pr-body .flex.items-center.gap-2 > select { min-width: 0; flex: 1 1 0; }
+.pr-gym-panel .pr-body .flex.items-center.gap-2 > select:first-of-type { flex-grow: 1.6; }
+.pr-gym-panel .pr-body > *, .pr-gym-panel .pr-body > * > * { min-width: 0; }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 /** The gyms' colour keys (0112), the same swatches as g-fitness-admin/src/lib/accents.ts. */
 const SWATCH: Record<string, string> = {
   violet: '#7C3AED', indigo: '#4F46E5', blue: '#2563EB', teal: '#0D9488', emerald: '#059669', rose: '#E11D48',
-  orange: '#EA580C', sky: '#0284C7', cyan: '#0891B2', lime: '#65A30D', amber: '#D97706', red: '#DC2626',
+  orange: '#EA580C', sky: '#0284C7', cyan: '#0891B2', lime: '#65A30D', amber: '#D97706', gold: '#B8860B', yellow: '#CA8A04', red: '#DC2626',
   fuchsia: '#C026D3', slate: '#475569',
 };
 

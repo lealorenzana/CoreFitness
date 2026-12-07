@@ -874,6 +874,10 @@
     {
       "file": "member-meal-plan-check.js",
       "app": "member"
+    },
+    {
+      "file": "admin-live-check.js",
+      "app": "admin"
     }
   ]
 }

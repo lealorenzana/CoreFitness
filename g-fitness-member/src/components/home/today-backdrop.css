@@ -72,3 +72,25 @@
 
 :root[data-mode="light"][data-accent="amber"] :is(.today-hero-kicker,.today-hero h2 em,.today-next-eyebrow,.today-day-group > h4) { color: var(--color-primary-300) !important; }
 :root[data-mode="light"][data-accent="amber"] :is(.today-day-icon[data-live],.today-day-group[data-group="needs"] .today-day-icon,.today-view-toggle button[aria-pressed="true"]) { color: var(--on-secondary); background: var(--color-secondary); box-shadow: none; }
+
+/* Richer ground in dark (owner, 2026-12-07: "enhance the gradient background"): the gym's colour pours in from the
+   top corner, its second colour warms the right side, the floor glows brighter, and the deepest part sits in the
+   middle where the cards are. All mixed from the gym's colours; light mode stays solid (rules above). */
+:root:not([data-mode="light"]) .member-clean-shell.member-today-shell #phone-screen {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(95% 42% at 12% -4%, color-mix(in srgb, var(--color-primary) 52%, transparent), transparent 72%),
+    radial-gradient(70% 38% at 104% 16%, color-mix(in srgb, var(--color-secondary) 26%, transparent), transparent 70%),
+    radial-gradient(60% 30% at -6% 58%, color-mix(in srgb, var(--color-primary) 16%, transparent), transparent 72%),
+    radial-gradient(130% 50% at 50% 104%, color-mix(in srgb, var(--color-primary) 42%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 24%, var(--color-bg)) 0%, color-mix(in srgb, var(--color-primary) 6%, var(--color-bg)) 42%, var(--color-bg) 62%, color-mix(in srgb, var(--color-primary) 14%, var(--color-bg)) 100%);
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-size: auto, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-mode="light"]) .member-clean-shell.member-today-shell #phone-screen { animation: today-ground-drift 18s ease-in-out infinite alternate; }
+}
+@keyframes today-ground-drift {
+  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 18px 10px, -16px 14px, 10px -12px, 0 -10px, 0 0; }
+}

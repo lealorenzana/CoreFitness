@@ -18,6 +18,7 @@ import { showToast } from '../utils/toast';
 import type { NotificationRow } from '../types/db';
 import SkelRows from '../components/ui/SkelRows';
 import NeedsYou from '../components/inbox/NeedsYou';
+import { useLive } from '../lib/live';
 
 /**
  * Notifications — the owner's and desk's own inbox. The bell only ever showed
@@ -115,6 +116,12 @@ export default function Inbox() {
       setAlerts(await dashboardService.getHeaderAlerts().catch(() => null));
     })();
   }, [load]);
+
+  // A new message, or something new for Needs you, from another app (0314).
+  useLive('*', async () => {
+    if (me) await load(me);
+    setAlerts(await dashboardService.getHeaderAlerts().catch(() => null));
+  });
 
   const inView = useMemo(() => (rows ?? []).filter((n) =>
     view === 'archived' ? n.archived_at : !n.archived_at && (view === 'all' || !n.read)), [rows, view]);

@@ -36,6 +36,7 @@ import {
   type BroadcastSummary,
 } from '../lib/api/notifications';
 import { pushToMany } from '../lib/api/notify';
+import { useLive } from '../lib/live';
 
 /**
  * The gym's announcement composer.
@@ -290,6 +291,7 @@ export default function Notifications() {
   }, []);
 
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
+  useLive(['profile', 'member', 'membership', 'inbox'], load);
 
   /** How many this send will reach, known before the button is pressed. */
   const plannedRecipients =

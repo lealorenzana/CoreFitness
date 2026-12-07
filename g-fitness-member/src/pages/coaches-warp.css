@@ -206,3 +206,12 @@
 
 /* The card that flies into the details (showDetails): above the page, never in the way of a tap. */
 .ccd.cw-ghost { position: fixed; z-index: 60; overflow: visible; pointer-events: none; transform-origin: 0 0; }
+
+/* Gym colour in place of dark grey (owner, 2026-12-07): the details box, stats, cards, the coach
+   switcher, the focus chips and the second action all take a tint of the gym's colour in dark mode. */
+:root:not([data-mode="light"]) .cw-sheet { --cw-card: color-mix(in srgb, var(--color-primary) 20%, #0b0a12); --cw-line: color-mix(in srgb, var(--color-primary) 34%, transparent); }
+:root:not([data-mode="light"]) .cw-sheet .cw-front { background: linear-gradient(170deg, color-mix(in srgb, var(--color-primary) 30%, #0b0a12), color-mix(in srgb, var(--color-primary) 16%, #0b0a12)); box-shadow: inset 0 0 0 1px var(--cw-line); }
+:root:not([data-mode="light"]) .cw-page .ccd-dock { background: color-mix(in srgb, var(--color-primary) 24%, #0b0a12); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 40%, transparent); }
+:root:not([data-mode="light"]) .cw-goals .orb-cell { background: color-mix(in srgb, var(--color-primary) 24%, #0b0a12) !important; border-color: color-mix(in srgb, var(--color-primary) 45%, transparent) !important; color: #fff; }
+:root:not([data-mode="light"]) .cw-sheet .cw-actions > button:not(:first-child),
+:root:not([data-mode="light"]) .cw-sheet .cw-actions > button:only-child { background: color-mix(in srgb, var(--color-primary) 32%, #0b0a12) !important; border-color: color-mix(in srgb, var(--color-primary) 50%, transparent) !important; color: #fff !important; }

@@ -62,6 +62,7 @@ import SwitchesList from '../components/members/SwitchesList';
 import { gymSwitchList } from '../lib/api/gymSwitches';
 import SkelRows from '../components/ui/SkelRows';
 import FigBreakdown from '../components/ui/FigBreakdown';
+import { useLive } from '../lib/live';
 
 /** A member row joined with their current membership, for the roster table. */
 interface MemberRow {
@@ -264,8 +265,9 @@ export default function Members() {
     })();
   }, []);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  /** `quiet` when the gym changed elsewhere (0314): the table stays while the new rows load. */
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     try {
       const [rows, memberships, planList] = await Promise.all([
         showArchived ? listArchivedMembers() : listMembers(),
@@ -324,6 +326,11 @@ export default function Members() {
   useEffect(() => { void (async () => { await loadMsRequests(); })(); }, [loadMsRequests]);
 
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
+  // A sign-up, a payment, a freeze or cancel request from the member app (0314).
+  useLive(['profile', 'member', 'membership', 'membership_request', 'payment'], () => {
+    void load(true); void loadMsRequests();
+    listPendingRegistrations().then((list) => setPendingCount(list.length)).catch(() => {});
+  });
 
   useEffect(() => {
     listPendingRegistrations()

@@ -10,6 +10,7 @@ import { dashboardService, type HeaderAlert } from '../../services/dashboardServ
 import GlobalSearch from '../ui/GlobalSearch';
 import { useRail } from './rail';
 import { NAV_TIPS } from './nav';
+import { useLive } from '../../lib/live';
 
 const SURFACE        = 'var(--color-surface)';
 const SURFACE_RAISED = 'var(--color-surface-raised)';
@@ -55,10 +56,11 @@ export default function Header() {
       } catch { /* same rule as above */ }
     };
     load();
-    const interval = setInterval(load, 30000);
     window.addEventListener(INBOX_CHANGED, load);
-    return () => { cancelled = true; clearInterval(interval); window.removeEventListener(INBOX_CHANGED, load); };
+    return () => { cancelled = true; window.removeEventListener(INBOX_CHANGED, load); };
   }, []);
+  // Anything new in the gym or in this person's inbox, from any app, within seconds (0314).
+  useLive('*', () => window.dispatchEvent(new Event(INBOX_CHANGED)));
 
   const visible = alerts.filter((a) => !dismissed.has(a.id));
   const unreadCount = visible.length + messages.length;

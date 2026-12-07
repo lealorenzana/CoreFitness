@@ -27,6 +27,14 @@ const checks=String.raw`
       if(width===393)await page.screenshot({path:'.tmp-shots/program-deck-'+mode+'.png'});
     }
   }
+  // No scrolling on any phone (owner, 2026-12-07): short, common and tall screens, Gym and Assistant.
+  for(const [w,h] of [[360,640],[375,667],[393,852],[412,915],[430,932]]) {
+    await page.setViewportSize({width:w,height:h});await page.waitForTimeout(250);
+    {const m=await page.locator('main').evaluate(e=>[e.scrollHeight,e.clientHeight,getComputedStyle(document.querySelector('.programs-coach-deck')).height]);has('no page scroll '+w+'x'+h,m[0]<=m[1]+1,m.join(' '));}
+    has('card fits '+w+'x'+h,await front().locator('.ccd-face').evaluate(e=>e.scrollHeight<=e.clientHeight+1));
+    if(h===640||h===667||h===932)await page.screenshot({path:'.tmp-shots/program-deck-'+w+'x'+h+'.png'});
+  }
+  await page.setViewportSize({width:393,height:852});
   await front().locator('.ccd-cta').focus();await page.keyboard.press('ArrowDown');
   has('same trainer flip animation',await front().evaluate(e=>getComputedStyle(e).animationName==='ccd-in-fwd'));
   await page.waitForTimeout(1050);

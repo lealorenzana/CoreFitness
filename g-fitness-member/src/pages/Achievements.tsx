@@ -1,11 +1,13 @@
 import { usePointsOn } from '../hooks/usePointsOn';
 import { useCallback, useEffect, useState } from 'react';
+import { Trophy } from 'lucide-react';
 import { Medal } from '../components/ui/lively';
 import { useUrlState } from '../hooks/useUrlState';
 import { useLocation } from 'react-router-dom';
 import { HandHeart, Lock, SealCheck, Sparkle, Users } from '@phosphor-icons/react';
 
 import LevelProgressCard from '../components/ui/LevelProgressCard';
+import TrophyBoard from '../components/you/TrophyBoard';
 import { SkeletonList } from '../components/ui/Skeleton';
 import GlassSheet from '../components/ui/GlassSheet';
 import CenteredDialog from '../components/ui/CenteredDialog';
@@ -24,7 +26,6 @@ import { getCurrentMemberId } from '../services/bookingService';
 import { Page, PageTitle } from '../components/ui/page';
 import { LineRow, Panel, ProgressBar, SectionHead, TextTabs } from '../components/ui/noc';
 import { CountRing } from '../components/workout/WorkoutParts';
-import '../components/you/reward-theme.css';
 import './achievements-gallery.css';
 
 type Filter = 'all' | 'earned' | 'locked';
@@ -173,6 +174,120 @@ export default function Achievements() {
       fraction={frac(detail)} pixel={!isTrainer} />
   );
 
+  if (!isTrainer) {
+    // Members (owner, 2026-12-07, from a game board reference): a trophy board in the gym's colours,
+    // a score card, rows for what you earned and what is next, then every badge as a tile.
+    const latest = recent[0];
+    const day = (key: string) => new Date(`${unlocked.get(key)?.slice(0, 10)}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const tile = (def: AchievementDef) => {
+      const have = has(def.key);
+      const hidden = !have && !!def.secret;
+      const f = frac(def);
+      return (
+        <li key={def.key}>
+          <button type="button" className="gb-tile" data-earned={have} onClick={() => setDetail(def)}>
+            <AchievementCoin def={def} earned={have} size={56} />
+            <strong>{hidden ? 'Secret badge' : def.title}</strong>
+            {!have && !hidden && f != null && f > 0
+              ? <span className="gb-tile-meter"><i style={{ width: `${Math.round(f * 100)}%` }} /><em>{Math.round(f * 100)}%</em></span>
+              : <span>{hidden ? 'Hidden' : have ? tierStyle(def.tier).label : `${tierStyle(def.tier).label} · locked`}</span>}
+          </button>
+        </li>
+      );
+    };
+    const noneShown = categories.every((cat) => catalog.filter((a) => a.category === cat).filter(visible).length === 0);
+    return (
+      <Page className="member-compact-page achievements-gallery-page gb-page">
+        <PageTitle back hub={false} fallback="/member/membership?tab=badges" title="Achievements" />
+        {loading ? <SkeletonList count={4} /> : (
+          <div className="gb">
+            <TrophyBoard badges={catalog} earned={(d) => has(d.key)} onOpen={setDetail}
+              latest={latest ? { def: latest, on: unlockedOn(latest.key) } : undefined} />
+
+            {/* The score card. */}
+            <section className="gb-score" aria-label="Collection score">
+              <div>
+                <p>Collection score</p>
+                <strong>{earnedCount}<small> / {catalog.length}</small></strong>
+              </div>
+              <span className="gb-score-pct">{Math.round(fraction * 100)}%</span>
+              <span className="gb-score-bar" aria-hidden><i style={{ width: `${Math.round(fraction * 100)}%` }} /></span>
+              <small className="gb-score-note">{lockedCount === 0 ? 'Every one of them. Remarkable.' : `${lockedCount} still to earn`}</small>
+            </section>
+
+            {recent.length > 0 && (
+              <section aria-label="Recently earned">
+                <h2 className="gb-head">Recently earned<span>{recent.length}</span></h2>
+                <div className="gb-rows">
+                  {recent.slice(0, 4).map((def) => (
+                    <button type="button" key={def.key} className="gb-row" onClick={() => setDetail(def)}>
+                      <AchievementCoin def={def} earned size={44} />
+                      <span className="gb-row-copy"><strong>{def.title}</strong><small>{tierStyle(def.tier).label} · earned {day(def.key)}</small></span>
+                      <span className="gb-row-end"><Trophy size={18} aria-hidden /></span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {closest.length > 0 && (
+              <section aria-label="Closest to unlocking">
+                <h2 className="gb-head">Closest to unlocking</h2>
+                <div className="gb-rows">
+                  {closest.map((def) => {
+                    const p = progress?.get(def.key);
+                    const f = frac(def) ?? 0;
+                    return (
+                      <button type="button" key={def.key} className="gb-row" onClick={() => setDetail(def)}>
+                        <AchievementCoin def={def} earned={false} size={44} />
+                        <span className="gb-row-copy">
+                          <strong>{def.title}</strong>
+                          <small>{amountLine(def, p, units)}</small>
+                          <span className="gb-row-meter"><i style={{ width: `${Math.round(f * 100)}%` }} /></span>
+                        </span>
+                        <span className="gb-row-end gb-row-left">{toGo(def, p, units) ?? `${Math.round(f * 100)}%`}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            <LevelProgressCard linkToAchievements={false} look="board" />
+
+            <section aria-label="All badges">
+              <h2 className="gb-head">All badges</h2>
+              <div className="gb-segment" role="group" aria-label="Show">
+                {(['all', 'earned', 'locked'] as Filter[]).map((f) => (
+                  <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                    {f === 'all' ? 'All' : f === 'earned' ? 'Earned' : 'Locked'} <span>{f === 'all' ? catalog.length : f === 'earned' ? earnedCount : lockedCount}</span>
+                  </button>
+                ))}
+              </div>
+              {noneShown && (
+                <p className="gb-empty">{filter === 'locked' ? 'You’ve earned every badge in this collection.' : filter === 'earned' ? 'Your earned badges will appear here.' : 'Your gym hasn’t published any badges yet.'}</p>
+              )}
+              {categories.map((cat) => {
+                const all = catalog.filter((a) => a.category === cat);
+                const items = all.filter(visible);
+                if (items.length === 0) return null;
+                const got = all.filter((a) => has(a.key)).length;
+                const sorted = [...items].sort((a, b) => Number(has(b.key)) - Number(has(a.key)) || (frac(b) ?? 0) - (frac(a) ?? 0));
+                return (
+                  <div key={cat} className="gb-category">
+                    <h3>{cat}<span>{got} of {all.length}</span></h3>
+                    <ul className="gb-grid">{sorted.map(tile)}</ul>
+                  </div>
+                );
+              })}
+            </section>
+          </div>
+        )}
+        <CenteredDialog open={!!detail} onClose={() => setDetail(null)} title={detailTitle} subtitle={detailSubtitle}
+          className="achievements-gallery-detail">{detailContent}</CenteredDialog>
+      </Page>
+    );
+  }
   return (
     <Page className={isTrainer ? undefined : 'member-compact-page achievements-gallery-page'}>
       {/* Back undoes the last step. It navigated to Progress (or the trainer

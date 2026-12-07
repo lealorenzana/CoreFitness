@@ -90,7 +90,8 @@ export default function TrainerPackages() {
   const unpaid = mine.filter((c) => c.status === 'awaiting_payment' || (c.status === 'payment_sent' && c.feeMode !== 'trainer_direct'));
   const invited = mine.filter((c) => c.status === 'invited');
   const active = mine.filter((c) => c.status === 'active');
-  const ended = mine.filter((c) => c.status === 'ended');
+  // Ended and cancelled, the same history the member's Past packages shows (owner, 2026-12-07).
+  const ended = mine.filter((c) => c.status === 'ended' || c.status === 'cancelled').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const standing = (list ?? []).filter((c) => c.iAm === 'standin' && c.status === 'active');
   const direct = settings.feeMode === 'trainer_direct';
   const canOffer = settings.modes.includes('coach_invites');
@@ -264,8 +265,8 @@ export default function TrainerPackages() {
         <div data-ended>
           {ended.length === 0 ? <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>No packages have ended yet.</p> : ended.map((c, i) => (
             <LineRow key={c.id} gutter={person(c)} gutterWidth={48} title={c.memberName} last={i === ended.length - 1}
-              meta={`${monthsLabel(c.months)}${c.endsOn ? ` · ended ${fmt(c.endsOn)}` : ''}`}
-              action="Open" onClick={() => navigate(`/trainer/pt/${c.memberId}`)} />
+              meta={`${monthsLabel(c.months)} · ${c.status === 'ended' ? `Ended${c.endsOn ? ` ${fmt(c.endsOn)}` : ''}` : 'Cancelled'}`}
+              action="Open" onClick={() => navigate(`/trainer/packages/past/${c.id}`)} />
           ))}
         </div>
       )}

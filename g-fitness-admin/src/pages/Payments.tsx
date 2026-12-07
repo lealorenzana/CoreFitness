@@ -30,6 +30,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import CashCloseout from '../components/ui/CashCloseout';
 import type { CashDay } from '../lib/api/cash';
 import SkelRows from '../components/ui/SkelRows';
+import { useLive } from '../lib/live';
 
 interface Payment {
   id: string; memberName: string; memberId: string; membershipId: string | null;
@@ -131,8 +132,9 @@ export default function Payments() {
   const shown = picked ?? (rPane ? requests?.find((r) => r.paid) ?? requests?.[0] ?? null : null);
   const openRenewal = (id: string) => { setPickedId(id); if (!rPane) setWindowOpen(true); };
 
-  const loadData = async () => {
-    setLoading(true);
+  /** `quiet` when the gym changed elsewhere (0314): the table stays while the new rows load. */
+  const loadData = async (quiet = false) => {
+    if (!quiet) setLoading(true);
     try {
       const [paymentRows, members, memberships, open, planRows] = await Promise.all([
         listPayments(),
@@ -218,6 +220,7 @@ export default function Payments() {
   };
 
   useEffect(() => { void (async () => { await loadData(); })(); }, []);
+  useLive(['payment', 'membership', 'membership_event', 'membership_request', 'cash_closeouts', 'guest_visit'], () => loadData(true));
 
   // Group payments by member
   const memberGroups: MemberGroup[] = Object.values(

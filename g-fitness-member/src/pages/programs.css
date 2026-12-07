@@ -1,5 +1,5 @@
 .member-clean-shell main:has(.member-programs) { padding-bottom: 0 !important; }
-.member-clean-shell .member-page.member-programs { gap: 20px !important; padding-bottom: var(--dock-clear) !important; }
+.member-clean-shell .member-page.member-programs { gap: 12px !important; padding-bottom: var(--dock-clear) !important; }
 .programs-header, .programs-carousel { width: 100%; max-width: 460px; margin-inline: auto; }
 .programs-header { padding-top: 12px; }
 .programs-topbar { display: flex; align-items: center; gap: 12px; color: var(--color-text-muted); }
@@ -13,16 +13,17 @@
 .programs-count strong { color: var(--color-primary-300); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .programs-header > p { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--color-text-secondary); }
 /* Same faces, colour treatment, flip animations and mini-card dock as the trainer deck. */
-.programs-coach-deck { height:620px; margin-inline:calc(-1 * var(--gutter,20px)); }
-.programs-coach-deck .ccd-stage { padding:28px 30px 20px; }
+/* The deck takes what the screen leaves under the header and above the tab bar (owner, 2026-12-07: no scrolling
+   on any phone); the face's own container queries drop the description on short screens. */
+.programs-coach-deck { height:clamp(330px, calc(100dvh - var(--bar-height, 72px) - 222px), 560px); margin-inline:calc(-1 * var(--gutter,20px)); }
+.programs-coach-deck .ccd-stage { padding:14px 30px 12px; }
 .programs-coach-deck .ccd-cards { max-width:360px; }
 .programs-coach-deck .ccd-badge { display:flex; align-items:center; gap:4px; font-size:11px; }
-.programs-coach-deck .ccd-photo b { display:flex; flex-direction:column; justify-content:center; line-height:1; font-size:60px; }
-.programs-coach-deck .ccd-photo b small { font-size:14px; font-weight:500; margin-top:5px; }
+.programs-coach-deck .ccd-photo b { display:flex; flex-direction:column; justify-content:center; line-height:1; font-size:clamp(30px, 9cqh, 52px); }
+.programs-coach-deck .ccd-photo b small { font-size:12px; font-weight:500; margin-top:5px; }
 .programs-coach-deck .program-card-progress { display:grid; align-self:stretch; gap:6px; margin-top:12px; font-size:12px; }
 .programs-coach-deck .ccd-body { flex:1; justify-content:flex-end; }
-.programs-coach-deck .ccd-photo-zone { flex:1; min-height:130px; max-height:190px; }
-.programs-coach-deck .ccd-bio { display:-webkit-box; }
+.programs-coach-deck .ccd-photo-zone { flex:1; min-height:72px; max-height:clamp(84px, 27cqh, 160px); }
 .programs-coach-deck .ccd-cta { flex-shrink:0; }
 .programs-coach-deck .is-dragging .ccd-card.is-front { transform:translate3d(var(--program-drag),var(--program-lift),0); animation:none; }
 .programs-deck { height:100%; }
@@ -49,3 +50,8 @@
 @media (prefers-reduced-motion: reduce) { .program-collection-picker button { transition: none; } }
 
 @media(max-width:350px) { .programs-coach-deck .ccd-stage { padding-inline:26px; }.programs-coach-deck .ccd-face { padding-inline:18px; } }
+/* Short phones: the weeks circle goes first (the weeks stay in the line under the name), then the small print. */
+@container (max-height: 380px) { .programs-coach-deck .ccd-photo-zone { display:none; } .programs-coach-deck .ccd-body { justify-content:center; } }
+@container (max-height: 300px) { .programs-coach-deck .ccd-tag { display:none; } .programs-coach-deck .ccd-cta { min-height:42px; margin-top:10px; } }
+@container (max-height: 250px) { .programs-coach-deck .ccd-label { display:none; } .programs-coach-deck .ccd-name { font-size:24px; } .programs-coach-deck .ccd-spec { margin-top:8px; } .programs-coach-deck .program-card-progress { margin-top:8px; } }
+@container (min-height: 430px) { .programs-coach-deck .ccd-bio { display:-webkit-box; } }

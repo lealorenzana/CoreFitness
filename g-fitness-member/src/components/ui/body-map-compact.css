@@ -29,6 +29,5 @@
 .bm-site-grid button[aria-pressed=true] { border-color:var(--color-primary); background:color-mix(in srgb,var(--color-primary) 12%,#000); }
 .bm-site-grid button > span { font-size:12px; font-weight:600; line-height:1.35; }
 .bm-site-grid button small { font-size:10px; color:#aaa; }
-.body-widgets:has(~ .body-record #pr-measurements) { display:none; }
 
 .bm .bm-flip[role="tablist"] { border-radius:999px !important; overflow:hidden; }

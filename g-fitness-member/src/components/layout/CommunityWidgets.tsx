@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChatsCircle, FilmSlate, Gift, Play, Trophy, UserPlus } from '@phosphor-icons/react';
+import { ArrowUpRight, ChatsCircle, FilmSlate, Gift, Play, Trophy, UserPlus } from '@phosphor-icons/react';
 import { getCurrentMemberId } from '../../services/bookingService';
 import { getBalance, getSavingFor, listRewards, type Reward } from '../../lib/api/points';
 import { listReels, type Reel } from '../../lib/api/reels';
@@ -121,7 +121,8 @@ export function RewardsWidget({ onOpen, onChallenges, current }: Props & { onCha
   );
 }
 
-export function ReelWidget({ onOpen, current, wide }: Props) {
+/** shelf: Today's full width card (owner, 2026-12-07): the newest reel as a 9:16 poster, the next ones as thumbnails. */
+export function ReelWidget({ onOpen, current, wide, shelf, onExplore }: Props & { shelf?: boolean; onExplore?: () => void }) {
   const t = useT();
   const [reels, setReels] = useState<Reel[] | null | undefined>(undefined);
   useEffect(() => {
@@ -130,6 +131,37 @@ export function ReelWidget({ onOpen, current, wide }: Props) {
     return () => { alive = false; };
   }, []);
   const first = reels?.[0];
+  if (shelf && first && reels) {
+    const next = reels.slice(1, 4);
+    const more = reels.length - 1 - next.length;
+    return (
+      <div className="rs-wrap" data-wide="">
+      <button type="button" data-more-row className="mb-reel rs-shelf" data-wide="" data-cover={first.cover ? '' : undefined} onClick={onOpen}
+        aria-label={`${t('Reels')}, ${reels.length}. ${t('Newest')}: ${first.title}`}>
+        <span className="rs-poster" aria-hidden="true">
+          <ReelCover reel={first} />
+          <span className="rs-play"><Play size={18} weight="fill" /></span>
+        </span>
+        <span className="rs-side">
+          <span className="mb-reel-pill"><FilmSlate size={14} weight="bold" aria-hidden="true" />{t('Reels')}{reels.length > 1 && <b>{reels.length}</b>}</span>
+          <span className="rs-copy">
+            <small>{t('Newest')}{first.author ? ` · ${first.author}` : ''}</small>
+            <strong>{first.title}</strong>
+          </span>
+          <span className="rs-foot">
+            {next.length > 0 && <span className="rs-next" aria-hidden="true">
+              {next.map((r) => <span key={r.id} className="rs-thumb"><ReelCover reel={r} /></span>)}
+              {more > 0 && <span className="rs-more">+{more}</span>}
+            </span>}
+            <span className="rs-watch"><Play size={13} weight="fill" aria-hidden="true" />{t('Watch')}</span>
+          </span>
+        </span>
+      </button>
+      {onExplore && <button type="button" className="rs-notch-btn" onClick={onExplore} aria-label={t('Explore')}>
+        <ArrowUpRight size={20} weight="bold" aria-hidden="true" /></button>}
+      </div>
+    );
+  }
   return (
     <button type="button" data-more-row className="mb-reel" data-wide={wide || undefined} data-cover={first?.cover ? '' : undefined} onClick={onOpen}
       aria-current={current ? 'page' : undefined} aria-label={`${t('Reels')}${first ? `, ${t('newest')}: ${first.title}` : ''}`}>

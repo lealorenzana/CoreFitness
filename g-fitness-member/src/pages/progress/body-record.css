@@ -1,0 +1,48 @@
+/* Body in the Settings layout (owner, 2026-12-06): the Settings widgets and record list, plus a few Body-only parts. */
+.body-widgets { margin-bottom: 4px; }
+.body-nudge { margin: 4px 2px 0; font-size: 12.5px; color: var(--color-text-muted); }
+.body-record #pr-measurements .pr-section-head { margin-bottom: 8px; }
+.body-private { margin-top: 14px; font-size: 12px; line-height: 1.5; color: var(--color-text-muted); }
+.body-record .pr-segment button { flex: 1 1 0; }
+.body-record .pr-section-head h2 > span { display: none; }
+
+/* Measurements as Settings rows (owner, 2026-12-06). */
+/* Front/Back (owner, 2026-12-07): a small centred pill whose gym coloured thumb slides to the side shown. */
+.bm-flip { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 168px; margin: 4px auto 0; padding: 4px; border-radius: 999px;
+  background: rgb(var(--hair-rgb, 255 255 255) / .06); box-shadow: inset 0 0 0 1px rgb(var(--hair-rgb, 255 255 255) / .1); }
+.bm-flip > i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px;
+  background: var(--fill-primary, var(--color-primary)); box-shadow: 0 4px 14px color-mix(in srgb, var(--color-primary) 40%, transparent);
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+.bm-flip[data-view="back"] > i { transform: translateX(100%); }
+.bm-flip > button { position: relative; z-index: 1; min-height: 34px; padding: 0; border: 0; border-radius: 999px; background: none !important;
+  font-size: 13px; font-weight: 600; color: var(--color-text-secondary); transition: color .2s; }
+.bm-flip > button[aria-selected="true"] { color: #fff; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .bm-flip > i { transition: none; } }
+.bm-figure { display: grid; place-items: center; padding: 14px 0 6px; }
+.bm-figure svg { width: 150px; }
+.bm-rows { margin-top: 6px; }
+.bm-row dt button { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; text-align: left; color: inherit; font: inherit; }
+.bm-row dt i { flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(var(--hair-rgb, 255 255 255) / .35); }
+.bm-row[data-on] dt button { color: var(--color-primary-300); font-weight: 650; }
+.bm-row[data-empty] .pr-value { color: var(--color-text-secondary); }
+.bm-detail { display: grid; gap: 6px; margin-top: 8px; font-size: 12.5px; line-height: 1.5; color: var(--color-text-secondary); }
+.bm-verdict { color: var(--color-secondary); font-weight: 600; }
+.bm-trains { display: flex; flex-wrap: wrap; gap: 6px; }
+.bm-trains em { font-style: normal; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--pr-line); }
+.bm-foot { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--color-text-muted); }
+:root[data-mode="light"] .bm-row[data-on] dt button { color: var(--color-primary-700); }
+/* Live BMI under the weight and height inputs. */
+.flow-bmi { margin-top: 12px; padding: 12px 14px; border-radius: 14px; font-size: 13px; color: var(--color-text-secondary); background: rgb(var(--hair-rgb, 255 255 255) / .06); }
+.flow-bmi b { font-size: 16px; color: var(--color-text-primary); }
+/* See all readings: Edit and Delete under each reading, the delete asked in place. */
+.reading-actions { margin-top: 4px; }
+.reading-confirm { display: grid; gap: 2px; margin-top: 8px; font-size: 12.5px; line-height: 1.45; color: var(--color-text-secondary); }
+.body-record .pr-section-picker { margin-top: 14px; padding-top: 0; border-top: 0; }
+/* The header (owner, 2026-12-06): the plain page colour like the other pages, not the theme tint; and the ? that opens How to measure. */
+.member-clean-shell .membership-themed-body.membership-themed-page > .member-page-header { --member-page-header-bg: var(--color-bg); --member-header-line: var(--color-separator); }
+.body-help-btn { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--color-text-primary);
+  border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .14); background: rgb(var(--hair-rgb, 255 255 255) / .05); }
+.body-help .pr-row:last-child { border-bottom: 0; }
+/* The How to measure sheet (owner, 2026-12-06): a solid surface in the gym's colour, not the blue glass. */
+.body-help-sheet { background: color-mix(in srgb, var(--color-primary) 7%, var(--surface-solid, var(--color-bg))) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-color: color-mix(in srgb, var(--color-primary) 25%, var(--color-hairline)) !important; }

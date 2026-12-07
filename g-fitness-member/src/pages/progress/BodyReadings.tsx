@@ -8,9 +8,13 @@ import { usePaged } from '../../hooks/usePaging';
 import { getCurrentMemberId } from '../../services/bookingService';
 import { progressService, type BodyProgressEntry } from '../../services/progressService';
 import { errorMessage } from '../../utils/errorMessage';
+import { deleteMeasurement } from '../../lib/api/progress';
+import { toast } from '../../components/ui/Toast';
+import '../profile-record.css';
 import { FIELDS } from './bodyFields';
 import '../sessions.css';
 import '../member-history-timeline.css';
+import './body-record.css';
 
 /**
  * Every body reading, newest first, twenty to a page: "See all" from
@@ -36,6 +40,18 @@ export default function BodyReadings() {
     return () => { alive = false; };
   }, []);
   const navigate = useNavigate();
+  /** The reading waiting on "Delete it?", asked in the row (owner, 2026-12-06). */
+  const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const remove = async (id: string) => {
+    try {
+      await deleteMeasurement(id);
+      setEntries((list) => (list ?? []).filter((x) => x.id !== id));
+      setConfirmDel(null);
+      toast.success('Reading deleted');
+    } catch (err) {
+      toast.error(errorMessage(err, 'Could not delete that reading'));
+    }
+  };
   const newestFirst = useMemo(() => [...(entries ?? [])].reverse(), [entries]);
   const paged = usePaged(newestFirst);
   const kg = (n: number) => `${Number(n.toFixed(1)).toLocaleString('en-US')} kg`;
@@ -115,6 +131,20 @@ export default function BodyReadings() {
                             {moved && (
                               <span className="inline-flex items-center" style={{ gap: 5, marginTop: 8, fontSize: 12.5, color: 'var(--color-primary-300)' }}>
                                 <TrendIcon diff={e.weight! - previousWeight.get(e.id)!.weight!} /> {moved}
+                              </span>
+                            )}
+                            {confirmDel === e.id ? (
+                              <span className="reading-confirm">
+                                <span>Delete this reading? Every number from this day goes. This cannot be undone.</span>
+                                <span className="pr-actions">
+                                  <button type="button" onClick={() => void remove(e.id)}>Delete it</button>
+                                  <button type="button" onClick={() => setConfirmDel(null)}>Keep it</button>
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="pr-actions reading-actions">
+                                <button type="button" onClick={() => navigate(`/member/body?edit=${e.id}`)}>Edit</button>
+                                <button type="button" onClick={() => setConfirmDel(e.id)}>Delete</button>
                               </span>
                             )}
                           </div>

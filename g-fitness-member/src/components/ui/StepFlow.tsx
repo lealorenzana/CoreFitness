@@ -141,6 +141,7 @@ export default function StepFlow({
           {/* Header: the way back, the way out, and how much is left — answered
               before the member starts typing. Back is a text row that says
               which way it goes ("Previous question"), never a bare arrow. */}
+          {look === 'hud' ? (
           <div className="flex-shrink-0" style={{ padding: '12px var(--gutter) 0' }}>
             <div className="flex items-center justify-between" style={{ gap: 12 }}>
               <button onClick={back} className="flex items-center"
@@ -156,26 +157,38 @@ export default function StepFlow({
                 <X size={16} />
               </button>
             </div>
-
-            {/* Structure, so violet: a segment per question, lit up to here. */}
             <div className="flex" data-flow-steps style={{ gap: 5, marginTop: 6 }}>
               {steps.map((s, i) => (
-                <div
-                  key={s.id}
-                  className="flex-1"
-                  data-on={i <= index || undefined}
-                  style={{
-                    height: 3, borderRadius: 2,
-                    background: i <= index ? 'var(--color-primary)' : 'var(--color-surface-high)',
-                    boxShadow: i === index ? '0 0 8px var(--color-primary)' : 'none',
-                  }}
-                />
+                <div key={s.id} className="flex-1" data-on={i <= index || undefined}
+                  style={{ height: 3, borderRadius: 2, background: i <= index ? 'var(--color-primary)' : 'var(--color-surface-high)', boxShadow: i === index ? '0 0 8px var(--color-primary)' : 'none' }} />
               ))}
             </div>
             <p data-flow-label style={{ fontSize: 12, marginTop: 18, color: 'var(--color-text-muted)' }}>
               {title} · {index + 1} of {steps.length}
             </p>
           </div>
+          ) : (
+          // The page header (owner, 2026-12-06): one back arrow (Cancel on the first question), the flow's title
+          // and how far along, the way out, then the step bar. It matches the PageTitle the pages wear.
+          <div className="flex-shrink-0 flow-head">
+            <div className="flow-head-row">
+              <button type="button" onClick={back} className="flow-head-back" aria-label={index === 0 ? 'Cancel' : 'Previous question'}>
+                <ArrowLeft size={20} />
+              </button>
+              <div className="flow-head-text">
+                <h1>{title}</h1>
+                <p data-flow-label>Question {index + 1} of {steps.length}</p>
+              </div>
+              <button type="button" onClick={onClose} aria-label="Close" className="flow-head-close"><X size={16} /></button>
+            </div>
+            <div className="flex" data-flow-steps style={{ gap: 5 }}>
+              {steps.map((s, i) => (
+                <div key={s.id} className="flex-1" data-on={i <= index || undefined}
+                  style={{ height: 4, borderRadius: 2, background: i <= index ? 'var(--fill-primary, var(--color-primary))' : 'var(--color-surface-high)' }} />
+              ))}
+            </div>
+          </div>
+          )}
 
           {/* One step at a time. popLayout rather than wait: the exiting child
               never blocks the entering one, so a stalled animation can't leave

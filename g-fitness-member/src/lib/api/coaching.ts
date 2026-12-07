@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient';
+import type { MealDay } from './mealPlans';
 
 /**
  * A coaching term (0181): a member and a coach, for a length the member chose.
@@ -217,4 +218,23 @@ export async function setPaymentMethodQr(id: string, qrUrl: string | null): Prom
   const { data, error } = await supabase.from('trainer_payment_methods').update({ qr_url: qrUrl }).eq('id', id).select('id');
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error('The payment method could not be updated. Reload and try again.');
+}
+
+/** A finished package (0312), read only, for its member or its coach. Null when not theirs, not finished, or before 0312. */
+export interface PastPackage {
+  id: string; kind: 'pt' | 'group'; status: 'ended' | 'cancelled'; months: number; room_id: string | null;
+  member_id: string; member: string; trainer_id: string; trainer: string;
+  starts_on: string | null; ends_on: string | null; ended_at: string | null; end_reason: string | null;
+  /** The package's window: the room and chat show only what falls between these. */
+  from: string; to: string;
+  cancel: { asked_by: 'member' | 'desk'; reason: string; note: string | null; status: 'approved' | 'declined';
+    refund_amount: number | null; refund_by: 'gym' | 'coach' | null; refund_returned_at: string | null;
+    decided_at: string | null; decision_note: string | null } | null;
+  sessions: { id: string; starts_at: string; minutes: number; attended: 'came' | 'no_show' | null }[];
+  meal_plan: { days: MealDay[]; note: string | null; updated_at: string; coach: string | null; numbers: boolean } | null;
+}
+export async function pastPackage(id: string): Promise<PastPackage | null> {
+  const { data, error } = await supabase.rpc('past_package', { p_coaching: id });
+  if (error) throw new Error(error.message);
+  return data as PastPackage | null;
 }

@@ -13,6 +13,7 @@ import { useBranding } from '../../hooks/useBranding';
 import { showToast } from '../../utils/toast';
 import type { PendingRegistrationRow } from '../../types/db';
 import SkelRows from '../ui/SkelRows';
+import { useLive } from '../../lib/live';
 
 /**
  * Notifications with nothing open (mock-up B, owner 2026-11-27, design/admin-v2/inbox-b.html): a greeting, a
@@ -57,6 +58,7 @@ export default function NeedsYou({ inboxLine, onChanged }: { inboxLine: string; 
     }
     setData({ signups, renewals, asks, pt, names });
   }, []);
+  useLive(['profile', 'member', 'membership_request', 'pt_session', 'booking', 'coaching_cancel_requests', 'payment'], load);
   useEffect(() => {
     void (async () => {
       const { data: u } = await supabase.auth.getUser();

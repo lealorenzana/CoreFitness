@@ -17,6 +17,7 @@ import { useTour } from '../components/tour/Tour';
 import { tourFor } from '../lib/tours';
 import SkelRows from '../components/ui/SkelRows';
 import PackageCancelDecision from '../components/PackageCancelDecision';
+import { useLive } from '../lib/live';
 import { coachingPauses, decidePause, type CoachingPause } from '../lib/api/coachingRules';
 import { getGymContext } from '../lib/gymContext';
 
@@ -80,6 +81,8 @@ export default function PersonalTraining() {
     }
   }, []);
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
+  // A member asks, a coach decides, a package is paid or a cancel is asked, in another app (0314).
+  useLive(['pt_session', 'booking', 'booking_repeats', 'coaching_cancel_requests', 'coaching', 'payment'], load);
 
   const name = (id: string | null) => (id ? names[id]?.name ?? 'Someone' : '—');
   // A package ask is the desk's to answer when the gym says so (0258): 'desk' always; 'coach, then desk' once the coach said yes.

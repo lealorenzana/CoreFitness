@@ -18,3 +18,21 @@
 .today-target-copy .is-ready { font-weight: 650; color: var(--color-secondary-300, var(--color-secondary)); }
 :root[data-mode="light"] .today-target-copy .is-ready { color: var(--fill-action, var(--color-secondary)); }
 @media (prefers-reduced-motion: reduce) { .today-target { transition: none; } }
+
+/* The same solid gym gradient as Today's reel card (owner, 2026-12-07): white words and a white ring in both modes. */
+.today-target {
+  position: relative; overflow: hidden; isolation: isolate; color: rgb(255 255 255 / .8); border: 0;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--color-primary) 88%, #fff) 0%, var(--fill-primary, var(--color-primary-700, var(--color-primary))) 55%, color-mix(in srgb, var(--fill-primary, var(--color-primary-700, var(--color-primary))) 60%, #000) 100%);
+  box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--color-primary) 80%, transparent);
+}
+.today-target::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(135deg, rgb(255 255 255 / .16), transparent 45%); }
+.today-target-ring::before { background: conic-gradient(#fff var(--p), rgb(255 255 255 / .25) 0); }
+.today-target-ring > span { color: #fff; background: rgb(0 0 0 / .18); box-shadow: 0 0 0 1px rgb(255 255 255 / .3); }
+.today-target-copy small { color: rgb(255 255 255 / .82); }
+.today-target-copy b { color: #fff; }
+.today-target-copy span { color: rgb(255 255 255 / .88); }
+.today-target-copy .is-ready,
+:root[data-mode="light"] .today-target-copy .is-ready {
+  font-weight: 700; color: #fff;
+}
+.today-target > svg { display: grid; width: 30px; height: 30px; padding: 7px; border-radius: 50%; color: #fff; background: rgb(255 255 255 / .18); }

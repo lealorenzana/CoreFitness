@@ -45,6 +45,7 @@ import TodayStory, { TodayHero } from '../components/home/TodayStory';
 import PinnedAnnouncementCard from '../components/home/PinnedAnnouncementCard';
 import MemberHoursCard from '../components/home/MemberHoursCard';
 import { FlippingPass } from '../components/membership/MembershipPass';
+import { useTabSwipe } from '../hooks/useTabSwipe';
 
 /** The rest of Today's panel, by kind: never a routine, a program and a coach's assignment mixed in one list. */
 const GROUPS = [['now', ''], ['needs', 'Needs you'], ['train', 'Train'], ['coach', 'From your coach'], ['later', 'Coming up']] as const;
@@ -135,6 +136,8 @@ interface Entry {
  * plan that holds features back, an unread coach note, and the training plan.
  */
 export default function Home() {
+  // Today is the first stop of the bar's swipe strip: left opens Train (owner, 2026-12-06).
+  const swipe = useTabSwipe(['today'] as const, 'today', () => {}, { next: '/member/book-class?tab=workout' });
   const navigate = useNavigate();
   const ptOff = useBookingModes()?.ptMode === 'off';
   useTour(tourFor('member', 'today'), useT());
@@ -387,7 +390,7 @@ export default function Home() {
 
 
   return (
-    <Page className="member-calm-home today-story-page">
+    <div className="contents" {...swipe}><Page className="member-calm-home today-story-page">
       <TodayStory primaryAction={primaryAction}>
       <TodayDateLine showPoints={!!gymApp && moduleOn(gymApp, 'points')} />
 
@@ -441,10 +444,6 @@ export default function Home() {
 
       <div ref={dayHeadingRef} tabIndex={-1} className="today-chapter" data-today-reveal>
         <div><h2>{t('Your next steps')}</h2><p>{t('A little movement starts here.')}</p></div>
-        <div className="today-view-toggle" role="group" aria-label={t('How to show your day')}>
-          <button type="button" aria-pressed={listView} onClick={() => setListView(true)}><List size={15} weight="bold" aria-hidden="true" />{t('List')}</button>
-          <button type="button" aria-pressed={!listView} onClick={() => setListView(false)}><Rows size={15} weight="bold" aria-hidden="true" />{t('Full')}</button>
-        </div>
       </div>
       {/* ── The day (owner, 2026-12-05): one Next up card with the one amber button, then what else is coming as
           tiles. It was a timeline in a box, with the workout in a box of tabs inside it. ── */}
@@ -458,7 +457,8 @@ export default function Home() {
         const heroAction = heroLabel === hero.title ? t("Let's train") : heroLabel;
         const programs = moduleOn(gymApp, 'programs');
         return (
-          <div className="today-day" data-today-reveal data-view={listView ? 'list' : 'full'}>
+          <div className="today-day-wrap" data-today-reveal>
+          <div className="today-day" data-view={listView ? 'list' : 'full'}>
             <section className="today-next today-day-row" aria-labelledby="today-next-title" data-timeline-group={hero.gutter}
               data-today-workout={hero.card ? '' : undefined}>
               <span className="today-day-icon" data-live aria-hidden="true">{HeroIcon && <HeroIcon size={20} weight="bold" />}</span>
@@ -525,6 +525,12 @@ export default function Home() {
               })}
             </section>
           </div>
+          {/* the switch sits in the card's notch (owner, 2026-12-07) */}
+          <div className="today-view-toggle" role="group" aria-label={t('How to show your day')}>
+            <button type="button" aria-pressed={listView} onClick={() => setListView(true)}><List size={15} weight="bold" aria-hidden="true" />{t('List')}</button>
+            <button type="button" aria-pressed={!listView} onClick={() => setListView(false)}><Rows size={15} weight="bold" aria-hidden="true" />{t('Full')}</button>
+          </div>
+          </div>
         );
       })()}
 
@@ -549,6 +555,6 @@ export default function Home() {
       </TodayStory>
 
       <CheckInSheet open={checkInOpen} onClose={() => { setCheckInOpen(false); refreshCheckedIn(); void load(true); }} />
-    </Page>
+    </Page></div>
   );
 }

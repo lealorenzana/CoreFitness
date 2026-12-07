@@ -32,7 +32,7 @@ const POLL_MS = 6000;
  * The gym can switch chat off (`chat`): the room still holds notes and
  * routines, and says why there is no box to type in.
  */
-export default function TimelineTab({ room, mode, with: withPerson, docked = false, onMute }: {
+export default function TimelineTab({ room, mode, with: withPerson, docked = false, onMute, within }: {
   room: Room | null; mode: 'trainer' | 'member';
   /** Who the chat is with, when the screen knows (a trainee's place, 2026-10-28); with no room, just the messages. */
   with?: { id: string; name: string };
@@ -40,6 +40,8 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
   docked?: boolean;
   /** The screen shows mute in its own settings (2026-11-14): given, the line under the messages goes. */
   onMute?: (m: { muted: boolean; toggle: () => void } | null) => void;
+  /** A past package (0312): only what falls between these times, read only. A pt room is reused for every package with the same coach. */
+  within?: { from: string; to: string };
 }) {
   const navigate = useNavigate();
   const withId = withPerson?.id ?? null, withName = withPerson?.name ?? '';
@@ -135,8 +137,9 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
   const waitingMsgs = queuedJobs.filter((j) => j.payload.otherId === other?.id);
 
   // Oldest first on screen; scroll to the bottom only when something new arrived.
-  const shown = [...older, ...[...(items ?? [])].reverse()]
+  const loaded = [...older, ...[...(items ?? [])].reverse()]
     .filter((x, i, all) => all.findIndex((y) => y.kind === x.kind && y.id === x.id) === i);
+  const shown = within ? loaded.filter((x) => x.at >= within.from && x.at < within.to) : loaded;
   const latest = items?.[0] ? `${items[0].kind}:${items[0].id}` : null;
   useEffect(() => {
     if (latest && latest !== newest.current) {
@@ -147,14 +150,14 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
 
   // A note the member has now seen is marked seen for the coach (as Coach notes did).
   useEffect(() => {
-    if (mode !== 'member' || !items) return;
+    if (mode !== 'member' || !items || within) return;
     for (const n of items) {
       if (n.kind === 'note' && n.extra.seen !== true && !marked.current.has(n.id)) {
         marked.current.add(n.id);
         void markFeedback(n.id).catch(() => { /* the next load shows the truth */ });
       }
     }
-  }, [items, mode]);
+  }, [items, mode, within]);
 
   const toggleDone = async (id: string, next: boolean) => {
     setDoneNow((d) => ({ ...d, [id]: next }));
@@ -168,7 +171,7 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
   };
 
   const loadEarlier = async () => {
-    const first = shown[0];
+    const first = loaded[0];
     if (!first || !room) return;
     const page = await coachTimeline(room.id, first.at);
     if (!page) return;
@@ -261,7 +264,7 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
   };
 
   // Messenger style (2026-11-14), one pill (2026-12-04): the words, and the send button inside it on the right.
-  const composer = chatOn ? (
+  const composer = within ? null : chatOn ? (
         <div className={docked ? 'noc-composer' : 'noc-composer sticky'} data-composer>
           <div className="chat-input-row">
             <TextArea rows={1} value={draft} aria-label="Message" placeholder={other ? `Message ${other.name.split(' ')[0]}` : 'Write a message'}
@@ -280,14 +283,15 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
   return (
     <>
     <div className={docked ? 'noc-chat-scroll flex flex-col chat-timeline' : 'flex flex-col chat-timeline'} data-timeline>
-      {more && shown.length >= 30 && (
+      {more && loaded.length >= 30 && (
         <button type="button" onClick={() => void loadEarlier()} style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-primary-300)', padding: '6px 0' }}>
           Earlier
         </button>
       )}
       {shown.length === 0 && (
         <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
-          {mode === 'member'
+          {within ? (more && loaded.length >= 30 ? 'Nothing from this package in the latest messages. Tap Earlier to go back.' : 'Nothing was written during this package.')
+            : mode === 'member'
             ? `Everything between you and ${coachName} lands here: messages, their notes, and routines they write for you.`
             : `Everything between you and ${other?.name.split(' ')[0] ?? 'this member'} lands here: messages, your notes, and routines you write for them.`}
         </p>
@@ -314,14 +318,14 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
               <div className="chat-note" data-done={done || undefined}>
                 <p className="chat-row-text">{it.body}</p>
                 {/* The coach's next step: the member ticks it, the coach sees it (0088). */}
-                {mode === 'member' ? (
+                {mode === 'member' && !within ? (
                   <button type="button" onClick={() => void toggleDone(it.id, !done)} data-note-done={done} aria-pressed={done} className="chat-check">
                     <span className="chat-check-box">{done && <Check size={12} weight="bold" aria-hidden />}</span>
                     {done ? 'Done' : 'Mark as done'}
                   </button>
                 ) : done ? (
                   <p className="chat-check" data-note-done>
-                    <span className="chat-check-box"><Check size={12} weight="bold" aria-hidden /></span>{them} marked it done
+                    <span className="chat-check-box"><Check size={12} weight="bold" aria-hidden /></span>{mode === 'member' ? 'You' : them} marked it done
                   </p>
                 ) : <p className="chat-note-wait">Waiting for {them} to mark it done</p>}
               </div>
@@ -358,7 +362,7 @@ export default function TimelineTab({ room, mode, with: withPerson, docked = fal
       ))}
       <div ref={bottom} />
 
-      {chatOn && conv && !onMute && (
+      {chatOn && conv && !onMute && !within && (
         <button type="button" onClick={() => void toggleMute()} data-mute={conv.muted}
           style={{ alignSelf: 'flex-end', fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)', padding: '2px 0' }}>
           {conv.muted ? 'Muted. Turn alerts back on' : 'Mute alerts from this chat'}

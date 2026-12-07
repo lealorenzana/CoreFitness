@@ -15,6 +15,7 @@ import { useGymApp } from '../../hooks/useGymApp';
 import { usePointsOn } from '../../hooks/usePointsOn';
 import { moduleOn } from '../../lib/gymApp';
 import { AchievementCoin, achievementMetal } from './AchievementCoin';
+import TrophyBoard from './TrophyBoard';
 import './reward-theme.css';
 import './trophy-room.css';
 import './trophy-room-redesign.css';
@@ -68,34 +69,27 @@ function BadgeShelf() {
     .sort((a, b) => (b.unlockedOn ?? '').localeCompare(a.unlockedOn ?? ''));
   const locked = (badges ?? []).filter(badge => !badge.unlockedOn);
   const active = filter ?? (earned.length ? 'earned' : 'locked');
-  const visible = active === 'earned' ? earned : locked;
-  const featured = earned[0] ?? locked.find(badge => !badge.def.secret) ?? locked[0];
   const objectives = locked.filter(badge => !badge.def.secret && badge.def.ruleKind !== 'manual')
     .map(badge => ({ badge, fraction: progressFraction(progress?.get(badge.def.key)) }))
     .sort((a, b) => (b.fraction ?? -1) - (a.fraction ?? -1)).slice(0, 2);
-  const completion = badges?.length ? Math.round(100 * earned.length / badges.length) : 0;
   const hiddenDetail = detail?.def.secret && !detail.unlockedOn;
 
   return (
     <div className="trophy-room" data-trophy-room>
-      <section className="trophy-stage achievements-hero" aria-label="Your achievements">
-        <div className="achievement-summary">
-          <span className="achievement-eyebrow"><Trophy size={14} aria-hidden /> Your achievements</span>
-          <h2>Every effort counts.</h2>
-          {badges?.length ? <>
-            <p className="achievement-total"><strong>{earned.length}</strong><span>badges earned<small>of {badges.length} in your collection</small></span></p>
-            <progress className="achievement-completion" value={earned.length} max={badges.length} aria-label="Badge collection completed" />
-            <span className="achievement-completion-note">{completion}% collected</span>
-          </> : <p className="achievement-empty">{badges ? 'Your collection starts when your gym publishes badges.' : 'Your badges could not be loaded.'}</p>}
-          {badges === null && <button type="button" className="achievement-retry" onClick={() => setLoadAttempt(value => value + 1)}>Try again <ArrowRight size={14} aria-hidden /></button>}
-        </div>
-        {featured && <button type="button" className="trophy-featured achievement-highlight" onClick={() => setDetail(featured)}>
-          <BadgeCoin badge={featured} />
-          <span>{featured.unlockedOn ? 'Latest earned' : 'Explore a badge'}</span>
-          <strong>{badgeTitle(featured)}</strong>
-          <ArrowRight size={16} aria-hidden />
-        </button>}
-      </section>
+      {/* The top card is the trophy board (owner, 2026-12-07); with nothing to show it still says why. */}
+      {badges?.length ? (
+        <TrophyBoard badges={badges.map(badge => badge.def)} earned={def => !!badges.find(badge => badge.def.key === def.key)?.unlockedOn}
+          latest={earned[0] ? { def: earned[0].def, on: new Date(earned[0].unlockedOn!).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) } : undefined}
+          onOpen={def => setDetail(badges.find(badge => badge.def.key === def.key) ?? null)} />
+      ) : (
+        <section className="trophy-stage achievements-hero" aria-label="Your achievements">
+          <div className="achievement-summary">
+            <span className="achievement-eyebrow"><Trophy size={14} aria-hidden /> Your achievements</span>
+            <p className="achievement-empty">{badges ? 'Your collection starts when your gym publishes badges.' : 'Your badges could not be loaded.'}</p>
+            {badges === null && <button type="button" className="achievement-retry" onClick={() => setLoadAttempt(value => value + 1)}>Try again <ArrowRight size={14} aria-hidden /></button>}
+          </div>
+        </section>
+      )}
 
       {objectives.length > 0 && (
         <section className="trophy-objectives" aria-label="Next to unlock">
@@ -130,23 +124,34 @@ function BadgeShelf() {
               <button type="button" aria-pressed={active === 'earned'} onClick={() => setFilter('earned')}>Earned <span>{earned.length}</span></button>
               <button type="button" aria-pressed={active === 'locked'} onClick={() => setFilter('locked')}>Locked <span>{locked.length}</span></button>
             </div>
-            <ul className="trophy-shelf">
-              {visible.slice(0, PREVIEW_COUNT).map(badge => (
-                <li key={badge.def.key}>
-                  <button type="button" className="trophy-tile" data-earned={!!badge.unlockedOn} style={{ '--tile-metal': achievementMetal(badge.def, !!badge.unlockedOn) } as CSSProperties} onClick={() => setDetail(badge)}>
-                    <BadgeCoin badge={badge} />
-                    <strong>{badgeTitle(badge)}</strong>
-                    <span>{badge.def.secret && !badge.unlockedOn ? 'Hidden' : tierStyle(badge.def.tier).label}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {visible.length === 0 && <p className="trophy-meta">{active === 'earned' ? 'Your earned badges will appear here.' : 'You’ve earned every badge in this collection.'}</p>}
-            {visible.length > PREVIEW_COUNT && (
-              <button type="button" className="trophy-link" onClick={() => navigate(`/member/achievements?show=${active}`)}>
-                See all {visible.length} {active} badges <ArrowRight size={15} aria-hidden />
-              </button>
-            )}
+            {/* Both lists share one cell so the box keeps the taller one's height whichever tab is on (owner, 2026-12-07). */}
+            <div className="trophy-panes">
+              {(['earned', 'locked'] as const).map((kind) => {
+                const list = kind === 'earned' ? earned : locked;
+                const on = kind === active;
+                return (
+                  <div key={kind} className="trophy-pane" aria-hidden={!on} inert={!on} data-on={on}>
+                    <ul className="trophy-shelf">
+                      {list.slice(0, PREVIEW_COUNT).map(badge => (
+                        <li key={badge.def.key}>
+                          <button type="button" className="trophy-tile" data-earned={!!badge.unlockedOn} style={{ '--tile-metal': achievementMetal(badge.def, !!badge.unlockedOn) } as CSSProperties} onClick={() => setDetail(badge)}>
+                            <BadgeCoin badge={badge} />
+                            <strong>{badgeTitle(badge)}</strong>
+                            <span>{badge.def.secret && !badge.unlockedOn ? 'Hidden' : tierStyle(badge.def.tier).label}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    {list.length === 0 && <p className="trophy-meta">{kind === 'earned' ? 'Your earned badges will appear here.' : 'You’ve earned every badge in this collection.'}</p>}
+                    {list.length > PREVIEW_COUNT && (
+                      <button type="button" className="trophy-link" onClick={() => navigate(`/member/achievements?show=${kind}`)}>
+                        See all {list.length} {kind} badges <ArrowRight size={15} aria-hidden />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </>
         )}
         {badges?.length === 0 && <p className="trophy-meta">Your gym hasn’t published any badges yet.</p>}

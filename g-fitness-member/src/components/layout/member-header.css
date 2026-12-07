@@ -45,6 +45,7 @@
 .member-clean-shell .chat-room > .noc-chat-head,
 .member-clean-shell .coach-inbox > .member-page-header,
 .member-clean-shell .cw-page > .member-page-header,
-.member-clean-shell .pt-tarot-page > .member-page-header { --member-header-glass: var(--color-bg); --member-page-header-bg: var(--color-bg);
+.member-clean-shell .pt-tarot-page > .member-page-header,
+.member-clean-shell .past-package-page > .member-page-header { --member-header-glass: var(--color-bg); --member-page-header-bg: var(--color-bg);
   background: var(--color-bg) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   border-bottom: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); box-shadow: none !important; }

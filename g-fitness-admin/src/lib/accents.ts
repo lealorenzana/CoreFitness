@@ -19,6 +19,8 @@ export const ACCENTS: { key: string; label: string; swatch: string }[] = [
   { key: 'cyan', label: 'Cyan', swatch: '#0891B2' },
   { key: 'lime', label: 'Lime', swatch: '#65A30D' },
   { key: 'amber', label: 'Amber', swatch: '#D97706' },
+  { key: 'gold', label: 'Gold', swatch: '#B8860B' },
+  { key: 'yellow', label: 'Yellow', swatch: '#CA8A04' },
   { key: 'red', label: 'Red', swatch: '#DC2626' },
   { key: 'fuchsia', label: 'Fuchsia', swatch: '#C026D3' },
   { key: 'slate', label: 'Slate', swatch: '#475569' },

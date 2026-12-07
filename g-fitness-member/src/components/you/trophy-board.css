@@ -1,0 +1,73 @@
+/* The trophy board (owner, 2026-12-07, from a game board reference): the newest medal on a lit stage in the gym's
+   colour, the four tiers underneath. Shared by Account → Achievements and the Achievements page. */
+.gb-board {
+  --gb-a: var(--color-primary);
+  --gb-card: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg));
+}
+:root[data-mode='light'] .gb-board { --gb-card: #fff; }
+
+.gb-board { position: relative; overflow: hidden; display: grid; justify-items: center; padding: 22px 14px 14px; border-radius: 30px; text-align: center; color: #fff;
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--gb-a) 34%, transparent); }
+.gb-board::before, .gb-board::after { content: ''; position: absolute; border-radius: 999px; background: rgb(255 255 255 / .16); transform: rotate(-38deg); }
+.gb-board::before { width: 16px; height: 120px; top: 30px; left: 22px; }
+.gb-board::after { width: 10px; height: 80px; top: 170px; right: 30px; }
+.gb-board-title { position: relative; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+.gb-board-sub { position: relative; margin-top: 2px; font-size: 12.5px; font-weight: 600; opacity: .9; }
+.gb-stage { position: relative; display: grid; justify-items: center; gap: 12px; margin: 18px 0 16px; color: #fff; }
+.gb-halo { position: absolute; top: -14px; width: 152px; height: 152px; border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 255 255 / .55), rgb(255 255 255 / .12) 62%, transparent 70%); }
+.gb-stage .trophy-coin { position: relative; }
+.gb-stage-empty { min-height: 150px; place-content: center; }
+.gb-stage-empty > svg { position: relative; }
+.gb-stage-tag { position: relative; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 12px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; background: rgb(0 0 0 / .2); backdrop-filter: blur(6px); }
+.gb-tiers { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; width: 100%; padding: 12px 10px; border-radius: 22px;
+  background: var(--gb-card); box-shadow: 0 8px 22px rgb(0 0 0 / .14); }
+.gb-tier { display: grid; justify-items: center; gap: 3px; }
+.gb-tier i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: #fff;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / .18), inset 0 2px 0 rgb(255 255 255 / .3), 0 6px 14px rgb(0 0 0 / .16); }
+.gb-tier b { font-size: 13px; font-weight: 800; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+.gb-tier small { font-size: 11px; font-weight: 600; color: var(--color-text-muted); }
+
+.gb-board { background: radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / .22), transparent 60%),
+  linear-gradient(165deg, color-mix(in srgb, var(--gb-a) 70%, #fff) 0%, var(--gb-a) 48%, color-mix(in srgb, var(--gb-a) 78%, #000) 100%); }
+
+/* A badge's detail (owner, 2026-12-07): a solid card in the gym's colour, white words, on both screens. */
+.cf-dialog-overlay .cf-centered-dialog:is(.trophy-dialog, .achievements-gallery-detail) {
+  background: var(--fill-primary, var(--color-primary)) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border-color: rgb(255 255 255 / .18) !important;
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--color-primary) 40%, rgb(0 0 0 / .5)) !important;
+  color: #fff;
+  --color-text-primary: #fff; --color-text-secondary: rgb(255 255 255 / .85); --color-text-muted: rgb(255 255 255 / .7);
+  --color-primary-300: #fff; --color-primary-700: #fff; --hair-rgb: 255 255 255;
+}
+.cf-dialog-overlay .cf-centered-dialog:is(.trophy-dialog, .achievements-gallery-detail) .cf-dialog-header { border-bottom-color: rgb(255 255 255 / .2) !important; }
+.cf-dialog-overlay .cf-centered-dialog:is(.trophy-dialog, .achievements-gallery-detail) .cf-dialog-header :is(h2, p) { color: #fff !important; }
+.cf-dialog-overlay .cf-centered-dialog:is(.trophy-dialog, .achievements-gallery-detail) .cf-dialog-header button { color: #fff !important; background: rgb(255 255 255 / .14) !important; border-color: rgb(255 255 255 / .25) !important; }
+.cf-dialog-overlay .cf-centered-dialog:is(.trophy-dialog, .achievements-gallery-detail) :is(.trophy-detail-status, .trophy-meta, p) { color: inherit; }
+.cf-dialog-overlay .cf-centered-dialog:is(.trophy-dialog, .achievements-gallery-detail) .trophy-detail-status { color: #fff !important; opacity: .9; letter-spacing: .02em; }
+.cf-dialog-overlay .cf-centered-dialog.achievements-gallery-detail .achievements-detail-progress { background: rgb(0 0 0 / .18) !important; border-color: rgb(255 255 255 / .2) !important; }
+
+/* Account → Achievements wears the Achievements page's background (owner, 2026-12-07): black above, the gym's colour rising from the bottom, a black header. */
+.member-clean-shell:has([data-trophy-room]) main {
+  background: linear-gradient(180deg, #000 0%, #000 45%, color-mix(in srgb, var(--color-primary) 22%, #000) 80%, color-mix(in srgb, var(--color-primary) 42%, #000) 100%) !important;
+}
+.member-clean-shell:has([data-trophy-room]) .member-tab-header { background: #000 !important; }
+:root[data-mode='light'] .member-clean-shell:has([data-trophy-room]) main {
+  background: linear-gradient(180deg, #fff 0%, #fff 45%, color-mix(in srgb, var(--color-primary) 10%, #fff) 80%, color-mix(in srgb, var(--color-primary) 22%, #fff) 100%) !important;
+}
+:root[data-mode='light'] .member-clean-shell:has([data-trophy-room]) .member-tab-header { background: #fff !important; }
+
+/* Collection tiles (owner, 2026-12-07): a solid card in the gym's colour, white words; a locked one a shade deeper. */
+.trophy-room .trophy-shelf .trophy-tile { background: var(--fill-primary, var(--color-primary)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 8px 20px color-mix(in srgb, var(--color-primary) 28%, transparent) !important; }
+.trophy-room .trophy-shelf .trophy-tile[data-earned='false'] { background: color-mix(in srgb, var(--fill-primary, var(--color-primary)) 70%, #000) !important; }
+.trophy-room .trophy-shelf .trophy-tile strong { color: #fff; }
+.trophy-room .trophy-shelf .trophy-tile > span:last-child { color: rgb(255 255 255 / .8); }
+/* A gradient in the gym's colour (owner, 2026-12-07): lighter at the top left, deeper at the bottom right, in both modes.
+   The owner chose this over the light mode solid fill rule for these tiles; the words stay white on the deep end. */
+.trophy-room .trophy-shelf .trophy-tile {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--color-primary) 72%, #fff) 0%, var(--fill-primary, var(--color-primary)) 48%, color-mix(in srgb, var(--fill-primary, var(--color-primary)) 62%, #000) 100%) !important; }
+.trophy-room .trophy-shelf .trophy-tile[data-earned='false'] {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--color-primary) 60%, #000) 0%, color-mix(in srgb, var(--color-primary) 40%, #000) 100%) !important; }

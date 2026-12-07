@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { askConfirm } from '../../components/ui/ConfirmHost';
 import '../../components/rooms/chat.css';
 import '../../components/ui/sheet.css';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -16,6 +17,7 @@ import ProgressTab from '../../components/rooms/ProgressTab';
 import TimelineTab from '../../components/rooms/TimelineTab';
 import RoomPackage from '../../components/coaching/RoomPackage';
 import { leaveRoom, myRooms, setArchived, updateRoom, type Room as RoomT } from '../../lib/api/rooms';
+import { myCoachings } from '../../lib/api/coaching';
 
 type Tab = 'together' | 'stream' | 'classwork' | 'people' | 'progress';
 const KIND: Record<RoomT['kind'], string> = { class: 'Class', pt: 'Package', group: 'Coaching group' };
@@ -38,14 +40,25 @@ export default function Room() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mute, setMute] = useState<{ muted: boolean; toggle: () => void } | null>(null);
 
+  /** Where a member goes instead of a package room whose package is over (0312: it takes no new posts). */
+  const [closedTo, setClosedTo] = useState<string | null>(null);
   const load = useCallback(async () => {
-    const all = await myRooms();
-    setRoom(all?.find((r) => r.id === roomId) ?? null);
-  }, [roomId]);
+    const [all, packages] = await Promise.all([myRooms(), mode === 'member' ? myCoachings().catch(() => null) : Promise.resolve(null)]);
+    const found = all?.find((r) => r.id === roomId) ?? null;
+    // A room no package ever used (old demo rooms) stays open, as 0312's trigger leaves it.
+    if (found?.kind === 'pt' && packages?.some((c) => c.roomId === roomId) && !packages.some((c) => c.roomId === roomId && c.status === 'active')) {
+      // The same coach's room is reused by every package, so the newest finished one with it is the one to show.
+      const last = packages.filter((c) => c.roomId === roomId && (c.status === 'ended' || c.status === 'cancelled'))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+      setClosedTo(last ? `/member/coaching-history/${last.id}` : '/member/book-class?tab=coach');
+    }
+    setRoom(found);
+  }, [roomId, mode]);
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
 
   const fallback = mode === 'trainer' ? (room?.kind === 'pt' ? '/trainer/home' : `/trainer/rooms?room=${roomId}`) : '/member/book-class?tab=coach';
   if (room === undefined) return <Page><PageTitle back fallback={fallback} title="Room" /><SkeletonList /></Page>;
+  if (closedTo) return <Navigate to={closedTo} replace />;
   // A member's room that is gone (a class or group room, deleted by 0220) lands on Train → Coach.
   if (room === null && mode === 'member') return <Navigate to="/member/book-class?tab=coach" replace />;
   if (room === null) {
@@ -138,8 +151,8 @@ export default function Room() {
           )}
           {mode === 'member' && !pt && (
             <LineRow icon={SignOut} title="Leave this room" meta="It disappears from your rooms" last
-              onClick={() => {
-                if (!window.confirm(`Leave "${room.name}"? It disappears from your rooms.`)) return;
+              onClick={async () => {
+                if (!(await askConfirm(`Leave "${room.name}"?`, { body: 'It disappears from your rooms.', confirm: 'Leave' }))) return;
                 setSettingsOpen(false);
                 void run(() => leaveRoom(room.id), 'You left the room.', () => navigate('/member/book-class?tab=coach'));
               }} />

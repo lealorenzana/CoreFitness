@@ -10,6 +10,7 @@ import {
   CaretRight, Check, Minus, Receipt, CalendarDots, FileText, Info, Pause, X, IdentificationCard, ChartLineUp, Trophy, ArrowUpRight, ArrowRight,
 } from '@phosphor-icons/react';
 import { Page } from '../components/ui/page';
+import { useTabSwipe } from '../hooks/useTabSwipe';
 import '../components/ui/page-hero.css';
 import { Eyebrow, NocButton, Panel, TextTabs } from '../components/ui/noc';
 import { RecordSection } from '../components/account/record';
@@ -71,6 +72,9 @@ export default function MembershipHub() {
   ];
   const asked = params.get('tab') as YouTab | null;
   const tab: YouTab = asked && offered.includes(asked) ? asked : 'membership';
+  const goTab = (next: YouTab) => setParams((old) => { const q = new URLSearchParams(old); q.set('tab', next); return q; }, { replace: true });
+  // A sideways swipe moves between Membership, Progress and Achievements (owner, 2026-12-06).
+  const swipe = useTabSwipe((['membership', 'progress', 'badges'] as const).filter((x) => offered.includes(x)), tab, goTab, { prev: '/member/book-class?tab=last' });
   // The Progress tab has its own tour of the lab; the other tabs keep You's.
   useTour(tourFor('member', tab === 'progress' ? 'progress' : 'you'), useT());
   const cached = readCache<Hub>(CACHE_KEY);
@@ -163,7 +167,7 @@ export default function MembershipHub() {
 
 
   return (
-    <Page className={tab === 'membership' ? 'membership-dashboard' : undefined}>
+    <div className="contents" {...swipe}><Page className={tab === 'membership' ? 'membership-dashboard' : undefined}>
       {error && <p style={{ fontSize: 12.5, color: 'var(--color-secondary)' }}>{error}</p>}
 
       {/* ── Identity ── */}
@@ -188,7 +192,7 @@ export default function MembershipHub() {
             { id: 'badges' as const, label: 'Achievements', icon: <Trophy size={15} /> },
           ].filter((x) => offered.includes(x.id))}
           active={tab}
-          onChange={(next) => setParams((old) => { const q = new URLSearchParams(old); q.set('tab', next); return q; }, { replace: true })} /></div>
+          onChange={goTab} /></div>
       )}
 
       {tab === 'progress' && <ProgressTab />}
@@ -336,6 +340,6 @@ export default function MembershipHub() {
       </GlassSheet>
       </>)}
 
-    </Page>
+    </Page></div>
   );
 }

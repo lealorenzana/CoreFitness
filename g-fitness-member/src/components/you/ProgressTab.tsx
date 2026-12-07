@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Barbell, Camera, Flask, NotePencil, Scales, type IconProps } from '@phosphor-icons/react';
+import { ArrowUpRight, Barbell, Camera, Flask, NotePencil, PersonSimpleRun, PersonSimpleSwim, Play, Plus, UsersThree, Scales, type IconProps } from '@phosphor-icons/react';
 import './progress-lab.css';
 import ProgressRail from '../ui/ProgressRail';
 import { Skeleton } from '../ui/Skeleton';
@@ -8,6 +8,7 @@ import WorkoutProgressTab from '../../pages/progress/tabs/WorkoutProgressTab';
 import VisualDashboardTab from '../../pages/progress/tabs/VisualDashboardTab';
 import { listMeasurements } from '../../lib/api/progress';
 import { myPhotos } from '../../lib/api/photos';
+import { listRoutines } from '../../lib/api/routines';
 import { getProgression, type Progression } from '../../lib/api/achievements';
 import { myStreak, type StreakCard } from '../../lib/api/streak';
 import { progressService, type WorkoutLog, type AttendanceRecord } from '../../services/progressService';
@@ -22,7 +23,13 @@ import { useT } from '../../lib/i18n';
 interface Summary {
   /** The latest weight and how it moved against the last reading 30+ days before it; null when none is logged. */
   weight: { kg: number; change: number | null } | null;
+  /** The last few weights, oldest first, for the Body card's line. */
+  trail: number[];
   photos: number | null;
+  /** The newest few photos' private links, for the gallery widget. */
+  shots: string[];
+  /** Your first routine, for the player widget; null when there is none or the read failed. */
+  routine: { name: string; exercises: number; sets: number } | null;
   logs: WorkoutLog[] | null;
   visits: AttendanceRecord[] | null;
 }
@@ -60,11 +67,12 @@ export default function ProgressTab() {
     if (!uid) return;
     let alive = true;
     void (async () => {
-      const [m, p, logs, visits, pr, st] = await Promise.all([
+      const [m, p, logs, visits, pr, st, rs] = await Promise.all([
         listMeasurements(uid).catch(() => null), myPhotos().catch(() => undefined),
         progressService.getWorkoutLogs(uid).catch(() => null), progressService.getAttendance(uid).catch(() => null),
         // A missing progression hides its instruments rather than showing zeroes that read as never having trained.
         getProgression().catch(() => null), myStreak().catch(() => null),
+        listRoutines(uid).catch(() => null),
       ]);
       const weighed = (m ?? []).filter((r) => r.weight_kg != null);
       const last = weighed[weighed.length - 1];
@@ -72,7 +80,9 @@ export default function ProgressTab() {
       if (!alive) return;
       setS({
         weight: last ? { kg: Number(last.weight_kg), change: monthBefore ? Number(last.weight_kg) - Number(monthBefore.weight_kg) : null } : null,
-        photos: p ? p.length : null, logs, visits,
+        trail: weighed.slice(-8).map((r) => Number(r.weight_kg)),
+        photos: p ? p.length : null, shots: (p ?? []).flatMap((x) => (x.url ? [x.url] : [])).slice(0, 3), logs, visits,
+        routine: rs?.[0] ? { name: rs[0].name, exercises: rs[0].exercises.length, sets: rs[0].exercises.reduce((n, x) => n + x.targetSets, 0) } : null,
       });
       setProg(pr);
       setStreak(st);
@@ -123,30 +133,72 @@ export default function ProgressTab() {
 
       <section data-plab="samples" aria-labelledby="plab-samples-h">
         <h3 className="plab-head" id="plab-samples-h">{t('Samples')}</h3>
-        <div className="plab-samples" data-single={!photosOn || undefined}>
-          <button type="button" className="plab-sample" onClick={() => navigate('/member/body')}>
-            <span className="plab-tile-icon" aria-hidden="true"><Scales size={22} weight="fill" /></span>
-            <span className="plab-tile-label">{t('Body')}</span>
-            <small>{s?.weight ? (s.weight.change != null ? `${signed(s.weight.change)} ${t('in a month')}` : t('Latest reading')) : t('Weight and measurements')}</small>
-            {s?.weight ? <b>{kg(s.weight.kg)}<small> kg</small></b> : <b className="plab-sample-empty">{t('No reading')}</b>}
-            <ArrowUpRight className="plab-go" size={16} aria-hidden="true" />
+        {/* One sample (owner, 2026-12-06): the Photos sample repeated the gallery card below, so it went. */}
+        <div className="plab-samples" data-single>
+          {/* Body widget (owner, 2026-12-06): your weight, how it moved, and a line through your last readings. */}
+          <button type="button" className="plab-sample plab-body" onClick={() => navigate('/member/body')}>
+            <span className="plab-player-tag">{t('Body')}</span>
+            <span className="plab-body-read">
+              {s?.weight ? <b>{kg(s.weight.kg)}<small> kg</small></b> : <b className="plab-sample-empty">{t('No reading')}</b>}
+              <small>{s?.weight ? (s.weight.change != null ? `${signed(s.weight.change)} ${t('in a month')}` : t('Latest reading')) : t('Weight and measurements')}</small>
+            </span>
+            <WeightLine points={s?.trail ?? []} />
+            <span className="plab-player-play" aria-hidden="true"><ArrowUpRight size={18} weight="bold" /></span>
           </button>
-          {photosOn && (
-            <button type="button" className="plab-sample" onClick={() => navigate('/member/progress-photos')}>
-              <span className="plab-tile-icon" aria-hidden="true"><Camera size={22} weight="fill" /></span>
-              <span className="plab-tile-label">{t('Photos')}</span>
-              <small>{t('Private, yours to compare')}</small>
-              {s?.photos ? <b>{s.photos}<small> {s.photos === 1 ? t('photo') : t('photos')}</small></b> : <b className="plab-sample-empty">{t('None yet')}</b>}
-              <ArrowUpRight className="plab-go" size={16} aria-hidden="true" />
-            </button>
-          )}
         </div>
       </section>
 
       <section aria-labelledby="plab-now-h">
         <h3 className="plab-head" id="plab-now-h">{t('Little things you can do now')}</h3>
         <div className="plab-pads" data-plab="pads">
-          {shownPads.map(({ key, icon: Icon, title, detail, run }) => (
+          {shownPads.map(({ key, icon: Icon, title, detail, run }) => key === 'photo' ? (
+            // Gallery widget (owner, 2026-12-06): your newest photos as a mosaic; empty frames until there are some.
+            <button key={key} type="button" className="plab-pad plab-gallery" data-pad={key} onClick={run}>
+              <span className="plab-gallery-grid" aria-hidden="true">
+                {[0, 1, 2].map((i) => s?.shots[i]
+                  ? <img key={i} src={s.shots[i]} alt="" loading="lazy" />
+                  : <i key={i}>{i === 0 && <Camera size={20} weight="fill" />}</i>)}
+                <span className="plab-gallery-add"><Plus size={14} weight="bold" /></span>
+              </span>
+              <strong>{title}</strong>
+              <span>{s?.photos ? `${s.photos} ${s.photos === 1 ? t('photo') : t('photos')} · ${t('private')}` : detail}</span>
+            </button>
+          ) : key === 'start' ? (
+            // Player widget (owner, 2026-12-06): your first routine, up next, with a play button.
+            <button key={key} type="button" className="plab-pad plab-player" data-pad={key} onClick={run}>
+              <span className="plab-player-tag">{s?.routine ? t('Up next') : t('Workout')}</span>
+              <svg className="plab-player-bell" viewBox="0 0 144 30" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                <rect x="30" y="12" width="84" height="6" rx="3" opacity=".55" />
+                <rect x="4" y="8" width="8" height="14" rx="3" /><rect x="14" y="1" width="12" height="28" rx="4" />
+                <rect x="118" y="1" width="12" height="28" rx="4" /><rect x="132" y="8" width="8" height="14" rx="3" />
+              </svg>
+              <strong>{s?.routine?.name ?? t('Make your first routine')}</strong>
+              <span>{s?.routine
+                ? `${s.routine.exercises} ${s.routine.exercises === 1 ? t('exercise') : t('exercises')} · ${s.routine.sets} ${s.routine.sets === 1 ? t('set') : t('sets')}`
+                : detail}</span>
+              <span className="plab-player-play" aria-hidden="true"><Play size={18} weight="fill" /></span>
+            </button>
+          ) : key === 'reading' ? (
+            // Reading widget (owner, 2026-12-06): a tape measure with your last weight on it, when there is one.
+            <button key={key} type="button" className="plab-pad plab-player plab-reading" data-pad={key} onClick={run}>
+              <span className="plab-player-tag">{s?.weight ? `${t('Last')} ${kg(s.weight.kg)} kg` : t('Weigh in')}</span>
+              <span className="plab-tape" aria-hidden="true">{Array.from({ length: 21 }, (_, i) => <i key={i} data-major={i % 5 === 0 || undefined} />)}<b /></span>
+              <strong>{title}</strong>
+              <span>{detail}</span>
+              <span className="plab-player-play" aria-hidden="true"><Plus size={18} weight="bold" /></span>
+            </button>
+          ) : key === 'memory' ? (
+            // Memory widget (owner, 2026-12-06): the kinds of session you can write down, as three tiles.
+            <button key={key} type="button" className="plab-pad plab-player plab-memory" data-pad={key} onClick={run}>
+              <span className="plab-player-tag">{t('Catch up')}</span>
+              <span className="plab-memory-kinds" aria-hidden="true">
+                <i><PersonSimpleRun size={18} weight="fill" /></i><i><UsersThree size={18} weight="fill" /></i><i><PersonSimpleSwim size={18} weight="fill" /></i>
+              </span>
+              <strong>{title}</strong>
+              <span>{detail}</span>
+              <span className="plab-player-play" aria-hidden="true"><NotePencil size={18} weight="fill" /></span>
+            </button>
+          ) : (
             <button key={key} type="button" className="plab-pad" data-pad={key} onClick={run}>
               <span className="plab-pad-dial" aria-hidden="true"><Icon size={22} weight="fill" /></span>
               <strong>{title}</strong>
@@ -191,5 +243,20 @@ function Ticker({ items, label }: { items: Readout[]; label: string }) {
     <div className="plab-ticker" data-plab="ticker" style={{ '--plab-run': `${Math.max(24, items.length * 5)}s` } as CSSProperties}>
       <div className="plab-ticker-track">{row(false)}{row(true)}</div>
     </div>
+  );
+}
+
+/** A line through the last few weights, scaled to their own range; a dashed flat line until there are two. */
+function WeightLine({ points }: { points: number[] }) {
+  const W = 160, H = 64, P = 6;
+  if (points.length < 2) return <svg className="plab-body-line" viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><line x1={P} x2={W - P} y1={H / 2} y2={H / 2} data-empty /></svg>;
+  const lo = Math.min(...points), hi = Math.max(...points), span = hi - lo || 1;
+  const xy = points.map((v, i) => [P + (i * (W - 2 * P)) / (points.length - 1), P + ((hi - v) / span) * (H - 2 * P)] as const);
+  const last = xy[xy.length - 1];
+  return (
+    <svg className="plab-body-line" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <polyline points={xy.map(([x, y]) => `${x},${y}`).join(' ')} />
+      <circle cx={last[0]} cy={last[1]} r="5" />
+    </svg>
   );
 }

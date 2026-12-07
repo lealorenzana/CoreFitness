@@ -99,3 +99,61 @@
 @media (prefers-reduced-motion: no-preference) { .today-calendar-grid { animation: today-calendar-page 240ms ease-out; } }
 @keyframes today-calendar-page { from { opacity: .3; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .today-calendar-grid > button { transition: none; } }
+
+/* No gray box (owner 2026-12-06): the gym's own tint in dark, like the next steps box. */
+:root:not([data-mode="light"]) .today-month-calendar {
+  background: color-mix(in srgb, var(--color-primary) 9%, var(--color-bg));
+  border-color: color-mix(in srgb, var(--color-primary) 24%, transparent);
+  box-shadow: 0 5px 0 -2px color-mix(in srgb, var(--color-primary) 6%, var(--color-bg)), 0 6px 0 -2px color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+/* The calendar on the gym's solid gradient (owner, 2026-12-07), the month arrows in a smooth corner notch like the
+   next steps card's. No dark grey anywhere inside: panels are see-through white, words are white. */
+.today-cal-wrap { position: relative; min-width: 0; filter: drop-shadow(0 14px 22px color-mix(in srgb, var(--color-primary) 30%, transparent)); }
+:root .today-cal-wrap > .today-month-calendar.today-month-calendar {
+  border: 0; box-shadow: none; color: #fff;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--color-primary) 88%, #fff) 0%, var(--fill-primary, var(--color-primary-700, var(--color-primary))) 45%, color-mix(in srgb, var(--fill-primary, var(--color-primary-700, var(--color-primary))) 60%, #000) 100%);
+  --color-text-primary: #fff;
+  --color-text-secondary: rgb(255 255 255 / .86);
+  --color-text-muted: rgb(255 255 255 / .72);
+  --color-primary-300: #fff;
+  --color-hairline: rgb(255 255 255 / .22);
+  --color-border: rgb(255 255 255 / .22);
+  --hair-rgb: 255 255 255;
+  --color-surface: rgb(255 255 255 / .13);
+  --color-surface-high: rgb(255 255 255 / .2);
+  --color-surface-raised: rgb(255 255 255 / .13);
+  --surface-solid: rgb(255 255 255 / .13);
+  --raised-solid: rgb(255 255 255 / .13);
+}
+@supports (clip-path: shape(from 0px 0px, line to 1px 1px)) {
+  :root .today-cal-wrap > .today-month-calendar.today-month-calendar {
+    border-radius: 0;
+    clip-path: shape(from 0px 24px, arc to 24px 0px of 24px cw,
+      hline to calc(100% - 110px), arc to calc(100% - 96px) 14px of 14px cw,
+      vline to 25px, arc to calc(100% - 71px) 50px of 25px ccw,
+      hline to calc(100% - 14px), arc to 100% 64px of 14px cw,
+      vline to calc(100% - 24px), arc to calc(100% - 24px) 100% of 24px cw,
+      hline to 24px, arc to 0px calc(100% - 24px) of 24px cw, close);
+  }
+}
+.today-cal-wrap > .today-calendar-nav {
+  position: absolute; top: 0; right: 0; gap: 4px; padding: 3px; border-radius: 999px;
+  background: var(--fill-primary, var(--color-primary-700, var(--color-primary))); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22);
+}
+@supports not (clip-path: shape(from 0px 0px, line to 1px 1px)) { .today-cal-wrap > .today-calendar-nav { top: 10px; right: 10px; } }
+.today-cal-wrap > .today-calendar-nav button { width: 42px; height: 42px; border: 0; border-radius: 50%; color: #fff; background: rgb(255 255 255 / .16); }
+.today-cal-wrap > .today-calendar-nav button:active { transform: scale(.94); }
+.today-cal-wrap > .today-calendar-nav button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* inside */
+:root .today-cal-wrap .today-calendar-agenda { background: rgb(255 255 255 / .13) !important; border-color: rgb(255 255 255 / .2) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
+.today-cal-wrap .today-calendar-meta button { color: var(--fill-primary, var(--color-primary-700, #1a1206)); background: #fff; }
+.today-cal-wrap .today-calendar-grid > button[aria-current="date"] { border-color: rgb(255 255 255 / .7); }
+.today-cal-wrap .today-calendar-grid > button[aria-pressed="true"] { color: var(--fill-primary, var(--color-primary-700, #1a1206)); background: #fff; }
+.today-cal-wrap .is-visit { background: #fff !important; }
+.today-cal-wrap .is-booking { background: color-mix(in srgb, var(--color-secondary) 55%, #fff) !important; }
+.today-cal-wrap .is-plan { border-color: rgb(255 255 255 / .8) !important; }
+.today-cal-wrap .today-calendar-grid > button[aria-pressed="true"] .is-visit { background: var(--fill-primary, var(--color-primary)) !important; }
+.today-cal-wrap .today-calendar-grid > button[aria-pressed="true"] .is-booking { background: var(--color-secondary) !important; }
+.today-cal-wrap .today-calendar-grid > button[aria-pressed="true"] .is-plan { border-color: var(--fill-primary, var(--color-primary)) !important; }
+.today-cal-wrap .today-calendar-legend { font-size: 12px; }

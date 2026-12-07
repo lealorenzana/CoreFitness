@@ -2,8 +2,8 @@
  * 0298: coach meal plans. Off by default; only the member's package coach (an active coaching) writes or changes the
  * plan, never a single-session coach, another coach, the desk or the member; calorie, macro and gram figures are
  * refused until the owner allows numbers, then kept as whole figures in range; the member reads their own plan (and
- * its row, for the data export), nobody else's; after the package ends the member still reads it and the coach can
- * no longer edit; the owner keeps templates and sees who has a plan; erasing an account removes the plan.
+ * its row, for the data export), nobody else's; after the package ends the plan moves onto the package (0312), read only
+ * through past_package() by its member and coach, and the coach can no longer edit; the owner keeps templates and sees who has a plan; erasing an account removes the plan.
  *
  *   node <repo>/scripts/sql/meal-plans.mjs "<repo>"   (from a dir with pglite installed)
  */
@@ -113,7 +113,45 @@ await db.exec(`update coachings set status = 'ended', ended_at = now(), end_reas
 await as(T);
 check('after the package ends the coach can no longer edit', (await tryExec(save(A))) !== null && (await one(`select trainee_meal_plan('${A}') j`)).j === null);
 await as(A);
-check('…and the member still reads the last plan', !!(await one(`select my_meal_plan() j`)).j);
+check('0312: with the package ended the member sees no plan', (await one(`select my_meal_plan() j`)).j === null);
+await owner();
+check('0312: the plan was copied onto the package and the live one removed',
+  (await one(`select count(*)::int n from coaching_meal_plans where coaching_id = '${id('c1')}'`)).n === 1
+  && (await one(`select count(*)::int n from member_meal_plans where member_id = '${A}'`)).n === 0);
+await db.exec(`insert into pt_sessions (gym_id, member_id, trainer_id, starts_at, duration_minutes, status)
+  values ('${GYM}', '${A}', '${T}', now() - interval '20 hours', 60, 'approved'),
+         ('${GYM}', '${A}', '${T}', now() - interval '30 days', 60, 'approved')`);
+await as(A);
+const past = (await one(`select past_package('${id('c1')}') j`)).j;
+check('0312: the member opens the past package with its meal plan', !!past?.meal_plan && past.meal_plan.days.length === 1 && past.end_reason === 'Done', JSON.stringify(past));
+check('0312: only the sessions inside the package dates', past?.sessions?.length === 1, JSON.stringify(past?.sessions));
+await as(T);
+check('0312: the package coach opens it too', !!(await one(`select past_package('${id('c1')}') j`)).j?.meal_plan);
+await as(T2);
+check('0312: another coach gets nothing', (await one(`select past_package('${id('c1')}') j`)).j === null);
+await as(T2);
+check('0312: nor reads the copy directly', (await one(`select count(*)::int n from coaching_meal_plans`)).n === 0);
+await as(B);
+check('0312: another member gets nothing', (await one(`select past_package('${id('c1')}') j`)).j === null
+  && (await one(`select count(*)::int n from coaching_meal_plans`)).n === 0);
+await as(A);
+check('0312: the member reads their own copy (data export)', (await one(`select count(*)::int n from coaching_meal_plans`)).n === 1);
+// ---- 0312: the ended package's room takes nothing new; a new package opens it again ----
+await owner();
+await db.exec(`insert into rooms (id, gym_id, kind, trainer_id, member_id, name) values ('${id('e1')}', '${GYM}', 'pt', '${T}', '${A}', 'ana · 1-on-1');
+  insert into room_members (gym_id, room_id, member_id) values ('${GYM}', '${id('e1')}', '${A}') on conflict do nothing;
+  update coachings set room_id = '${id('e1')}' where id = '${id('c1')}';`);
+await as(T);
+const postSql = `insert into room_posts (gym_id, room_id, body) values ('${GYM}', '${id('e1')}', 'Keep going')`;
+{ const e = await tryExec(postSql); check('0312: the coach cannot post in the ended package room', /package has ended/.test(e ?? ''), e); }
+{ const e = await tryExec(`select create_assignment('${id('e1')}', 'checkin', null, 'text', 'How was it', null, manila_today())`); check('0312: …nor set classwork there', /package has ended/.test(e ?? ''), e); }
+await owner();
+await db.exec(`insert into coachings (id, gym_id, member_id, trainer_id, kind, months, status, fee_mode, started_by, starts_on, ends_on, room_id)
+  values ('${id('c2')}', '${GYM}', '${A}', '${T}', 'pt', 1, 'active', 'included', 'desk', current_date, current_date + 30, '${id('e1')}')`);
+await as(T);
+{ const e = await tryExec(postSql); check('0312: a new package with the same coach opens the room again', e === null, e); }
+await owner();
+await db.exec(`update coachings set status = 'ended', ended_at = now() where id = '${id('c2')}'`);
 await as(AD);
 await db.exec(`select set_gym_module('meal_plans', false)`);
 await as(A);
@@ -122,7 +160,8 @@ check('switched off: the member sees nothing', (await one(`select my_meal_plan()
 // ---- erasing the account ----
 await owner();
 await db.exec(`select set_config('corefitness.erasing', 'on', false); update profiles set first_name = 'Deleted' where id = '${A}'; select set_config('corefitness.erasing', 'off', false);`);
-check('erasing the account removes the plan', (await one(`select count(*)::int n from member_meal_plans where member_id = '${A}'`)).n === 0);
+check('erasing the account removes the plan and its copies', (await one(`select count(*)::int n from member_meal_plans where member_id = '${A}'`)).n === 0
+  && (await one(`select count(*)::int n from coaching_meal_plans where member_id = '${A}'`)).n === 0);
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');
 process.exit(failures ? 1 : 0);

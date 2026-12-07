@@ -6,6 +6,7 @@ import { syncUserCache } from './utils/auth';
 import { getGymContext, homeFor, myGyms, usableGyms } from './lib/gymContext';
 import { PhotoViewerHost } from './components/ui/PhotoViewer';
 import SelectEnhancer from './components/ui/SelectEnhancer';
+import ConfirmHost from './components/ui/ConfirmHost';
 import { PhotoCropperHost } from './components/ui/PhotoCropper';
 import { CameraHost } from './components/ui/CameraCapture';
 import { lazyPage } from './lib/lazyPage';
@@ -82,6 +83,7 @@ const Equipment = lazyPage(() => import('./pages/Equipment'));
 const MemberEquipment = lazyPage(() => import('./pages/EquipmentReferencePage'));
 const BookingHistory = lazyPage(() => import('./pages/BookingHistory'));
 const CoachingHistory = lazyPage(() => import('./pages/CoachingHistory'));
+const PastPackage = lazyPage(() => import('./pages/PastPackage'));
 const CoachingPackage = lazyPage(() => import('./pages/CoachingPackage'));
 const CoachInbox = lazyPage(() => import('./pages/CoachInbox'));
 const Trainers = lazyPage(() => import('./pages/Trainers'));
@@ -271,6 +273,7 @@ function App() {
       <MaintenanceGate />
       {/* Every dropdown opens a designed sheet, not the phone's plain list (2026-11-07). */}
       <SelectEnhancer />
+      <ConfirmHost />
       <PhotoCropperHost />
       <CameraHost />
       {/* The first-visit tours (guides G4). */}
@@ -336,6 +339,7 @@ function App() {
           {/* Personal training (simplify, 2026-10-28): one place per trainee — Chat · Classwork · Progress · About. */}
           <Route path="pt/:memberId" element={<TraineePlace />} />
           <Route path="packages" element={<TrainerPackages />} />
+          <Route path="packages/past/:id" element={<PastPackage mode="trainer" />} />
           {/* A coach writes or edits their trainee's routine (0174). */}
           <Route path="members/:memberId/routine/:routineId" element={<RoutineEditor />} />
           <Route path="rooms/:roomId/work/:assignmentId" element={<AssignmentDetail />} />
@@ -390,6 +394,7 @@ function App() {
           <Route path="events" element={<Events />} />
           <Route path="trainers" element={<Trainers />} />
           <Route path="coaching-history" element={<CoachingHistory />} />
+          <Route path="coaching-history/:id" element={<PastPackage mode="member" />} />
           <Route path="coaching-packages" element={<Trainers packageMode />} />
           <Route path="coaching-packages/:trainerId" element={<CoachingPackage />} />
           {/* Your coach, My bookings and Rooms became Train → Coach (simplify, 2026-10-28). */}

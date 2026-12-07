@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Avatar from '../ui/Avatar';
-import CoachChoicePages from './CoachChoicePages';
-import { ArrowsLeftRight, CalendarCheck, CaretRight, UserCircle, UserSwitch, XCircle } from '@phosphor-icons/react';
+import './training-choices.css';
+import { ArrowsLeftRight, CalendarCheck, CaretRight, Check, Minus, UserCircle, UserSwitch, XCircle } from '@phosphor-icons/react';
 import { SkeletonList } from '../ui/Skeleton';
 import { toast } from '../ui/Toast';
 import DateField from '../ui/DateField';
@@ -508,33 +508,47 @@ function TrainingChoices({ settings, ptMode }: { settings: CoachingSettings | nu
   if (!one && !pkg) {
     return <p style={{ fontSize: 13.5, color: 'var(--color-text-secondary)' }}>Your gym sets up coaching at the front desk. Ask there.</p>;
   }
+  // Redesign (owner, 2026-12-07): the package first, in the gym's colour, then the single session. Each card
+  // says what it includes, so a single session never reads as coming with classwork.
   return (
-    <div className="flex flex-col" style={{ gap: 10 }} data-training-choices>
-      {one && (
-        <Panel>
-          <div data-choice="session"><span className="coach-choice-engraving" aria-hidden="true" />
-            <span className="coach-choice-symbol" aria-hidden="true"><CalendarCheck size={25} weight="duotone" /></span>
-            <p className="coach-choice-title">{t('One session')}</p>
-            <CoachChoicePages label="One session" overview="Focused support, one session at a time." details={`Pick a coach and a time; ${approvalWords(ptMode)}.`} />
-            <NocButton variant={pkg ? 'ghost' : 'fill'} className="w-full" style={{ marginTop: 10 }} onClick={() => navigate('/member/book-session')}>
-              {t('Ask for a session')}
-            </NocButton>
-          </div>
-        </Panel>
-      )}
+    <div className="ctc" data-train-choices>
       {pkg && (
-        <Panel>
-          <div data-choice="package"><span className="coach-choice-engraving" aria-hidden="true" />
-            <span className="coach-choice-symbol" aria-hidden="true"><UserCircle size={25} weight="duotone" /></span>
-            <p className="coach-choice-title">{t('Coaching package')}</p>
-            <CoachChoicePages label="Coaching package" overview="Ongoing sessions, chat and progress with one coach." details={`${months ? `${months} months. ` : ''}${fee.trim()}${startLine}`} />
-            {pick && (
-              <NocButton variant="fill" className="w-full" style={{ marginTop: 10 }} onClick={() => navigate('/member/coaching-packages')}>
-                {t('Find a coach')}
-              </NocButton>
-            )}
+        <section className="ctc-card ctc-card--package" data-way="package" aria-labelledby="ctc-package">
+          <div className="ctc-top">
+            <span className="ctc-icon" aria-hidden="true"><UserCircle size={24} weight="duotone" /></span>
+            {months && <span className="ctc-tag">{months} months</span>}
           </div>
-        </Panel>
+          <h3 id="ctc-package">{t('Coaching package')}</h3>
+          <p className="ctc-lead">{t('One coach, ongoing.')}</p>
+          <ul className="ctc-list">
+            <li><Check size={14} weight="bold" aria-hidden />{t('Sessions with your coach')}</li>
+            <li><Check size={14} weight="bold" aria-hidden />{t('Classwork and assignments')}</li>
+            <li><Check size={14} weight="bold" aria-hidden />{t('A package room to chat')}</li>
+          </ul>
+          {(fee.trim() || startLine) && <p className="ctc-fine">{`${fee.trim()}${startLine}`.trim()}</p>}
+          {pick && (
+            <button type="button" className="ctc-btn ctc-btn--light" onClick={() => navigate('/member/coaching-packages')}>
+              {t('Find a coach')}<CaretRight size={16} weight="bold" aria-hidden />
+            </button>
+          )}
+        </section>
+      )}
+      {one && (
+        <section className="ctc-card ctc-card--session" data-way="session" aria-labelledby="ctc-session">
+          <div className="ctc-top">
+            <span className="ctc-icon" aria-hidden="true"><CalendarCheck size={24} weight="duotone" /></span>
+            <span className="ctc-tag">1 on 1</span>
+          </div>
+          <h3 id="ctc-session">{t('One session')}</h3>
+          <p className="ctc-lead">{`Pick a coach and a time; ${approvalWords(ptMode)}.`}</p>
+          <ul className="ctc-list">
+            <li><Check size={14} weight="bold" aria-hidden />{t('Chat with that coach')}</li>
+            <li data-off><Minus size={14} weight="bold" aria-hidden />{t('No classwork or assignments')}</li>
+          </ul>
+          <button type="button" className={pkg ? 'ctc-btn ctc-btn--ghost' : 'ctc-btn ctc-btn--light'} onClick={() => navigate('/member/book-session')}>
+            {t('Ask for a session')}<CaretRight size={16} weight="bold" aria-hidden />
+          </button>
+        </section>
       )}
     </div>
   );

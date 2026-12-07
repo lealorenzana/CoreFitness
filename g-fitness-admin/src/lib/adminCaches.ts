@@ -8,6 +8,7 @@ import { clearGymModulesCache } from '../hooks/useGymModules';
 import { clearChatCache } from './api/gymChat';
 import { clearGymFirstDayCache } from '../hooks/useGymFirstDay';
 import { clearTourCache } from '../components/tour/Tour';
+import { clearLive } from './live';
 
 /**
  * Every in-memory cache that belongs to *one gym*, emptied — the admin twin of
@@ -45,6 +46,7 @@ export function clearAdminCaches(): void {
   clearChatCache();
   clearGymFirstDayCache();
   clearTourCache();
+  clearLive();
   // The gym's colours and premium theme on the page (GymLook) — the next account's gym has its own.
   clearGymLook();
   // Light/dark was this account's choice (0234); the next one starts from the computer's.

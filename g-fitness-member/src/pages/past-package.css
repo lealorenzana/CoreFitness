@@ -1,0 +1,8 @@
+/* A finished package as an open record, like Profile (owner, 2026-12-07). The header is black: see member-header.css. */
+.past-package-page .pp-chat { margin-top: 6px; }
+.past-package-page .pp-chat .chat-timeline { gap: 12px; }
+/* Classwork sits in the record without its own card and heading: the section already titles it. */
+.past-package-page .pp-classwork .room-classwork { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.past-package-page .pp-classwork .room-classwork-top { display: none; }
+.past-package-page .pp-classwork .room-classwork-item { border: 0; border-bottom: 1px solid var(--pr-hair); border-radius: 0; background: transparent; }
+.past-package-page .pr-subsection h3 { margin-top: 4px; }

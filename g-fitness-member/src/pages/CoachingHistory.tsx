@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MagnifyingGlass } from '@phosphor-icons/react';
 import { Page, PageTitle } from '../components/ui/page';
 import Avatar from '../components/ui/Avatar';
@@ -14,6 +15,7 @@ import './coaching-history.css';
 const date = (value: string | null) => value ? new Date(`${value}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Not set';
 
 export default function CoachingHistory() {
+  const navigate = useNavigate();
   const [rows, setRows] = useState<Coaching[] | null | undefined>(undefined);
   const [query, setQuery] = useState('');
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -65,6 +67,10 @@ export default function CoachingHistory() {
                 <div className="package-history-status"><span>{monthsLabel(c.months)} coaching</span><StatusPill label={STATUS_WORDS[c.status]} tone="muted" /></div>
                 {(c.startsOn || c.endsOn) && <p className="package-history-dates">Original term <span>{date(c.startsOn)} – {date(c.endsOn)}</span></p>}
                 {reasons[c.id] && <p className="package-history-reason"><span>{c.status === 'cancelled' ? 'Cancellation reason' : 'Reason'}</span>{reasons[c.id]}</p>}
+                {/* 0312: an ended or cancelled package opens read only; a declined one never started anything to show. */}
+                {(c.status === 'ended' || c.status === 'cancelled') && (
+                  <NocButton variant="ghost" data-open-past onClick={() => navigate(`/member/coaching-history/${c.id}`)}>Open package</NocButton>
+                )}
               </div>
             </div>
           </article>;

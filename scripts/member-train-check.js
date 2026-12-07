@@ -435,7 +435,7 @@ async (page) => {
   STATE.status = null;
   RPC.my_booking_modes = [{ class_mode: 'instant', pt_mode: 'coach' }];
   await go('/member/book-class?tab=coach');
-  const ch = await page.locator('[data-training-choices]').innerText().catch(() => '');
+  const ch = await page.locator('[data-train-choices]').innerText().catch(() => '');
   say('no package: One session and Coaching package', /One session/.test(ch) && /Coaching package/.test(ch)
     && /the coach says yes or no/.test(ch) && /for 1, 3 or 6 months/.test(ch) && /You pay the coach/.test(ch)
     && /Or the front desk can assign you one, or a coach can invite you\./.test(ch), ch.replace(/\s+/g, ' '));
@@ -445,7 +445,7 @@ async (page) => {
   await page.screenshot({ path: 'shots/member-train-no-package.png', fullPage: true });
   RPC.my_booking_modes = [{ class_mode: 'instant', pt_mode: 'off' }];
   await go('/member/book-class?tab=coach');
-  say('…1-on-1 at the desk: only the package choice', (await page.locator('[data-choice="session"]').count()) === 0 && (await page.locator('[data-choice="package"]').count()) === 1);
+  say('…1-on-1 at the desk: only the package choice', (await page.locator('[data-way="session"]').count()) === 0 && (await page.locator('[data-way="package"]').count()) === 1);
   RPC.my_booking_modes = [{ class_mode: 'instant', pt_mode: 'instant' }];
   STATE.status = hadStatus;
 

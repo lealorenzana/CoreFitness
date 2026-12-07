@@ -1,5 +1,60 @@
 # Roadmap and migration history
 
+**Admin updates itself, 0314 (2026-12-07).** Migration `0314_admin_live_pulse.sql` is **live** (pasted and checked
+2026-12-07: the Lab owner and desk get answers, a Lab member gets none). One pulse for the whole admin app, `lib/live.ts`: while a page listens and the tab is visible,
+`admin_live_pulse(since)` is asked every 5 seconds what changed in the gym (the `subject_type` and id of each new
+`activity_log` row, never its contents, with a minute of overlap so a late commit is not missed) and when the
+signed-in person's newest notification came. A page calls `useLive(kinds, reload)` and reloads quietly (no
+skeleton) when one of its kinds changes; a burst reloads once. Wired: the dashboard's morning (`*`), Attendance,
+Payments, Members (plus requests and sign-ups), Personal training, Notifications, Inbox and Needs you, and the bell,
+whose own 30 second timer is gone. The gym chat keeps its own 3 second poll. **Why polling, not Realtime**:
+`postgres_changes` needs each table in the publication, checks RLS once per subscriber per change (any signed-in
+member could subscribe, and the database pays), does not filter DELETE events by RLS, and sends whole rows where
+RLS filters rows, never columns. **Why a function**: `activity_log` is readable by admins only (checked live: the Lab
+owner reads 1 gym, the desk and a member read nothing), and the front desk needs Attendance and Payments to update.
+It answers admin and staff of the current gym (`is_front_desk()`), revoked from public and anon. **Until 0314 is
+live** the pulse reads `activity_log` itself (asked once, then remembered), so the owner's screens update and the
+desk's do not. A change only shows if a definer trigger logs it: check-ins, walk-ins, payments, memberships and
+their requests, sign-ups, bookings and PT decisions, coaching cancels do; shop orders and chat do not. Check:
+`admin-live-check.js` (a check-in and a message reach an open dashboard in about 2.5 s with no reload; the fallback;
+a hidden tab asks nothing).
+
+**Renew membership: the plan ring (2026-12-07, owner).** `/member/renew-membership` opens on a ring of plan cards,
+21st.dev's Warp Carousel by Louis Studios (`components/ui/WarpCarousel.tsx`, WebGL with a canvas 2D fallback; the demo
+cards with made-up numbers were dropped). Each card shows only the plan's name, term, price and one true line (your
+current plan, one trial per member, or how many things it includes), painted from the gym's `--color-primary` and
+`--color-secondary`, on `--color-bg`. Drag, tap a side card, arrow keys or the pager turn it. **The ring is the only
+place plans show** (owner, same day: the plan card under it repeated the price): it fills the screen, and tapping the
+front card (or Enter, or *See plan details*) turns it over into `.renewal-face`, the plan's description, everything
+it includes and excludes, the trial lock and the Renew or Choose button. The Plan details dialog is gone; the page's
+grid is gone. Under the plans, the request on its way to the desk, the current membership and the refund estimate
+are one record in Profile's style (`RecordSection`/`RecordRow`, no section numbers), not cards and dropdowns. Trap: theme colours made with `color-mix()` compute
+to `color(srgb …)`, so `themeRgb()` reads them back through a canvas. The ring reads the colours when it mounts, so a
+light/dark switch while the page is open shows on the next visit. Later the same day: each card is a 'plan' card drawn in `WarpCarousel` (name over term, tier badge, glowing price, per month line, last three inclusions ticked, an open mark; the tick ring is gone), the details face wears the same mesh and glowing price, the glow ovals fade evenly per channel so they stay the gym's colour (they went orange red before), and every band reads `--warp-glow`, the ovals' own colour. Trap fixed: a tap during a spin or after a swipe could leave the front card one away from the plan the details showed; the spin now starts from where a running spin is heading, and a controlled index wraps the short way. Then: the stage grew to 140% of the screen and the plan card's words to about 12px on a 393px phone (they were near 6px); the pager and the request buttons wear the glow (glass tinted with `--warp-glow`, the details pill a solid gym 700 to 800 fill with white words). Payment options (the checkout) follows: the plan is a ticket in the ring's mesh (tier badge, glowing price, per month line, the tier's sigil as a watermark), When your plan starts is a Starts and Ends line, PayChooser's rows get an icon tile and the radio on the right (restyled only under `.renewal-checkout-options`, since PayChooser is shared with packages and the shop), and both pay buttons wear the glow. The switch note no longer says "Your 0 days are kept": with nothing left it says nothing is lost. Today's reel card (From your gym, when no news is pinned) became a shelf: `ReelWidget shelf` draws the newest reel as a 9:16 poster over its own blurred cover, the title, up to three next thumbnails with +N, and Watch; More and the paired card keep the old tile. It is two columns on a solid gym gradient, and its top right corner is cut away with CSS `shape()` (one smooth line) around a round Explore button that replaces the header's Explore while the shelf shows (`:has(.rs-notch-btn)`); a browser without `shape()` keeps the plain card with the button inside it. The same solid gym gradient went onto Today's reward target card (`today-target.css`, white ring and words) and Your next steps (`.today-day-wrap`): the List / Full switch moved out of the heading into that card's notch, and everything inside is white on the fill.
+
+**Gold and Yellow colours, 0313 (2026-12-07, owner).** Migration `0313_gold_and_yellow.sql` is prepared, **not
+applied**: paste it before deploying the apps, or saving Gold or Yellow is refused. Two presets after Amber, for the
+main colour and the button colour (`gymTheme.ts` in both apps, admin `accents.ts`, platform `GymMark`). In light mode
+they use Amber's dark gold text (#806000), because their middle shades are about 3:1 on white.
+`scripts/accent-contrast.mjs`: both read 12:1 and 15:1 as text in dark mode.
+
+**Package history, 0312 (2026-12-07, owner).** Migration `0312_package_history.sql` is prepared, **not applied**:
+paste it after 0311. Until it is live the past package screen says it could not load, and the member's meal plan
+still shows with no package.
+- **A meal plan belongs to the package.** When a running package ends, its coach's plan is copied to
+  `coaching_meal_plans` (one row per package, no policy for coaches, the member reads their own for the export) and
+  the live row goes, so the next coach starts clean. `my_meal_plan()` now answers only while that package runs, the
+  same rule as `trainee_meal_plan()`. A stand-in never sees a plan.
+- **A finished package opens read only** (`PastPackage.tsx`, one screen, two routes): the member from Past packages
+  (`/member/coaching-history/:id`, ended or cancelled rows), the coach from Packages, Ended (now ended and cancelled,
+  `/trainer/packages/past/:id`) or the trainee's About. Chat, Classwork, Sessions, Meal plan, How it ended, read
+  through `past_package(id)` (member or package coach only). Laid out as an open record like Profile (owner, same day): black header, the person, the section picker, label and value rows (`components/account/record`, `past-package.css`). **Trap: a pt room is reused by every package with the
+  same coach**, so `TimelineTab` and `ClassworkTab` take `within` (the package's from and to) and show only that.
+- **A package room takes nothing new once its package is over**: a trigger on room posts, comments and classwork
+  (`pt_room_open()`), so the coach's side matches the member's. A new package with the same coach opens it again.
+  Rooms with no package (old demo rooms) are left alone. The trainee's place shows the room only while a package runs.
+- Harness: `scripts/sql/meal-plans.mjs` (the 0312 checks).
+
 **Signed receipts and the Payments timeline, 0310 (2026-12-04, owner).** Migration
 `0310_signed_payment_receipts.sql` is prepared, **not applied**: paste it after 0309. The apps read null without it
 and simply ask nobody to sign, so either order works, but nothing can be signed until it is live.

@@ -104,7 +104,7 @@ export default function SelectEnhancer() {
   const searchable = options.length > 10;
 
   return createPortal(
-    <div className="cf-sel" role="presentation" data-select-sheet onClick={close}>
+    <div className="cf-sel" role="presentation" data-select-sheet data-sheet={sel.dataset.sheet} onClick={close}>
       <div ref={swipe} className="cf-sel__panel noc-sheet" role="listbox" aria-label={titleOf(sel)} onClick={(e) => e.stopPropagation()}>
         <span className="cf-sel__grab" aria-hidden />
         <div className="cf-sel__head">

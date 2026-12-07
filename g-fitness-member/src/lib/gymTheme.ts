@@ -12,7 +12,7 @@
  */
 export type AccentKey =
   | 'violet' | 'indigo' | 'blue' | 'sky' | 'cyan' | 'teal' | 'emerald'
-  | 'lime' | 'amber' | 'orange' | 'red' | 'rose' | 'fuchsia' | 'slate';
+  | 'lime' | 'amber' | 'gold' | 'yellow' | 'orange' | 'red' | 'rose' | 'fuchsia' | 'slate';
 
 interface Ramp {
   label: string;
@@ -44,6 +44,10 @@ export const ACCENTS: Record<AccentKey, Ramp> = {
     c200: '#d9f99d', c300: '#bef264', c400: '#a3e635', c600: '#65a30d', c700: '#4d7c0f', c800: '#3f6212', c900: '#1a2e05' },
   amber: { label: 'Amber', base: '#D97706', hover: '#B45309', lift: '#F59E0B', deep: '#92400E', light: '#231604',
     c200: '#fde68a', c300: '#fcd34d', c400: '#fbbf24', c600: '#d97706', c700: '#b45309', c800: '#92400e', c900: '#451a03' },
+  gold: { label: 'Gold', base: '#B8860B', hover: '#96700A', lift: '#D4A017', deep: '#765708', light: '#1F1904',
+    c200: '#f3e1a6', c300: '#e8c96b', c400: '#d9ae3a', c600: '#b8860b', c700: '#96700a', c800: '#765708', c900: '#3b2c04' },
+  yellow: { label: 'Yellow', base: '#CA8A04', hover: '#A16207', lift: '#EAB308', deep: '#854D0E', light: '#221B04',
+    c200: '#fef08a', c300: '#fde047', c400: '#facc15', c600: '#ca8a04', c700: '#a16207', c800: '#854d0e', c900: '#422006' },
   // Red and Rose are different colours, and a gym that asks for red means red.
   red: { label: 'Red', base: '#DC2626', hover: '#B91C1C', lift: '#EF4444', deep: '#991B1B', light: '#2A0B0B',
     c200: '#fecaca', c300: '#fca5a5', c400: '#f87171', c600: '#dc2626', c700: '#b91c1c', c800: '#991b1b', c900: '#450a0a' },
@@ -160,8 +164,8 @@ export function applyAccent(accent: string | null | undefined, action?: string |
   s.setProperty('--color-primary-deep', ramp.deep);
   s.setProperty('--color-primary-light', light ? `color-mix(in srgb, ${ramp.base} 13%, #ffffff)` : ramp.light);
   s.setProperty('--color-primary-200', light ? ramp.c800 : ramp.c200);
-  s.setProperty('--color-primary-300', light ? (accent === 'amber' ? '#806000' : ramp.c700) : ramp.c300);
-  s.setProperty('--color-primary-400', light ? (accent === 'amber' ? '#806000' : ramp.c600) : ramp.c400);
+  s.setProperty('--color-primary-300', light ? ((accent === 'amber' || accent === 'gold' || accent === 'yellow') ? '#806000' : ramp.c700) : ramp.c300);
+  s.setProperty('--color-primary-400', light ? ((accent === 'amber' || accent === 'gold' || accent === 'yellow') ? '#806000' : ramp.c600) : ramp.c400);
   s.setProperty('--color-primary-600', ramp.c600);
   s.setProperty('--color-primary-700', ramp.c700);
   s.setProperty('--color-primary-800', ramp.c800);

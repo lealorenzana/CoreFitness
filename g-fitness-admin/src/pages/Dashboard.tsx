@@ -31,6 +31,7 @@ import { useTour } from '../components/tour/Tour';
 import { tourFor } from '../lib/tours';
 import SkelRows from '../components/ui/SkelRows';
 import SetupQuestionsModal, { setupAsked } from '../components/SetupQuestionsModal';
+import { useLive } from '../lib/live';
 
 // The gym's own colour, never a fixed violet (Design V2).
 const VIOLET     = 'var(--color-primary)';
@@ -344,12 +345,17 @@ export default function Dashboard() {
   const [topTrainers,    setTopTrainers]    = useState<TopTrainer[]>([]);
   const [trainersFailed, setTrainersFailed] = useState(false);
 
-  useEffect(() => {
-    getGymSettings().then((s) => setHours({ open: clock(s?.opening_time), close: clock(s?.closing_time), openH: hourOf(s?.opening_time), closeH: hourOf(s?.closing_time) })).catch(() => {});
+  /** The morning's numbers: on arrival, and again whenever anything changes in the gym (0314). */
+  const loadMorning = () => {
     loadNeedsYou().then(setNeeds).catch(() => {});
     loadToday().then(setToday).catch(() => {});
     loadMonthNumbers().then(setMonth).catch(() => {});
     loadMembersToWatch().then(setWatch).catch(() => setWatch(null));
+  };
+  useLive('*', loadMorning);
+  useEffect(() => {
+    getGymSettings().then((s) => setHours({ open: clock(s?.opening_time), close: clock(s?.closing_time), openH: hourOf(s?.opening_time), closeH: hourOf(s?.closing_time) })).catch(() => {});
+    loadMorning();
     // Win-back messages the owner switched on (0130): the dashboard is opened
     // daily, so it is the sweep that runs. Never throws.
     void winbackSweep();

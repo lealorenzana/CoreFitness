@@ -32,8 +32,7 @@ body:has(.renewal-picker :is(.renewal-plan, .renewal-checkout):is([data-tier='fr
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(to right, var(--renewal-grid-line) 1px, transparent 1px) center top / 32px 32px,
-    linear-gradient(to bottom, var(--renewal-grid-line) 1px, transparent 1px) center top / 32px 32px,
+    /* No grid behind the plans (owner, 2026-12-07): only the soft glow of the plan's colour. */
     radial-gradient(ellipse at 50% 34%, color-mix(in srgb, var(--renewal-grid-tint) 13%, transparent), transparent 68%);
   mask-image: linear-gradient(to bottom, #000 10%, #000 63%, rgb(0 0 0 / .45));
   transition: --renewal-grid-tint 360ms ease;
@@ -262,74 +261,112 @@ body:has(.renewal-picker :is(.renewal-plan, .renewal-checkout):is([data-tier='fr
 }
 
 .renewal-checkout-back { display: grid; place-items: center; color: var(--renewal-foil); }
-.renewal-checkout-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid color-mix(in srgb, var(--renewal-foil) 50%, var(--color-hairline));
-  border-radius: 18px;
-  background:
-    radial-gradient(ellipse at right top, color-mix(in srgb, var(--renewal-foil) 22%, transparent), transparent 78%),
-    var(--color-surface);
+/* Payment options (owner, 2026-12-07): the plan as a ticket in the ring's mesh, a start and end line, payment rows
+   with an icon tile and the radio on the right, and the glow's buttons. */
+main:has(.renewal-checkout)::after {
+  content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 340px; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--warp-glow) 34%, transparent), transparent);
 }
-.renewal-checkout-summary h2 { margin-bottom: 3px; overflow-wrap: anywhere; font-size: 17px; font-weight: 700; }
-.renewal-checkout-summary p { display: flex; flex-wrap: wrap; gap: 4px 9px; align-items: baseline; }
-.renewal-checkout-summary p strong { font-size: clamp(25px, 8vw, 34px); font-weight: 750; line-height: 1.08; letter-spacing: -.04em; }
-.renewal-checkout-summary p span { font-size: 12px; color: var(--color-text-secondary); }
+.renewal-checkout-summary {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 16px 18px 18px;
+  border: 1px solid color-mix(in srgb, var(--warp-glow) 50%, transparent);
+  border-radius: 20px;
+  color: #fff;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / .14), transparent 45%),
+    radial-gradient(110% 80% at 30% 10%, color-mix(in srgb, var(--color-secondary) 50%, var(--warp-glow)) 0%, transparent 70%),
+    radial-gradient(80% 70% at 100% 100%, color-mix(in srgb, var(--warp-glow) 45%, #06060c) 0%, transparent 75%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--warp-glow) 35%, #06060c), #08080d);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 18px 40px -18px color-mix(in srgb, var(--warp-glow) 70%, transparent);
+}
+.renewal-checkout-summary::before {
+  content: ''; position: absolute; inset: 7px; z-index: -1; border-radius: 14px; border: 1px solid rgb(255 255 255 / .14); pointer-events: none;
+}
+.rcs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.rcs-head h2 { overflow-wrap: anywhere; font-size: 17px; font-weight: 700; line-height: 1.2; color: #fff; }
+.rcs-head span:not(.rcs-badge) { font-size: 12.5px; color: rgb(255 255 255 / .78); }
+.rcs-badge {
+  flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  border: 1px solid color-mix(in srgb, var(--color-secondary) 70%, #fff); background: color-mix(in srgb, var(--color-secondary) 24%, transparent); color: #fff;
+}
+.rcs-price {
+  margin-top: 10px; font-size: clamp(40px, 13vw, 54px); font-weight: 300; line-height: 1; letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  color: color-mix(in srgb, #fff 84%, var(--color-secondary));
+  text-shadow: 0 0 14px color-mix(in srgb, var(--color-secondary) 75%, #fff), 0 0 32px color-mix(in srgb, var(--warp-glow) 70%, transparent);
+}
+.rcs-rate { font-size: 12.5px; color: rgb(255 255 255 / .8); }
 .renewal-checkout-sigil {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border: 1px solid color-mix(in srgb, var(--renewal-foil) 45%, transparent);
-  border-radius: 50%;
-  color: var(--color-primary-300);
+  position: absolute; z-index: -1; right: -10px; bottom: -14px; color: rgb(255 255 255 / .12); line-height: 0;
 }
 .renewal-checkout-terms {
-  display: grid;
-  gap: 4px;
-  padding: 10px 12px;
-  border-inline-start: 2px solid var(--renewal-foil);
-  border-radius: 0 10px 10px 0;
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-size: 12.5px;
-  line-height: 1.45;
+  display: grid; gap: 8px; padding: 14px 16px; border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--warp-glow) 30%, var(--color-hairline));
+  background: color-mix(in srgb, var(--warp-glow) 8%, var(--color-surface));
+  color: var(--color-text-secondary); font-size: 12.5px; line-height: 1.45;
 }
-.renewal-checkout-terms strong { color: var(--color-text-primary); }
+.renewal-checkout-terms strong { color: var(--color-text-primary); font-size: 14px; }
+.rct-line { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding-top: 14px; }
+.rct-line::before {
+  content: ''; position: absolute; top: 4px; left: 5px; right: calc(50% - 1px); height: 2px; border-radius: 2px;
+  background: linear-gradient(to right, var(--warp-glow), color-mix(in srgb, var(--warp-glow) 30%, transparent));
+}
+.rct-line li { position: relative; display: grid; gap: 1px; min-width: 0; }
+.rct-line li::before {
+  content: ''; position: absolute; top: -14px; left: 0; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--warp-glow); box-shadow: 0 0 10px var(--warp-glow);
+}
+.rct-line li + li::before { background: var(--color-bg); border: 2px solid var(--warp-glow); box-shadow: none; }
+.rct-line small { font-size: 12px; color: var(--color-text-muted); }
+.rct-line b { font-size: 14px; font-weight: 650; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.rct-rule { color: var(--color-text-muted); }
 .renewal-checkout-options { display: grid; gap: 10px; min-width: 0; }
 .renewal-checkout-options h2 { font-size: 15px; font-weight: 700; }
-.renewal-checkout-options [data-pay-way] { padding: 10px 12px !important; overflow-wrap: anywhere; }
-.renewal-checkout-options [data-pay-way][aria-checked='false'] { background: var(--color-surface) !important; }
-.renewal-checkout-options button:has([data-pay-go]) {
-  border-color: transparent !important;
-  border-radius: 999px !important;
-  background: var(--color-text-primary) !important;
-  color: var(--color-bg) !important;
+/* PayChooser is shared; only this page restyles its rows */
+.renewal-checkout-options [data-pay-way] {
+  flex-direction: row-reverse; align-items: center !important; gap: 12px !important;
+  padding: 12px 14px !important; border-radius: 16px !important; overflow-wrap: anywhere;
+  border: 1px solid var(--color-hairline) !important; background: var(--color-surface) !important;
+  transition: border-color .2s ease, background-color .2s ease;
 }
-.renewal-checkout-alternate { padding-top: 12px; border-top: 1px solid var(--color-hairline); }
+.renewal-checkout-options [data-pay-way][aria-checked='true'] {
+  border-color: color-mix(in srgb, var(--warp-glow) 75%, transparent) !important;
+  background: color-mix(in srgb, var(--warp-glow) 14%, var(--color-surface)) !important;
+  box-shadow: 0 10px 26px -14px color-mix(in srgb, var(--warp-glow) 80%, transparent);
+}
+.renewal-checkout-options [data-pay-way] > span:first-child { margin-top: 0 !important; }
+.renewal-checkout-options [data-pay-way] > span:last-child > span:first-child { gap: 10px !important; }
+/* the method's icon becomes a tile */
+.renewal-checkout-options [data-pay-way] > span:last-child > span:first-child > span:first-child {
+  display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px;
+  background: color-mix(in srgb, var(--warp-glow) 16%, transparent); color: var(--color-primary-300) !important;
+}
+.renewal-checkout-options [data-pay-way][aria-checked='true'] > span:last-child > span:first-child > span:first-child {
+  background: color-mix(in srgb, var(--warp-glow) 85%, #000); color: #fff !important;
+}
+.renewal-checkout-options [data-pay-way] > span:last-child > span:last-child { padding-left: 44px; }
+.renewal-checkout-options button:has([data-pay-go]),
 .renewal-checkout-alternate button {
-  height: auto !important;
-  min-height: 44px;
-  padding-block: 8px !important;
-  white-space: normal !important;
-  border-color: color-mix(in srgb, var(--renewal-foil) 41%, var(--color-hairline)) !important;
-  background: var(--color-surface) !important;
-  color: var(--color-primary-300) !important;
+  min-height: 50px; border-radius: 999px !important; color: #fff !important;
+  border: 1px solid color-mix(in srgb, var(--warp-glow) 70%, #fff) !important;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-primary-700, var(--warp-glow)) 78%, var(--warp-glow)), var(--color-primary-800, var(--warp-glow))) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 10px 28px -10px color-mix(in srgb, var(--warp-glow) 80%, transparent);
+  font-weight: 700;
+}
+.renewal-checkout-alternate { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--color-hairline); }
+.renewal-checkout-alternate button {
+  height: auto !important; padding-block: 8px !important; white-space: normal !important;
+  background: color-mix(in srgb, var(--warp-glow) 16%, rgb(var(--hair-rgb, 255 255 255) / .04)) !important;
+  border-color: color-mix(in srgb, var(--warp-glow) 55%, transparent) !important;
+  color: var(--color-text-primary) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .12);
 }
 .renewal-checkout-alternate p { line-height: 1.5; }
 .renewal-checkout-help {
-  display: flex;
-  justify-self: start;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  color: var(--color-primary-300);
-  font-size: 13px;
-  font-weight: 650;
+  display: flex; justify-self: center; align-items: center; gap: 7px; min-height: 44px;
+  color: var(--color-primary-300); font-size: 13px; font-weight: 650;
 }
 
 .renewal-plan-cta {
@@ -433,4 +470,163 @@ body:has(.renewal-picker :is(.renewal-plan, .renewal-checkout):is([data-tier='fr
   .renewal-plan-cta:not(:disabled):active { transform: none; }
   .renewal-account-panel .orb-cell > div,
   .renewal-account-panel .orb-cell > button > svg { transition: none !important; }
+}
+
+/* The plan ring (owner, 2026-12-07; components/ui/WarpCarousel): the one place plans are shown. It fills the screen
+   under the header; wider than the phone so the front card reads, clipped at the edges, faded top and bottom. */
+.renewal-warp {
+  position: relative;
+  overflow: hidden;
+  height: clamp(380px, calc(100dvh - var(--bar-height, 72px) - 150px), 660px);
+  margin-inline: calc(-1 * var(--gutter, 20px));
+  container-type: inline-size;
+}
+/* 140% of the screen (owner, 2026-12-07; was 120%, too small to read on a phone): wide enough for a readable front card, narrow enough that the side cards'
+   chromatic flare shows at the edges. At 100% the whole flare shows but the card is about 140px wide. */
+.renewal-warp-stage {
+  width: 140% !important;
+  margin-left: -20%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 7%, #000 93%, transparent 100%);
+}
+.renewal-warp-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--color-primary-300); }
+.renewal-carousel[data-open] .renewal-warp-stage { filter: brightness(.45) blur(2px); transition: filter .35s ease; }
+
+/* The front card turned over: the tapped plan's details and its button, the size of the card it replaces. */
+.renewal-face {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  width: min(330px, calc(100% - 44px));
+  max-height: calc(100% - 40px);
+  padding: 15px 17px 17px;
+  border-radius: 18px;
+  overflow: hidden;
+  /* the card in the ring, turned over: the same mesh of the gym's two colours on near black, so it reads in both modes */
+  --color-text-primary: #fff;
+  --color-text-secondary: rgb(255 255 255 / .72);
+  --color-hairline: rgb(255 255 255 / .16);
+  --color-surface: rgb(255 255 255 / .08);
+  --color-primary-300: color-mix(in srgb, var(--color-secondary) 55%, #fff);
+  border: 1px solid color-mix(in srgb, var(--color-secondary) 35%, transparent);
+  background:
+    radial-gradient(110% 55% at 50% 26%, color-mix(in srgb, var(--color-secondary) 55%, var(--color-primary)) 0%, transparent 72%),
+    radial-gradient(70% 45% at 0% 0%, color-mix(in srgb, var(--color-primary) 60%, #06060c) 0%, transparent 75%),
+    radial-gradient(80% 50% at 100% 12%, color-mix(in srgb, var(--color-primary) 45%, #06060c) 0%, transparent 75%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-primary) 30%, #06060c), #07070c 62%);
+  box-shadow: 0 30px 70px -20px color-mix(in srgb, var(--color-secondary) 50%, transparent), 0 12px 30px rgb(0 0 0 / .4);
+  color: #fff;
+  transform: translate(-50%, -50%);
+  animation: renewal-face-in .5s cubic-bezier(.2, .8, .2, 1) both;
+}
+.renewal-face-label { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding-top: 2px; }
+.renewal-face-label span { font-size: 12px; font-weight: 400; color: rgb(255 255 255 / .82); }
+.renewal-face .renewal-face-label h2 {
+  margin: 0; font-size: 13px; font-weight: 500; letter-spacing: 0; line-height: 1.25; color: #fff; outline: none; overflow-wrap: anywhere;
+}
+.renewal-face-hero {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 14px 0 12px; text-align: center; isolation: isolate;
+}
+.renewal-face-price {
+  font-size: clamp(46px, 14vw, 62px); font-weight: 300; line-height: 1; letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  color: color-mix(in srgb, #fff 82%, var(--color-secondary));
+  text-shadow: 0 0 14px color-mix(in srgb, var(--color-secondary) 80%, #fff), 0 0 34px color-mix(in srgb, var(--color-primary) 70%, transparent);
+}
+.renewal-face .renewal-plan-rate { margin: 0; color: rgb(255 255 255 / .8); }
+.renewal-face .renewal-plan-status { margin-top: 4px; }
+@keyframes renewal-face-in {
+  from { opacity: 0; transform: translate(-50%, -50%) perspective(900px) rotateY(-80deg) scale(.92); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .renewal-face { animation: renewal-face-fade .2s ease both; }
+  .renewal-carousel[data-open] .renewal-warp-stage { transition: none; }
+}
+@keyframes renewal-face-fade { from { opacity: 0; } to { opacity: 1; } }
+.renewal-face-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 32px; }
+.renewal-face-close {
+  display: grid; place-items: center; flex: none; width: 34px; height: 34px; margin-left: auto;
+  border-radius: 50%; border: 1px solid var(--color-hairline); background: var(--color-surface); color: var(--color-text-primary);
+}
+.renewal-face-body { flex: 1 1 auto; min-height: 0; padding-top: 12px; overflow-y: auto; border-top: 1px solid var(--color-hairline); }
+.renewal-face .renewal-plan-description { -webkit-line-clamp: unset; display: block; }
+.renewal-face .renewal-plan-cta { flex: none; margin-top: 14px; background: #fff; color: #0b0a10; }
+
+.renewal-pager { justify-content: space-between; margin: 8px 0 4px; }
+.renewal-pager .renewal-pager-open {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  width: auto; flex: 1; max-width: 220px; padding-inline: 16px;
+  font-size: 13px; font-weight: 700; color: var(--color-text-primary);
+}
+.renewal-pager-open small { font-size: 11px; font-weight: 500; color: var(--color-text-muted); }
+:root[data-mode="light"] .renewal-carousel[data-open] .renewal-warp-stage { filter: brightness(1.06) saturate(.7) blur(3px); }
+
+/* The ovals are the card glow: the gym colour lifted 15% toward white (PlanWarp's glow). Every band uses that colour. */
+main:has(.renewal-picker) { --warp-glow: color-mix(in srgb, var(--color-primary) 85%, #fff); }
+/* The bands above the top glow and below the bottom one carry the glow's colour (owner, 2026-12-07), strongest at
+   the oval and fading outward; the pager sits in the bottom band. */
+.renewal-warp::before {
+  --g: color-mix(in srgb, var(--warp-glow) 46%, transparent);
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  /* Strongest at the top and bottom edges, gone just past each oval (owner, 2026-12-07). The ovals sit 277 stage
+     units from the middle: 277 x (1.4 x width / 720) = 54cqw. */
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--warp-glow) 52%, transparent) 0%, transparent calc(50% - 47cqw),
+    transparent calc(50% + 47cqw), var(--g) 100%);
+}
+.renewal-warp + .renewal-pager {
+  margin: 0 calc(-1 * var(--gutter, 20px)); padding: 8px var(--gutter, 20px) 12px;
+  background: linear-gradient(to bottom, var(--g, color-mix(in srgb, var(--warp-glow) 46%, transparent)), color-mix(in srgb, var(--warp-glow) 52%, transparent));
+}
+.renewal-face { z-index: 2; }
+/* The ring meets the header: the page's 22px stack gap would leave a strip of plain ground above the top colour. */
+.noc-stack > .renewal-carousel { margin-top: -22px; }
+
+/* The record under the plans (owner, 2026-12-07: Profile's style). */
+.pr-document.renewal-record {
+  border-top: 0 !important;
+  /* The bottom glow runs on under the record to the end of the page (owner, 2026-12-07). */
+  margin: -22px calc(-1 * var(--gutter, 20px)) calc(-1 * var(--dock-clear, 24px));
+  padding: 28px var(--gutter, 20px) calc(var(--dock-clear, 24px) + 16px);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--warp-glow) 52%, transparent),
+    color-mix(in srgb, var(--warp-glow) 24%, transparent) 40%, color-mix(in srgb, var(--warp-glow) 12%, transparent));
+}
+.renewal-record-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.renewal-record-actions button {
+  flex: 1 1 140px; min-height: 44px; padding: 0 16px; border-radius: 12px;
+  border: 1px solid var(--color-hairline); background: var(--color-surface);
+  color: var(--color-text-primary); font-size: 13px; font-weight: 650;
+}
+.renewal-record-actions button:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
+.renewal-record .pr-section-head h2 > span { display: none; }
+
+/* Buttons on the glow (owner, 2026-12-07): they wear the ovals' colour, not the app's grey surface.
+   The plan details pill is the page's main action, a solid fill (white words in both modes);
+   the arrows and the request buttons are glass tinted with the glow. */
+.renewal-pager button,
+.renewal-record-actions button {
+  border: 1px solid color-mix(in srgb, var(--warp-glow) 55%, transparent);
+  background: color-mix(in srgb, var(--warp-glow) 18%, rgb(var(--hair-rgb, 255 255 255) / .04));
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 6px 18px -8px color-mix(in srgb, var(--warp-glow) 60%, transparent);
+  color: var(--color-text-primary);
+  transition: transform .15s ease, background-color .2s ease;
+}
+.renewal-pager button:not(:disabled):active,
+.renewal-record-actions button:active { transform: scale(.97); }
+.renewal-pager button:disabled { opacity: .4; box-shadow: none; }
+.renewal-pager .renewal-pager-open {
+  border-color: color-mix(in srgb, var(--warp-glow) 70%, #fff);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-primary-700, var(--color-primary)) 78%, var(--warp-glow)), var(--color-primary-800, var(--color-primary)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 8px 26px -8px color-mix(in srgb, var(--warp-glow) 80%, transparent);
+  color: #fff;
+}
+.renewal-pager .renewal-pager-open small { font-size: 12px; color: rgb(255 255 255 / .82); }
+.renewal-record-actions button { border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) {
+  .renewal-pager button, .renewal-record-actions button { transition: none; }
 }

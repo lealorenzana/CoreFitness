@@ -51,11 +51,10 @@ export default function TodayCalendar({ planned, remindAt, showStreak, slots }: 
     const next = new Date(month.getFullYear(), month.getMonth() + by, 1);
     setMonth(next); setSelected(dateKey(next));
   };
-  return <section className="today-month-calendar" aria-label="Your bookings and training calendar">
-    <div className="today-calendar-binding" aria-hidden="true"><i /><i /></div>
+  // On the gym gradient with the month arrows in the corner notch (owner, 2026-12-07).
+  return <div className="today-cal-wrap"><section className="today-month-calendar" aria-label="Your bookings and training calendar">
     <header className="today-calendar-header">
       <div><span>Your calendar</span><h3 aria-live="polite">{month.toLocaleDateString('en-US', { month: 'long' })}<small>{month.getFullYear()}</small></h3></div>
-      <div className="today-calendar-nav"><button type="button" aria-label="Previous month" onClick={() => move(-1)}><CaretLeft size={17} /></button><button type="button" aria-label="Next month" onClick={() => move(1)}><CaretRight size={17} /></button></div>
     </header>
     <div className="today-calendar-meta"><span>{loading ? 'Loading calendar…' : error ? 'Calendar could not be loaded.' : `${visits} ${visits === 1 ? 'visit' : 'visits'} this month`}</span><button type="button" onClick={() => { const now = new Date(); setMonth(new Date(now.getFullYear(), now.getMonth(), 1)); setSelected(dateKey(now)); }}>Today</button></div>
     <div className="today-calendar-grid" key={monthKey}>
@@ -96,5 +95,7 @@ export default function TodayCalendar({ planned, remindAt, showStreak, slots }: 
     </div>
     {showStreak && <CalendarStreakFlames />}
     {showStreak && <StreakStrip compact />}
-  </section>;
+  </section>
+  <div className="today-calendar-nav"><button type="button" aria-label="Previous month" onClick={() => move(-1)}><CaretLeft size={17} /></button><button type="button" aria-label="Next month" onClick={() => move(1)}><CaretRight size={17} /></button></div>
+  </div>;
 }

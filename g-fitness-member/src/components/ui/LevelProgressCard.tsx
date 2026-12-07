@@ -81,7 +81,9 @@ export default function LevelProgressCard({
   /** Off on the Achievements page itself, where the link would point at the
    *  page you are already reading. */
   linkToAchievements = true,
-}: { linkToAchievements?: boolean } = {}) {
+  /** 'board': the Achievements page's game board look (owner, 2026-12-07). */
+  look,
+}: { linkToAchievements?: boolean; look?: 'board' } = {}) {
   const navigate = useNavigate();
   // This card fetches for itself, so it kept flashing its own 176px skeleton on
   // a screen the page cache had already filled — measured on a warm Home, where
@@ -161,6 +163,54 @@ export default function LevelProgressCard({
       setAdopting(false);
     }
   };
+
+  if (look === 'board') {
+    const steps: TrainingLevel[] = ['beginner', 'intermediate', 'advanced'];
+    return (
+      <section className="gbl" aria-label="Training level">
+        <div className="gbl-head">
+          <span className="gbl-emblem"><MotionIcon icon={Emblem} motion={emblemMotion} size={28} color="#fff" /></span>
+          <span className="gbl-title">
+            <small>Training level</small>
+            <strong>{levelLabel(prog.level)}</strong>
+            <span>Earned from your check-ins · {prog.trainingDays} training {prog.trainingDays === 1 ? 'day' : 'days'}</span>
+          </span>
+        </div>
+        <ol className="gbl-ladder" aria-label="Levels">
+          {steps.map((s) => (
+            <li key={s} data-state={RANK[s] < RANK[prog.level] ? 'past' : s === prog.level ? 'now' : 'next'}
+              aria-current={s === prog.level ? 'step' : undefined}>{levelLabel(s)}</li>
+          ))}
+        </ol>
+        {isTop ? (
+          <p className="gbl-note">This is the top level. {prog.consistentWeeks} consistent weeks and {prog.trainingDays} training days on record.</p>
+        ) : (
+          <div className="gbl-reqs">
+            <p className="gbl-note"><b>Next: {levelLabel(prog.nextLevel!)}</b>, both are needed</p>
+            <Requirement label="Training days" value={prog.trainingDays} target={prog.nextDays!} animate={grown} />
+            <Requirement label="Consistent weeks" value={prog.consistentWeeks} target={prog.nextWeeks!} animate={grown} />
+            <p className="gbl-small">A week counts once you train twice in it.</p>
+          </div>
+        )}
+        <div className="gbl-chips">
+          {prog.currentWeekStreak > 0 && (
+            <span data-tone="streak"><MotionIcon icon={Flame} motion="flick" size={13} duration="1.5s" />{prog.currentWeekStreak}-week streak</span>
+          )}
+          <span>{prog.verifiedDays} gym {prog.verifiedDays === 1 ? 'visit' : 'visits'}</span>
+          {prog.loggedDays > 0 && <span>{prog.loggedDays} self-logged</span>}
+        </div>
+        {declared != null && !canAdopt && declared !== prog.level && (
+          <p className="gbl-aside">You told us you train at <b>{levelLabel(declared)}</b>, so Book a Session recommends classes at that level. This card is separate: it only counts what this gym has recorded, and it starts everyone at Beginner.</p>
+        )}
+        {canAdopt && (
+          <div className="gbl-adopt">
+            <span><b>Class picks still say {levelLabel(declared!)}</b><small>Move them to {levelLabel(prog.level)}?</small></span>
+            <button type="button" onClick={adopt} disabled={adopting}>{adopting ? 'Saving…' : 'Update'}</button>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <motion.div

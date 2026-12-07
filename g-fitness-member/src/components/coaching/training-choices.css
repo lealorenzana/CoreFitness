@@ -1,0 +1,23 @@
+/* Choose how to train, no package yet (owner, 2026-12-07): the package in the gym's colour, the session beside it in a tint. */
+.ctc { display: grid; gap: 12px; }
+.ctc-card { display: grid; gap: 10px; padding: 18px; border-radius: 24px; color: #fff; }
+.ctc-card--package { background: linear-gradient(150deg, color-mix(in srgb, var(--color-primary) 72%, white), var(--fill-primary, var(--color-primary)) 48%, color-mix(in srgb, var(--fill-primary, var(--color-primary)) 62%, black));
+  box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--fill-primary, var(--color-primary)) 85%, black); }
+.ctc-card--session { background: color-mix(in srgb, var(--color-primary) 18%, #0b0a12); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 34%, transparent); }
+.ctc-top { display: flex; align-items: center; justify-content: space-between; }
+.ctc-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgb(255 255 255 / .18); }
+.ctc-tag { padding: 4px 10px; border-radius: 999px; background: rgb(255 255 255 / .16); font-size: 12px; font-weight: 700; }
+.ctc-card h3 { margin-top: 4px; font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.ctc-lead { font-size: 14px; line-height: 1.45; color: rgb(255 255 255 / .82); }
+.ctc-list { display: grid; gap: 7px; padding: 2px 0; }
+.ctc-list li { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; }
+.ctc-list li > svg { flex: none; box-sizing: content-box; padding: 3px; border-radius: 50%; background: #fff; color: var(--fill-primary, var(--color-primary)); }
+.ctc-list li[data-off] { color: rgb(255 255 255 / .62); font-weight: 500; }
+.ctc-list li[data-off] > svg { background: rgb(255 255 255 / .16); color: #fff; }
+.ctc-fine { font-size: 12px; line-height: 1.45; color: rgb(255 255 255 / .75); }
+.ctc-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-top: 4px; border-radius: 14px; font-size: 15px; font-weight: 700; }
+.ctc-btn--light { background: #fff; color: var(--fill-primary, var(--color-primary)); }
+.ctc-btn--ghost { background: rgb(255 255 255 / .1); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28); }
+.ctc-btn:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 3px; }
+
+:root[data-mode="light"] .ctc-card--session { background: color-mix(in srgb, var(--fill-primary, var(--color-primary)) 82%, black); box-shadow: none; }

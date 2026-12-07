@@ -266,6 +266,8 @@ export default function EditProfile() {
           {dirty && <p className="pr-unsaved" role="status">You have unsaved changes. Save them at the end of this page.</p>}
         </header>
 
+        {/* The sections on one card in the gym's colour, deepening all the way down (owner, 2026-12-07). */}
+        <div className="pr-gym-panel">
         <RecordSection id="name" number="01" title="Name">
           <div className="pr-body">
             <div className="grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
@@ -373,6 +375,7 @@ export default function EditProfile() {
             </p>
           </div>
         </RecordSection>
+        </div>
       </article>
     </Page>
   );
