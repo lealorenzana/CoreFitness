@@ -66,6 +66,17 @@ await db.exec(`insert into payments (member_id, gym_id, amount, method, status, 
 const realPayments = () => one(`select count(*)::int as n from payments where member_id = '${REAL}'`);
 check('a real payment exists beside the demo', (await realPayments()).n === 1);
 
+// 0315: the Lab's seeded shop sales (lab-populate.sql, 5eed9005/5eed9006) sell a seeded product (5eed3138);
+// removing the products used to stop on shop_sale_items_gym_id_product_id_fkey.
+await db.exec(`
+  insert into shop_products (id, gym_id, name, category, price) values
+    ('5eed3138-0000-4000-8000-000000000006', '${GYM_A}', 'Seeded water', 'drinks', 25);
+  insert into shop_sales (id, gym_id, sale_day, total) values
+    ('5eed9005-0000-4000-8000-000000000101', '${GYM_A}', current_date, 25);
+  insert into shop_sale_items (id, gym_id, sale_id, product_id, qty, unit_price) values
+    ('5eed9006-0000-4000-8000-000000001011', '${GYM_A}', '5eed9005-0000-4000-8000-000000000101',
+     '5eed3138-0000-4000-8000-000000000006', 1, 25);`);
+
 // ---- who may press it ----------------------------------------------------
 await as('5eed0001-0000-4000-8000-000000000003');
 check('a member cannot remove the demo data', !!(await fails('select remove_demo_data()')));
@@ -92,6 +103,10 @@ const after = await one('select * from demo_data_summary()');
 check('nothing seeded is left', Object.values(after).every((v) => Number(v) === 0),
   JSON.stringify(after));
 
+check('a seeded product sold in a seeded sale goes, with the sale (0315)', (await one(`
+  select (select count(*) from shop_products where id::text like '5eed3138%')
+       + (select count(*) from shop_sales where id::text like '5eed9005%')
+       + (select count(*) from shop_sale_items where id::text like '5eed9006%') as n`)).n == 0);
 check('the real member is still here', (await one(
   `select count(*)::int as n from profiles where id = '${REAL}'`)).n === 1);
 check('and so is their payment', (await realPayments()).n === 1);

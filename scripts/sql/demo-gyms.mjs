@@ -113,6 +113,11 @@ check('the summary: gym 1 done (6 steps, 200 members), gym 2 started',
 for (const g of [1, 2]) for (const s of [1, 2]) {
   err = await tryExec(`select demo_remove_step(${g}, ${s})`);
   check(`remove demo gym ${g}, step ${s}`, err === null, String(err));
+  // 0315: step 1 swept demo_gyms too (it has gym_id), so a step 2 that then failed left a gym off the list for good.
+  if (g === 1 && s === 1) {
+    check('after step 1 the gym is still on the list, so Remove can come back to it (0315)',
+      (await db.query(`select n from demo_summary()`)).rows.some((r) => r.n === 1));
+  }
 }
 await owner();
 let leftover = 0;
