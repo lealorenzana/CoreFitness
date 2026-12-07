@@ -121,9 +121,9 @@ begin
 
   -- ── Weekly repeat bookings ──
   insert into booking_repeats (id, gym_id, member_id, kind, template_id, trainer_id, weekday, starts, duration_minutes, first_date, weeks, created_by, created_by_role, created_at)
-  select format(id_of, '007', lpad(k::text, 12, '0'))::uuid, g, m[k * 3], 'class', t.id, null, t.day_of_week, t.start_time, t.duration_minutes,
-         v_today + ((t.day_of_week - extract(dow from v_today)::int + 7) % 7), 8, m[k * 3], 'member', now() - interval '3 days'
-    from (select row_number() over (order by id) k, * from class_templates where gym_id = g and active limit 3) t
+  select format(id_of, '007', lpad(t.rk::text, 12, '0'))::uuid, g, m[t.rk * 3], 'class', t.id, null, t.day_of_week, t.start_time, t.duration_minutes,
+         v_today + ((t.day_of_week - extract(dow from v_today)::int + 7) % 7), 8, m[t.rk * 3], 'member', now() - interval '3 days'
+    from (select row_number() over (order by id)::int rk, * from class_templates where gym_id = g and active limit 3) t
   on conflict (id) do nothing;
   insert into booking_repeats (id, gym_id, member_id, kind, template_id, trainer_id, weekday, starts, duration_minutes, first_date, weeks, created_by, created_by_role, created_at)
   values (format(id_of, '007', lpad('9', 12, '0'))::uuid, g, m[2], 'pt', null, coach, 2, '07:00', 60,

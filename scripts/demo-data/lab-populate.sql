@@ -26,7 +26,8 @@ begin
   end if;
 
   select array_agg(r.user_id order by r.user_id) into m from gym_roles r
-   where r.gym_id = g and r.role = 'member' and r.status = 'active' and r.user_id::text like '5eed%';
+   where r.gym_id = g and r.role = 'member' and r.status = 'active' and r.user_id::text like '5eed%'
+     and r.user_id::text < '5eed0001-0000-4000-8000-000000000041';  -- the first 40, so a later run picks the same people
   select array_agg(r.user_id order by r.user_id) into c from gym_roles r
    where r.gym_id = g and r.role = 'trainer' and r.status = 'active';
   select array_agg(id order by id), array_agg(price order by id) into prods, prices
@@ -110,7 +111,8 @@ begin
     for k in 1..3 loop
       insert into class_waitlist (class_id, member_id, joined_at, gym_id)
       select cls[1], m[1 + (30 + k) % n], now() - k * interval '2 hours', g
-      where not exists (select 1 from class_waitlist where class_id = cls[1] and member_id = m[1 + (30 + k) % n]);
+      where not exists (select 1 from class_waitlist where class_id = cls[1] and member_id = m[1 + (30 + k) % n])
+        and (select count(*) from class_waitlist where class_id = cls[1]) < 3;
     end loop;
   end if;
 

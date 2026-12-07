@@ -39,7 +39,7 @@ begin
     values (format(id_of, '001', lpad(k::text, 12, '0'))::uuid, c[1 + k % cardinality(c)], m[1 + (k * 5) % cardinality(m)],
             v_at, 60, 'pending', now() - k * interval '3 hours', g, c[1 + k % cardinality(c)], now() - k * interval '1 hour',
             (array['First session, form check please', 'Want to work on my deadlift', 'Back after a short break'])[k])
-    on conflict (id) do nothing;
+    on conflict do nothing;  -- also skips a coach already booked at that hour
   end loop;
 
   -- ── Packages the member pays the gym for: 2 paid by GCash, 1 not yet paid ──
