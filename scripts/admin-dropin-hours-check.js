@@ -57,6 +57,7 @@ async (page) => {
       if (fn === 'save_member_hour_window') { hours = { ...hours, windows: [...hours.windows, { ...body.p, id: 'w1', active: true, group_name: null, plan_ids: body.p.plan_ids ?? [] }] }; return json('w1'); }
       if (fn === 'save_member_group') { hours = { ...hours, groups: [...hours.groups, { id: 'g1', name: body.p_name, member_ids: [] }] }; return json('g1'); }
       if (fn === 'set_group_people') { hours = { ...hours, groups: hours.groups.map((g) => g.id === body.p_group ? { ...g, member_ids: body.p_members } : g) }; return json(body.p_members.length); }
+      if (fn === 'cancel_class') return json(2);
       if (fn === 'my_gym_setup_preset' || fn === 'send_due_announcements') return json(null);
       return json([]);
     }
@@ -156,6 +157,31 @@ async (page) => {
   const cls = made.find(([t]) => t === 'classes')?.[1];
   say('...and makes one class, no template', !!cls && cls.name === 'Saturday bootcamp' && !!cls.scheduled_at && !made.some(([t]) => t === 'class_templates'), JSON.stringify(made));
   say('...at 6 AM that day', cls && new Date(cls.scheduled_at).getHours() === 6, cls?.scheduled_at);
+
+  // Cancel this class (0317): one date, a reason the members read; a cancelled date stays on the week, crossed out.
+  const at = (h) => { const x = new Date(d); x.setHours(h, 0, 0, 0); return x.toISOString(); };
+  const cls0 = { gym_id: 'gym-1', trainer_id: null, template_id: null, duration_minutes: 60, capacity: 10, location: null, drop_in: false, level: 'all_levels', created_at: now };
+  TABLES.classes = [
+    { ...cls0, id: 'cl-live', name: 'Evening HIIT', scheduled_at: at(18), cancelled_at: null, cancel_reason: null },
+    { ...cls0, id: 'cl-off', name: 'Noon Yoga', scheduled_at: at(12), cancelled_at: now, cancel_reason: 'Coach is sick' },
+  ];
+  await go('/schedule');
+  say('a cancelled date is drawn crossed out with its reason', (await page.locator('[data-cancelled-class="cl-off"]').count()) === 1
+    && /Coach is sick/.test(await page.locator('[data-cancelled-class="cl-off"]').innerText()));
+  say('...and is not a class you can open', (await page.locator('[data-event="cl-off"]').count()) === 0);
+  await page.locator('[data-event="cl-live"]').click();
+  await page.waitForTimeout(600);
+  say('a class ahead offers Cancel class', (await page.locator('[data-cancel-class]').count()) === 1);
+  await page.locator('[data-cancel-class]').click();
+  await page.waitForTimeout(500);
+  const cd = page.locator('body');
+  say('...which asks for the reason members read', (await page.getByText('Cancel this class', { exact: true }).count()) >= 1 && (await cd.getByText('Reason members read').count()) >= 1);
+  await page.locator('#confirm-reason').fill('The coach is sick today');
+  await page.screenshot({ path: 'shots/admin-cancel-class.png' });
+  await cd.getByRole('button', { name: 'Cancel the class' }).click();
+  await page.waitForTimeout(900);
+  const cc = calls('cancel_class').at(-1)?.[1];
+  say('...and sends cancel_class with that reason', cc?.p_class === 'cl-live' && cc?.p_reason === 'The coach is sick today', JSON.stringify(cc));
 
   say('no page errors', errs.length === 0, errs.join(' | '));
   return out.join(String.fromCharCode(10));

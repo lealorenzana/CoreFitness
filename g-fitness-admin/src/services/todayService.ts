@@ -200,10 +200,11 @@ export async function loadToday(): Promise<Today> {
 
   const classes = (async (): Promise<TodayClass[]> => {
     const { data, error } = await supabase.from('classes')
-      .select('id, name, scheduled_at, duration_minutes, capacity, location, trainer_id')
+      .select('*')
       .gte('scheduled_at', from).lt('scheduled_at', to).order('scheduled_at');
     if (error) throw error;
-    const rows = (data ?? []) as { id: string; name: string; scheduled_at: string; duration_minutes: number | null; capacity: number | null; location: string | null; trainer_id: string | null }[];
+    // 0317: a cancelled date is not one of today's classes.
+    const rows = ((data ?? []) as { cancelled_at?: string | null }[]).filter((r) => !r.cancelled_at) as { id: string; name: string; scheduled_at: string; duration_minutes: number | null; capacity: number | null; location: string | null; trainer_id: string | null }[];
     if (!rows.length) return [];
     const trainerIds = Array.from(new Set(rows.map((r) => r.trainer_id).filter((t): t is string => !!t)));
     const [avail, people] = await Promise.all([

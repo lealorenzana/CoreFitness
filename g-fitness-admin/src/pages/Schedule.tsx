@@ -16,7 +16,7 @@ import { RdSelect, RdButton, RdField, Initials } from '../components/ui/rd';
 import { RD_INPUT, RD_INPUT_STYLE } from '../components/ui/rdTokens';
 import {
   Plus, Trash2, RefreshCw, RotateCcw, AlertTriangle, CalendarDays, Clock, Users, Search, ChevronLeft, ChevronRight,
-  Download, Image as ImageIcon, FileDown, Pencil, UserPlus, MessageSquare, Repeat, CalendarRange, X, Info, ClockAlert, Dumbbell,
+  Download, Image as ImageIcon, FileDown, Pencil, UserPlus, MessageSquare, Repeat, CalendarRange, X, Info, ClockAlert, Dumbbell, XCircle,
 } from 'lucide-react';
 import { showToast } from '../utils/toast';
 import { recordReason, REASON_FIELD } from '../lib/api/reasons';
@@ -175,6 +175,9 @@ export default function Schedule() {
     } catch (err) { showToast(err instanceof Error ? err.message : 'Could not change that', 'error'); }
   };
   const [daySessions, setDaySessions] = useState<CalendarSession[]>([]);
+  /** 0317: this week's cancelled dates, drawn crossed out; every count and clash reads only `sessions`. */
+  const [cancelledWk, setCancelledWk] = useState<CalendarSession[]>([]);
+  const [toCancel, setToCancel] = useState<CalendarSession | null>(null);
   const [pts, setPts] = useState<PtSessionRow[]>([]);
   const [monthHas, setMonthHas] = useState<Set<string>>(new Set());
   /** The month on screen (Month view): its classes and every 1-on-1 not cancelled. */
@@ -261,13 +264,14 @@ export default function Schedule() {
         supabase.from('class_waitlist').select('class_id'),
         loadSessionsBetween(addDays(monthFirst, -7), addDays(monthFirst, 42)).catch(() => []),
       ]);
-      setSessions(wk);
-      setDaySessions(dy);
+      setSessions(wk.filter((s) => !s.cancelled));
+      setCancelledWk(wk.filter((s) => !!s.cancelled));
+      setDaySessions(dy.filter((s) => !s.cancelled));
       setPts(pt.filter((p) => localDateKey(p.starts_at) === day && p.status !== 'cancelled'));
       const w = new Map<string, number>();
       for (const r of (wl.data ?? []) as { class_id: string }[]) w.set(r.class_id, (w.get(r.class_id) ?? 0) + 1);
       setWaiting(w);
-      setMonthHas(new Set(mo.map((s) => localDateKey(s.startsAt))));
+      setMonthHas(new Set(mo.filter((s) => !s.cancelled).map((s) => localDateKey(s.startsAt))));
       setMonthSessions(mo);
       setAllPts(pt.filter((p) => p.status !== 'cancelled'));
       // The day's no-shows: class bookings and 1-on-1s marked no_show (0260).
@@ -359,6 +363,18 @@ export default function Schedule() {
     } finally {
       setSaving(false);
     }
+  };
+  /** 0317: one date, a reason everyone booked reads; the database cancels the bookings and tells them. */
+  const cancelClass = async (why?: string) => {
+    const c = toCancel;
+    if (!c || !why?.trim()) return;
+    const { data, error } = await supabase.rpc('cancel_class', { p_class: c.id, p_reason: why.trim() });
+    if (error) { showToast(error.message, 'error'); return; }
+    const n = (data as number | null) ?? 0;
+    showToast(`${c.name} is cancelled${n ? `: ${n} member${n === 1 ? '' : 's'} told why` : ''}`, 'success');
+    setToCancel(null);
+    setSelId(null);
+    reloadDated();
   };
   const handleRetire = async (why?: string) => {
     const t = toRetire;
@@ -577,6 +593,9 @@ export default function Schedule() {
                 <button type="button" className="am-btn" onClick={() => void toggleDropIn(selected)} data-toggle-dropin>
                   {selected.dropIn ? 'Make it booked' : 'Make it drop-in'}</button>
               )}
+              {new Date(selected.startsAt).getTime() > nowMs && (
+                <button type="button" className="am-btn" onClick={() => setToCancel(selected)} data-cancel-class><XCircle size={14} />Cancel class</button>
+              )}
               {tpl && <button type="button" className="am-btn go" onClick={() => { const t = tpl; setSelId(null); openEdit(t); }}><Pencil size={14} />Edit class</button>}
             </footer>
           </section>
@@ -755,6 +774,13 @@ export default function Schedule() {
                         </button>
                       );
                     })}
+                    {cancelledWk.filter((s) => localDateKey(s.startsAt) === k).map((s) => (
+                      <div key={s.id} className="a-ev a-ev-off" data-cancelled-class={s.id} onClick={(e) => e.stopPropagation()}
+                        data-tip={`Cancelled: ${s.cancelled}`}
+                        style={{ top: ((minutesOf(s.startsAt) - fromH * 60) / 60) * HOUR_PX, height: Math.max(24, (s.durationMinutes / 60) * HOUR_PX - 2) }}>
+                        <b>{s.name}</b><small>Cancelled · {s.cancelled}</small>
+                      </div>
+                    ))}
                     {k === today && nowMin >= fromH * 60 && nowMin <= toH * 60 && <div className="a-now" style={{ top: ((nowMin - fromH * 60) / 60) * HOUR_PX }} />}
                   </div>
                 );
@@ -1051,6 +1077,11 @@ export default function Schedule() {
         )}
       </DetailSheet>
 
+      <ConfirmDialog isOpen={!!toCancel} onClose={() => setToCancel(null)} onConfirm={(why) => void cancelClass(why)} type="warning"
+        reason={{ label: 'Reason members read', placeholder: 'e.g. The coach is sick today', required: true, hint: 'Everyone booked and on the waitlist is told this, and their bookings are cancelled.' }}
+        title="Cancel this class"
+        message={toCancel ? `Cancel ${toCancel.name} on ${fmtDay(localDateKey(toCancel.startsAt), { weekday: 'long', month: 'long', day: 'numeric' })} at ${timeOf(toCancel.startsAt)}? Only this date is cancelled${toCancel.templateId ? ': next week runs as usual' : ''}. This cannot be undone.` : ''}
+        confirmText="Cancel the class" />
       <ConfirmDialog isOpen={!!toRetire} onClose={() => setToRetire(null)} onConfirm={(why) => void handleRetire(why)} reason={toRetire?.active ? REASON_FIELD : undefined}
         title={toRetire?.active ? 'Retire class' : 'Put the class back'}
         message={toRetire?.active

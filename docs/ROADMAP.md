@@ -1,5 +1,19 @@
 # Roadmap and migration history
 
+**Cancel one class date, 0317 (2026-12-08, owner).** Migration `0317_cancel_a_class.sql` is **not yet pasted**. Before it,
+the desk could only retire a weekly class, and a deleted date came back because `generate_class_instances` fills any
+missing date of an active template. Now the Schedule's class window has **Cancel class** (any class that has not started)
+and asks for the **reason members read**. `cancel_class(p_class, p_reason)` (front desk only, 3 to 300 characters) keeps
+the row, marked (`cancelled_at`, `cancelled_by`, `cancel_reason`), so the timetable's `on conflict` never makes that date
+again and next week runs as usual. It tells and clears the waitlist first (so nobody is offered a seat), cancels every
+pending or approved booking with the note `Class cancelled: <reason>`, tells each member and the coach the reason, and
+returns how many members were told. Triggers: the mark is set only through the function and never changes after
+(`a_class_cancel_guard`, which also freezes `scheduled_at`); a cancelled class takes no booking. The week draws a
+cancelled date crossed out with its reason; every count, clash, Today's classes, the TV board and the member and trainer
+class lists leave it out. Reads use `select('*')` and filter in the client, so the apps work before 0317 is pasted.
+Checks: `scripts/sql/cancel-class.mjs` (21) and `admin-dropin-hours-check.js` (the button, the reason, the RPC, the
+crossed-out date).
+
 **Admin updates itself, 0314 (2026-12-07).** Migration `0314_admin_live_pulse.sql` is **live** (pasted and checked
 2026-12-07: the Lab owner and desk get answers, a Lab member gets none). One pulse for the whole admin app, `lib/live.ts`: while a page listens and the tab is visible,
 `admin_live_pulse(since)` is asked every 5 seconds what changed in the gym (the `subject_type` and id of each new

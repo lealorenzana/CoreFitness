@@ -181,7 +181,7 @@ export async function loadUpcomingSessions(daysAhead = 14): Promise<UpcomingSess
 
   return classes
     .filter((c) => {
-      if (!c.scheduled_at) return false;
+      if (!c.scheduled_at || c.cancelled_at) return false;
       const t = new Date(c.scheduled_at).getTime();
       return t >= now && t <= until;
     })
@@ -206,6 +206,8 @@ export interface CalendarSession extends UpcomingSession {
   /** 0295: nothing to book; `came` counts the check-ins counted for it (null when it could not be read). */
   dropIn: boolean;
   came: number | null;
+  /** 0317: the reason the desk gave when it cancelled this date; null while it runs. */
+  cancelled: string | null;
 }
 
 /**
@@ -253,6 +255,7 @@ export async function loadSessionsBetween(from: string, to: string): Promise<Cal
       level: c.level,
       dropIn: isDrop(c),
       came: isDrop(c) && counted ? cameById.get(c.id) ?? 0 : null,
+      cancelled: c.cancelled_at ? c.cancel_reason ?? 'Cancelled' : null,
     }))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }

@@ -1412,3 +1412,9 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 .pts-foot { margin-top: auto; padding: 12px; border-top: 1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08); font-size: 11.5px; color: var(--a-text2); display: flex; flex-direction: column; gap: 6px; }
 .pts-foot a { color: var(--a-p300); font-weight: 600; font-size: 12.5px; }
 .pts-body { overflow-y: auto; padding: 20px 24px; min-height: 0; scrollbar-width: thin; }
+
+/* A cancelled class date on the Schedule week (0317): kept in place, crossed out, the reason on hover. */
+.att .a-ev.a-ev-off { left: 3px; right: 3px; cursor: default; z-index: 1; background: repeating-linear-gradient(135deg, rgb(var(--hair-rgb, 255 255 255) / 0.04) 0 6px, transparent 6px 12px);
+  border: 1px dashed rgb(var(--hair-rgb, 255 255 255) / 0.18); border-left-width: 3px; color: var(--a-text2); }
+.att .a-ev.a-ev-off b { text-decoration: line-through; color: var(--a-text2); }
+.att .a-ev.a-ev-off small { color: var(--a-a300); }

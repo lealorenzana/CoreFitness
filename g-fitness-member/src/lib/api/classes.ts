@@ -8,7 +8,8 @@ export async function listClasses(): Promise<ClassRow[]> {
     .select('*')
     .order('scheduled_at', { ascending: true });
   if (error) throw error;
-  return data ?? [];
+  // 0317: a cancelled date keeps its row; members and coaches are told, and it leaves every list.
+  return (data ?? []).filter((c) => !c.cancelled_at);
 }
 
 /** Classes this trainer teaches, soonest first. */
@@ -19,7 +20,8 @@ export async function listTrainerClasses(trainerId: string): Promise<ClassRow[]>
     .eq('trainer_id', trainerId)
     .order('scheduled_at', { ascending: true });
   if (error) throw error;
-  return data ?? [];
+  // 0317: a cancelled date keeps its row; members and coaches are told, and it leaves every list.
+  return (data ?? []).filter((c) => !c.cancelled_at);
 }
 
 export async function createClass(input: Omit<ClassRow, 'id' | 'created_at'>): Promise<ClassRow> {

@@ -51,9 +51,10 @@ export async function loadTv(settle = true): Promise<TvData> {
       .then((r) => (r.error ? null : r.count ?? 0)), null),
     safe(rpcRows<{ title: string; metric: string; target: number; progress: number; contributors: number; reached: boolean; reward_points: number }>('current_gym_goal'), []),
     safe(rpcRows<{ first_name: string; last_initial: string; exercise_name: string; kind: string; value: number }>('pr_wall'), []),
-    safe(supabase.from('classes').select('id, name, scheduled_at, capacity').gte('scheduled_at', new Date().toISOString())
-      .lte('scheduled_at', end).order('scheduled_at').limit(6)
-      .then((r) => (r.error ? [] : (r.data ?? []) as { id: string; name: string; scheduled_at: string; capacity: number }[])), []),
+    safe(supabase.from('classes').select('*').gte('scheduled_at', new Date().toISOString())
+      .lte('scheduled_at', end).order('scheduled_at').limit(12)
+      .then((r) => (r.error ? [] : ((r.data ?? []) as { id: string; name: string; scheduled_at: string; capacity: number; cancelled_at?: string | null }[])
+        .filter((c) => !c.cancelled_at).slice(0, 6))), []),
     safe(listRecentBroadcasts(20), []),
   ]);
 
