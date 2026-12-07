@@ -184,8 +184,8 @@ export default function Revenue() {
   })();
   const { ref: payRef, per: payPer } = useBoxRows(46, 5);
   const payersPaged = usePaged(payers, payPer);
-  const { ref: bestRef, per: bestPer } = useBoxRows(56, 3, 1);
-  const bestPaged = usePaged(best, bestPer);
+  // By plan takes the room that is left; the plans past what fits are one link away on Plans.
+  const { ref: planRef, per: planPer } = useBoxRows(32, 5, 2);
   // Average a day: the period's total over its days so far (a period ending in the future counts to today).
   const daysSoFar = Math.max(1, Math.round((new Date(`${[range.to, today].sort()[0]}T00:00:00`).getTime() - new Date(`${range.from}T00:00:00`).getTime()) / 86400000) + 1);
   const paged = usePaged(shown, perPage);
@@ -349,16 +349,18 @@ export default function Revenue() {
           </div>
 
         <div className="rv-side">
-          <div className="a-card" data-by-plan>
+          <div className="a-card rv-plan" data-by-plan>
             <div className="a-ct"><h3><Tag size={16} />By plan</h3><small>{range.name}</small></div>
-            {byPlan.length === 0 ? <p className="a-sub">No plans yet.</p> : byPlan.slice(0, 5).map(([name, v]) => (
+            <div className="rv-plan-list" ref={planRef}>
+            {byPlan.length === 0 ? <p className="a-sub">No plans yet.</p> : byPlan.slice(0, byPlan.length > planPer ? planPer - 1 : planPer).map(([name, v]) => (
               <div key={name} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0' }}>
                 <b className="truncate" style={{ width: 110, fontSize: 12 }}>{name}</b>
                 <div className="a-bar"><i style={{ width: `${byPlan[0][1] > 0 ? (v / byPlan[0][1]) * 100 : 0}%` }} /></div>
                 <span className={v ? '' : 'a-sub'} style={{ width: 76, textAlign: 'right', fontSize: 12 }}>{peso(v)}</span>
               </div>
             ))}
-            {byPlan.length > 5 && <button type="button" className="a-link a-sub" style={{ textAlign: 'left' }} onClick={() => navigate('/membership-plans')}>+{byPlan.length - 5} more on Plans</button>}
+            {byPlan.length > planPer && <button type="button" className="a-link a-sub" style={{ textAlign: 'left', height: 32 }} onClick={() => navigate('/membership-plans')}>+{byPlan.length - planPer + 1} more on Plans</button>}
+            </div>
           </div>
           <div className="a-card" data-by-method>
             <div className="a-ct"><h3><Wallet size={16} />How they paid</h3></div>
@@ -369,19 +371,10 @@ export default function Revenue() {
           </div>
           {shopOn && (
             <div className="a-card rv-best" data-best-sellers>
-              <div className="a-ct"><h3><ShoppingBag size={16} />Shop best sellers</h3><button type="button" className="a-btn ghost sm" onClick={() => navigate('/shop')}>Open shop</button></div>
-              <div className="rv-best-list" ref={bestRef}>
-                {best.length === 0 ? <p className="a-sub">No counter sales in {range.name}.</p> : bestPaged.visible.map(([name, r]) => {
-                  const i = best.findIndex(([n]) => n === name);
-                  return <div key={name} className="a-row" style={{ height: 56 }} data-best-row><span className={`a-rank ${i === 0 ? 'g' : ''}`}>{i + 1}</span><div className="t"><b className="truncate">{name}</b><small>{r.qty} sold</small></div><b>{peso(r.revenue)}</b></div>;
-                })}
-              </div>
-              {best.length > 0 && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
-                  <span className="a-sub">{(bestPaged.page - 1) * bestPaged.perPage + 1} to {Math.min(bestPaged.total, bestPaged.page * bestPaged.perPage)} of {bestPaged.total}</span>
-                  <Pager page={bestPaged.page} pages={bestPaged.totalPages} onPage={bestPaged.setPage} />
-                </div>
-              )}
+              <div className="a-ct"><h3><ShoppingBag size={16} />Shop best sellers</h3><button type="button" className="a-btn ghost sm" onClick={() => navigate('/shop?tab=sales')} data-open-shop-sales>{best.length > 3 ? `All ${best.length} in Shop` : 'Open shop'}</button></div>
+              {best.length === 0 ? <p className="a-sub">No counter sales in {range.name}.</p> : best.slice(0, 3).map(([name, r], i) => (
+                <div key={name} className="a-row" data-best-row><span className={`a-rank ${i === 0 ? 'g' : ''}`}>{i + 1}</span><div className="t"><b className="truncate">{name}</b><small>{r.qty} sold</small></div><b>{peso(r.revenue)}</b></div>
+              ))}
             </div>
           )}
           {pending.length > 0 && (
