@@ -1243,4 +1243,4 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 .nb-hd { position: sticky; top: 0; z-index: 2; background: var(--a-surface, var(--surface-solid)); }
 .nb-home { scroll-padding-top: 190px; }
 /* Members' Requests tab: its count is amber while someone waits (owner, 2026-12-07). */
-.a-tabs a.a-tab-ask em { background: var(--a-amber, #f59e0b); color: var(--on-amber, #1f1a0a); }
+.a-tabs a.a-tab-ask em { background: var(--a-amber, #f59e0b); color: var(--on-amber, #1f1a0a); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: inline-grid; place-items: center; font-style: normal; font-size: 11px; line-height: 1; }
