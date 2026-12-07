@@ -1225,3 +1225,17 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 .am-btn:disabled { opacity: .55; cursor: not-allowed; }
 /* A form's first line keeps clear of the window's close button. */
 .pr-form > .att > :first-child { margin-right: 40px; }
+
+/* Dashboard, owner 2026-12-07: no glow under the figures; Needs you wears the gym's colour, each task an icon. */
+.dv2-fig.as-btn:hover { box-shadow: none; transform: none; }
+.dv2-needs { border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border)); }
+.dv2-needs > header { background: color-mix(in srgb, var(--color-primary) 16%, var(--surface-solid));
+  border-bottom-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border)); }
+.dv2-needs-ic, .dv2-task-ic { display: grid; place-items: center; flex: none; border-radius: 8px;
+  background: var(--fill-primary, var(--color-primary)); color: #fff; }
+.dv2-needs-ic { width: 24px; height: 24px; border-radius: 6px; }
+.dv2-needs-n { margin-left: auto; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: var(--fill-primary, var(--color-primary)); color: #fff; }
+.dv2-task-ic { width: 30px; height: 30px; position: relative; }
+.dv2-task-ic.warn::after { content: ''; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--amber-solid, #F59E0B); box-shadow: 0 0 0 2px var(--surface-solid); }

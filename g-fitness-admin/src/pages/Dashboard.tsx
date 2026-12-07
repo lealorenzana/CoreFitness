@@ -7,7 +7,8 @@ import {
 } from 'recharts';
 import {
   ChevronRight, ChevronDown,
-  QrCode, Banknote, Award,
+  QrCode, Banknote, Award, BellRing, CalendarCheck, UserPlus, Wallet, Snowflake, ArrowLeftRight,
+  ShoppingBag, CalendarClock, HandCoins, Flag, ClipboardList, type LucideIcon,
 } from 'lucide-react';
 
 import DetailSheet from '../components/ui/DetailSheet';
@@ -169,13 +170,13 @@ function hourOf(t: string | null | undefined): number | null {
 const manilaHours = (iso: string) => { const d = new Date(new Date(iso).getTime() + 8 * 3600000); return d.getUTCHours() + d.getUTCMinutes() / 60; };
 const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 || h === 24 ? 'am' : 'pm'}`;
 
-/** One line of "Needs you": a dot, what, detail, one action. Amber dot = someone is waiting on you. */
-function TaskRow({ waiting, title, detail, action, onClick, testId }: {
-  waiting?: boolean; title: string; detail: string; action: string; onClick: () => void; testId: string;
+/** One line of "Needs you": an icon in the gym's colour, what, detail, one action. A mark on the icon = someone is waiting on you. */
+function TaskRow({ waiting, icon: Icon, title, detail, action, onClick, testId }: {
+  waiting?: boolean; icon: LucideIcon; title: string; detail: string; action: string; onClick: () => void; testId: string;
 }) {
   return (
     <div className="dv2-row" data-task={testId}>
-      <span className={`dv2-dot${waiting ? ' warn' : ''}`} />
+      <span className={`dv2-task-ic${waiting ? ' warn' : ''}`} aria-hidden><Icon size={15} /></span>
       <span className="t"><b>{title}</b><span>{detail}</span></span>
       <button className="dv2-act" onClick={onClick}>{action}</button>
     </div>
@@ -408,7 +409,7 @@ export default function Dashboard() {
   if (needs?.bookings && needs.bookings.count > 0) {
     const b = needs.bookings;
     tasks.push({ key: 'bookings', count: b.count, node: (
-      <TaskRow key="bookings" testId="bookings" waiting
+      <TaskRow key="bookings" testId="bookings" icon={CalendarCheck} waiting
         title={`${plural(b.count, 'booking')} to decide`}
         detail={b.oldestDays == null ? 'classes and 1-on-1 requests' : b.oldestDays === 0 ? 'oldest asked today' : `oldest waiting ${plural(b.oldestDays, 'day')}`}
         action="Review" onClick={() => navigate('/personal-training')} />) });
@@ -417,7 +418,7 @@ export default function Dashboard() {
     const s = needs.signups;
     const rest = s.count - s.names.length;
     tasks.push({ key: 'signups', count: s.count, node: (
-      <TaskRow key="signups" testId="signups" waiting
+      <TaskRow key="signups" testId="signups" icon={UserPlus} waiting
         title={`${plural(s.count, 'sign-up')} waiting`}
         detail={`${s.names.join(', ')}${rest > 0 ? `, +${rest}` : ''}`}
         action="Approve" onClick={() => navigate('/members?pending=1')} />) });
@@ -425,7 +426,7 @@ export default function Dashboard() {
   if (needs?.payments && needs.payments.count > 0) {
     const p = needs.payments;
     tasks.push({ key: 'payments', count: p.count, node: (
-      <TaskRow key="payments" testId="payments" waiting
+      <TaskRow key="payments" testId="payments" icon={Wallet} waiting
         title={`${plural(p.count, 'online payment')} to confirm`}
         detail={`${p.methods.join(', ') || 'Sent by members'} · ${peso(p.total)}`}
         action="Confirm" onClick={() => navigate('/payments')} />) });
@@ -434,7 +435,7 @@ export default function Dashboard() {
     const r = needs.requests;
     const what = r.freezes && r.cancels ? 'freeze / cancel' : r.freezes ? 'freeze' : 'cancel';
     tasks.push({ key: 'requests', count: r.count, node: (
-      <TaskRow key="requests" testId="requests"
+      <TaskRow key="requests" testId="requests" icon={Snowflake}
         title={`${plural(r.count, `${what} request`)}`}
         detail="the refund quote is ready to check"
         action="Decide" onClick={() => navigate('/members')} />) });
@@ -443,7 +444,7 @@ export default function Dashboard() {
   if (needs?.transfers && needs.transfers.count > 0) {
     const t = needs.transfers;
     tasks.push({ key: 'transfers', count: t.count, node: (
-      <TaskRow key="transfers" testId="transfers"
+      <TaskRow key="transfers" testId="transfers" icon={ArrowLeftRight}
         title={plural(t.count, 'transfer request')}
         detail="a member asks to give their days to someone"
         action="Decide" onClick={() => navigate('/members')} />) });
@@ -453,7 +454,7 @@ export default function Dashboard() {
     const o = needs.shopOrders;
     const parts = [o.check && plural(o.check, 'payment') + ' to check', o.handOver && `${o.handOver} to hand over`, o.refunds && plural(o.refunds, 'refund') + ' asked'].filter(Boolean);
     tasks.push({ key: 'shoporders', count: o.count, node: (
-      <TaskRow key="shoporders" testId="shoporders" waiting={o.check > 0 || o.refunds > 0}
+      <TaskRow key="shoporders" testId="shoporders" icon={ShoppingBag} waiting={o.check > 0 || o.refunds > 0}
         title={plural(o.count, 'shop order')}
         detail={parts.join(', ')}
         action="Open" onClick={() => navigate('/shop?tab=orders')} />) });
@@ -462,7 +463,7 @@ export default function Dashboard() {
     const e = needs.expiring;
     const first = e[0];
     tasks.push({ key: 'expiring', count: e.length, node: (
-      <TaskRow key="expiring" testId="expiring"
+      <TaskRow key="expiring" testId="expiring" icon={CalendarClock}
         title={`${plural(e.length, 'membership')} end${e.length === 1 ? 's' : ''} this week`}
         detail={`${first.fullName} in ${plural(first.daysLeft, 'day')}`}
         action="View" onClick={() => setPanel('expiring')} />) });
@@ -472,7 +473,7 @@ export default function Dashboard() {
     const d = needs.coachDues;
     const rest = d.count - d.names.length;
     tasks.push({ key: 'coachdues', count: d.count, node: (
-      <TaskRow key="coachdues" testId="coachdues"
+      <TaskRow key="coachdues" testId="coachdues" icon={HandCoins}
         title={`${plural(d.count, 'coach', 'coaches')} behind on dues`}
         detail={`${d.names.join(', ')}${rest > 0 ? `, +${rest}` : ''}`}
         action="View" onClick={() => navigate('/trainers?view=pay')} />) });
@@ -481,14 +482,14 @@ export default function Dashboard() {
   if (needs?.chatReports && needs.chatReports.count > 0) {
     const c = needs.chatReports;
     tasks.push({ key: 'chatreports', count: c.count, node: (
-      <TaskRow key="chatreports" testId="chatreports" waiting
+      <TaskRow key="chatreports" testId="chatreports" icon={Flag} waiting
         title={`${plural(c.count, 'chat message')} reported`}
         detail="members flagged them in the gym chat"
         action="Review" onClick={() => navigate('/gym-chat?reports=1')} />) });
   }
   if (setupAsk) {
     tasks.push({ key: 'setup', count: 1, node: (
-      <TaskRow key="setup" testId="setup"
+      <TaskRow key="setup" testId="setup" icon={ClipboardList}
         title="Tell Core Fitness how your gym works"
         detail="ten questions, saved as you go"
         action="Answer" onClick={() => setSetupOpen(true)} />) });
@@ -761,9 +762,11 @@ export default function Dashboard() {
         </div>
 
         {/* Needs you: the queue, one action each. */}
-        <section className="dv2-box" aria-label="Needs you">
+        <section className="dv2-box dv2-needs" aria-label="Needs you">
           <header>
-            <h2>Needs you{needs && todo > 0 && <span className="dv2-count">{todo} to do</span>}</h2>
+            <span className="dv2-needs-ic" aria-hidden><BellRing size={14} /></span>
+            <h2>Needs you</h2>
+            {needs && todo > 0 && <span className="dv2-needs-n">{todo} to do</span>}
             {needs && todo === 0 && <span className="dv2-aside">all clear</span>}
           </header>
           <div className="dv2-scroll" data-needs-you>
