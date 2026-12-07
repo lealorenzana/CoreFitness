@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import CallButton from '../components/ui/CallButton';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { HeartHandshake, MessageCircleHeart, Download, Search, MessageCircle, Phone, PhoneCall, Send, LineChart, Pencil, Info, Check } from 'lucide-react';
+import { HeartHandshake, MessageCircleHeart, Download, Search, MessageCircle, Phone, PhoneCall, Send, LineChart, Pencil, Info, Check, Users } from 'lucide-react';
 import Modal from '../components/ui/Modal';
+import FloatingWindow from '../components/ui/FloatingWindow';
 import { Av, Pager } from './attendance/parts';
 import './attendance/att.css';
 import './retention.css';
@@ -25,6 +26,8 @@ const WHEN: Record<WinbackKey, [string, string]> = {
 };
 const CHIPS = [['all', 'All'], ['high', 'High risk'], ['gone30', 'No visit 30+ days'], ['ending', 'Plan ending'], ['fresh', 'Not contacted']] as const;
 type Chip = typeof CHIPS[number][0];
+type Tile = 'kept' | 'high' | 'weekly' | 'ending' | 'slipping' | 'fresh';
+const TILE_TITLE: Record<Tile, string> = { kept: 'Still coming', high: 'High risk', weekly: 'Come every week', ending: 'Plan ending', slipping: 'Slipping', fresh: 'Not contacted yet' };
 const MONTH = (i: number) => new Date(2000, i, 1).toLocaleDateString('en-PH', { month: 'short' });
 const dayWord = (iso: string) => new Date(iso).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
 const gone = (r: AtRisk) => { const m = r.reasons.find((x) => /^No visit in \d+ days/.test(x)); return m ? Number(m.match(/\d+/)![0]) : 0; };
@@ -58,6 +61,9 @@ export default function Retention() {
   const [editing, setEditing] = useState<Record<string, { title: string; message: string }>>({});
   const [busy, setBusy] = useState(false);
   const [now] = useState(() => Date.now());
+  /** Which total's people are open in the window (owner, 2026-12-08: every total shows who it counts). */
+  const [tile, setTile] = useState<Tile | null>(null);
+  const [names, setNames] = useState<Map<string, { name: string; photo: string | null } | null>>(new Map());
 
   const load = async () => {
     // Sends any switched-on win-back messages that are due (0130), then reads.
@@ -105,9 +111,11 @@ export default function Retention() {
       if (ago < 0 || ago > 3) continue;
       if (!per.has(v.member_id)) per.set(v.member_id, new Set()); per.get(v.member_id)!.add(ago);
     }
-    return [...per.values()].filter((s) => s.size === 4).length;
+    return [...per.entries()].filter(([, s]) => s.size === 4).map(([id]) => id);
   };
-  const everyWeek = weekly(0); const everyWeekBefore = weekly(4);
+  const everyWeekIds = weekly(0); const everyWeek = everyWeekIds.length; const everyWeekBefore = weekly(4).length;
+  /** Last month's visitors who came again this month: the people behind Still coming. */
+  const keptIds = (() => { const cur = byMonth.get(monthKey(0).k) ?? new Set<string>(); return [...(byMonth.get(monthKey(1).k) ?? [])].filter((x) => cur.has(x)); })();
   const slipping = (radar ?? []).filter((r) => gone(r) >= 14).length;
   const messaged = results.reduce((s, r) => s + r.sent, 0);
   const cameBack = results.reduce((s, r) => s + r.cameBack, 0);
@@ -135,6 +143,20 @@ export default function Retention() {
     out.push(['Need help?', `Hi ${first}, is anything getting in the way of training? Tell us at the desk or reply in the app. We can help.`]);
     return out;
   };
+  /** Members counted from check-ins are not on the radar, so their names are read when the window opens. */
+  const openTile = (t: Tile) => {
+    setTile(t);
+    const ids = (t === 'kept' ? keptIds : t === 'weekly' ? everyWeekIds : []).filter((id) => !names.has(id));
+    if (!ids.length) return;
+    void (async () => {
+      const { data } = await supabase.from('gym_people').select('id, first_name, last_name, photo_url').in('id', ids);
+      setNames((m) => { const n = new Map(m); for (const id of ids) n.set(id, null); for (const x of data ?? []) n.set(x.id, { name: `${x.first_name ?? ''} ${x.last_name ?? ''}`.trim() || 'Member', photo: x.photo_url ?? null }); return n; });
+    })();
+  };
+  const visitsOf = (id: string, sinceMs: number) => (visits ?? []).filter((v) => v.member_id === id && new Date(v.check_in_time).getTime() >= sinceMs).length;
+  const monthStart = (() => { const d = new Date(now); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime(); })();
+  const tileRadar = (t: Tile): AtRisk[] => (radar ?? []).filter((r) => t === 'high' ? r.level === 'high' : t === 'ending' ? r.reasons.some((x) => x.startsWith('Membership ends'))
+    : t === 'slipping' ? gone(r) >= 14 : t === 'fresh' ? !contacts.has(r.memberId) : false);
   const pick = (r: AtRisk) => { setWho(r.memberId); setDraft(templates(r)[0][1]); };
   const text = picked && who === picked.memberId ? draft : picked ? templates(picked)[0][1] : '';
 
@@ -222,41 +244,34 @@ export default function Retention() {
 
       {view === 'who' && (
         <div className="rt-grid">
-          {/* Owner's layout (2026-12-08): six totals over the list; Came back after a message over the right column. */}
+          {/* Owner's layout (2026-12-08): six totals over the list; the message card and chart fill the right column top to bottom. */}
           <div className="rt-tiles" data-retention-tiles>
-        <div className="a-card" style={{ padding: '12px 14px' }}>
+        <button type="button" className="a-card rt-tile" onClick={() => openTile('kept')} data-tile-open="kept" aria-label="See who: Still coming" style={{ padding: '12px 14px' }}>
           <div className="a-lbl">Still coming</div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{thisMonth.rate == null ? '—' : `${thisMonth.rate}%`}</div>
             <span className="a-sub">{thisMonth.of ? `${thisMonth.kept} of last month's ${thisMonth.of} visitors came this month` : 'nobody visited last month'}</span></div>
-        </div>
-        <div className="a-card" style={{ padding: '12px 14px' }} data-tile-high>
+        </button>
+        <button type="button" className="a-card rt-tile" onClick={() => openTile('high')} data-tile-open="high" aria-label="See who: High risk" style={{ padding: '12px 14px' }} data-tile-high>
           <div className="a-lbl">High risk</div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{radar ? counts.high : '…'}</div><span className="a-sub">{radar ? `of ${counts.all} on the list` : ''}</span></div>
-        </div>
-        <div className="a-card" style={{ padding: '12px 14px' }}>
+        </button>
+        <button type="button" className="a-card rt-tile" onClick={() => openTile('weekly')} data-tile-open="weekly" aria-label="See who: Come every week" style={{ padding: '12px 14px' }}>
           <div className="a-lbl">Come every week</div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{visits ? everyWeek : '…'}</div>
             <span className="a-sub">{activeCount != null ? `of ${activeCount}` : ''}{visits && everyWeek !== everyWeekBefore ? <> · <span className={everyWeek > everyWeekBefore ? 'a-up' : 'a-dn'}>{everyWeek > everyWeekBefore ? '▲' : '▼'} {Math.abs(everyWeek - everyWeekBefore)}</span></> : ''} · each of the last 4 weeks</span></div>
-        </div>
-        <div className="a-card" style={{ padding: '12px 14px' }} data-tile-ending>
+        </button>
+        <button type="button" className="a-card rt-tile" onClick={() => openTile('ending')} data-tile-open="ending" aria-label="See who: Plan ending" style={{ padding: '12px 14px' }} data-tile-ending>
           <div className="a-lbl">Plan ending</div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{radar ? counts.ending : '…'}</div><span className="a-sub">on the list whose membership ends soon</span></div>
-        </div>
-        <div className="a-card" style={{ padding: '12px 14px', borderColor: slipping ? 'var(--a-warn-line, #3e310f)' : undefined }}>
+        </button>
+        <button type="button" className="a-card rt-tile" onClick={() => openTile('slipping')} data-tile-open="slipping" aria-label="See who: Slipping" style={{ padding: '12px 14px', borderColor: slipping ? 'var(--a-warn-line, #3e310f)' : undefined }}>
           <div className="a-lbl" style={{ color: slipping ? 'var(--a-a300)' : undefined }}>Slipping</div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{radar ? slipping : '…'}</div><span className="a-sub">no visit in 14+ days</span></div>
-        </div>
-        <div className="a-card" style={{ padding: '12px 14px' }} data-tile-fresh>
+        </button>
+        <button type="button" className="a-card rt-tile" onClick={() => openTile('fresh')} data-tile-open="fresh" aria-label="See who: Not contacted yet" style={{ padding: '12px 14px' }} data-tile-fresh>
           <div className="a-lbl">Not contacted yet</div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{radar ? counts.fresh : '…'}</div><span className="a-sub">no message or call logged</span></div>
-        </div>
-          </div>
-          <div className="rt-came">
-        <div className="a-card" style={{ padding: '12px 14px' }}>
-          <div className="a-lbl">Came back after a message</div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{cameBack}</div>
-            <span className="a-sub">{messaged ? `of ${messaged} messaged in 30 days · visited within 2 weeks` : 'nobody messaged in 30 days'}</span></div>
-        </div>
+        </button>
           </div>
           <div className="a-card rt-list" data-winback-list>
             <div className="a-ct" style={{ flexWrap: 'wrap' }}>
@@ -365,6 +380,34 @@ export default function Retention() {
             <span>Automatic messages go out in the app, at most one a month per member across all three, never to someone who visited this week, and not in a month the desk already called them — so nobody is nagged. Only the owner changes them. “Came back” means they checked in within two weeks of the message. The 7-, 3- and 1-day “membership ending” reminders are separate and always sent.</span></div>
         </div>
       )}
+
+      <FloatingWindow open={!!tile} onClose={() => setTile(null)} title={tile ? TILE_TITLE[tile] : ''} icon={Users} width={640} data-tile-window={tile ?? undefined}
+        count={tile === 'kept' ? keptIds.length : tile === 'weekly' ? everyWeekIds.length : tile ? tileRadar(tile).length : 0}>
+        <div style={{ padding: '6px 20px 14px' }} className="att">
+          {tile === 'kept' || tile === 'weekly' ? (() => {
+            const ids = tile === 'kept' ? keptIds : everyWeekIds;
+            if (!ids.length) return <p className="a-sub" style={{ padding: '14px 0' }}>{tile === 'kept' ? 'Nobody from last month has come back this month yet.' : 'Nobody has come in each of the last 4 weeks.'}</p>;
+            return ids.map((id) => {
+              const p = names.get(id);
+              if (p === null) return null;
+              const n = tile === 'kept' ? visitsOf(id, monthStart) : visitsOf(id, now - 28 * 86400000);
+              return (
+                <div key={id} className="a-row" style={{ padding: '10px 0' }} data-tile-person>
+                  <div className="a-who"><Av name={p?.name ?? '…'} photo={p?.photo} small /><b>{p?.name ?? 'Loading…'}</b></div>
+                  <span className="a-sub">{n} {n === 1 ? 'visit' : 'visits'} {tile === 'kept' ? 'this month' : 'in 4 weeks'}</span>
+                </div>
+              );
+            });
+          })() : tile ? (tileRadar(tile).length === 0 ? <p className="a-sub" style={{ padding: '14px 0' }}>Nobody here right now.</p>
+            : tileRadar(tile).map((r) => (
+              <div key={r.memberId} className="a-row" style={{ padding: '10px 0', alignItems: 'center' }} data-tile-person>
+                <div className="a-who" style={{ minWidth: 0 }}><Av name={r.name} photo={r.photoUrl} small />
+                  <div className="min-w-0"><b>{r.name}</b><div className="a-sub">{r.reasons[0] ?? (r.lastVisit ? `last in ${dayWord(r.lastVisit)}` : 'never checked in')}</div></div></div>
+                <button type="button" className="a-btn sm amber" onClick={() => { pick(r); setTile(null); }}><MessageCircle size={13} />Message</button>
+              </div>
+            ))) : null}
+        </div>
+      </FloatingWindow>
 
       <Modal isOpen={!!calling} onClose={() => setCalling(null)} title={calling ? `Log a call to ${calling.name}` : 'Log a call'}
         subtitle="Recorded as contact, so the desk sees it and the app holds back its automatic message this month."

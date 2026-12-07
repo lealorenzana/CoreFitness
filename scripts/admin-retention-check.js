@@ -84,6 +84,7 @@ async (page) => {
       const thisM = new Date(); thisM.setDate(1); thisM.setHours(9);
       return json([{ member_id: 'm1', check_in_time: last.toISOString() }, { member_id: 'm2', check_in_time: last.toISOString() }, { member_id: 'm2', check_in_time: thisM.toISOString() }]);
     }
+    if (t === 'gym_people' && /id=in\./.test(req.url())) return json([{ id: 'm2', first_name: 'Ben', last_name: 'Cruz', photo_url: null }]);
     if (t === 'profiles' || t === 'gym_people') return json(one ? desk : [desk]);
     return json(one ? null : []);
   });
@@ -100,24 +101,35 @@ async (page) => {
   has('one count of who to win back', /Who to win back 2/.test(seen));
   has('still coming: one of last month\'s two visitors came this month', /Still coming 50%/.test(seen), (seen.match(/Still coming.{0,60}/) || [''])[0]);
   has('slipping counts no visit in 14+ days', /Slipping 1 no visit in 14\+ days/.test(seen));
-  has('came back after a message, from the results', /Came back after a message 2 of 6 messaged/.test(seen));
   has('last contact says how: a desk message, or never', /· message/.test(seen) && /never/.test(seen));
   has('filters with counts', /High risk 1/.test(seen) && /Plan ending 1/.test(seen) && /Not contacted 1/.test(seen));
   has('win-back sweep ran on open', CALLS.some(([f]) => f === 'winback_sweep'));
   has('the page does not scroll', await page.evaluate(() => { const m = document.querySelector('main'); return !m || m.scrollHeight <= m.clientHeight + 1; }));
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'shots/admin-retention.png' });
-  // The owner's layout (2026-12-08), at the owner's width: six totals in a row over the list, Came back on the right.
+  // The owner's layout (2026-12-08), at the owner's width: six totals in a row over the list, the message card tops the right column.
   await page.setViewportSize({ width: 1700, height: 900 });
   await page.waitForTimeout(500);
   const bb = async (sel) => (await page.locator(sel).first().boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
   const tiles = await page.locator('[data-retention-tiles] > .a-card').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  const [tl, cb, ls, sd] = [await bb('[data-retention-tiles]'), await bb('.rt-came'), await bb('[data-winback-list]'), await bb('.rt-side')];
+  const [tl, ls, sd] = [await bb('[data-retention-tiles]'), await bb('[data-winback-list]'), await bb('.rt-side')];
   has('six totals in one row over the list', tiles.length === 6 && new Set(tiles).size === 1 && Math.abs(tl.x - ls.x) < 2, JSON.stringify(tiles));
-  has('came back after a message tops the right column', cb.x > tl.x + tl.width - 1 && Math.abs(cb.y - tl.y) < 2 && Math.abs(sd.x - cb.x) < 2);
+  has('the message card tops the right column, came back is gone', sd.x > tl.x + tl.width - 1 && Math.abs(sd.y - tl.y) < 2
+    && (await page.locator('.rt-came').count()) === 0);
   has('the right column and the page do not scroll', await page.evaluate(() => { const s = document.querySelector('.rt-side'); const m = document.querySelector('main');
     return !!s && s.scrollHeight <= s.clientHeight + 1 && (!m || m.scrollHeight <= m.clientHeight + 1); }));
   await page.screenshot({ path: 'shots/admin-retention-1700.png' });
+  // Every total opens the people it counts (owner, 2026-12-08).
+  await page.locator('[data-tile-open="high"]').click();
+  await page.waitForSelector('[data-tile-window="high"]', { timeout: 5000 }).catch(() => {});
+  const highN = await page.locator('[data-tile-window] [data-tile-person]').count();
+  has('High risk opens a window listing its members', highN > 0 && highN === Number((await page.locator('[data-tile-open="high"] .a-num').innerText()).trim()), String(highN));
+  await page.screenshot({ path: 'shots/admin-retention-tile.png' });
+  await page.keyboard.press('Escape');
+  await page.locator('[data-tile-open="kept"]').click();
+  await page.waitForTimeout(600);
+  has('Still coming lists the members it counts by name', /Ben Cruz\s*1 visit this month/.test(await page.locator('[data-tile-window="kept"]').innerText().catch(() => '')));
+  await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1400, height: 900 });
 
   // Ben is listed only because his membership ends: the ready words must say so, never "we miss you".

@@ -1,12 +1,10 @@
-/* Retention (owner's layout, 2026-12-08): six totals over the list, Came back after a message over a right column of
+/* Retention (owner's layout, 2026-12-08): six totals over the list, a right column from the top holding
    the message and the still coming chart; everything fits, nothing scrolls the page. */
 .att .rt-grid { flex: 1; min-height: 0; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto minmax(0, 1fr); }
 .att .rt-tiles { grid-column: 1; grid-row: 1; display: grid; gap: 12px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .att .rt-tiles > .a-card > div:last-child { flex-wrap: wrap; row-gap: 2px; }
-.att .rt-came { grid-column: 2; grid-row: 1; display: flex; }
-.att .rt-came > .a-card { flex: 1; }
 .att .rt-list { grid-column: 1; grid-row: 2; min-height: 0; display: flex; flex-direction: column; }
-.att .rt-side { grid-column: 2; grid-row: 2; min-height: 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+.att .rt-side { grid-column: 2; grid-row: 1 / 3; min-height: 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
 .att .rt-side > .a-card { flex: none; }
 .att .rt-side > .rt-chart { flex: 1 1 0; min-height: 190px; display: flex; flex-direction: column; }
 @media (max-width: 1500px) { .att .rt-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -15,3 +13,6 @@
   .att .rt-grid > * { grid-column: 1 !important; grid-row: auto !important; }
   .att .rt-side { overflow: visible; }
 }
+.att .rt-tile { text-align: left; align-items: stretch; justify-content: flex-start; cursor: pointer; transition: border-color .15s; }
+.att .rt-tile:hover { border-color: color-mix(in srgb, var(--color-primary) 55%, transparent); }
+.att .rt-tile:focus-visible { outline: 2px solid var(--color-primary-300); outline-offset: 2px; }
