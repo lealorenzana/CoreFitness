@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import FigBreakdown from '../components/ui/FigBreakdown';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarDays, Handshake, Inbox } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Handshake, Inbox } from 'lucide-react';
 import { Av } from './attendance/parts';
 import './attendance/att.css';
 import Bookings from './Bookings';
@@ -190,30 +190,39 @@ export default function PersonalTraining() {
               data.cancels.forEach((r) => tally(r.trainerName));
               pauses?.forEach((r) => tally(r.trainerName));
               const oldest = data.sessions.map((r) => r.requestedAt).sort()[0];
+              /** A figure opens its group: scroll to it and point at the button that answers its first row. */
+              const point = (sec: string) => {
+                const box = sec === 'first' ? document.querySelector('[data-ptd-sec]') : document.querySelector(`[data-ptd-sec="${sec}"]`);
+                if (!box) { showToast('Nothing is waiting there', 'info'); return; }
+                box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                const btn = box.querySelector<HTMLElement>('.nb-acts button:last-child');
+                document.querySelectorAll('.ptd-point').forEach((el) => el.classList.remove('ptd-point'));
+                if (btn) { void btn.offsetWidth; btn.classList.add('ptd-point'); btn.focus({ preventScroll: true }); }
+              };
               return (
                 <div className="mb-split">
                   <div className="a-figstrip mb-figs" data-decide-figures>
                     {/* The same count as the tab: what the gym answers, not a package ask its coach decides. */}
-                    <div className="a-card">
+                    <button type="button" className="a-card press text-left" onClick={() => point('first')} data-point="first">
                       <div className="a-lbl">To decide</div>
                       <div className="a-num">{count}</div>
                       <div className="a-sub" style={{ marginTop: 4 }}>{count === 0 ? 'nothing waits for you' : 'each answer tells the member straight away'}</div>
-                    </div>
-                    <div className="a-card">
+                    </button>
+                    <button type="button" className="a-card press text-left" onClick={() => point('sessions')} data-point="sessions">
                       <div className="a-lbl">Sessions to confirm</div>
                       <div className="a-num">{data.sessions.length}</div>
                       <div className="a-sub" style={{ marginTop: 4 }}>{oldest ? `oldest ${waited(oldest)}` : 'none waiting'}</div>
-                    </div>
-                    <div className="a-card">
+                    </button>
+                    <button type="button" className="a-card press text-left" onClick={() => point('payments')} data-point="payments">
                       <div className="a-lbl">Package payments to check</div>
                       <div className="a-num">{peso(owed)}</div>
                       <div className="a-sub" style={{ marginTop: 4 }}>{data.payments.length} payment{data.payments.length === 1 ? '' : 's'}</div>
-                    </div>
-                    <div className="a-card">
+                    </button>
+                    <button type="button" className="a-card press text-left" onClick={() => point('asked')} data-point="asked">
                       <div className="a-lbl">Package asks</div>
                       <div className="a-num">{data.asked.length}</div>
                       <div className="a-sub" style={{ marginTop: 4 }}>{approval === 'desk' ? 'you decide' : approval === 'coach_desk' ? 'the coach, then you' : 'the coach decides'}</div>
-                    </div>
+                    </button>
                     <FigBreakdown title="Waiting, by coach" empty="Nothing is waiting."
                       rows={[...withCoach].sort((x, y) => y[1] - x[1]).map(([k, v]) => ({ key: k, label: k, value: v }))} />
                   </div>
@@ -222,54 +231,54 @@ export default function PersonalTraining() {
                   {total === 0 ? <p className="nb-none" style={{ padding: '18px 22px' }} data-decide-empty>Nothing waits for you: requests and payments show here as they come in.</p> : (
                     <div className="nb-need">
                       {data.sessions.length > 0 && (
-                        <section>
+                        <section data-ptd-sec="sessions">
                           <h3>Single sessions <span>{data.sessions.length}</span></h3>
-                          {data.sessions.map((r) => row(`s:${r.id}`, 'session', r.memberName, names[r.memberId]?.photo,
+                          <PagedRows rows={data.sessions.map((r) => row(`s:${r.id}`, 'session', r.memberName, names[r.memberId]?.photo,
                             <>{r.memberName} <span className="ptd-what">Single session{r.trainerName ? ` with ${r.trainerName}` : ''}</span></>,
                             <>{when(r.when)} · {waited(r.requestedAt)}{r.coachOkName ? ` · ${r.coachOkName} accepted` : ''}</>,
                             <>
                               <button type="button" className="nb-btn" disabled={busy === r.id} onClick={() => void decide(r, 'rejected')}>Decline</button>
                               <button type="button" className={yes()} disabled={busy === r.id} onClick={() => void decide(r, 'approved')}>Confirm</button>
-                            </>))}
+                            </>))} />
                         </section>
                       )}
                       {data.cancels.length > 0 && (
-                        <section data-cancel-requests>
+                        <section data-cancel-requests data-ptd-sec="cancels">
                           <h3>Package cancel requests <span>{data.cancels.length}</span></h3>
-                          {data.cancels.map((r) => row(`c:${r.id}`, 'cancel', r.memberName, names[r.memberId]?.photo,
+                          <PagedRows rows={data.cancels.map((r) => row(`c:${r.id}`, 'cancel', r.memberName, names[r.memberId]?.photo,
                             <>{r.memberName} <span className="ptd-what">Wants to cancel a {r.months}-month package with {r.trainerName}</span></>,
                             <>{r.reason}{r.note ? `: ${r.note}` : ''} · {waited(r.createdAt)} · suggested refund {peso(r.quote ?? 0)}</>,
-                            <button type="button" className={yes()} onClick={() => setDeciding(r)} data-cancel-review>Review</button>))}
+                            <button type="button" className={yes()} onClick={() => setDeciding(r)} data-cancel-review>Review</button>))} />
                         </section>
                       )}
                       {data.payments.length > 0 && (
-                        <section>
+                        <section data-ptd-sec="payments">
                           <h3>Package payments <span>{data.payments.length}</span></h3>
-                          {data.payments.map((r) => row(`p:${r.id}`, 'payment', name(r.member_id), names[r.member_id]?.photo,
+                          <PagedRows rows={data.payments.map((r) => row(`p:${r.id}`, 'payment', name(r.member_id), names[r.member_id]?.photo,
                             <>{name(r.member_id)} <span className="ptd-what">{r.months}-month package · {r.price != null ? peso(r.price) : 'no price'}</span></>,
                             <>With {name(r.trainer_id)} · {r.pay_reference ? `ref ${r.pay_reference}` : 'to pay at the desk'} · starts when confirmed</>,
                             <>
                               {r.pay_reference && <button type="button" className="nb-btn" disabled={busy === r.id} onClick={() => void confirmPay(r, false)}>Not found</button>}
                               <button type="button" className={yes()} disabled={busy === r.id} onClick={() => void confirmPay(r, true)}>{r.pay_reference ? 'Confirm payment' : 'Paid in cash'}</button>
-                            </>))}
+                            </>))} />
                         </section>
                       )}
                       {pauses && pauses.length > 0 && (
-                        <section data-coaching-pauses>
+                        <section data-coaching-pauses data-ptd-sec="pauses">
                           <h3>Coaching pauses <span>{pauses.length}</span></h3>
-                          {pauses.map((r) => row(`z:${r.id}`, 'pause', r.memberName, names[r.memberId]?.photo,
+                          <PagedRows rows={pauses.map((r) => row(`z:${r.id}`, 'pause', r.memberName, names[r.memberId]?.photo,
                             <>{r.memberName} <span className="ptd-what">Membership frozen: does coaching with {r.trainerName} pause too?</span></>,
                             <>Frozen since {new Date(`${r.frozenOn}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })} · waiting for {r.trainerName} · no answer by the time they are back keeps it running</>,
                             isOwner ? (<>
                               <button type="button" className="nb-btn" disabled={busy === r.id} onClick={() => void answerPause(r, false)} data-pause-keep>Keep running</button>
                               <button type="button" className={yes()} disabled={busy === r.id} onClick={() => void answerPause(r, true)} data-pause-yes>Pause too</button>
-                            </>) : null))}
+                            </>) : null))} />
                         </section>
                       )}
                       {data.asked.length > 0 && (
-                        <section>
+                        <section data-ptd-sec="asked">
                           <h3>Package asks <span>{data.asked.length}</span></h3>
-                          {data.asked.map((r) => row(`a:${r.id}`, 'asked', name(r.member_id), names[r.member_id]?.photo,
+                          <PagedRows rows={data.asked.map((r) => row(`a:${r.id}`, 'asked', name(r.member_id), names[r.member_id]?.photo,
                             <>{name(r.member_id)} <span className="ptd-what">Asked for a {r.months}-month package with {name(r.trainer_id)}</span></>,
                             <>{waited(r.created_at)} · {approval === 'desk' ? 'you decide'
                               : approval === 'coach_desk' ? (r.coach_ok_at ? `${name(r.trainer_id)} said yes: you confirm` : `waiting for ${name(r.trainer_id)} first`)
@@ -279,7 +288,7 @@ export default function PersonalTraining() {
                             ) : (<>
                               <button type="button" className="nb-btn" disabled={busy === r.id} onClick={() => void answerAsk(r, false)} data-ask-decline>Decline</button>
                               {deskMay(r) && <button type="button" className={yes()} disabled={busy === r.id} onClick={() => void answerAsk(r, true)} data-ask-confirm>Confirm</button>}
-                            </>)))}
+                            </>)))} />
                         </section>
                       )}
                     </div>
@@ -293,5 +302,26 @@ export default function PersonalTraining() {
       )}
       <PackageCancelDecision request={deciding} onClose={() => setDeciding(null)} onDone={() => { setDeciding(null); void load(); }} />
     </div>
+  );
+}
+
+const PER = 5;
+/** One group's rows a page at a time (owner, 2026-12-07), so a busy week never makes one group swallow the list. */
+function PagedRows({ rows }: { rows: React.ReactNode[] }) {
+  const [page, setPage] = useState(1);
+  const pages = Math.max(1, Math.ceil(rows.length / PER));
+  const at = Math.min(page, pages);
+  return (
+    <>
+      {rows.slice((at - 1) * PER, at * PER)}
+      {pages > 1 && (
+        <div className="ptd-pager" data-ptd-pager>
+          <span>{(at - 1) * PER + 1}–{Math.min(at * PER, rows.length)} of {rows.length}</span>
+          <button type="button" className="nb-btn" aria-label="Previous page" disabled={at === 1} onClick={() => setPage(at - 1)}><ChevronLeft size={14} /></button>
+          <span>Page {at} of {pages}</span>
+          <button type="button" className="nb-btn" aria-label="Next page" disabled={at === pages} onClick={() => setPage(at + 1)}><ChevronRight size={14} /></button>
+        </div>
+      )}
+    </>
   );
 }

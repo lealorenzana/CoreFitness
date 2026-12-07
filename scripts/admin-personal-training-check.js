@@ -135,6 +135,11 @@ async (page) => {
   await page.locator('[data-to-decide] [data-decide-row]').first().waitFor({ timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(600);
   for (const mode of ['dark', 'light']) { await page.emulateMedia({ colorScheme: mode }); await page.waitForTimeout(400); await page.screenshot({ path: `shots/admin-pt-decide-${mode}.png` }); }
+  for (const [sec, want] of [['payments', 'Confirm payment'], ['sessions', 'Confirm'], ['asked', 'See packages']]) {
+    await page.locator(`[data-point="${sec}"]`).click(); await page.waitForTimeout(300);
+    const pointed = await page.locator('.ptd-point').first().innerText().catch(() => '');
+    out.push(`the ${sec} figure points at its "${want}" button: ` + (pointed.trim() === want ? 'yes' : 'MISSING ' + pointed));
+  }
   await page.emulateMedia({ colorScheme: 'dark' });
   say('To decide: the figures on the left, one amber button for the first thing waiting, the rest plain', (await page.locator('[data-to-decide] .nb-btn.go').count()) === 1 && (await page.locator('[data-decide-figures] > .a-card').count()) === 4 && (await page.locator('[data-decide-figures] [data-fig-breakdown]').count()) === 1, 'amber + figures on the left');
   let t = await text();
