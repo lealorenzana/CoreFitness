@@ -28,6 +28,9 @@ export interface ReceiptDoc {
   footer: string[];
   /** The member's signature (0310): pad strokes as SVG path data, drawn in ink above the footer. */
   signature?: { width: number; height: number; paths: string[]; signedAt: string } | null;
+  /** A member's payment, where signing is optional: an unsigned one shows the space and says "Not signed yet",
+   *  as the member app does. Left out (shop, the gym's own bills) there is no signature space at all. */
+  signable?: boolean;
 }
 
 export const peso = (n: number) => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -163,6 +166,10 @@ export async function receiptPng(doc: ReceiptDoc): Promise<Blob> {
       }
       y += boxH + 18; rule();
       y += 22; text(`Signed ${new Date(sg.signedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`, PAD, 13, 500, '#374151');
+    } else if (doc.signable) {
+      y += 34; text('Customer signature', PAD, 13, 700, '#6B7280');
+      y += 70; text('Not signed yet', W / 2, 14, 500, '#9CA3AF', 'center');
+      y += 26; rule();
     }
     y += 26; rule(true);
     ctx.font = font(400, 14);

@@ -76,6 +76,7 @@ async (page) => {
   out.push('buttons reachable on a 640px-tall screen: ' + (btn && btn.y >= 0 && btn.y + btn.height <= 640 ? 'yes' : 'NO ' + JSON.stringify(btn)));
   const scrolls = await page.evaluate(() => { const s = document.querySelector('.receipt-sheet .overflow-y-auto'); return s ? s.scrollHeight > s.clientHeight : false; });
   out.push('a tall receipt scrolls inside: ' + (scrolls ? 'yes' : 'NO (fits, or cannot scroll)'));
+  out.push('an unsigned receipt keeps the signature space, saying so: ' + ((await page.locator('[data-receipt-unsigned]').count()) === 1 && /Not signed yet/.test(await paper.innerText()) ? 'yes' : 'NO'));
   await page.screenshot({ path: 'shots/admin-payment-receipt.png' });
   const dl = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.getByRole('button', { name: 'Download image' }).click()])
     .then(([d]) => d, async () => null);

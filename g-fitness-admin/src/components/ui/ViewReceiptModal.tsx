@@ -72,11 +72,12 @@ export default function ViewReceiptModal({ isOpen, onClose, payment }: ViewRecei
       { label: 'Received from', value: payment.memberName },
       { label: 'Member no.', value: payment.memberId.slice(0, 8).toUpperCase() },
       { label: 'For', value: `${payment.plan} membership` },
-      ...(until ? [{ label: 'Covers', value: `${longDay(paid)} – ${longDay(until)}` }] : []),
+      ...(until ? [{ label: 'Covers', value: `${longDay(paid)} to ${longDay(until)}` }] : []),
       { label: 'Paid by', value: METHOD[payment.method.toLowerCase()] ?? payment.method },
     ],
     total: payment.amount,
     signature,
+    signable: true,
     footer: [
       'Thank you for training with us.',
       gym?.phone ? `Questions about this receipt? Call ${gym.phone}.` : 'Questions about this receipt? Ask at the front desk.',

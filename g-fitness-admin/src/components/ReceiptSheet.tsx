@@ -80,6 +80,14 @@ export function ReceiptPaper({ doc }: { doc: ReceiptDoc }) {
           </p>
         </div>
       )}
+      {!doc.signature && doc.signable && (
+        <div style={{ marginTop: 16 }} data-receipt-unsigned>
+          <p style={{ margin: 0, fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', color: muted }}>CUSTOMER SIGNATURE</p>
+          <div style={{ height: 72, marginTop: 6, borderBottom: '1px solid #D1D5DB', display: 'grid', placeItems: 'center', color: '#9CA3AF', fontSize: 13 }}>
+            Not signed yet
+          </div>
+        </div>
+      )}
       <div style={{ borderTop: '1px dashed #D1D5DB', marginTop: 16, paddingTop: 12, textAlign: 'center', color: '#4B5563', fontSize: 13 }}>
         {doc.footer.map((f) => <p key={f} style={{ margin: '4px 0 0' }}>{f}</p>)}
       </div>
