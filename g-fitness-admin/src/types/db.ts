@@ -189,6 +189,7 @@ export interface ClassRow {
   /** 0317: the desk cancelled this date; the row stays so the timetable never makes it again. */
   cancelled_at?: string | null;
   cancel_reason?: string | null;
+  cancelled_by?: string | null;
 }
 
 export interface BookingRow {

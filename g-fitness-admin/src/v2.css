@@ -1418,3 +1418,10 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
   border: 1px dashed rgb(var(--hair-rgb, 255 255 255) / 0.18); border-left-width: 3px; color: var(--a-text2); }
 .att .a-ev.a-ev-off b { text-decoration: line-through; color: var(--a-text2); }
 .att .a-ev.a-ev-off small { color: var(--a-a300); }
+
+/* Month: a cancelled date stays, crossed out (0317). History's summary rows. */
+.att .mc-chip.off { background: transparent; border: 1px dashed rgb(var(--hair-rgb, 255 255 255) / 0.2); color: var(--a-text2); text-decoration: line-through; }
+.att .sc-sum { display: flex; flex-direction: column; margin: 0; }
+.att .sc-sum > div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--a-border); font-size: 12.5px; }
+.att .sc-sum dt { color: var(--a-text2); }
+.att .sc-sum dd { margin: 0; }

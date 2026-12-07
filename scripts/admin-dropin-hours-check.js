@@ -183,6 +183,21 @@ async (page) => {
   const cc = calls('cancel_class').at(-1)?.[1];
   say('...and sends cancel_class with that reason', cc?.p_class === 'cl-live' && cc?.p_reason === 'The coach is sick today', JSON.stringify(cc));
 
+  // History (owner, 2026-12-08): every class that ran or was cancelled, with the reason; a Cancelled filter; paged.
+  TABLES.classes.push({ ...cls0, id: 'cl-past', name: 'Morning Flow', scheduled_at: new Date(d.getTime() - 3 * 86400000).toISOString(), cancelled_at: null, cancel_reason: null });
+  await go('/schedule');
+  await page.locator('[data-view="history"]').click();
+  await page.waitForTimeout(1200);
+  say('History lists the class that ran and the cancelled one', (await page.locator('[data-history-row="ran"]').count()) === 1 && (await page.locator('[data-history-row="cancelled"]').count()) === 1);
+  say('...the cancelled one with its reason', /Coach is sick/.test(await page.locator('[data-history-row="cancelled"]').innerText()));
+  say('...but not a class still ahead', !/Evening HIIT/.test(await page.locator('[data-history]').innerText()));
+  await page.locator('[data-history] [data-chip="cancelled"]').click();
+  await page.waitForTimeout(300);
+  say('...Cancelled shows only cancelled dates', (await page.locator('[data-history-row]').count()) === 1 && (await page.locator('[data-history-row="cancelled"]').count()) === 1);
+  await page.screenshot({ path: 'shots/admin-class-history.png' });
+  await page.locator('[data-view="week"], .a-tabs button').first().click();
+  await page.waitForTimeout(300);
+
   say('no page errors', errs.length === 0, errs.join(' | '));
   return out.join(String.fromCharCode(10));
 }

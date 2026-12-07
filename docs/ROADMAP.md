@@ -13,6 +13,12 @@ cancelled date crossed out with its reason; every count, clash, Today's classes,
 class lists leave it out. Reads use `select('*')` and filter in the client, so the apps work before 0317 is pasted.
 Checks: `scripts/sql/cancel-class.mjs` (21) and `admin-dropin-hours-check.js` (the button, the reason, the RPC, the
 crossed-out date).
+**Class history (same day, owner):** the Schedule's **History** tab lists every class that ran or was cancelled in the
+last 30 days, 90 days or year, newest first, filtered All / Ran / Cancelled, paged by what fits (`loadClassHistory` in
+`scheduleService.ts`). A cancelled row shows the reason, who cancelled it, when, and how many members were told (their
+booking note starts `Class cancelled:`); a ran row shows bookings, and came / no-show only once someone marked them.
+The month view draws a cancelled date as a crossed-out chip. Personal training's **To decide** pages the whole list by
+what fits its box (one pager; a group's heading repeats on the page it carries over to), replacing the per-group pager.
 
 **Admin updates itself, 0314 (2026-12-07).** Migration `0314_admin_live_pulse.sql` is **live** (pasted and checked
 2026-12-07: the Lab owner and desk get answers, a Lab member gets none). One pulse for the whole admin app, `lib/live.ts`: while a page listens and the tab is visible,

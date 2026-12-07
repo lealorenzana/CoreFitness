@@ -208,6 +208,8 @@ export interface CalendarSession extends UpcomingSession {
   came: number | null;
   /** 0317: the reason the desk gave when it cancelled this date; null while it runs. */
   cancelled: string | null;
+  cancelledAt: string | null;
+  cancelledBy: string | null;
 }
 
 /**
@@ -256,6 +258,62 @@ export async function loadSessionsBetween(from: string, to: string): Promise<Cal
       dropIn: isDrop(c),
       came: isDrop(c) && counted ? cameById.get(c.id) ?? 0 : null,
       cancelled: c.cancelled_at ? c.cancel_reason ?? 'Cancelled' : null,
+      cancelledAt: c.cancelled_at ?? null,
+      cancelledBy: c.cancelled_by ?? null,
     }))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+/** One past class on the Schedule's History: what ran, who came, and what was cancelled and why (0317). */
+export interface ClassHistoryRow extends CalendarSession {
+  /** Bookings that were not cancelled; for a cancelled date, 0. */
+  bookedNow: number;
+  /** Marked came / no-show by the coach or the desk; null where nobody marked anyone. */
+  cameMarked: number | null;
+  noShows: number;
+  /** Members whose booking the cancel closed (their note starts "Class cancelled:"). */
+  told: number;
+  /** The name of whoever cancelled it; null when the row cannot be read. */
+  cancelledByName: string | null;
+}
+
+/**
+ * Every class between two local dates, newest first, with real counts from `bookings` (read in chunks, so a long
+ * range never makes one oversized URL). A count that could not be read is 0 here and the page says counts are
+ * from bookings; nothing is estimated.
+ */
+export async function loadClassHistory(from: string, to: string): Promise<ClassHistoryRow[]> {
+  const rows = await loadSessionsBetween(from, to);
+  const ids = rows.map((r) => r.id);
+  type B = { class_id: string; status: string; attended: string | null; cancellation_note: string | null };
+  const bookings: B[] = [];
+  for (let i = 0; i < ids.length; i += 120) {
+    const { data, error } = await supabase.from('bookings').select('class_id, status, attended, cancellation_note').in('class_id', ids.slice(i, i + 120));
+    if (error) throw error;
+    bookings.push(...((data ?? []) as B[]));
+  }
+  const byClass = new Map<string, B[]>();
+  for (const b of bookings) byClass.set(b.class_id, [...(byClass.get(b.class_id) ?? []), b]);
+  const who = [...new Set(rows.map((r) => r.cancelledBy).filter((x): x is string => !!x))];
+  const names = new Map<string, string>();
+  if (who.length) {
+    const { data } = await supabase.from('profiles').select('id, first_name, last_name').in('id', who);
+    for (const p of (data ?? []) as { id: string; first_name: string | null; last_name: string | null }[]) {
+      const n = [p.first_name, p.last_name].filter(Boolean).join(' ').trim();
+      if (n) names.set(p.id, n);
+    }
+  }
+  return rows.map((r) => {
+    const bs = byClass.get(r.id) ?? [];
+    const live = bs.filter((b) => b.status !== 'cancelled');
+    const marked = live.filter((b) => b.attended === 'came' || b.attended === 'no_show');
+    return {
+      ...r,
+      bookedNow: live.length,
+      cameMarked: marked.length ? marked.filter((b) => b.attended === 'came').length : null,
+      noShows: marked.filter((b) => b.attended === 'no_show').length,
+      told: bs.filter((b) => b.status === 'cancelled' && (b.cancellation_note ?? '').startsWith('Class cancelled:')).length,
+      cancelledByName: r.cancelledBy ? names.get(r.cancelledBy) ?? null : null,
+    };
+  }).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
 }

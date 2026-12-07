@@ -12,11 +12,11 @@ import Popover from '../components/ui/Popover';
 import DetailSheet from '../components/ui/DetailSheet';
 import TimePicker from '../components/ui/TimePicker';
 import DatePicker from '../components/ui/DatePicker';
-import { RdSelect, RdButton, RdField, Initials } from '../components/ui/rd';
+import { RdSelect, RdButton, RdField, Initials, FilterChips } from '../components/ui/rd';
 import { RD_INPUT, RD_INPUT_STYLE } from '../components/ui/rdTokens';
 import {
   Plus, Trash2, RefreshCw, RotateCcw, AlertTriangle, CalendarDays, Clock, Users, Search, ChevronLeft, ChevronRight,
-  Download, Image as ImageIcon, FileDown, Pencil, UserPlus, MessageSquare, Repeat, CalendarRange, X, Info, ClockAlert, Dumbbell, XCircle,
+  Download, Image as ImageIcon, FileDown, Pencil, UserPlus, MessageSquare, Repeat, CalendarRange, X, Info, ClockAlert, Dumbbell, XCircle, History as HistoryIcon,
 } from 'lucide-react';
 import { showToast } from '../utils/toast';
 import { recordReason, REASON_FIELD } from '../lib/api/reasons';
@@ -35,11 +35,13 @@ import { deskBookClass, listClassRoster } from '../lib/api/bookings';
 import { notifyUser } from '../lib/api/notify';
 import { getGymSettings } from '../lib/api/settings';
 import {
-  findConflicts, findOutOfHours, conflictedIds, hoursOverlap, loadSessionsBetween,
-  type Conflict, type CalendarSession,
+  findConflicts, findOutOfHours, conflictedIds, hoursOverlap, loadSessionsBetween, loadClassHistory,
+  type Conflict, type CalendarSession, type ClassHistoryRow,
 } from '../services/scheduleService';
 import type { ClassLevel } from '../types/db';
-import { Av } from './attendance/parts';
+import { Av, Pager } from './attendance/parts';
+import { useFitRows } from '../hooks/useFitRows';
+import { usePaged } from '../hooks/usePaged';
 import { createPortal } from 'react-dom';
 import GymMascot from '../components/ui/GymMascot';
 import './attendance/att.css';
@@ -115,7 +117,7 @@ const weekStartOf = (key: string) => { const [y, m, d] = key.split('-').map(Numb
 const dowOf = (key: string) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
 const fmtDay = (key: string, opts: Intl.DateTimeFormatOptions) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-PH', opts); };
 
-type View = 'week' | 'day' | 'month' | 'plan' | 'hours';
+type View = 'week' | 'day' | 'month' | 'plan' | 'hours' | 'history';
 
 /** Side-by-side lanes for classes that overlap on one day. */
 function lanes(items: CalendarSession[]): Map<string, { lane: number; of: number }> {
@@ -252,6 +254,32 @@ export default function Schedule() {
 
   // The week on screen, the day, and that day's month — read when they change.
   const [tick, setTick] = useState(0);
+  // History (0317, owner 2026-12-08): every class that ran or was cancelled, newest first. `rows` null = it failed.
+  const [histDays, setHistDays] = useState<'30' | '90' | '365'>('30');
+  const [histKind, setHistKind] = useState<'all' | 'ran' | 'cancelled'>('all');
+  const [hist, setHist] = useState<{ key: string; rows: ClassHistoryRow[] | null } | null>(null);
+  const histKey = `${histDays}:${tick}`;
+  useEffect(() => {
+    if (view !== 'history') return;
+    let on = true;
+    void (async () => {
+      const rows = await loadClassHistory(addDays(today, -Number(histDays)), addDays(today, WEEKS_AHEAD * 7)).catch(() => null);
+      if (on) setHist({ key: histKey, rows });
+    })();
+    return () => { on = false; };
+  }, [view, histKey, histDays, today]);
+  const histView = useMemo(() => {
+    const rows = hist?.key === histKey ? hist.rows : undefined;
+    const past = (rows ?? []).filter((r) => !!r.cancelled || new Date(r.startsAt).getTime() < nowMs);
+    const ran = past.filter((r) => !r.cancelled);
+    const off = past.filter((r) => !!r.cancelled);
+    const shown = histKind === 'ran' ? ran : histKind === 'cancelled' ? off : past;
+    const told = off.reduce((n, r) => n + r.told, 0);
+    return { rows, past, ran, off, shown, told };
+  }, [hist, histKey, nowMs, histKind]);
+  // The table pages by what fits its box, like Bookings (owner, 2026-12-08: the history pages, never one long scroll).
+  const { ref: histFit, perPage: histPer } = useFitRows(10);
+  const histPaged = usePaged(histView.shown, histPer);
   const reloadDated = () => setTick((t) => t + 1);
   useEffect(() => {
     if (loading) return;
@@ -679,6 +707,7 @@ export default function Schedule() {
           <button type="button" className={view === 'week' || view === 'day' || view === 'month' ? 'on' : ''} onClick={() => setView('week')}><CalendarDays size={14} />Calendar</button>
           <button type="button" className={view === 'plan' ? 'on' : ''} onClick={() => setView('plan')} data-view="plan"><Repeat size={14} />Weekly timetable <em>{activeCount}</em></button>
           <button type="button" className={view === 'hours' ? 'on' : ''} onClick={() => setView('hours')} data-view="hours"><Clock size={14} />Coach hours</button>
+          <button type="button" className={view === 'history' ? 'on' : ''} onClick={() => setView('history')} data-view="history"><HistoryIcon size={14} />History</button>
         </nav>
         <button type="button" className="a-btn" onClick={(e) => setExportAnchor(e.currentTarget)}><Download size={15} />Export</button>
         <button type="button" className="a-btn ghost" onClick={() => void load(true)} disabled={loading} data-tip="Make any missing sessions from the timetable" aria-label="Refresh"><RefreshCw size={15} /></button>
@@ -803,10 +832,10 @@ export default function Schedule() {
               const lead = (dowOf(first) + 6) % 7; // Monday first
               const start = addDays(first, -lead);
               const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i));
-              type Chip = { key: string; at: string; label: string; c: number; kind: 'class' | 'pt' };
+              type Chip = { key: string; at: string; label: string; c: number; kind: 'class' | 'pt' | 'off' };
               const chipsOf = (k: string): Chip[] => [
                 ...monthSessions.filter(passes).filter((x) => localDateKey(x.startsAt) === k)
-                  .map((x) => ({ key: x.id, at: x.startsAt, label: x.name, c: colourOf(x.trainerId), kind: 'class' as const })),
+                  .map((x) => ({ key: x.id, at: x.startsAt, label: x.name, c: colourOf(x.trainerId), kind: x.cancelled ? 'off' as const : 'class' as const })),
                 ...allPts.filter((x) => localDateKey(x.starts_at) === k && (coach === 'all' || x.trainer_id === coach))
                   .map((x) => ({ key: x.id, at: x.starts_at, label: `1-on-1 · ${memberName(x.member_id).split(' ')[0]}`, c: colourOf(x.trainer_id), kind: 'pt' as const })),
               ].sort((a, b) => a.at.localeCompare(b.at));
@@ -825,7 +854,7 @@ export default function Schedule() {
                           <span className="d">{Number(k.slice(8))}</span>
                           <span className="chips">
                             {chips.slice(0, more ? 2 : 3).map((x) => (
-                              <span key={x.key} className={`mc-chip ${x.kind}`} style={{ ['--cc' as string]: CC[x.c] }}>{timeOf(x.at)} {x.label}</span>
+                              <span key={x.key} className={`mc-chip ${x.kind}`} style={{ ['--cc' as string]: CC[x.c] }} data-month-off={x.kind === 'off' || undefined}>{timeOf(x.at)} {x.label}{x.kind === 'off' ? ' (cancelled)' : ''}</span>
                             ))}
                             {more > 0 && <span className="mc-more">+{more} more</span>}
                           </span>
@@ -973,7 +1002,79 @@ export default function Schedule() {
             {conflicts.length > 0 && <div className="a-hint" style={{ marginTop: 12, borderColor: '#5a4512' }}><AlertTriangle size={15} /><span>{conflicts.map((c) => c.message).join(' ')}</span></div>}
           </div>
         </div>
-      ) : (
+      ) : view === 'history' ? (() => {
+        const { rows, past, ran, off, shown, told } = histView;
+        const when = (iso: string) => new Date(iso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        return (
+          <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0,1fr) 300px', flex: 1 }} data-history>
+            <div className="a-card">
+              <div className="a-ct" style={{ flexWrap: 'wrap', gap: 10 }}>
+                <h3><HistoryIcon size={16} />Class history</h3>
+                <FilterChips compact value={histKind} onChange={(k) => { setHistKind(k); histPaged.setPage(1); }} items={[
+                  { key: 'all', label: 'All', count: past.length },
+                  { key: 'ran', label: 'Ran', count: ran.length },
+                  { key: 'cancelled', label: 'Cancelled', count: off.length },
+                ]} />
+                <span style={{ marginLeft: 'auto' }} data-history-range>
+                  <RdSelect label="How far back" value={histDays} onChange={(v) => { setHistDays(v as '30' | '90' | '365'); histPaged.setPage(1); }}>
+                    <option value="30">Last 30 days</option>
+                    <option value="90">Last 90 days</option>
+                    <option value="365">Last year</option>
+                  </RdSelect>
+                </span>
+              </div>
+              <div ref={histFit} className="a-scroll grow" style={{ flex: 1 }} data-history-table>
+                {rows === undefined ? <SkelRows label="Loading the history…" /> : rows === null ? (
+                  <p className="a-sub" data-history-failed>The class history could not be read. Refresh to try again.</p>
+                ) : shown.length === 0 ? (
+                  <p className="a-sub" data-history-empty>{histKind === 'cancelled' ? 'No class was cancelled in this time.' : histKind === 'ran' ? 'No class ran in this time.' : 'No classes in this time.'}</p>
+                ) : (
+                  <table className="a-table">
+                    <thead><tr><th>Date</th><th>Class</th><th>Coach</th><th>Members</th><th>What happened</th></tr></thead>
+                    <tbody>
+                      {histPaged.visible.map((r) => (
+                        <tr key={r.id} data-history-row={r.cancelled ? 'cancelled' : 'ran'}>
+                          <td className="whitespace-nowrap"><b>{fmtDay(localDateKey(r.startsAt), { weekday: 'short', month: 'short', day: 'numeric' })}</b>
+                            <div className="a-sub">{timeOf(r.startsAt)} · {r.durationMinutes} min</div></td>
+                          <td><b style={r.cancelled ? { textDecoration: 'line-through' } : undefined}>{r.name}</b>
+                            <div className="a-sub">{r.dropIn ? 'Drop-in' : r.templateId ? 'Weekly class' : 'One-off class'}{r.location ? ` · ${r.location}` : ''}</div></td>
+                          <td><span className="sc-dot" style={{ background: CC[colourOf(r.trainerId)] }} />{trainerName(r.trainerId)}</td>
+                          <td className="whitespace-nowrap">{r.cancelled
+                            ? <>{r.told} told</>
+                            : r.dropIn
+                              ? <>{r.came == null ? 'Not counted' : `${r.came} came`}</>
+                              : <>{r.bookedNow} booked{r.cameMarked != null && <div className="a-sub">{r.cameMarked} came{r.noShows ? ` · ${r.noShows} no-show` : ''}</div>}</>}</td>
+                          <td>{r.cancelled ? (
+                            <><span className="a-pill a">Cancelled</span> <span data-history-reason>{r.cancelled}</span>
+                              <div className="a-sub">{r.cancelledByName ? `by ${r.cancelledByName}` : 'by the desk'}{r.cancelledAt ? ` · ${when(r.cancelledAt)}` : ''}</div></>
+                          ) : <span className="a-pill">Ran</span>}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+              {shown.length > 0 && (
+                <div className="a-sub" style={{ paddingTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} data-history-footer>
+                  <span>{(histPaged.page - 1) * histPaged.perPage + 1}–{Math.min(histPaged.total, histPaged.page * histPaged.perPage)} of {histPaged.total}</span>
+                  <Pager page={histPaged.page} pages={histPaged.totalPages} onPage={histPaged.setPage} />
+                </div>
+              )}
+            </div>
+            <div className="a-scroll" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="a-card" style={{ flexShrink: 0 }} data-history-summary>
+                <div className="a-ct"><h3><Info size={16} />{histDays === '365' ? 'The last year' : `The last ${histDays} days`}</h3></div>
+                <dl className="sc-sum">
+                  <div><dt>Classes that ran</dt><dd><b>{ran.length}</b></dd></div>
+                  <div><dt>Cancelled</dt><dd><b>{off.length}</b></dd></div>
+                  <div><dt>Members told of a cancel</dt><dd><b>{told}</b></dd></div>
+                </dl>
+                <p className="a-sub" style={{ lineHeight: 1.55, marginTop: 10 }}>A cancelled date stays here with its reason, who cancelled it and when. A date cancelled ahead of time shows from the moment it is cancelled. Members counts come from the bookings: came and no-show only once the coach or the desk marked them.</p>
+              </div>
+            </div>
+          </div>
+        );
+      })() : (
         <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0,1fr) 340px', flex: 1 }} data-hours>
           <div className="a-card">
             <div className="a-ct"><h3><Clock size={16} />When members can book 1-on-1</h3><small>each coach's own hours</small></div>
