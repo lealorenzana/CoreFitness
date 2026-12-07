@@ -4,13 +4,12 @@ import {
   Plus, Gift, Check, X, AlertTriangle, Clock, History, Coins, Package, HandHeart, Pin, Pencil, Star, Eye, EyeOff,
   CalendarClock, Repeat, Sparkles, UserPlus, Copy, TrendingUp,
 } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams, useNavigate } from 'react-router-dom';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import DatePicker from '../components/ui/DatePicker';
 import PhotoPicker from '../components/ui/PhotoPicker';
 import EarningRules from '../components/rewards/EarningRules';
-import ReferralsSection from '../components/ReferralsSection';
 import {
   RdHeader, RdCard, StatTile, PageTabs, FilterChips, SearchField, RdSelect, RdButton, Pill, DotMenu, EmptyBlock,
   TableFooter, Initials, RdField, FitBody,
@@ -107,6 +106,7 @@ const MUTED = 'var(--color-text-muted)';
 const LINE = '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.06)';
 
 type CatalogueFilter = 'all' | 'live' | 'hidden' | 'out' | 'featured';
+// Referrals live on their own page (owner, 2026-12-08): the tab is a link to /referrals, and an old ?tab=referrals goes there.
 type Tab = 'requests' | 'catalogue' | 'earning' | 'referrals' | 'history';
 const TAB_KEYS: Tab[] = ['requests', 'catalogue', 'earning', 'referrals', 'history'];
 
@@ -295,7 +295,8 @@ export default function Rewards() {
   // One section at a time; the tab lives in the address, so a link or a reload lands where you were.
   const [params, setParams] = useSearchParams();
   const tab = (TAB_KEYS.includes(params.get('tab') as Tab) ? params.get('tab') : 'requests') as Tab;
-  const setTab = (t: Tab) => setParams((prev) => { const n = new URLSearchParams(prev); n.set('tab', t); return n; }, { replace: true });
+  const navigate = useNavigate();
+  const setTab = (t: Tab) => t === 'referrals' ? navigate('/referrals') : setParams((prev) => { const n = new URLSearchParams(prev); n.set('tab', t); return n; }, { replace: true });
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [queue, setQueue] = useState<Redemption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -624,7 +625,7 @@ export default function Rewards() {
       {/* How points are earned (0051's point_rules, 0159's two more) — admin-only by RLS. */}
       {tab === 'earning' && <EarningRules />}
       {/* Who brought whom (0125). */}
-      {tab === 'referrals' && <ReferralsSection />}
+      {tab === 'referrals' && <Navigate to="/referrals" replace />}
 
       {tab === 'history' && (
         <RdCard className="flex flex-col min-h-0 overflow-hidden rd-fit-fill" data-history>
