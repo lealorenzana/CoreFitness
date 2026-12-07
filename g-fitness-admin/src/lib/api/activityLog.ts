@@ -64,10 +64,8 @@ export interface ActivityQuery {
   before?: string;
   /** Substring match against the composed summary sentence. */
   search?: string;
-  /** Hide the rows 0037 reconstructed from pre-existing timestamps. */
-  liveOnly?: boolean;
-  /** Leave out automatic win-back sends — the log shows them as one summary (2026-10-12). */
-  excludeWinback?: boolean;
+  /** Only what the owner's team did by hand: an admin or the front desk (owner, 2026-12-08). */
+  teamOnly?: boolean;
   limit?: number;
   offset?: number;
 }
@@ -80,6 +78,8 @@ export interface ActivityPage {
 }
 
 const DEFAULT_LIMIT = 50;
+/** The roles whose actions the admin's Activity log shows. */
+export const TEAM_ROLES: UserRole[] = ['admin', 'staff'];
 
 export async function listActivity(q: ActivityQuery = {}): Promise<ActivityPage> {
   const limit = q.limit ?? DEFAULT_LIMIT;
@@ -107,8 +107,7 @@ export async function listActivity(q: ActivityQuery = {}): Promise<ActivityPage>
   if (q.actorRole) query = query.eq('actor_role', q.actorRole);
   if (q.from)      query = query.gte('occurred_at', q.from);
   if (q.before)    query = query.lt('occurred_at', q.before);
-  if (q.liveOnly)  query = query.eq('reconstructed', false);
-  if (q.excludeWinback) query = query.neq('action', 'winback.sent');
+  if (q.teamOnly)  query = query.in('actor_role', TEAM_ROLES);
   if (q.search?.trim()) {
     // `%` and `_` are wildcards in ilike; a member searching for "50%" must not
     // accidentally match everything.
@@ -119,28 +118,6 @@ export async function listActivity(q: ActivityQuery = {}): Promise<ActivityPage>
   const { data, error, count } = await query;
   if (error) throw error;
   return { rows: data ?? [], total: count ?? null };
-}
-
-/**
- * The automatic win-back sends in a range, for the log's one summary line.
- *
- * They were folded into a line per day *on each page* — but the page was cut by
- * rows, so a day's 9 sends read "5 members" on one page and "4 members" on the
- * next, and a page of 8 rows showed two lines. They are read apart now, whole.
- */
-export async function listWinbacks(q: { from?: string; search?: string }): Promise<ActivityFeedRow[]> {
-  let query = supabase.from('activity_feed').select('*')
-    .eq('action', 'winback.sent')
-    .order('occurred_at', { ascending: false })
-    .limit(500);
-  if (q.from) query = query.gte('occurred_at', q.from);
-  if (q.search?.trim()) {
-    const safe = q.search.trim().replace(/[%_\\]/g, (c) => `\\${c}`);
-    query = query.ilike('summary', `%${safe}%`);
-  }
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []) as ActivityFeedRow[];
 }
 
 /** Everything that ever happened to one member — for their detail page. */
@@ -162,6 +139,7 @@ export async function listActivityActors(): Promise<Array<{ id: string; name: st
     .from('activity_feed')
     .select('actor_id, actor_name, actor_role')
     .not('actor_id', 'is', null)
+    .in('actor_role', TEAM_ROLES)
     .order('occurred_at', { ascending: false })
     .limit(1000);
   if (error) throw error;

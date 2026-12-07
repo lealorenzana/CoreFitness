@@ -29,15 +29,17 @@ async (page) => {
 
   const ROWS = [
     { id: 5, occurred_at: iso(0), action: 'shop.sale_voided', subject_type: 'shop_sale', summary: 'Voided a ₱150.00 sale: Rang up twice' },
-    { id: 4, occurred_at: iso(0), action: 'shop.sale', subject_type: 'shop_sale', summary: 'Sold ₱150.00 to Mara Cruz' },
-    { id: 3, occurred_at: iso(0), action: 'classwork.turned_in', subject_type: 'room_assignment', summary: 'Mara Cruz turned in "Leg day"' },
-    // One sweep's win-back sends: three members, once each (2026-10-10 — one line in the log, not twelve).
-    ...Array.from({ length: 3 }, (_, k) => ({ id: 100 + k, occurred_at: iso(0), action: 'winback.sent', subject_type: 'member',
-      summary: `Sent Member ${k + 1} a win-back message (no visit 14)` })),
-    { id: 2, occurred_at: iso(1), action: 'streak.milestone', subject_type: 'member', summary: 'Mara Cruz reached a 12-week streak' },
+    { id: 4, occurred_at: iso(0), action: 'shop.sale', subject_type: 'shop_sale', summary: 'Sold ₱150.00 to Mara Cruz', actor_role: 'staff', actor_name: 'Ben Desk' },
+    { id: 3, occurred_at: iso(0), action: 'classwork.posted', subject_type: 'room_assignment', summary: 'Posted "Leg day" to Mara Cruz' },
+    // Not the team's (owner, 2026-12-08): a member's own action, a sweep's automatic send and a system milestone.
+    { id: 7, occurred_at: iso(0), action: 'classwork.turned_in', subject_type: 'room_assignment', summary: 'Mara Cruz turned in "Arm day"', actor_role: 'member', actor_name: 'Mara Cruz' },
+    { id: 100, occurred_at: iso(0), action: 'winback.sent', subject_type: 'member', summary: 'Sent Member 1 a win-back message (no visit 14)', actor_id: null, actor_role: null, actor_name: null },
+    { id: 6, occurred_at: iso(1), action: 'streak.milestone', subject_type: 'member', summary: 'Mara Cruz reached a 12-week streak', actor_id: null, actor_role: null, actor_name: null },
+    { id: 2, occurred_at: iso(1), action: 'reward.adjusted', subject_type: 'member', summary: 'Gave Mara Cruz 50 points for the gym clean up' },
     { id: 1, occurred_at: iso(1), action: 'credential.verified', subject_type: 'trainer_credential', summary: "Verified Carlo Cruz's \"First Aid\"" },
   ].map((r) => ({ subject_id: null, detail: null, reconstructed: false, actor_id: 'u2', actor_role: 'admin', actor_name: 'Ana Lisa',
     actor_photo_url: null, member_id: null, member_name: null, ...r }));
+  const ROLES = [];
   const ASKED = [];
 
   await page.route(`**://${REF}.supabase.co/**`, async (route) => {
@@ -66,9 +68,10 @@ async (page) => {
       const or = u.searchParams.get('or');
       ASKED.push(or ?? '');
       const prefixes = or ? [...or.matchAll(/action\.ilike\.([a-z_.]+)%/g)].map((m) => m[1]) : null;
-      const act = u.searchParams.get('action');   // eq.winback.sent (the summary) / neq.winback.sent (the page)
-      const byAct = act === 'eq.winback.sent' ? ROWS.filter((r) => r.action === 'winback.sent')
-        : act === 'neq.winback.sent' ? ROWS.filter((r) => r.action !== 'winback.sent') : ROWS;
+      const role = u.searchParams.get('actor_role');   // in.(admin,staff): the team only
+      ROLES.push(role ?? '');
+      const inRoles = role && role.startsWith('in.(') ? role.slice(4, -1).split(',') : null;
+      const byAct = inRoles ? ROWS.filter((r) => inRoles.includes(r.actor_role)) : ROWS;
       const all = prefixes ? byAct.filter((r) => prefixes.some((p) => r.action.startsWith(p))) : byAct;
       // One page, as PostgREST answers range(): offset/limit honoured, the total in Content-Range.
       const off = Number(u.searchParams.get('offset') ?? 0);
@@ -97,26 +100,26 @@ async (page) => {
   // Under a full run the rows arrive in more than one paint; wait for the last
   // ones this reads rather than for the first.
   await page.getByText(/First Aid/).first().waitFor({ timeout: 10000 }).catch(() => {});
-  await page.locator('[data-winback-group]').first().waitFor({ timeout: 10000 }).catch(() => {});
   let t = await text();
-  out.push('the new events are listed: ' + (/Mara Cruz turned in "Leg day"/.test(t) && /12-week streak/.test(t) && /First Aid/.test(t) ? 'yes' : 'MISSING'));
-  out.push('a day’s win-back sends are one line: ' + ((await page.locator('[data-winback-group]').count()) === 1 && /Win-back messages sent to 3 members/.test(t) && !/Member 2 a win-back/.test(t) ? 'yes' : 'MISSING'));
-  await page.locator('[data-winback-group] button').click();
-  await page.waitForTimeout(300);
-  out.push('…that opens to who: ' + (/Sent Member 2 a win-back message/.test(await text()) ? 'yes' : 'MISSING'));
+  out.push('the team\'s actions are listed: ' + (/Posted "Leg day"/.test(t) && /50 points/.test(t) && /First Aid/.test(t) && /Ben Desk \(front desk\)/.test(t) ? 'yes' : 'MISSING'));
+  out.push('only an admin or the front desk, asked of the database: ' + (ROLES.length > 0 && ROLES.every((r) => r === 'in.(admin,staff)') ? 'yes' : 'MISSING ' + JSON.stringify(ROLES)));
+  out.push('members\' own actions, automatic sends and milestones stay out: ' + (!/Arm day/.test(t) && !/win-back/.test(t) && !/12-week streak/.test(t) ? 'yes' : 'MISSING'));
+  out.push('who did it is admins or front desk only: ' + ((await page.locator('[data-activity-filters] .grid button').allInnerTexts()).join('|') === 'Admins|Front desk' ? 'yes' : 'MISSING'));
+  const [lb, rb] = [await page.locator('[data-activity-list]').boundingBox(), await page.locator('[data-activity-filters]').boundingBox()];
+  out.push('the rail is as tall as the list: ' + (lb && rb && Math.abs(lb.y - rb.y) < 2 && Math.abs((lb.y + lb.height) - (rb.y + rb.height)) < 2 ? 'yes' : 'MISSING ' + JSON.stringify([lb, rb])));
   out.push('the new chips: ' + (['Shop', 'Coaching', 'Rewards & streaks', 'Team & settings'].every((c) => t.includes(c)) ? 'all four' : 'MISSING'));
 
   await page.getByRole('button', { name: 'Shop', exact: true }).click();
   await page.waitForTimeout(900);
   t = await text();
   out.push('Shop asks the database for shop.%: ' + (/action\.ilike\.shop\.%/.test(ASKED[ASKED.length - 1]) ? 'yes' : 'MISSING ' + ASKED[ASKED.length - 1]));
-  out.push('…and shows only the shop: ' + (/Sold ₱150\.00/.test(t) && /Rang up twice/.test(t) && !/Leg day/.test(t) && !/12-week streak/.test(t) ? 'yes' : 'MISSING'));
+  out.push('…and shows only the shop: ' + (/Sold ₱150\.00/.test(t) && /Rang up twice/.test(t) && !/Leg day/.test(t) && !/50 points/.test(t) ? 'yes' : 'MISSING'));
 
   await page.getByRole('button', { name: 'Coaching', exact: true }).click();
   await page.waitForTimeout(900);
   t = await text();
   out.push('Coaching shows the classwork: ' + (/Leg day/.test(t) && !/Sold ₱150/.test(t) ? 'yes' : 'MISSING'));
-  await page.getByText('Mara Cruz turned in "Leg day"').click();
+  await page.getByText('Posted "Leg day" to Mara Cruz').click();
   await page.waitForTimeout(800);
   out.push('a coaching row opens Rooms: ' + (new URL(page.url()).pathname === '/rooms' ? 'yes' : 'MISSING ' + page.url()));
   await page.goto('http://localhost:5174/activity', { waitUntil: 'domcontentloaded' });
@@ -124,7 +127,7 @@ async (page) => {
   await page.getByRole('button', { name: 'Rewards & streaks', exact: true }).click();
   await page.waitForTimeout(900);
   t = await text();
-  out.push('Rewards & streaks: ' + (/12-week streak/.test(t) && !/Leg day/.test(t) ? 'yes' : 'MISSING'));
+  out.push('Rewards & streaks: ' + (/50 points/.test(t) && !/Leg day/.test(t) ? 'yes' : 'MISSING'));
   await page.screenshot({ path: 'shots/admin-activity.png' });
 
   // The flicker the owner filmed (2026-10-12): every click flashed the skeleton
@@ -136,7 +139,7 @@ async (page) => {
     new MutationObserver(() => {
       if (document.querySelector('[data-activity-skeleton]')) window.__skeletons++;
       const list = document.querySelector('[data-activity-list]');
-      if (list && !list.querySelector('[data-activity-row], [data-winback-group], [data-rd-empty]')) window.__emptied++;
+      if (list && !list.querySelector('[data-activity-row], [data-rd-empty]')) window.__emptied++;
     }).observe(document.body, { childList: true, subtree: true });
   });
   const before = ASKED.length;
@@ -148,6 +151,6 @@ async (page) => {
   const flick = await page.evaluate(() => ({ skeletons: window.__skeletons, emptied: window.__emptied }));
   out.push('clicking filters never flashes the skeleton or empties the list: ' + (flick.skeletons === 0 && flick.emptied === 0 ? 'yes' : 'MISSING ' + JSON.stringify(flick)));
   const fetches = ASKED.length - before;
-  out.push('one fetch per click, no reload loop: ' + (fetches <= 8 ? `yes (${fetches} requests for 6 clicks, the win-back summary included)` : 'MISSING ' + fetches));
+  out.push('one fetch per click, no reload loop: ' + (fetches <= 8 ? `yes (${fetches} requests for 6 clicks)` : 'MISSING ' + fetches));
   return out.join(String.fromCharCode(10));
 }

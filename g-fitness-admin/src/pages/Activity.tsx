@@ -12,7 +12,7 @@ import {
 import { showErrorToast } from '../utils/toast';
 import { dateKey, addDays } from '../utils/dates';
 import {
-  listActivity, listActivityActors, listWinbacks, activityHref, groupForAction,
+  listActivity, listActivityActors, activityHref, groupForAction,
   type ActivityGroup, type ActivityQuery,
 } from '../lib/api/activityLog';
 import type { ActivityFeedRow, UserRole } from '../types/db';
@@ -24,6 +24,9 @@ import type { ActivityFeedRow, UserRole } from '../types/db';
  * from the member app and from Edge Functions, not just from this dashboard.
  * There is no way to edit or delete an entry — `activity_log` has a SELECT
  * policy and nothing else — which is what makes it worth reading.
+ *
+ * Since 2026-12-08 (owner) it shows only what an admin or the front desk did:
+ * members' own actions and the automatic sends are not the team's, so they stay out.
  *
  * Admin only, deliberately. Front-desk staff cannot see this page or the table
  * behind it: the point of the log is that the owner can review a shift.
@@ -79,10 +82,8 @@ const RANGES = [
 type RangeId = (typeof RANGES)[number]['id'];
 
 const ROLE_FILTERS: Array<{ id: UserRole; label: string }> = [
-  { id: 'member',  label: 'Members' },
-  { id: 'staff',   label: 'Front desk' },
   { id: 'admin',   label: 'Admins' },
-  { id: 'trainer', label: 'Trainers' },
+  { id: 'staff',   label: 'Front desk' },
 ];
 
 /**
@@ -123,7 +124,6 @@ export default function Activity() {
   const [actorId, setActorIdState] = useState<string>('');
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
-  const [liveOnly, setLiveOnlyState] = useState(false);
   const [rawPage, setPage] = useState(1);
 
   /**
@@ -195,7 +195,6 @@ export default function Activity() {
   const setRange    = (v: RangeId)              => { setRangeState(v);    setPage(1); };
   const setRole     = (v: UserRole | null)      => { setRoleState(v);     setPage(1); };
   const setActorId  = (v: string)               => { setActorIdState(v);  setPage(1); };
-  const setLiveOnly = (v: boolean)              => { setLiveOnlyState(v); setPage(1); };
 
   useEffect(() => {
     // Search resets the page when the debounce actually fires, not on keystroke
@@ -211,34 +210,24 @@ export default function Activity() {
       actorRole: role ?? undefined,
       actorId: actorId || undefined,
       search: debounced.trim() || undefined,
-      liveOnly: liveOnly || undefined,
-      excludeWinback: true,
+      teamOnly: true,
       // Local midnight, via the project's date helpers — never `toISOString()`,
       // which would put the boundary at 8am Manila and drop the morning's rows.
       from: days === null ? undefined : new Date(`${addDays(dateKey(new Date()), -days)}T00:00:00`).toISOString(),
       limit: pageSize,
       offset: (page - 1) * pageSize,
     };
-  }, [group, range, role, actorId, debounced, liveOnly, page, pageSize]);
+  }, [group, range, role, actorId, debounced, page, pageSize]);
 
-  /** The win-back sends in the range, whole (never cut by the page). */
-  const [winbacks, setWinbacks] = useState<ActivityFeedRow[]>([]);
   /** Set once the first page has arrived: later loads keep the rows on screen, dimmed. */
   const [loadedOnce, setLoadedOnce] = useState(false);
-  const showWinbacks = (group === null || group === 'engagement') && role === null && actorId === '';
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [res, wb] = await Promise.all([
-        listActivity(query),
-        showWinbacks && query.offset === 0
-          ? listWinbacks({ from: query.from, search: query.search }).catch(() => [] as ActivityFeedRow[])
-          : Promise.resolve([] as ActivityFeedRow[]),
-      ]);
+      const res = await listActivity(query);
       setRows(res.rows);
       setTotal(res.total);
-      setWinbacks(wb);
       setLoadedOnce(true);
       setUnavailable(false);
     } catch (err) {
@@ -249,7 +238,7 @@ export default function Activity() {
     } finally {
       setLoading(false);
     }
-  }, [query, showWinbacks]);
+  }, [query]);
 
   // `load` sets a loading flag before awaiting, which is exactly what the
   // skeleton needs and exactly what this rule flags. The rule is aimed at state
@@ -268,15 +257,10 @@ export default function Activity() {
   /**
    * Grouped by Manila calendar day, preserving the server's ordering.
    *
-   * A day's win-back sends are ONE line (2026-10-10). The sweep messages
-   * everyone it applies to at once, and a line per member made the log read
-   * as if the gym were messaging the same people every day — it was 64
-   * different members, once each.
-   */
+     */
   const days = useMemo(() => {
     const out: Array<{ key: string; label: string; items: ActivityFeedRow[] }> = [];
     for (const row of rows) {
-      if (row.action === 'winback.sent') continue;   // shown once, whole, in the summary
       const d = new Date(row.occurred_at);
       const key = dateKey(d);
       let last = out[out.length - 1];
@@ -285,25 +269,10 @@ export default function Activity() {
     }
     return out;
   }, [rows]);
-  /** The range's win-back sends by Manila day — one summary, never split by a page. */
-  const winbackDays = useMemo(() => {
-    const out: Array<{ key: string; label: string; items: ActivityFeedRow[] }> = [];
-    for (const w of winbacks) {
-      const d = new Date(w.occurred_at);
-      const key = dateKey(d);
-      let last = out[out.length - 1];
-      if (last?.key !== key) { last = { key, label: dayFmt.format(d), items: [] }; out.push(last); }
-      last.items.push(w);
-    }
-    return out;
-  }, [winbacks]);
-  const [openWinback, setOpenWinback] = useState(false);
-  const winbackShown = showWinbacks && page === 1 && winbacks.length > 0;
-
-  const filtersActive = group !== null || role !== null || actorId !== '' || debounced !== '' || liveOnly;
+  const filtersActive = group !== null || role !== null || actorId !== '' || debounced !== '';
 
   const clearFilters = () => {
-    setGroup(null); setRole(null); setActorId(''); setSearch(''); setLiveOnly(false);
+    setGroup(null); setRole(null); setActorId(''); setSearch('');
   };
 
   /** One rail filter: a full-width row, raised when on (Design V2: flat, the kit's chosen look). */
@@ -314,7 +283,7 @@ export default function Activity() {
   });
 
   const rail = (
-    <RdCard className="p-3" data-activity-filters>
+    <RdCard className="p-3 flex-1" data-activity-filters>
       <p className="text-[12.5px] font-semibold px-2 pt-1 pb-1.5" style={{ color: TEXT_MUTED }}>What happened</p>
       <div className="flex flex-col gap-0.5">
         <button type="button" onClick={() => setGroup(null)} className="h-8 px-2.5 rounded-lg text-[13.5px] font-medium flex items-center gap-2.5 text-left" style={railBtn(group === null)}>
@@ -336,13 +305,6 @@ export default function Activity() {
           </button>
         ))}
       </div>
-      <div className="mt-2.5 pt-2.5" style={{ borderTop: `1px solid ${LINE}` }}>
-        <button type="button" onClick={() => setLiveOnly(!liveOnly)} aria-pressed={liveOnly}
-          className="w-full h-8 px-2.5 rounded-lg text-[13.5px] font-medium text-left" style={railBtn(liveOnly)}
-          data-tip="Hide entries reconstructed from data that predates the log">
-          Recorded live only
-        </button>
-      </div>
     </RdCard>
   );
 
@@ -350,7 +312,7 @@ export default function Activity() {
   return (
     <div className="rd-fit" data-activity>
       <RdHeader title="Activity log"
-        subtitle="Every change to a booking, payment, check-in, membership, account, plan or class: recorded by the database itself." />
+        subtitle="What the owner and the front desk did: every edit, delete, approval and cancel, recorded by the database itself." />
 
       {unavailable ? (
         <RdCard className="rd-fit-fill">
@@ -388,7 +350,7 @@ export default function Activity() {
                   <div key={i} className="h-12 rounded-lg animate-pulse" style={{ background: 'rgba(255,255,255,0.04)' }} />
                 ))}
               </div>
-            ) : days.length === 0 && !winbackShown ? (
+            ) : days.length === 0 ? (
               <EmptyBlock compact icon={History}
                 title={filtersActive || range !== 'all' ? 'Nothing recorded that matches these filters' : 'Nothing recorded yet'}
                 action={(filtersActive || range !== 'all')
@@ -396,36 +358,6 @@ export default function Activity() {
                   : undefined} />
             ) : (
                 <div className="space-y-3 pb-2 transition-opacity duration-150" style={{ opacity: loading ? 0.55 : 1 }}>
-                  {/* The automatic win-back sends, once for the whole range — they used to be
-                      folded per page, so one day read "5 members" here and "4" on the next page. */}
-                  {winbackShown && (
-                    <div data-winback-group className="mt-3 rounded-xl p-3" style={{ border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.14)' }}>
-                      <button type="button" className="flex items-start gap-3 w-full text-left" onClick={() => setOpenWinback(!openWinback)} aria-expanded={openWinback}>
-                        <IconTile icon={History} size={32} />
-                        <span className="flex-1 min-w-0">
-                          <span className="block text-[14px] text-white">
-                            Win-back messages sent to {winbacks.length} {winbacks.length === 1 ? 'member' : 'members'}
-                          </span>
-                          <span className="block text-[12px] mt-0.5" style={{ color: TEXT_MUTED }}>
-                            Automatic, at most one a member a month: {winbackDays.map((d) => `${d.label.split(',')[0]}: ${d.items.length}`).join(', ')}: {openWinback ? 'hide who' : 'show who'}
-                          </span>
-                        </span>
-                        <ChevronRight size={16} className="mt-2 transition-transform" style={{ color: TEXT_MUTED, transform: openWinback ? 'rotate(90deg)' : undefined }} />
-                      </button>
-                      {openWinback && (
-                        <div className="mt-2 ml-11 space-y-2 max-h-[220px] overflow-y-auto">
-                          {winbackDays.map((d) => (
-                            <div key={d.key}>
-                              <p className="text-[12px] font-semibold" style={{ color: TEXT_MUTED }}>{d.label}</p>
-                              <ul className="mt-1 space-y-0.5">
-                                {d.items.map((w) => <li key={w.id} className="text-[12.5px]" style={{ color: TEXT_SECOND }}>{w.summary}</li>)}
-                              </ul>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
                   {days.map((day) => (
                     <div key={day.key}>
                       <p data-activity-day className="text-[12.5px] font-semibold py-2 sticky top-0 z-10"
@@ -453,19 +385,19 @@ export default function Activity() {
                               <p className="text-[14px] text-white truncate">{row.summary}</p>
                               <div className="flex items-center gap-2 mt-0.5 flex-wrap text-[12px]" style={{ color: TEXT_MUTED }}>
                                 <span className="tabular-nums">{timeFmt.format(new Date(row.occurred_at))}</span>
-                                <span>—</span>
+                                <span>·</span>
                                 <span>{verbOf(row.action)}</span>
-                                {/* Actor, only when known — "System" would be a guess about who acted. */}
+                                {/* Actor, only when known: "System" would be a guess about who acted. */}
                                 {row.actor_name ? (
                                   <span className="flex items-center gap-1.5">
-                                    <span>—</span>
+                                    <span>·</span>
                                     <Avatar name={row.actor_name} photoUrl={row.actor_photo_url} size={16} />
                                     <span style={{ color: TEXT_SECOND }}>
                                       {row.actor_name}
                                       {row.actor_role && <span style={{ color: TEXT_MUTED }}> ({row.actor_role === 'staff' ? 'front desk' : row.actor_role})</span>}
                                     </span>
                                   </span>
-                                ) : row.reconstructed ? null : <><span>—</span><span>actor unknown</span></>}
+                                ) : row.reconstructed ? null : <><span>·</span><span>actor unknown</span></>}
                                 {row.reconstructed && (
                                   <span className="px-1.5 rounded" style={{ border: `1px solid ${LINE}` }}
                                     data-tip="Reconstructed from timestamps that predate the log. The time is real; the actor was not recorded at the time.">
