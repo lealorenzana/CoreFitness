@@ -626,7 +626,7 @@ export default function Members() {
                   <div className="a-sub truncate">&ldquo;{r.reason}&rdquo;{r.expiryDate ? ` · term ends ${r.expiryDate}` : ''} · {r.kind === 'freeze' ? 'freezing' : 'cancelling'} them closes the request</div>
                 </div>
                 {more > 0 && <button type="button" className="a-btn ghost sm" style={{ color: 'var(--a-a300)' }} onClick={() => setRequestsOpen(true)} data-see-all-requests>See all {more + 1}</button>}
-                <button type="button" className="a-btn soft sm" onClick={() => setViewingId(r.memberId)}>Open</button>
+                <button type="button" className="a-btn soft sm" onClick={() => { setRequestsOpen(false); setViewingId(r.memberId); }} data-tip={`Open ${r.memberName} to ${r.kind === 'freeze' ? 'freeze' : 'cancel'} their plan`}>Open</button>
                 <button type="button" className="a-btn ghost sm" onClick={() => { setDecliningId(r.id); setDeclineWhy(''); }}>Turn down</button>
               </div>
               {decliningId === r.id && (
