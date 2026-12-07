@@ -183,7 +183,7 @@ export default function WalkIns() {
   };
   const packAll = guest ? packMatch('') : packMatch(name || phone);
   const picked = guest ? packAll.find((g) => g.id === guest.id) : undefined;
-  const packRow = [...(picked ? [picked] : []), ...packAll.filter((g) => g !== picked)].slice(0, 4);
+  const packRow = [...(picked ? [picked] : []), ...packAll.filter((g) => g !== picked)].slice(0, 8);
   const sold = (k: Kind) => live.filter((v) => v.kind === k).length;
   /** What a guest has paid in walk-ins over 30 days, when they are among the regulars (0200's frequent_guests). */
   const spentOf = (id: string) => regulars?.find((g) => g.guest_id === id)?.spent ?? null;
@@ -204,7 +204,7 @@ export default function WalkIns() {
           one Record button that says what it will do), today's walk-ins under it; the drawer, pack visits left and the
           guests who could join on the rail. */}
       <div className="a-v2" data-att-v2>
-        <div className="a-v2-main">
+        <div className="a-v2-main wb-cols">
         {prices === undefined ? <div className="a-card" aria-busy="true" style={{ display: 'grid', gap: 12, flex: 'none' }}><Skel w={140} h={14} /><Skel w="100%" h={40} /><Skel w="100%" h={40} /><Skel w="45%" h={36} /></div>
           : !canSell ? (
             <div className="a-card" style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 10, flex: 'none', padding: 28 }}>
@@ -238,7 +238,7 @@ export default function WalkIns() {
               {/* 2 · What: the gym's prices are on the tiles; a guest with pack visits sees that first. */}
               <div>
                 <div className="wb-lbl"><span className="k">2</span>What are they paying for?</div>
-                <div className="a-grid" style={{ gridTemplateColumns: 'repeat(4,minmax(0,1fr))' }}>
+                <div className="a-grid wb-opts">
                   {guest && guest.visits_left > 0 && (
                     <Option amber on={chosen === 'pack_visit'} title="Use a pack visit" price={`${guest.visits_left} left → ${guest.visits_left - 1}`} sub="nothing to pay" onClick={() => setKind('pack_visit')} />
                   )}
@@ -287,34 +287,18 @@ export default function WalkIns() {
               <div className="a-scroll" style={{ flex: '1 1 0' }} data-walkin-list>
                 {visits.map((v) => (
                   <div key={v.id} className={`a-row wb-row ${v.voided ? 'void' : ''}`}>
-                    <span className="wb-time">{clock(v.visited_at)}</span>
                     <Av name={v.name} small />
-                    <div className="t"><b>{v.name}</b>{v.voided && <small>Voided</small>}</div>
-                    <span className="wb-what">{KIND[v.kind]}{v.kind === 'pack_visit' && v.visits_left ? ` (${v.visits_left} left)` : ''}</span>
-                    <span className="wb-how">{v.amount > 0 ? (v.method === 'online' ? 'Online' : 'Cash') : 'From a pack'}</span>
+                    <div className="t"><b>{v.name}</b>
+                      <small><span className="wb-time">{clock(v.visited_at)}</span> · <span className="wb-what">{KIND[v.kind]}{v.kind === 'pack_visit' && v.visits_left ? ` (${v.visits_left} left)` : ''}</span> · <span className="wb-how">{v.amount > 0 ? (v.method === 'online' ? 'Online' : 'Cash') : 'From a pack'}</span>{v.voided && ' · Voided'}</small></div>
                     <span className="wb-amt">{peso(v.amount)}</span>
-                    <span className="wb-void">{!v.voided && <button type="button" className="a-btn ghost sm" disabled={busy} onClick={() => setToVoid({ id: v.id, name: v.name })}><Undo2 size={12} />Void</button>}</span>
+                    <span className="wb-void">{!v.voided && <button type="button" className="a-btn ghost sm" disabled={busy} onClick={() => setToVoid({ id: v.id, name: v.name })} aria-label="Void" data-tip={`Void ${v.name}'s walk-in`}><Undo2 size={13} /></button>}</span>
                   </div>
                 ))}
               </div>
             )}
             <div className="a-sub wb-foot"><span>Void a mistake before the drawer closes.</span><span>{peso(cash)} cash · {peso(online)} online</span></div>
           </div>
-        </div>
-
-        {/* ── The rail ── */}
-        <div className="a-v2-side" data-walkins-rail>
-          <div className="a-card" data-walkins-hero>
-            <div className="a-lbl">Today in the drawer</div>
-            <div className="a-num" style={{ fontSize: 32 }}>{peso(cash)}</div>
-            <div className="a-sub">{peso(cash)} cash in the drawer{online ? ` · ${peso(online)} online` : ''}</div>
-            <div className="wb-tri">
-              <div><b><CountUp value={sold('day')} /></b><span>Day passes</span></div>
-              <div><b><CountUp value={sold('pack5') + sold('pack10')} /></b><span>packs sold</span></div>
-              <div><b><CountUp value={sold('pack_visit')} /></b><span>pack visits</span></div>
-            </div>
-          </div>
-          {/* Guests with pack visits left (0219): the four who came last; the rest, searchable, beside the page. */}
+          {/* Guests with pack visits left (0219): the eight who came last (a column of its own since 2026-12-07); the rest, searchable, beside the page. */}
           <div className="a-card wb-railcard" data-pack-guests>
             <div className="a-ct"><h3>Pack visits left</h3><small>{packGuests.length} guest{packGuests.length === 1 ? '' : 's'}</small></div>
             <div className="a-scroll">
@@ -331,6 +315,20 @@ export default function WalkIns() {
                 <button type="button" className="a-link" style={{ color: 'var(--a-p300)', fontWeight: 600, padding: '8px 16px' }} onClick={() => setPackOpen(true)} data-pack-more>
                   See all {packGuests.length} →</button>
               )}
+            </div>
+          </div>
+        </div>
+
+        {/* ── The rail ── */}
+        <div className="a-v2-side" data-walkins-rail>
+          <div className="a-card" data-walkins-hero>
+            <div className="a-lbl">Today in the drawer</div>
+            <div className="a-num" style={{ fontSize: 32 }}>{peso(cash)}</div>
+            <div className="a-sub">{peso(cash)} cash in the drawer{online ? ` · ${peso(online)} online` : ''}</div>
+            <div className="wb-tri">
+              <div><b><CountUp value={sold('day')} /></b><span>Day passes</span></div>
+              <div><b><CountUp value={sold('pack5') + sold('pack10')} /></b><span>packs sold</span></div>
+              <div><b><CountUp value={sold('pack_visit')} /></b><span>pack visits</span></div>
             </div>
           </div>
           {regulars && (

@@ -933,3 +933,31 @@
 .att .a-figs3 [data-fig-today] .a-num { font-size: 40px; }
 .att .a-figs3 .a-num { font-size: 34px; }
 .att .a-figs3 .a-fig-row .a-trend, .att .a-figs3 .a-fig-row .a-trend .v2-spark { height: 44px; }
+
+/* Walk-ins in three columns (owner, 2026-12-07): the form, today's walk-ins, pack visits left; the rail keeps the drawer and the guests who could join. */
+.att[data-walkins] .wb-cols { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; }
+.att[data-walkins] .wb-cols > .a-card { min-height: 0; height: 100%; }
+.att[data-walkins] .wb-form { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.att[data-walkins] .wb-form .wb-lbl { flex-wrap: wrap; row-gap: 2px; }
+.att[data-walkins] .wb-form .wb-lbl .a-sub { flex-basis: 100%; padding-left: 26px; font-size: 11.5px; }
+.att[data-walkins] .wb-who { grid-template-columns: minmax(0, 1fr); }
+.att[data-walkins] .wb-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.att[data-walkins] .wb-opts .a-opt { padding: 9px 10px; }
+.att[data-walkins] .wb-opts .a-opt .price { font-size: 16px; }
+.att[data-walkins] .wb-last { flex-direction: column; align-items: stretch; margin-top: auto; }
+.att[data-walkins] .wb-last .wb-go { margin-left: 0; width: 100%; justify-content: center; height: 40px; }
+.att[data-walkins] .wb-row .t small { display: block; color: var(--a-text2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.att[data-walkins] .wb-row .t small .wb-what, .att[data-walkins] .wb-row .t small .wb-how { width: auto; font-size: inherit; }
+.att[data-walkins] .wb-time { width: 58px; }
+.att[data-walkins] .wb-amt { width: 64px; }
+.att[data-walkins] .wb-cols > [data-pack-guests], :root[data-mode="light"] .att[data-walkins] .wb-cols > [data-pack-guests] { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.att[data-walkins] .wb-cols > [data-pack-guests] > .a-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.att[data-walkins] [data-walkins-rail] > [data-regular-guests] { flex: 1 1 0; }
+.att[data-walkins] .wb-row { gap: 10px; }
+.att[data-walkins] .wb-row .t small .wb-time { width: auto; font-size: inherit; }
+.att[data-walkins] .wb-cols .wb-last { margin-top: 0; }
+.att[data-walkins] .wb-cols .wb-foot { flex-wrap: wrap; gap: 2px 12px; }
+.att[data-walkins] .wb-cols .wb-amt { width: auto; min-width: 44px; }
+.att[data-walkins] .wb-cols .wb-void { width: 32px; }
+.att[data-walkins] .wb-cols .wb-void .a-btn { width: 30px; padding: 0; justify-content: center; }
+.att[data-walkins] .wb-cols .wb-void .a-btn { height: 28px; }
