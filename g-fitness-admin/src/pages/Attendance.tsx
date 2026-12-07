@@ -520,6 +520,36 @@ Let ${member.profile.first_name} in anyway?`)) return;
               <div className="a-num"><CountUp value={weekIds.size} /></div>
               <div className="a-sub">{weekShare === null ? 'No active members yet' : `${activeCame} of ${activeMembers} active members came, ${weekShare}%`}</div>
             </button>
+            {/* ── At the door (owner, 2026-11-27; in the strip since 2026-12-07 so Plans ending soon gets the rail): one short row each, the same shape: what it is, what it did today, one button. ── */}
+            <div className="a-card a-doorcard" data-at-the-door>
+              <div className="a-lbl a-doorhead"><DoorOpen size={13} />At the door<span className="a-doorfoot"><PageGuide id="kiosk" label="How the kiosk works" /></span></div>
+              <div className="a-row" data-door-screen="kiosk">
+                <span className="a-ic"><Tablet size={15} /></span>
+                {/* What the kiosk did today, never a "Running" it cannot know. */}
+                <div className="t"><b>Kiosk</b><small className={`a-status ${kioskRows.length ? '' : 'off'}`} data-kiosk-status
+                  data-tip={`Members scan their own QR on a tablet by the door${door?.coachCheckin ? '. Coaches scan theirs too' : ''}.`}>
+                  {kioskRows.length ? `${kioskRows.length} today · last ${clock(lastKiosk!)}` : 'No scans yet'}</small></div>
+                <button type="button" className="a-btn sm" onClick={() => navigate('/kiosk')} aria-label="Open kiosk">Open</button>
+              </div>
+              <div className="a-row" data-door-screen="tv">
+                <span className="a-ic"><MonitorPlay size={15} /></span>
+                <div className="t"><b>Lobby TV</b><small>Classes, records and the gym goal</small></div>
+                <button type="button" className="a-btn sm" onClick={() => navigate('/tv')} aria-label="Open lobby TV">Open</button>
+              </div>
+              {door?.coachCheckin ? (
+                <div className="a-row" data-coaches-row-wrap>
+                  <span className="a-ic"><UserCheck size={15} /></span>
+                  <div className="t"><b>Coaches</b><small>{coachesIn.length ? `${coachesIn.length} of ${coaches.length} in · ${coachesIn.map((c) => c.name.split(' ')[0]).join(', ')}` : `0 of ${coaches.length} in yet`}</small></div>
+                  <button type="button" className="a-btn sm" onClick={() => setCoachesOpen(true)} data-coaches-row>See</button>
+                </div>
+              ) : door ? (
+                <div className="a-row" data-coaches-off>
+                  <span className="a-ic"><UserCheck size={15} /></span>
+                  <div className="t"><b>Coaches</b><small>Coach check-in is off</small></div>
+                  <Link to="/settings?tab=gym" className="a-btn sm">Turn on</Link>
+                </div>
+              ) : null}
+            </div>
           </div>
 
           {/* ── Find, check in, and the list of everyone ── */}
@@ -660,38 +690,6 @@ Let ${member.profile.first_name} in anyway?`)) return;
         </div>
 
         <div className="a-v2-side">
-          {/* ── At the door (owner, 2026-11-27): one short row each, the same shape: what it is, what it did today, one button. ── */}
-          <div className="a-card a-railcard a-doorcard" data-at-the-door>
-            <div className="a-ct"><h3><DoorOpen size={15} />At the door</h3></div>
-            <div className="a-row" data-door-screen="kiosk">
-              <span className="a-ic"><Tablet size={15} /></span>
-              {/* What the kiosk did today, never a "Running" it cannot know. */}
-              <div className="t"><b>Kiosk</b><small className={`a-status ${kioskRows.length ? '' : 'off'}`} data-kiosk-status
-                data-tip={`Members scan their own QR on a tablet by the door${door?.coachCheckin ? '. Coaches scan theirs too' : ''}.`}>
-                {kioskRows.length ? `${kioskRows.length} today · last ${clock(lastKiosk!)}` : 'No scans yet'}</small></div>
-              <button type="button" className="a-btn sm" onClick={() => navigate('/kiosk')} aria-label="Open kiosk">Open</button>
-            </div>
-            <div className="a-row" data-door-screen="tv">
-              <span className="a-ic"><MonitorPlay size={15} /></span>
-              <div className="t"><b>Lobby TV</b><small>Classes, records and the gym goal</small></div>
-              <button type="button" className="a-btn sm" onClick={() => navigate('/tv')} aria-label="Open lobby TV">Open</button>
-            </div>
-            {door?.coachCheckin ? (
-              <div className="a-row" data-coaches-row-wrap>
-                <span className="a-ic"><UserCheck size={15} /></span>
-                <div className="t"><b>Coaches</b><small>{coachesIn.length ? `${coachesIn.length} of ${coaches.length} in · ${coachesIn.map((c) => c.name.split(' ')[0]).join(', ')}` : `0 of ${coaches.length} in yet`}</small></div>
-                <button type="button" className="a-btn sm" onClick={() => setCoachesOpen(true)} data-coaches-row>See</button>
-              </div>
-            ) : door ? (
-              <div className="a-row" data-coaches-off>
-                <span className="a-ic"><UserCheck size={15} /></span>
-                <div className="t"><b>Coaches</b><small>Coach check-in is off</small></div>
-                <Link to="/settings?tab=gym" className="a-btn sm">Turn on</Link>
-              </div>
-            ) : null}
-            <div className="a-doorfoot"><PageGuide id="kiosk" label="How the kiosk works" /></div>
-          </div>
-
           {/* ── Plans ending soon (owner, 2026-11-27): renew them while they are at the desk. ── */}
           <div className="a-card a-railcard" data-plans-ending>
             <div className="a-ct"><h3><RefreshCw size={15} />Plans ending soon</h3>{ending.length > 0 && <small>{ending.length}</small>}</div>
