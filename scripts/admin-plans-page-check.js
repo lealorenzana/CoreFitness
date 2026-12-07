@@ -92,7 +92,18 @@ async (page) => {
   let t = await text();
   has('three plans on sale as cards, plus New plan; the retired one is not among them', (await page.locator('[data-plan-card]').count()) === 3 && /Retired 1/.test(t));
   has('tiles from real memberships: 3 paid of 5 active, the ended trial became paid (one still trying is not counted), 2 renew this week', /Members on a paid plan 3 of 5 active/.test(t)
-    && /Trials that became paid 100% 1 of 1 whose trial ended/.test(t) && /Renewing in 7 days 2 ₱3,000 due/.test(t), (t.match(/Trials that.{0,120}/) || [''])[0]);
+    && /Trials that became paid 100% 1 of 1 whose trial ended/.test(t) && /Renewals ₱3,000 due/.test(t) && /Next 7 days 2/.test(t), (t.match(/Trials that.{0,120}/) || [''])[0]);
+  // The owner's layout (2026-12-08): five totals over the list and editor, Renewals the whole height on the right.
+  const box = async (sel) => (await page.locator(sel).boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const [tl, rn, nv, ed] = [await box('[data-plan-tiles]'), await box('[data-plan-renew]'), await box('[data-plan-cards]'), await box('[data-plan-editor]')];
+  has('five totals, with collected this month and the most chosen plan', (await page.locator('[data-plan-tiles] > .a-card').count()) === 5 && /Collected this month/.test(t) && /Most chosen plan Premium/.test(t));
+  has('renewals on the right, from the totals down to the foot', rn.x > tl.x + tl.width - 1 && Math.abs(rn.y - tl.y) < 2 && rn.y + rn.height > nv.y + nv.height - 4, JSON.stringify([tl, rn, nv]));
+  has('the plan list on the left, the editor in the middle, the mix bar over the list', nv.x < ed.x && (await page.locator('[data-plan-cards] [data-plan-mix]').count()) === 1);
+  has('renewals list the two members, each with Remind', (await page.locator('[data-renew-row]').count()) === 2 && (await page.locator('[data-plan-renew]').getByRole('button', { name: 'Remind' }).count()) === 2);
+  await page.locator('[data-renew-tab="lapsed"]').click();
+  await page.waitForTimeout(200);
+  has('a second view for paid plans that lapsed lately', /Ended, not renewed/.test(await text()));
+  await page.locator('[data-renew-tab="soon"]').click();
   has('a trial reads as 30 days then the free plan; a free plan never expires', /₱0 · 1 month, then the free plan/.test(t) && /₱0 · never expires/.test(t));
   has('Premium opens first in the editor, kind Paid and 1 month pressed', (await page.locator('[data-plan-editor]').count()) === 1
     && (await page.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Paid', pressed: true }).count()) === 1
@@ -103,12 +114,12 @@ async (page) => {
   await page.waitForTimeout(300);
   has('who is on Premium, sorted by renewal, with what each has paid', (await page.locator('[data-roster-row]').count()) === 3
     && /Andrea Flores/.test(await page.locator('[data-roster-row]').first().innerText()) && /₱3,000/.test(await page.locator('[data-roster-row]').first().innerText()));
-  has('Remind only on whoever renews within a week', (await page.getByRole('button', { name: 'Remind' }).count()) === 2);
+  has('Remind only on whoever renews within a week', (await page.locator('[data-plan-roster]').getByRole('button', { name: 'Remind' }).count()) === 2);
   has('the page does not scroll', await noScroll());
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'shots/admin-plans-page.png' });
 
-  await page.getByRole('button', { name: 'Remind' }).first().click();
+  await page.locator('[data-plan-roster]').getByRole('button', { name: 'Remind' }).first().click();
   await page.waitForTimeout(500);
   has('Remind tells the member, once a day', CALLS.some(([k, b]) => (k === 'notify' || k === 'notify_user') && JSON.stringify(b).includes('renews soon')), JSON.stringify(CALLS.map((c) => c[0])));
 
@@ -150,6 +161,8 @@ async (page) => {
   await page.locator('[data-view="unlock"]').click();
   await page.waitForTimeout(500);
   has('What each unlocks: one column per plan on sale', (await page.locator('[data-plan-matrix] thead th').count()) === 4 && await noScroll());
+  const mx = await page.locator('[data-plan-matrix]').boundingBox();
+  has('What each unlocks has no totals, the matrix takes the room', (await page.locator('[data-plan-tiles]').count()) === 0 && !!mx && mx.height > 600, JSON.stringify(mx));
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'shots/admin-plans-unlock.png' });
   return out.join('\n');

@@ -26,3 +26,29 @@
 
 .att .pl-actions { display: flex; gap: 8px; padding-top: 4px; }
 .att .pl-actions [data-plan-save] { margin-left: auto; min-width: 200px; }
+
+/* Plans on sale (owner's layout, 2026-12-08): five totals over the list and the editor, Renewals the whole height on the right. */
+.att .pl-grid { flex: 1; min-height: 0; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr); }
+.att .pl-tiles { grid-column: 1; grid-row: 1; display: grid; gap: 12px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.att .pl-tiles > .a-card { padding: 12px 14px; min-width: 0; }
+.att .pl-num-text { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.att .pl-renew { grid-column: 2; grid-row: 1 / span 2; min-height: 0; display: flex; flex-direction: column; }
+.att .pl-shell { grid-column: 1; grid-row: 2; min-height: 0; }
+.att .pl-mix { padding: 4px 8px 12px 2px; margin-bottom: 6px; border-bottom: 1px solid var(--a-border); }
+.att .pl-renew-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--a-border); margin-bottom: 4px; }
+.att .pl-renew-tabs button { padding: 7px 10px; margin-bottom: -1px; font-size: 12.5px; font-weight: 600; color: var(--a-text2); border-bottom: 2px solid transparent; }
+.att .pl-renew-tabs button span { color: var(--a-muted); font-weight: 500; margin-left: 2px; }
+.att .pl-renew-tabs button.on { color: var(--a-ink); border-bottom-color: var(--a-primary); }
+.att .pl-renew-list { flex: 1; min-height: 0; overflow: hidden; }
+.att .pl-renew-row { height: 58px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--a-border); }
+.att .pl-renew-row .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.att .pl-renew-row .t b { font-size: 13px; color: var(--a-ink); }
+.att .pl-renew-row .t small { font-size: 12px; color: var(--a-text2); }
+.att .pl-renew-foot { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--a-border); }
+@media (max-width: 1500px) { .att .pl-grid { grid-template-columns: minmax(0, 1fr) 320px; } }
+@media (max-width: 1279px) {
+  .att .pl-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .att .pl-tiles { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .att .pl-renew, .att .pl-shell, .att .pl-tiles { grid-column: 1; grid-row: auto; }
+  .att .pl-renew-list { overflow: visible; }
+}

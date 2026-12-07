@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useBoxRows } from '../../hooks/useBoxRows';
 import { Banknote, CalendarDays, Calculator, ChevronRight, Package, PieChart, Receipt, ShoppingBag, Trophy, Undo2, Users } from 'lucide-react';
 import { RdCard, RdButton, StatTile, FilterChips, EmptyBlock, TableFooter, Pill } from '../ui/rd';
 import FloatingWindow from '../ui/FloatingWindow';
@@ -32,23 +33,6 @@ function rangeFor(p: Preset): { from: string; to: string } {
 const stamp = (iso: string) => new Date(iso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const dayLabel = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
 const whoLine = (s: Sale) => s.buyerName ? `${s.buyerName}${s.buyerKind === 'guest' ? ' (guest)' : s.buyerKind === 'team' ? ' (team)' : ''}` : 'Walk in';
-
-/** As many rows as a scroll box holds (rows of a known height, not a table), at least `min`. */
-function useBoxRows(rowH: number, fallback: number, min = 3) {
-  const [per, setPer] = useState(fallback);
-  const ref = useCallback((el: HTMLElement | null) => {
-    if (!el) return;
-    const measure = () => {
-      if (window.innerWidth < 1280) { setPer(fallback); return; }
-      setPer(Math.max(min, Math.floor(el.clientHeight / rowH)));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [rowH, fallback, min]);
-  return { ref, per };
-}
 
 /**
  * Billing → Shop → Sales: what sold for any dates (owner's layout, 2026-12-08). Five totals across the top; best

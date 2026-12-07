@@ -1,5 +1,12 @@
 # Roadmap and migration history
 
+**Plans in the owner's layout (2026-12-08).** Plans on sale: five totals across the list and the editor (Members on a
+paid plan, **Collected this month** by `paid_on`, Monthly value, **Most chosen plan**, Trials that became paid); the
+Paid/Free/Trial bar sits over the plan list; **Renewals** runs the whole height on the right: Next 7 days or **Ended, not
+renewed** (paid plans that lapsed in the last 30 days and whose newest membership is the ended one), each with Remind,
+paged to what fits (`hooks/useBoxRows.ts`, shared with Shop → Sales). What each unlocks has no totals now and the matrix
+takes the page. `admin-plans-page-check.js` asserts the layout.
+
 **Shop redesign and who is buying, 0319 (2026-12-08, owner's layouts).** `0319_shop_buyers.sql` is **not yet pasted**.
 **Sell** is three columns: Today at the counter (its own full height column) | the shelf | the ticket. **Who is buying**
 now finds members, coaches, desk and owner accounts (labelled), or takes any typed name as a guest: a member stays

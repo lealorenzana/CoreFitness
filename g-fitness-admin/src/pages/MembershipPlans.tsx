@@ -1,7 +1,7 @@
 import PageGuide from '../components/guides/PageGuide';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import {
-  Plus, Check, X, Users, Tag, LockOpen, Archive, Copy, GripVertical, Smartphone, RotateCcw, Trash2, Bell,
+  Plus, Check, X, Users, Tag, LockOpen, Archive, Copy, GripVertical, Smartphone, RotateCcw, Trash2, Bell, CalendarClock,
 } from 'lucide-react';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import PlanFeatureMatrix from '../components/PlanFeatureMatrix';
@@ -14,6 +14,7 @@ import { recordReason, REASON_FIELD } from '../lib/api/reasons';
 import ReasonDialog from '../components/ui/ReasonDialog';
 import { todayKey, addDays } from '../utils/dates';
 import { usePaged } from '../hooks/usePaged';
+import { useBoxRows } from '../hooks/useBoxRows';
 import {
   listPlans, createPlan, updatePlan, retirePlan, getPlanMemberCounts,
 } from '../lib/api/membershipPlans';
@@ -164,6 +165,23 @@ export default function MembershipPlans() {
   const soon = usable.filter((m) => m.expiry_date && !m.never_expires && (planOf.get(m.plan_id)?.price ?? 0) > 0
     && m.expiry_date.slice(0, 10) >= today && m.expiry_date.slice(0, 10) <= addDays(today, 7));
   const soonDue = soon.reduce((s, m) => s + (planOf.get(m.plan_id)?.price ?? 0), 0);
+  /** Paid plans that ended in the last 30 days and were not renewed (their newest membership is the ended one). */
+  const lapsed = current.filter((m) => m.expiry_date && !m.never_expires && (planOf.get(m.plan_id)?.price ?? 0) > 0
+    && m.expiry_date.slice(0, 10) < today && m.expiry_date.slice(0, 10) >= addDays(today, -30));
+  // Collected this month, by the day the cash came in (paid_on), never when the row was written.
+  const monthStart = `${today.slice(0, 8)}01`;
+  const collected = payments.filter((p) => p.status === 'completed' && p.paid_on >= monthStart && p.paid_on <= today);
+  const collectedSum = collected.reduce((s, p) => s + Number(p.amount), 0);
+  const topPlan = onSale.filter((p) => (active[p.id] ?? 0) > 0).sort((a, b) => (active[b.id] ?? 0) - (active[a.id] ?? 0))[0] ?? null;
+
+  // The renewals column (owner, 2026-12-08): the next 7 days, or paid plans that lapsed lately; paged to what fits.
+  const [renewView, setRenewView] = useState<'soon' | 'lapsed'>('soon');
+  const renewRows = (renewView === 'soon' ? soon : lapsed)
+    .map((m) => ({ m, person: people.get(m.member_id) ?? null, plan: planOf.get(m.plan_id) ?? null }))
+    .filter((r) => r.person)
+    .sort((a, b) => renewView === 'soon' ? a.m.expiry_date!.localeCompare(b.m.expiry_date!) : b.m.expiry_date!.localeCompare(a.m.expiry_date!));
+  const { ref: renewRef, per: renewPer } = useBoxRows(58, 8);
+  const renewPaged = usePaged(renewRows, renewPer);
 
   // Who is on the plan being edited, sorted by renewal.
   const selected = draft?.id ? planOf.get(draft.id) ?? null : null;
@@ -189,8 +207,10 @@ export default function MembershipPlans() {
     const plan = planOf.get(m.plan_id);
     try {
       await notifyUser({
-        userId: m.member_id, type: 'membership', title: 'Your membership renews soon',
-        message: `${plan?.name ?? 'Your plan'} ends on ${shortDay(m.expiry_date!.slice(0, 10))}. Renew at the front desk to keep your access.`,
+        userId: m.member_id, type: 'membership', title: m.expiry_date!.slice(0, 10) < today ? 'Your membership has ended' : 'Your membership renews soon',
+        message: m.expiry_date!.slice(0, 10) < today
+          ? `${plan?.name ?? 'Your plan'} ended on ${shortDay(m.expiry_date!.slice(0, 10))}. Renew at the front desk to get your access back.`
+          : `${plan?.name ?? 'Your plan'} ends on ${shortDay(m.expiry_date!.slice(0, 10))}. Renew at the front desk to keep your access.`,
         actionUrl: '/member/membership', dedupe: `plan-remind:${m.id}:${today}`,
       });
       setReminded((s) => new Set(s).add(m.id));
@@ -298,43 +318,84 @@ export default function MembershipPlans() {
         <div className="a-hint" style={{ flex: 'none' }}><Users size={14} /><span>Member counts are tallied in the browser and only recognise memberships marked active. Run migration 0062 to count them in the database.</span></div>
       )}
 
-      <div className="a-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', flex: 'none' }} data-plan-tiles>
-        <div className="a-card" style={{ padding: '12px 14px' }}>
-          <div className="a-lbl">Members on a paid plan</div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{paidNow.length}</div><span className="a-sub">of {usable.length} active</span></div>
-          <div className="a-stack">
-            {paidNow.length > 0 && <i style={{ flex: paidNow.length, background: 'var(--a-p400, #a78bfa)' }} />}
-            {freeNow.length > 0 && <i style={{ flex: freeNow.length, background: '#5eead4' }} />}
-            {trialNow.length > 0 && <i style={{ flex: trialNow.length, background: 'var(--a-amber, #f59e0b)' }} />}
-            {otherNow > 0 && <i style={{ flex: otherNow, background: '#52525b' }} />}
-          </div>
-          <div className="a-legend">
-            <span><span className="a-dot v" />Paid {paidNow.length}</span><span><span className="a-dot" style={{ background: '#5eead4' }} />Free {freeNow.length}</span><span><span className="a-dot a" />Trial {trialNow.length}</span>
-          </div>
-        </div>
-        <div className="a-card" style={{ padding: '12px 14px' }}>
-          <div className="a-lbl">Monthly value</div>
-          <div className="a-num">{peso(monthly)}</div>
-          <div className="a-sub">{paidNow.length} paid membership{paidNow.length === 1 ? '' : 's'}, each price spread over a month, if everyone renews</div>
-        </div>
-        <div className="a-card" style={{ padding: '12px 14px' }}>
-          <div className="a-lbl">Trials that became paid</div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
-            <div className="a-num">{conversion.tried ? `${Math.round((conversion.became / conversion.tried) * 100)}%` : '—'}</div>
-            <span className="a-sub">{conversion.tried ? `${conversion.became} of ${conversion.tried} whose trial ended` : 'no trial has ended yet'}</span>
-          </div>
-        </div>
-        <div className="a-card" style={{ padding: '12px 14px', borderColor: soon.length ? 'var(--a-warn-line, #3e310f)' : undefined }}>
-          <div className="a-lbl" style={{ color: soon.length ? 'var(--a-a300)' : undefined }}>Renewing in 7 days</div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{soon.length}</div><span className="a-sub">{soon.length ? `${peso(soonDue)} due` : 'nobody'}</span></div>
-        </div>
-      </div>
-
       {/* Sell (owner, 2026-11-23, after Discord's settings): the plans down the left with New plan as the one way in,
           the open plan's parts under it; Plan, Who is on it and the switching rule in one scrolling column. */}
       {view === 'sell' && (
-        <div className="ya-shell v3-shell" data-plan-sell>
+        <div className="pl-grid" data-plan-sell>
+          {/* Five totals over the list and the editor (owner's layout, 2026-12-08). */}
+          <div className="pl-tiles" data-plan-tiles>
+            <div className="a-card">
+              <div className="a-lbl">Members on a paid plan</div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}><div className="a-num">{paidNow.length}</div><span className="a-sub">of {usable.length} active</span></div>
+            </div>
+            <div className="a-card" data-plan-collected>
+              <div className="a-lbl">Collected this month</div>
+              <div className="a-num">{peso(collectedSum)}</div>
+              <div className="a-sub">{collected.length} payment{collected.length === 1 ? '' : 's'}, by the day paid</div>
+            </div>
+            <div className="a-card">
+              <div className="a-lbl">Monthly value</div>
+              <div className="a-num">{peso(monthly)}</div>
+              <div className="a-sub">each paid price spread over a month, if everyone renews</div>
+            </div>
+            <div className="a-card" data-plan-top-plan>
+              <div className="a-lbl">Most chosen plan</div>
+              <div className="a-num pl-num-text">{topPlan ? topPlan.name : '—'}</div>
+              <div className="a-sub">{topPlan ? `${active[topPlan.id] ?? 0} of ${usable.length} active members` : 'nobody is on a plan yet'}</div>
+            </div>
+            <div className="a-card">
+              <div className="a-lbl">Trials that became paid</div>
+              <div className="a-num">{conversion.tried ? `${Math.round((conversion.became / conversion.tried) * 100)}%` : '—'}</div>
+              <div className="a-sub">{conversion.tried ? `${conversion.became} of ${conversion.tried} whose trial ended` : 'no trial has ended yet'}</div>
+            </div>
+          </div>
+
+          {/* Renewals, the whole height on the right: who renews this week, or whose paid plan lapsed lately. */}
+          <aside className="a-card pl-renew" data-plan-renew>
+            <div className="a-ct"><h3><CalendarClock size={16} />Renewals</h3>
+              <small>{renewView === 'soon' ? (soon.length ? `${peso(soonDue)} due` : 'nobody') : `last 30 days`}</small></div>
+            <div className="pl-renew-tabs" role="tablist" aria-label="Renewals">
+              <button type="button" role="tab" aria-selected={renewView === 'soon'} className={renewView === 'soon' ? 'on' : ''} onClick={() => { setRenewView('soon'); renewPaged.setPage(1); }} data-renew-tab="soon">Next 7 days <span>{soon.length}</span></button>
+              <button type="button" role="tab" aria-selected={renewView === 'lapsed'} className={renewView === 'lapsed' ? 'on' : ''} onClick={() => { setRenewView('lapsed'); renewPaged.setPage(1); }} data-renew-tab="lapsed">Ended, not renewed <span>{lapsed.length}</span></button>
+            </div>
+            <div className="pl-renew-list" ref={renewRef}>
+              {renewRows.length === 0 ? (
+                <p className="a-sub" style={{ padding: '12px 2px' }}>{renewView === 'soon' ? 'No paid plan ends in the next 7 days.' : 'No paid plan lapsed in the last 30 days.'}</p>
+              ) : renewPaged.visible.map(({ m, person, plan }) => {
+                const day = m.expiry_date!.slice(0, 10);
+                const left = Math.round((Date.parse(`${day}T00:00:00`) - Date.parse(`${today}T00:00:00`)) / 86400000);
+                return (
+                  <div key={m.id} className="pl-renew-row" data-renew-row>
+                    <Av name={person!.name} photo={person!.photo} small />
+                    <span className="t"><b className="truncate">{person!.name}</b>
+                      <small className="truncate">{plan?.name ?? 'A plan'} · <span style={{ color: left <= 3 ? 'var(--a-a300)' : undefined }}>{left < 0 ? `ended ${-left} day${left === -1 ? '' : 's'} ago` : left === 0 ? 'ends today' : `in ${left} day${left === 1 ? '' : 's'}`}</span></small></span>
+                    <button type="button" className="a-btn soft sm" disabled={reminded.has(m.id)} onClick={() => void remind(m, person!.name)}><Bell size={13} />{reminded.has(m.id) ? 'Reminded' : 'Remind'}</button>
+                  </div>
+                );
+              })}
+            </div>
+            {renewRows.length > 0 && (
+              <div className="pl-renew-foot">
+                <span className="a-sub">{(renewPaged.page - 1) * renewPaged.perPage + 1} to {Math.min(renewPaged.total, renewPaged.page * renewPaged.perPage)} of {renewPaged.total}</span>
+                <Pager page={renewPaged.page} pages={renewPaged.totalPages} onPage={renewPaged.setPage} />
+              </div>
+            )}
+          </aside>
+
+        <div className="ya-shell v3-shell pl-shell">
           <nav className="ya-nav" aria-label="Plans on sale" data-plan-cards>
+            {/* Who is on what, over the plans themselves. */}
+            <div className="pl-mix" data-plan-mix>
+              <div className="a-stack">
+                {paidNow.length > 0 && <i style={{ flex: paidNow.length, background: 'var(--a-p400, #a78bfa)' }} />}
+                {freeNow.length > 0 && <i style={{ flex: freeNow.length, background: '#5eead4' }} />}
+                {trialNow.length > 0 && <i style={{ flex: trialNow.length, background: 'var(--a-amber, #f59e0b)' }} />}
+                {otherNow > 0 && <i style={{ flex: otherNow, background: '#52525b' }} />}
+              </div>
+              <div className="a-legend">
+                <span><span className="a-dot v" />Paid {paidNow.length}</span><span><span className="a-dot" style={{ background: '#5eead4' }} />Free {freeNow.length}</span><span><span className="a-dot a" />Trial {trialNow.length}</span>
+              </div>
+            </div>
             {onSale.map((p) => {
               const n = active[p.id] ?? 0;
               const ending = usable.filter((m) => m.plan_id === p.id && m.expiry_date && m.expiry_date.slice(0, 10) >= today && m.expiry_date.slice(0, 10) <= addDays(today, 7)).length;
@@ -494,6 +555,7 @@ export default function MembershipPlans() {
               <PlanSwitchRule />
             </section>}
           </div>
+        </div>
         </div>
       )}
 
