@@ -260,7 +260,8 @@ export default function Achievements() {
           <div className="a-num">{rarity ? never.length : '—'}</div><div className="a-sub">{never.length ? 'maybe too hard: check them' : live.length ? 'every live badge has been earned' : 'no badges yet'}</div></button>
       </div>
 
-      <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 420px', flex: 1 }}>
+      {/* Owner's layout (2026-12-08): two equal halves, the first two totals over the badges and the last two over the maker. */}
+      <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', flex: 1 }} data-badge-halves>
         <div className="a-card" data-catalogue>
           <div className="a-ct" style={{ flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

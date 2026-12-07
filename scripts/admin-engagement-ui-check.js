@@ -205,6 +205,11 @@ async (page) => {
   await page.goto('http://localhost:5174/achievements', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(2000);
   await page.screenshot({ path: 'shots/admin-achievements.png' });
+  // Two equal halves (owner, 2026-12-08): tile 2 ends where the catalogue ends, tile 3 starts where the maker starts.
+  const halves = await page.evaluate(() => { const t = [...document.querySelectorAll('[data-badge-tiles] > *')].map((e) => e.getBoundingClientRect());
+    const c = document.querySelector('[data-catalogue]')?.getBoundingClientRect(); const m = document.querySelector('[data-badge-maker]')?.getBoundingClientRect();
+    return t.length === 4 && c && m ? [Math.round(t[1].right - c.right), Math.round(t[2].left - m.left)] : null; });
+  out.push('achievements in two equal halves under the totals: ' + (halves && Math.abs(halves[0]) < 2 && Math.abs(halves[1]) < 2 ? 'yes' : 'MISSING ' + JSON.stringify(halves)));
   // One-screen maker beside the catalogue (2026-10-20); the form is already open, so New achievement shows only while editing (2026-11-23).
   if (await page.getByRole('button', { name: /New achievement/ }).count()) await page.getByRole('button', { name: /New achievement/ }).click();
   await page.locator('[data-badge-maker]').waitFor({ timeout: 10000 });
