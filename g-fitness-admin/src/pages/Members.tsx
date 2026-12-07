@@ -1,5 +1,6 @@
 import AddMemberWizard from '../components/members/AddMemberWizard';
 import TransferRequests from '../components/members/TransferRequests';
+import { openTransfers } from '../lib/api/membershipTransfer';
 import { platformSuspendedIds } from '../lib/api/platformSuspensions';
 import { gymSwitchMarks } from '../lib/api/gymSwitches';
 import { setAccountStatus } from '../lib/api/accountEvents';
@@ -31,7 +32,7 @@ import DatePicker from '../components/ui/DatePicker';
 import { formatDate, formatPhoneNumber } from '../utils/formatters';
 import { formatCheckInCode } from '../utils/checkInCode';
 import { exportMembersToCSV } from '../utils/exportUtils';
-import { UserPlus, Edit2, Archive, Download, Users, Filter, X, CheckCircle, XCircle, Clock, Eye, Pause, Play, Ban, ArrowUp, ArrowDown, UserX, UserCheck, Link2, Search, ArrowLeftRight } from 'lucide-react';
+import { UserPlus, Edit2, Archive, Download, Users, Filter, X, CheckCircle, XCircle, Clock, Eye, Pause, Play, Ban, ArrowUp, ArrowDown, UserX, UserCheck, Link2, Search, ArrowLeftRight, Inbox } from 'lucide-react';
 import { showToast } from '../utils/toast';
 import {
   listMembers,
@@ -205,6 +206,9 @@ export default function Members() {
   /** Members asking to pause or stop (0118). Null = 0118 not pasted; the
       section then renders nothing rather than an empty promise. */
   const [msRequests, setMsRequests] = useState<OpenMembershipRequest[] | null>(null);
+  /** Requests to transfer days (0291), counted for the Requests tab; the window lists them itself. */
+  const [transferCount, setTransferCount] = useState(0);
+  const requestTotal = (msRequests?.length ?? 0) + transferCount;
   /** The decline box, open on one request. */
   const [decliningId, setDecliningId] = useState<string | null>(null);
   /** Every request in a floating window, so many of them never push the table down. */
@@ -321,7 +325,8 @@ export default function Members() {
   }, [showArchived]);
 
   const loadMsRequests = useCallback(async () => {
-    setMsRequests(await listOpenMembershipRequests());
+    const [ms, tr] = await Promise.all([listOpenMembershipRequests(), openTransfers()]);
+    setMsRequests(ms); setTransferCount(tr?.length ?? 0);
   }, []);
   useEffect(() => { void (async () => { await loadMsRequests(); })(); }, [loadMsRequests]);
 
@@ -659,6 +664,8 @@ export default function Members() {
         <nav className="a-tabs" data-rd-tabs aria-label="Members views">
           <a href="#" className={!showArchived ? 'on' : ''} onClick={(e) => { e.preventDefault(); setShowArchived(false); setCurrentPage(1); setChip('all'); }}><Users size={14} />Members{!showArchived && <em>{members.length}</em>}</a>
           <a href="#" onClick={(e) => { e.preventDefault(); setShowPendingPanel(true); }} data-open-signups><Clock size={14} />Sign-ups{pendingCount > 0 && <em>{pendingCount}</em>}</a>
+          {/* Members asking to pause, cancel or transfer (owner, 2026-12-07): a tab, not banners that pushed the roster down. */}
+          <a href="#" onClick={(e) => { e.preventDefault(); setRequestsOpen(true); }} data-open-requests className={requestTotal > 0 ? 'a-tab-ask' : undefined}><Inbox size={14} />Requests{requestTotal > 0 && <em>{requestTotal}</em>}</a>
           <a href="#" onClick={(e) => { e.preventDefault(); setSwitchesOpen(true); }} data-open-switches><ArrowLeftRight size={14} />Switching{switchMarks.in > 0 && <em>{switchMarks.in}</em>}</a>
           <a href="#" className={showArchived ? 'on' : ''} onClick={(e) => { e.preventDefault(); setShowArchived(true); setCurrentPage(1); setChip('all'); }}><Archive size={14} />Archived</a>
         </nav>
@@ -710,17 +717,6 @@ export default function Members() {
       )}
 
       <div className="mb-main">
-      {/* ── Members asking to pause or stop (0118) — granting is not a button: freezing or
-          cancelling the member the way the desk always has closes the request. ── */}
-      {!showArchived && msRequests && msRequests.length > 0 && (
-        <div className="flex flex-col gap-2 flex-none" id="ms-requests" data-ms-requests>
-          {msRequests.slice(0, 1).map((r) => requestOf(r, msRequests.length - 1))}
-        </div>
-      )}
-      {/* 0291: members asking to transfer their days to someone else. */}
-      {!showArchived && (
-        <TransferRequests people={members.map((m) => ({ id: m.id, name: m.fullName }))} onOpenMember={setViewingId} onChanged={() => void load()} />
-      )}
       {/* 0237: members moving between gyms — who is switching in, who switched out, what to do. */}
       {switchesOpen && (
         <SideWindow label="Switching gyms" data-switches-window onClose={() => setSwitchesOpen(false)}
@@ -739,8 +735,15 @@ export default function Members() {
             onOpenMember={(id) => { setSwitchesOpen(false); setViewingId(id); }} />
         </SideWindow>
       )}
-      <FloatingWindow open={requestsOpen} onClose={() => setRequestsOpen(false)} title="Requests to pause or cancel" icon={Pause} count={msRequests?.length ?? 0} data-requests-window>
-        <div className="att flex flex-col gap-2" style={{ height: 'auto', overflow: 'visible', padding: '12px 18px' }}>{(msRequests ?? []).map((r) => requestOf(r))}</div>
+      {/* ── Members asking to pause or stop (0118) — granting is not a button: freezing or cancelling the member the way the
+          desk always has closes the request — and asking to transfer their days to someone else (0291). ── */}
+      <FloatingWindow open={requestsOpen} onClose={() => setRequestsOpen(false)} title="Member requests" icon={Inbox} count={requestTotal} data-requests-window>
+        <div className="att flex flex-col gap-2" style={{ height: 'auto', overflow: 'visible', padding: '12px 18px' }}>
+          {requestTotal === 0 && <p className="a-sub">No member is asking to pause, cancel or transfer right now.</p>}
+          {msRequests && msRequests.length > 0 && <div className="flex flex-col gap-2" data-ms-requests>{msRequests.map((r) => requestOf(r))}</div>}
+          <TransferRequests list people={members.map((m) => ({ id: m.id, name: m.fullName }))} onOpenMember={(id) => { setRequestsOpen(false); setViewingId(id); }}
+            onChanged={() => { void load(); void loadMsRequests(); }} />
+        </div>
       </FloatingWindow>
 
       {/* ── The roster ── */}

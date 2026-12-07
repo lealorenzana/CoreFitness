@@ -1242,3 +1242,5 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 /* Needs you's header stays while the list scrolls (owner, 2026-12-07); a jump lands below it, not under it. */
 .nb-hd { position: sticky; top: 0; z-index: 2; background: var(--a-surface, var(--surface-solid)); }
 .nb-home { scroll-padding-top: 190px; }
+/* Members' Requests tab: its count is amber while someone waits (owner, 2026-12-07). */
+.a-tabs a.a-tab-ask em { background: var(--a-amber, #f59e0b); color: var(--on-amber, #1f1a0a); }

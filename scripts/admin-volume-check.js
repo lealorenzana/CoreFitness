@@ -146,8 +146,8 @@ async (page) => {
 
     let t = await visit('/members', `vol-members-${w}`);
     let rows = await page.locator('[data-member-row]').count();
-    const reqs = await page.locator('[data-ms-requests] > .a-card').count();
-    has(`${at} Members: many requests show one above the table and See all (${reqs} shown)`, reqs <= 1 && (reqs === 0 || (await page.locator('[data-see-all-requests]').count()) === 1));
+    // Requests are a tab (2026-12-07): none sits above the table, however many there are.
+    has(`${at} Members: requests wait behind the Requests tab, none above the table`, (await page.locator('[data-ms-requests]:visible').count()) === 0 && (await page.locator('[data-open-requests]').count()) === 1);
     has(`${at} Members: 240 members, the page does not scroll`, (await overflow()) <= 2 && /of 220 members|of 2\d\d members/.test(t));
     has(`${at} Members: the table shows only what fits (${rows} rows) and the pager stays short (${await pagerButtons()} buttons)`, rows >= 3 && rows < 40 && (await pagerButtons()) <= 7);
     await page.locator('[data-pager] button[aria-label="Next page"]').click(); await page.waitForTimeout(300);

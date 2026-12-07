@@ -11,8 +11,10 @@ import { showToast } from '../../utils/toast';
  * Who may approve is the owner's setting; anyone at the desk can see the queue.
  * The first request sits above the roster; the rest open in a window, so many never push the table down.
  */
-export default function TransferRequests({ people, onOpenMember, onChanged }: {
+export default function TransferRequests({ people, onOpenMember, onChanged, list = false }: {
   people: { id: string; name: string }[];
+  /** Every request in a column (the Members page's Requests window, 2026-12-07), not the first one and See all. */
+  list?: boolean;
   onOpenMember: (id: string) => void;
   onChanged: () => void;
 }) {
@@ -84,7 +86,7 @@ export default function TransferRequests({ people, onOpenMember, onChanged }: {
 
   return (
     <div className="flex flex-col gap-2 flex-none" data-transfer-requests>
-      {card(rows[0], rows.length - 1)}
+      {list ? rows.map((t) => card(t)) : card(rows[0], rows.length - 1)}
       <FloatingWindow open={all} onClose={() => setAll(false)} title="Requests to transfer" icon={ArrowLeftRight} count={rows.length} data-transfers-window>
         <div className="att flex flex-col gap-2" style={{ height: 'auto', overflow: 'visible', padding: '12px 18px' }}>{rows.map((t) => card(t))}</div>
       </FloatingWindow>

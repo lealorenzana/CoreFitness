@@ -110,14 +110,17 @@ async (page) => {
 
   // ── Members: the queue ──
   TRANSFERS = [T('t1', true), T('t2', false)];
+  // Since 2026-12-07 the requests are a Requests tab beside Members, never banners above the roster.
+  const openReqs = async () => { await go('/members'); await page.locator('[data-open-requests]').click(); await page.waitForTimeout(400); };
   await go('/members');
-  const first = page.locator('[data-transfer-requests] > [data-transfer-request]');
-  say('Members shows the first request above the roster, with See all 2', (await first.count()) === 1 && (await page.locator('[data-see-all-transfers]').innerText()) === 'See all 2');
-  say('…with who, how many days, to whom and why', /Lea Lorenzana asks to transfer 25 days to Tom Cruz/.test(await first.innerText()) && /Moving to Manila/.test(await first.innerText()));
-  await page.locator('[data-see-all-transfers]').click();
+  say('Members shows no request above the roster; the Requests tab counts 2', (await page.locator('[data-members-table] [data-transfer-request]').count()) === 0
+    && (await page.locator('main [data-transfer-request]:visible').count()) === 0 && /Requests\s*2/.test(await page.locator('[data-open-requests]').innerText()));
+  await page.locator('[data-open-requests]').click();
   await page.waitForTimeout(400);
-  const reqs = page.locator('[data-transfers-window] [data-transfer-request]');
-  say('See all opens both in a window', (await reqs.count()) === 2, `${await reqs.count()}`);
+  const reqs = page.locator('[data-requests-window] [data-transfer-request]');
+  const first = reqs.first();
+  say('…with who, how many days, to whom and why', /Lea Lorenzana asks to transfer 25 days to Tom Cruz/.test(await first.innerText()) && /Moving to Manila/.test(await first.innerText()));
+  say('the tab opens both in a window', (await reqs.count()) === 2, `${await reqs.count()}`);
   const second = reqs.nth(1);
   say('someone new: Approve waits for an account to be picked', /not a member here yet/.test(await second.innerText()) && await second.locator('[data-transfer-approve]').isDisabled());
   await page.screenshot({ path: 'shots/admin-transfer-queue.png' });
@@ -125,14 +128,14 @@ async (page) => {
   await page.waitForTimeout(900);
   const ap = calls('approve_membership_transfer').at(-1)?.[1];
   say('Approve is one call, with no account to pick', calls('approve_membership_transfer').length === 1 && ap?.p_id === 't1' && ap?.p_receiver === null, JSON.stringify(ap));
-  const left = page.locator('[data-transfers-window] [data-transfer-request]').first();
+  const left = page.locator('[data-requests-window] [data-transfer-request]').first();
   await left.locator('[data-transfer-pick]').selectOption('mem2');
   await left.locator('[data-transfer-approve]').click();
   await page.waitForTimeout(900);
   const ap2 = calls('approve_membership_transfer').at(-1)?.[1];
   say('…and with the picked account for someone new', ap2?.p_id === 't2' && ap2?.p_receiver === 'mem2', JSON.stringify(ap2));
   TRANSFERS = [T('t3', true)];
-  await go('/members');
+  await openReqs();
   await page.locator('[data-transfer-request]').getByRole('button', { name: 'Turn down' }).click();
   const send = page.locator('[data-transfer-request]').getByRole('button', { name: 'Send' });
   say('Turn down waits for a reason', await send.isDisabled());
@@ -143,7 +146,7 @@ async (page) => {
 
   // ── 0292: waiting for the receiver ──
   TRANSFERS = [T('t5', true, { waiting: true })];
-  await go('/members');
+  await openReqs();
   const wr = page.locator('[data-transfer-request]').first();
   say('0292: a request waiting for the receiver cannot be approved, and says why', await wr.locator('[data-transfer-approve]').isDisabled()
     && /waiting for Tom Cruz to accept/.test(await wr.innerText()));
@@ -151,7 +154,7 @@ async (page) => {
   // ── A desk account where the owner decides ──
   ROLE = 'staff';
   TRANSFERS = [T('t4', true)];
-  await go('/members');
+  await openReqs();
   const dr = page.locator('[data-transfer-request]');
   say('the desk sees the request, no Approve, and why', (await dr.count()) === 1 && (await dr.locator('[data-transfer-approve]').count()) === 0 && /The owner decides/.test(await dr.innerText()));
 
