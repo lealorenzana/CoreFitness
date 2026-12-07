@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ChevronRight, Gift, HelpCircle, Settings2, Trophy, UserPlus } from 'lucide-react';
+import { ArrowRight, ChevronRight, Gift, HelpCircle, Trophy, UserPlus } from 'lucide-react';
 import { RdCard, RdButton, Pill, EmptyBlock, StatTile, FilterChips, SearchField, RdTable, Tr, Td, FitBody, RailCard, Initials } from './ui/rd';
 import DetailSheet, { SheetRow } from './ui/DetailSheet';
 import { supabase } from '../lib/supabaseClient';
@@ -9,6 +9,7 @@ import { moduleOn, useGymModules } from '../hooks/useGymModules';
 import { showToast } from '../utils/toast';
 import { localDateKey, todayKey, daysBetween } from '../utils/dates';
 import FigBreakdown from './ui/FigBreakdown';
+import { listPointRules, updatePointRule } from '../lib/api/engagementRules';
 
 const MUTED = 'var(--color-text-muted)';
 const SECOND = 'var(--color-text-secondary)';
@@ -58,6 +59,8 @@ export default function ReferralsSection() {
   const [owner, setOwner] = useState(false);
   const [rewards, setRewards] = useState<{ referrer: string; friend: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  // The two point_rules a paid referral pays (0125): blank or 0 switches that side off.
+  const [pts, setPts] = useState<{ referral: string; referral_welcome: string } | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -96,6 +99,11 @@ export default function ReferralsSection() {
       const ctx = await getGymContext();
       if (!alive) return;
       setOwner(ctx?.role === 'admin');
+      try {
+        const rules = await listPointRules();
+        const val = (k: string) => { const r = rules.find((x) => x.key === k); return r?.is_active ? String(r.points) : ''; };
+        if (alive) setPts({ referral: val('referral'), referral_welcome: val('referral_welcome') });
+      } catch { /* the box stays hidden; the rest of the page still works */ }
       const s = await supabase.from('gym_settings').select('referral_reward_referrer, referral_reward_friend').maybeSingle();
       if (!alive) return;
       // Before 0253 the columns do not exist: no desk-reward form at all.
@@ -114,6 +122,19 @@ export default function ReferralsSection() {
     setSaving(false);
     if (error) showToast(error.message.replace(/^.*?: /, ''), 'error');
     else showToast('Saved. The next friend who pays gets these rewards', 'success');
+  };
+  const savePoints = async () => {
+    if (!pts) return;
+    setSaving(true);
+    try {
+      for (const key of ['referral', 'referral_welcome'] as const) {
+        const n = Number(pts[key]);
+        await updatePointRule(key, n > 0 ? { points: n, is_active: true } : { is_active: false });
+      }
+      showToast('Saved. The next friend who pays earns these points', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not save', 'error');
+    } finally { setSaving(false); }
   };
   const give = async (id: string, who: 'referrer' | 'friend') => {
     const { error } = await supabase.rpc('give_referral_reward', { p_referral: id, p_who: who });
@@ -231,10 +252,6 @@ export default function ReferralsSection() {
               : 'Your gym runs no points, so a friend’s first payment earns the desk rewards below instead.'}
           </p>
         </div>
-        {pointsOn && owner && (
-          <button type="button" className="a-btn ghost sm" onClick={() => navigate('/rewards?tab=earning')} data-referral-settings
-            data-tip="Change how many points the member and the friend get"><Settings2 size={15} />Reward settings</button>
-        )}
         <button type="button" className="a-btn ghost sm" aria-label="How a referral is counted" data-tip={howCounted} data-referral-how
           style={{ width: 32, height: 32, padding: 0, justifyContent: 'center', borderRadius: 999 }}><HelpCircle size={16} /></button>
       </div>
@@ -280,6 +297,24 @@ export default function ReferralsSection() {
                 ? <button type="button" className="a-btn amber sm mt-3" disabled={saving} onClick={() => void saveRewards()}>{saving ? 'Saving…' : 'Save rewards'}</button>
                 : <p className="text-[12px] mt-2" style={{ color: MUTED }}>Only the owner changes these.</p>}
             </div>
+          </div>
+        )}
+
+        {pointsOn && pts && (
+          <div className="rounded-xl px-3.5 py-3 flex items-end gap-3 flex-wrap" style={{ border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)' }} data-referral-points>
+            <div className="min-w-0 flex-1" style={{ minWidth: 200 }}>
+              <p className="text-[13.5px] font-semibold" style={{ color: 'var(--color-text-primary)' }}>Reward points</p>
+              <p className="text-[12.5px] mt-0.5" style={{ color: SECOND }}>Paid on their own when a friend first pays. Leave one empty to give nothing.</p>
+            </div>
+            <label className="text-[12.5px]" style={{ color: SECOND }}>For the member who invited
+              <input className="a-in mt-1 w-full" inputMode="numeric" disabled={!owner} value={pts.referral} placeholder="0"
+                onChange={(e) => setPts({ ...pts, referral: e.target.value.replace(/\D/g, '') })} data-points-referrer /></label>
+            <label className="text-[12.5px]" style={{ color: SECOND }}>For the friend
+              <input className="a-in mt-1 w-full" inputMode="numeric" disabled={!owner} value={pts.referral_welcome} placeholder="0"
+                onChange={(e) => setPts({ ...pts, referral_welcome: e.target.value.replace(/\D/g, '') })} data-points-friend /></label>
+            {owner
+              ? <button type="button" className="a-btn amber sm" disabled={saving} onClick={() => void savePoints()}>{saving ? 'Saving…' : 'Save points'}</button>
+              : <p className="text-[12px]" style={{ color: MUTED }}>Only the owner changes these.</p>}
           </div>
         )}
 

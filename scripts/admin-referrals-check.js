@@ -35,7 +35,12 @@ async (page) => {
   const admin = { id: 'u1', role: 'admin', status: 'active', first_name: 'Gabrielle', last_name: 'Facalarin',
     email: 'admin@corefitness.test', phone: null, photo_url: null, created_at: iso(-400) };
   const SETTINGS = { referral_reward_referrer: '1 free day pass', referral_reward_friend: '₱100 off the first renewal' };
-  const TABLES = { profiles: [admin], notifications: [], gym_settings: [SETTINGS] };
+  const RULES = [
+    { key: 'referral', label: 'Bring a friend', points: 50, is_active: true, sort_order: 1 },
+    { key: 'referral_welcome', label: 'Join through a friend', points: 25, is_active: false, sort_order: 2 },
+  ];
+  const TABLES = { profiles: [admin], notifications: [], gym_settings: [SETTINGS], point_rules: RULES };
+  const PATCHES = [];
 
   // gym_referrals' own columns (0125 + 0253's desk columns).
   const OFF_ROWS = [
@@ -76,6 +81,7 @@ async (page) => {
     }
     if (pathname.startsWith('/rest/v1/')) {
       const t = pathname.split('/rest/v1/')[1].replace('gym_people', 'profiles');
+      if (req.method() === 'PATCH') PATCHES.push({ t, url: after, body: req.postDataJSON() });
       const rows = (TABLES[t] ?? []).map((r) => (t === 'profiles' ? { ...r, role: ROLE } : r));
       return json(one ? (rows[0] ?? null) : rows);
     }
@@ -165,7 +171,30 @@ async (page) => {
   say('points on: a paid row shows its points', /Paid · 50 \+ 25 pts/.test(onText));
   await openEngagement();
   say('points on: the open Engagement group has Rewards back', /Rewards/.test(await engageTip()));
+  const box = page.locator('[data-referral-points]');
+  say('points on: the reward points box', (await box.count()) === 1);
+  say('points on: the inviter reads 50, the friend empty (switched off)',
+    (await page.locator('[data-points-referrer]').inputValue()) === '50' && (await page.locator('[data-points-friend]').inputValue()) === '');
   await page.screenshot({ path: 'shots/admin-referrals-on-dark.png' });
+  await page.locator('[data-points-referrer]').fill('80');
+  await page.locator('[data-points-friend]').fill('30');
+  await box.getByRole('button', { name: 'Save points' }).click();
+  await page.waitForTimeout(800);
+  const pr = PATCHES.filter((p) => p.t === 'point_rules');
+  say('points on: saving writes both rules, switched on',
+    pr.length === 2 && pr.some((p) => /key=eq\.referral(&|$)/.test(p.url) && p.body.points === 80 && p.body.is_active === true)
+      && pr.some((p) => p.url.includes('key=eq.referral_welcome') && p.body.points === 30 && p.body.is_active === true), JSON.stringify(pr));
+  PATCHES.length = 0;
+  await page.locator('[data-points-friend]').fill('');
+  await box.getByRole('button', { name: 'Save points' }).click();
+  await page.waitForTimeout(800);
+  say('points on: an empty side is switched off, not set to 0',
+    PATCHES.some((p) => p.url.includes('key=eq.referral_welcome') && p.body.is_active === false && !('points' in p.body)), JSON.stringify(PATCHES));
+  ROLE = 'staff';
+  await go('/referrals');
+  say('points on: the desk sees the points but cannot change them',
+    (await page.locator('[data-points-referrer]').isDisabled().catch(() => false)) && (await page.locator('[data-referral-points] button').count()) === 0);
+  ROLE = 'admin';
   await go('/challenges');
   say('points on: no points-off note on the challenge form', (await page.locator('[data-points-off]').count()) === 0);
   return out.join(String.fromCharCode(10));
