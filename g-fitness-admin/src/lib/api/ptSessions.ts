@@ -39,6 +39,8 @@ export interface PtSessionRow {
   created_at: string;
   /** 0260: came / no-show (null = not marked), a member's late cancel, and the weekly repeat it belongs to. */
   attended?: 'came' | 'no_show' | null;
+  attended_by?: string | null;
+  attended_by_role?: string | null;
   late_cancel?: boolean;
   repeat_id?: string | null;
 }

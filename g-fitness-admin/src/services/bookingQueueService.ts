@@ -69,6 +69,8 @@ export interface QueueRow {
   coachActive: boolean;
   /** 0260: came / no-show (null = not marked yet), a member's late cancel, part of a weekly repeat. */
   attended: 'came' | 'no_show' | null;
+  /** Who marked it, in words: the coach's name, "the desk" or "check-in" (0260's attended_by_role). */
+  attendedBy: string | null;
   lateCancel: boolean;
   repeating: boolean;
   /** A cancelled row (0081): who cancelled and the reason they gave, so the desk sees why, not only that. */
@@ -116,6 +118,8 @@ export async function loadBookingQueue(): Promise<QueueData> {
   const names: Record<string, string> = {};
   for (const m of members) names[m.profile.id] = fullName(m.profile);
   for (const t of trainers) names[t.profile.id] = fullName(t.profile);
+  const markedBy = (role: string | null | undefined, by: string | null | undefined, coach: string | null): string | null =>
+    role === 'system' ? 'check-in' : role === 'trainer' ? (by ? names[by] : null) ?? coach ?? 'the coach' : role ? 'the desk' : null;
   const activeCoaches = new Set(trainers.filter((t) => t.profile.status === 'active').map((t) => t.profile.id));
 
   // Newest membership per member — a renewal creates a new row, and the old one
@@ -204,6 +208,7 @@ export async function loadBookingQueue(): Promise<QueueData> {
         coachOkName: coachOk(b),
         coachActive: !!b.classes?.trainer_id && activeCoaches.has(b.classes.trainer_id),
         attended: b.attended ?? null,
+        attendedBy: markedBy(b.attended_by_role, b.attended_by, b.classes?.trainer_id ? names[b.classes.trainer_id] ?? null : null),
         lateCancel: b.late_cancel === true,
         repeating: !!b.repeat_id,
         cancelled: cancelOf(b as typeof b & CancelCols),
@@ -236,6 +241,7 @@ export async function loadBookingQueue(): Promise<QueueData> {
         coachOkName: coachOk(s),
         coachActive: activeCoaches.has(s.trainer_id),
         attended: s.attended ?? null,
+        attendedBy: markedBy(s.attended_by_role, s.attended_by, names[s.trainer_id] ?? null),
         lateCancel: s.late_cancel === true,
         repeating: !!s.repeat_id,
         cancelled: cancelOf(s as typeof s & CancelCols),

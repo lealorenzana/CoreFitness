@@ -35,6 +35,7 @@ async (page) => {
     decided_by: null, decided_by_role: 'system', decided_at: at(-99), payment_id: null, gym_id: 'gym-1' };
   const PT = [
     { ...base, id: 'p-past', starts_at: at(-0.05), status: 'approved', attended: null, late_cancel: false, repeat_id: null },
+    { ...base, id: 'p-marked', starts_at: at(-1), status: 'approved', attended: 'came', attended_by: 't1', attended_by_role: 'trainer', late_cancel: false, repeat_id: null },
     { ...base, id: 'p-late', starts_at: at(2), status: 'cancelled', attended: null, late_cancel: true, repeat_id: null, cancelled_by_role: 'member' },
     { ...base, id: 'p-weekly', starts_at: at(30), status: 'approved', attended: null, late_cancel: false, repeat_id: 'r1' },
     { ...base, id: 'p-ahead', starts_at: at(50), status: 'approved', notes: 'Want to work on my squat form, my left knee clicks on the way down', attended: null, late_cancel: false, repeat_id: null },
@@ -137,12 +138,23 @@ async (page) => {
   if ((await page.locator('[data-bookings]').count()) === 0) await go('/bookings');
   say('the page sweeps first (no-shows, repeats)', CALLS.some((x) => x.fn === 'settle_no_shows') && CALLS.some((x) => x.fn === 'extend_repeats'));
   // Started three minutes ago: today's row in By day (the week view).
-  const past = page.locator('[data-booking-row]').filter({ has: page.locator('[data-mark-buttons]') });
-  say('a past confirmed session offers Came / No-show', (await past.count()) === 1);
-  await past.getByRole('button', { name: 'No-show' }).click(); await page.waitForTimeout(800);
+  // Owner, 2026-12-08: the coach marks a 1-on-1 ("the coach for 1-on-1"); the desk reminds, and corrects in the details.
+  const past = page.locator('[data-booking-row]').filter({ has: page.locator('[data-wait-mark]') });
+  say('a past unmarked 1-on-1 waits for the coach, with no mark buttons on the row', (await past.count()) === 1 && (await page.locator('[data-booking-row] [data-mark-buttons]').count()) === 0);
+  say('...and offers Remind coach', (await past.locator('[data-remind-mark]').count()) === 1);
+  await past.locator('td').nth(1).click(); await page.waitForTimeout(500);
+  say('...its details let the desk correct it', (await page.locator('[data-booking-detail] [data-mark-buttons]').count()) === 1 && /Correct it/.test(await page.locator('[data-booking-detail]').innerText()));
+  await page.locator('[data-booking-detail]').getByRole('button', { name: 'No-show' }).click(); await page.waitForTimeout(800);
   c = last('mark_attendance');
   say('…No-show sends mark_attendance(pt, came = false)', c && c.body.p_kind === 'pt' && c.body.p_id === 'p-past' && c.body.p_came === false, JSON.stringify(c));
   say('…and the row says No-show', (await page.locator('[data-mark="no_show"]').count()) === 1);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  say('a session the coach marked says who marked it', /by /.test((await page.locator('[data-marked-by]').first().innerText().catch(() => ''))));
+  RULES.noshow_mode = 'hand';
+  await go('/personal-training?tab=sessions');
+  say('a gym that marks by hand keeps Came / No-show on the row', (await page.locator('[data-booking-row] [data-mark-buttons]').count()) >= 1);
+  RULES.noshow_mode = 'auto_coach';
+  await go('/personal-training?tab=sessions');
   await page.getByRole('button', { name: 'Next 30 days' }).click(); await page.waitForTimeout(800);
   say('a weekly booking is labelled', (await page.locator('[data-repeating]').count()) >= 1);
   await page.locator('[data-desk-repeat-btn]').first().click(); await page.waitForTimeout(500);

@@ -216,6 +216,19 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
   const canRepeat = (r: QueueRow) => !!bookingRules?.repeatsOn && bookingRules.repeatWho.includes('desk') && !r.repeating
     && (r.status === 'approved' || r.status === 'pending') && !!r.when && new Date(r.when).getTime() > nowMs;
   const [nowMs] = useState(() => Date.now());
+  /** 'hand': the coach or the desk taps who came, so the row keeps its buttons. Otherwise check-in or the coach marks. */
+  const deskMarks = bookingRules?.noshowMode === 'hand';
+  /** A 1-on-1 the coach marks ("the coach for 1-on-1"), still unmarked. */
+  const coachToMark = (r: QueueRow) => r.kind === 'pt' && !r.attended && bookingRules?.noshowMode === 'auto_coach' && !!r.trainerId;
+  const remindToMark = async (r: QueueRow) => {
+    if (!r.trainerId) return;
+    await notifyUser({
+      userId: r.trainerId, type: 'booking', title: 'Mark who came',
+      message: `Did ${r.memberName} come to ${r.title}${r.when ? ' on ' + new Date(r.when).toLocaleString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}? Mark it in the app.`,
+      actionUrl: '/trainer/schedule', dedupe: `mark:${r.kind}:${r.id}:${todayKey()}`,
+    }).then(() => { setReminded((s) => new Set(s).add(r.id)); showToast(`${r.trainerName ?? 'The coach'} was reminded`, 'success'); })
+      .catch(() => showToast('The reminder could not be sent', 'error'));
+  };
   const canMark = (r: QueueRow) => marking && r.status === 'approved' && !!r.when && new Date(r.when).getTime() <= nowMs;
   const mark = async (r: QueueRow, came: boolean) => {
     setBusyId(r.id);
@@ -372,7 +385,7 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
   })), `bookings-${today}`, false, 'Bookings');
 
   /** The buttons a row offers, shared by the table and its details window. */
-  const actions = (row: QueueRow) => (
+  const actions = (row: QueueRow, inDetail = false) => (
     row.status === 'pending' && !gymMayApprove(row) ? (
                               <button type="button" className="a-btn sm" disabled={reminded.has(row.id)} onClick={() => void remindCoach(row)} data-remind-coach
                                 data-tip={`Send ${row.trainerName ?? 'the coach'} a reminder in the app`}>{reminded.has(row.id) ? 'Reminded' : 'Remind coach'}</button>
@@ -393,8 +406,12 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
                                     data-tip="Change decision: make it rejected"><RotateCcw size={14} /></button>
                                 )}
                               </span>
-                            ) : canMark(row) ? (
-                              <span className="inline-flex gap-1" data-mark-buttons>
+                            ) : canMark(row) && !inDetail && !deskMarks && coachToMark(row) ? (
+                              <button type="button" className="a-btn sm" disabled={reminded.has(row.id)} onClick={() => void remindToMark(row)} data-remind-mark
+                                data-tip={`Ask ${row.trainerName ?? 'the coach'} to mark it in the app`}>{reminded.has(row.id) ? 'Reminded' : 'Remind coach'}</button>
+                            ) : canMark(row) && (deskMarks || inDetail) ? (
+                              <span className="inline-flex gap-1 items-center" data-mark-buttons>
+                                {inDetail && !deskMarks && <span className="a-sub" style={{ marginRight: 6 }}>Correct it:</span>}
                                 <button type="button" className={`a-btn sm ${row.attended === 'came' ? 'violet' : 'ghost'}`} disabled={busyId === row.id || row.attended === 'came'}
                                   aria-label="Came" onClick={() => void mark(row, true)} data-tip={row.attended === 'no_show' ? 'They were here: undoes the no-show' : 'They came'}><CheckCircle size={14} /></button>
                                 <button type="button" className={`a-btn sm ${row.attended === 'no_show' ? 'soft' : 'ghost'}`} disabled={busyId === row.id || row.attended === 'no_show'}
@@ -523,6 +540,8 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
                             {row.attended && <span className={`a-pill ${row.attended === 'no_show' ? 'a' : 'v'}`} style={{ marginLeft: 4 }} data-mark={row.attended}>{row.attended === 'no_show' ? 'No-show' : 'Came'}</span>}
                             {row.lateCancel && <span className="a-pill a" style={{ marginLeft: 4 }} data-late-cancel>Late cancel</span>}
                             {row.repeating && <span className="a-sub" style={{ marginLeft: 6 }} data-repeating>· weekly</span>}
+                            {row.attended && row.attendedBy && <span className="a-sub" style={{ marginLeft: 6 }} data-marked-by>· by {row.attendedBy}</span>}
+                            {canMark(row) && !deskMarks && coachToMark(row) && <div className="a-sub" style={{ color: 'var(--a-p300)' }} data-wait-mark>Waiting for {row.trainerName ?? 'the coach'} to mark</div>}
                             <div>{outcome(row)}</div></td>
                           <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                             {actions(row)}
@@ -557,12 +576,12 @@ export default function Bookings({ scope, embedded = false }: { scope?: 'pt' | '
               <div><dt>Member</dt><dd>{detail.memberName}</dd></div>
               <div><dt>Session</dt><dd>{detail.title} · {detail.seats ? `${detail.seats.taken}/${detail.seats.capacity} seats` : '1-on-1'}</dd></div>
               <div><dt>Coach</dt><dd>{detail.trainerName ?? 'No coach'}</dd></div>
-              <div><dt>Status</dt><dd>{STATUS_BADGE[detail.status]}{detail.attended ? (detail.attended === 'no_show' ? ' · No-show' : ' · Came') : ''}{detail.lateCancel ? ' · Late cancel' : ''}{detail.repeating ? ' · weekly' : ''}<div>{outcome(detail)}</div></dd></div>
+              <div><dt>Status</dt><dd>{STATUS_BADGE[detail.status]}{detail.attended ? `${detail.attended === 'no_show' ? ' · No-show' : ' · Came'}${detail.attendedBy ? ` (marked by ${detail.attendedBy})` : ''}` : ''}{detail.lateCancel ? ' · Late cancel' : ''}{detail.repeating ? ' · weekly' : ''}<div>{outcome(detail)}</div></dd></div>
               <div><dt>Asked</dt><dd>{new Date(detail.requestedAt).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</dd></div>
               {detail.notes && <div><dt>Their note</dt><dd style={{ whiteSpace: 'pre-wrap' }} data-booking-note>{detail.notes}</dd></div>}
               {detail.warnings.length > 0 && <div><dt>Check first</dt><dd style={{ color: 'var(--a-a300)' }}>{detail.warnings.map((w) => w.message).join(' · ')}</dd></div>}
             </dl>
-            <div className="flex justify-end">{actions(detail)}</div>
+            <div className="flex justify-end">{actions(detail, true)}</div>
           </div>
         )}
       </Modal>
