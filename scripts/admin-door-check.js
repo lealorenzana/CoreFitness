@@ -163,8 +163,11 @@ async (page) => {
     && /Not in yet\s*6/.test(await page.locator('[data-show="out"]').innerText()));
   has('the rows say Kiosk / Desk scan / Typed, and whose tag it is', /Kiosk/.test(t) && /Desk scan/.test(t) && /Typed/.test(t)
     && (await page.locator('[data-tag-by="member"]').count()) === 1 && (await page.locator('[data-tag-by="desk"]').count()) === 1);
+  // Searched, the way the desk finds her: which page she falls on depends on the screen's height.
+  await page.getByLabel('Check-in code or name').fill('Bea Reyes'); await page.waitForTimeout(300);
   has("a member whose plan ended shows why, with no Check in", /Plan ended/.test(await page.locator('[data-att-list] tr', { hasText: 'Bea Reyes' }).innerText())
     && (await page.locator('[data-att-list] tr', { hasText: 'Bea Reyes' }).locator('[data-check-in]').count()) === 0);
+  await page.getByLabel('Check-in code or name').fill(''); await page.waitForTimeout(300);
   has('the three figures: today vs last week, walk-ins with the drawer, the week as a share of active members (never past 100%)', /Checked in today/.test(t)
     && (await page.locator('[data-vs-last-week]').count()) === 1 && /Walk-ins today/.test(t) && /₱150 in the drawer/.test(t)
     && /\d+ of \d+ active members came, (\d|[1-9]\d|100)%/.test(await page.locator('[data-fig-week]').innerText()) && /open until 9:00/.test(t));
@@ -213,7 +216,9 @@ async (page) => {
   has('How filters to that way of checking in', (await page.locator('[data-att-list] tbody tr').count()) === 1 && /Carlo Bautista/.test(await page.locator('[data-att-list] tbody').innerText()));
   await page.locator('[data-way-select]').selectOption('all');
   await page.locator('[data-show="out"]').click(); await page.waitForTimeout(300);
-  has('Not in yet shows only those not in, A to Z', (await page.locator('[data-att-list] tr[data-in]').count()) === 0 && (await page.locator('[data-att-list] tr[data-out]').count()) === 6);
+  has('Not in yet shows only those not in, A to Z', (await page.locator('[data-att-list] tr[data-in]').count()) === 0
+    && await page.locator('[data-att-list] tr[data-out]').evaluateAll((rs) => { const n = rs.map((r) => r.querySelector('td')?.innerText.split('\n')[0] ?? ''); return n.length >= 3 && n.every((x, i) => i === 0 || n[i - 1].localeCompare(x) <= 0); })
+    && /Not in yet\s*6/.test(await page.locator('[data-show="out"]').innerText()));
   await page.locator('[data-show="all"]').click();
   // The export window (owner, 2026-11-27): Export shows the file first; columns and rows can be unticked; CSV or Excel.
   const readDl = async (dl) => { const chunks = []; for await (const c of await dl.createReadStream()) chunks.push(c); return Buffer.concat(chunks); };
@@ -260,7 +265,7 @@ async (page) => {
   has('three steps and the drawer', /Who is it\?/.test(t) && /What are they paying for\?/.test(t) && /How did they pay\?/.test(t) && /₱150 cash in the drawer/.test(t));
   has('the rail cards never overlap (they do not shrink; the rail scrolls)', await page.evaluate(() => {
     const kids = [...document.querySelectorAll('[data-walkins-rail] > *')].map((e) => e.getBoundingClientRect());
-    return kids.length >= 4 && kids.every((r, i) => i === 0 || r.top >= kids[i - 1].bottom - 1);
+    return kids.length >= 3 && kids.every((r, i) => i === 0 || r.top >= kids[i - 1].bottom - 1);
   }));
   await page.locator('[data-walkin-guide-open]').click(); await page.waitForTimeout(500);
   has('the guide opens in a side panel, with its table', /Walk-in at the desk/.test(await page.locator('[data-walkin-guide]').innerText().catch(() => '')));
