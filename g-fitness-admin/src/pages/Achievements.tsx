@@ -1,9 +1,11 @@
 import { createElement, useCallback, useEffect, useMemo, useState } from 'react';
-import { Users, Dumbbell, Plus, Search, Sparkles, Check, X, Gift, EyeOff, Eye, Trash2, Lock, Wand2, Info } from 'lucide-react';
+import { Users, Dumbbell, Plus, Search, Sparkles, Check, X, Gift, EyeOff, Eye, Trash2, Lock, Wand2, Info, Pencil } from 'lucide-react';
+import Popover from '../components/ui/Popover';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import AwardModal from '../components/achievements/AwardModal';
 import { BADGE_ICON_NAMES, badgeIcon } from '../components/achievements/badgeIcons';
 import './attendance/att.css';
+import './achievements.css';
 import { showSuccessToast, showErrorToast } from '../utils/toast';
 import { recordReason, REASON_FIELD } from '../lib/api/reasons';
 import { todayKey } from '../utils/dates';
@@ -158,6 +160,8 @@ export default function Achievements() {
       window.setTimeout(() => document.getElementById('b-name')?.focus({ preventScroll: true }), 220);
     }
   };
+  /** A click on a badge asks first (owner, 2026-12-08): edit it, or its details, where Give it lives. */
+  const [pick, setPick] = useState<{ a: AchievementRow; at: HTMLElement } | null>(null);
   const open = (a: AchievementRow) => { setEditing(a); setQual(null); setDraft(fromRow(a)); };
   const applyIdea = (i: typeof IDEAS[number]) => {
     setQual(null);
@@ -242,7 +246,9 @@ export default function Achievements() {
     <div className="att" data-achievements>
       <div className="a-head">
         <div className="min-w-0"><h1>Achievements</h1><p>Badges members and coaches earn: automatically from what they do, or given by you</p></div>
-        <nav className="a-tabs" aria-label="Who earns them" data-rd-tabs style={{ marginLeft: 'auto' }}>
+        {/* In the header, filled, while a badge is open (owner, 2026-12-08: it was easy to miss inside the form's title). */}
+        {editing && <button type="button" className="a-btn violet" style={{ marginLeft: 'auto' }} onClick={startNew} data-new-achievement><Plus size={15} />New achievement</button>}
+        <nav className="a-tabs" aria-label="Who earns them" data-rd-tabs style={{ marginLeft: editing ? 10 : 'auto' }}>
           <button type="button" className={audience === 'member' ? 'on' : ''} onClick={() => { setAudience('member'); setKind('all'); if (!editing) setDraft(blank('member', 0)); }}><Users size={14} />For members <em>{rows.filter((r) => r.audience === 'member').length}</em></button>
           <button type="button" className={audience === 'trainer' ? 'on' : ''} onClick={() => { setAudience('trainer'); setKind('all'); if (!editing) setDraft(blank('trainer', 0)); }} data-audience="trainer"><Dumbbell size={14} />For coaches <em>{rows.filter((r) => r.audience === 'trainer').length}</em></button>
         </nav>
@@ -283,7 +289,7 @@ export default function Achievements() {
                     {items.map((a) => {
                       const n = holders(a.key);
                       return (
-                        <button key={a.key} type="button" className={`a-badge ${editing?.key === a.key ? 'on' : ''}`} style={{ opacity: a.active ? 1 : 0.5, borderStyle: rarity && a.active && n === 0 ? 'dashed' : undefined }} onClick={() => open(a)} data-badge={a.title}>
+                        <button key={a.key} type="button" className={`a-badge ${editing?.key === a.key ? 'on' : ''}`} style={{ opacity: a.active ? 1 : 0.5, borderStyle: rarity && a.active && n === 0 ? 'dashed' : undefined }} onClick={(e) => setPick({ a, at: e.currentTarget })} data-badge={a.title}>
                           <Medal icon={a.icon} tier={a.tier} locked={!!rarity && a.active && n === 0} />
                           <div className="min-w-0">
                             <b className="truncate">{a.title}{rarity && a.active && n === 0 && <> <span className="a-pill a" style={{ fontSize: 9.5 }}>nobody yet</span></>}{!a.active && <> <span className="a-pill" style={{ fontSize: 9.5 }}>retired</span></>}</b>
@@ -300,11 +306,10 @@ export default function Achievements() {
           </div>
         </div>
 
-        <div className="a-card glow" style={{ overflowY: 'auto' }} data-badge-maker>
+        <div className="a-card glow ach-maker" style={{ overflowY: 'auto' }} data-badge-maker>
           <div className="a-ct">
             <h3><Sparkles size={16} />{editing ? `Edit ${editing.title}` : 'New achievement'}</h3>
             {/* The form is always open; New achievement only leaves an open badge (owner, 2026-11-23: no button for a form already on the page). */}
-            {editing && <button type="button" className="a-btn ghost sm" onClick={startNew}><Plus size={13} />New achievement</button>}
             {!locked && (
               <div className="a-seg" role="group" aria-label="How it is given">
                 <button type="button" className={draft.rule_kind === 'metric' ? 'on' : ''} onClick={() => set({ rule_kind: 'metric' })}>Automatic</button>
@@ -360,7 +365,7 @@ export default function Achievements() {
                 <span><b style={{ color: '#fff' }}>{qual.qualify} {draft.audience === 'member' ? (qual.qualify === 1 ? 'member' : 'members') : (qual.qualify === 1 ? 'coach' : 'coaches')}</b> already qualify and get it the next time they open the app.{qual.halfway ? ` ${qual.halfway} more are past halfway.` : ''}</span></div>
             )}
           </>) : (
-            <div className="a-hint" style={{ marginTop: 10 }}><Gift size={14} /><span>Nobody earns this on their own. Once it exists, open it and use <b style={{ color: '#fff' }}>Give it</b> to choose who gets it.</span></div>
+            <div className="a-hint" style={{ marginTop: 10 }}><Gift size={14} /><span>Nobody earns this on their own. Once it exists, click it in the list, choose <b>View details</b>, then <b>Give it</b> to choose who gets it.</span></div>
           )}
 
           <div className="a-grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 10 }}>
@@ -414,6 +419,17 @@ export default function Achievements() {
         </div>
       </div>
 
+      <Popover anchor={pick?.at ?? null} open={!!pick} onClose={() => setPick(null)} width={230}>
+        {pick && (
+          <div className="p-1.5 flex flex-col" data-badge-choice>
+            <button type="button" className="flex items-center gap-2 text-left px-3 py-2 rounded-lg text-[13px] text-white hover:bg-white/5"
+              onClick={() => { const a = pick.a; setPick(null); open(a); }} data-badge-edit><Pencil size={14} />Edit</button>
+            <button type="button" className="flex items-center gap-2 text-left px-3 py-2 rounded-lg text-[13px] text-white hover:bg-white/5"
+              onClick={() => { const a = pick.a; setPick(null); setAwarding(a); }} data-badge-details>
+              <Gift size={14} />View details<span className="a-sub" style={{ marginLeft: 'auto', fontSize: 11 }}>{pick.a.rule_kind === 'manual' ? 'give it' : 'who has it'}</span></button>
+          </div>
+        )}
+      </Popover>
       {awarding && <AwardModal achievement={awarding} onClose={() => setAwarding(null)} onDone={() => void load()} />}
       <ConfirmDialog isOpen={confirmDelete !== null} type="danger" title={`Delete "${confirmDelete?.title ?? ''}"`}
         message="This removes it from the catalogue entirely. If anyone has already earned it the database will refuse: retire it instead, which keeps their badge and stops new ones."

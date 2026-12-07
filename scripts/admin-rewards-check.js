@@ -110,6 +110,12 @@ async (page) => {
     if (pathname.startsWith('/auth/v1/')) return json(pathname.includes('/user') ? session.user : { ...session });
     if (pathname.startsWith('/rest/v1/rpc/')) {
       const fn = pathname.split('/rest/v1/rpc/')[1];
+      if (fn === 'my_gym_modules') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([
+        { feature_key: 'engagement', label: 'Points, rewards and challenges', description: 'Points, badges, rewards and challenges.', state: 'on', enabled: true, sort_order: 1, parent_key: null },
+        { feature_key: 'points', label: 'Points', description: 'Members earn points.', state: 'on', enabled: true, sort_order: 2, parent_key: 'engagement' },
+        { feature_key: 'referrals', label: 'Invite a friend', description: 'Members share a code.', state: 'on', enabled: true, sort_order: 3, parent_key: 'engagement' },
+      ]) });
+      if (fn === 'my_gym_app') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ points_name: 'CORE Points', points_name_short: 'points', welcome_message: null }]) });
       // One gym (docs/TENANCY.md): my_gym_context answers from this fixture's
       // own profiles, so the sign-in gates see the role they always did.
       if (fn === 'my_gym_context') {
@@ -172,6 +178,12 @@ async (page) => {
   });
   out.push('layout: ' + (rw.tiles === 3 && rw.rail && rw.tilesBox && Math.abs(rw.rail.t - rw.tilesBox.t) < 2 && rw.month && rw.low && rw.list && Math.abs(rw.low.b - rw.list.b) < 3
     && rw.banner === 0 && !rw.scroll ? 'yes' : 'WRONG ' + JSON.stringify(rw)));
+  await page.locator('[data-rewards-settings]').click();
+  await page.waitForTimeout(500);
+  out.push('Settings opens the switches, the points name and the links: ' + (await page.locator('[data-rewards-settings-window] [data-rewards-go]').count() === 3 && await page.locator('[data-rewards-settings-window] [data-module]').count() === 3 && await page.locator('#rw-pn').inputValue() === 'CORE Points' ? 'yes' : 'MISSING'));
+  await page.screenshot({ path: 'shots/admin-rewards-settings.png' });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
   await page.locator('[data-rail-out]').click();
   await page.waitForTimeout(400);
   out.push('out of stock opens the catalogue: ' + (/tab=catalogue/.test(page.url()) ? 'yes' : 'WRONG ' + page.url()));

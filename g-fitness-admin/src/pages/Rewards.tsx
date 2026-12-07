@@ -2,8 +2,10 @@ import PageGuide from '../components/guides/PageGuide';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Plus, Gift, Check, X, AlertTriangle, Clock, History, Coins, Package, HandHeart, Pin, Pencil, Star, Eye, EyeOff,
-  CalendarClock, Repeat, Sparkles, UserPlus, Copy, TrendingUp, ChevronRight,
+  CalendarClock, Repeat, Sparkles, UserPlus, Copy, TrendingUp, ChevronRight, Settings2,
 } from 'lucide-react';
+import FeatureSwitchesWindow from '../components/FeatureSwitchesWindow';
+import RewardSettingsExtras from '../components/rewards/RewardSettingsExtras';
 import { Navigate, useSearchParams, useNavigate } from 'react-router-dom';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -317,6 +319,7 @@ export default function Rewards() {
   const [params, setParams] = useSearchParams();
   const tab = (TAB_KEYS.includes(params.get('tab') as Tab) ? params.get('tab') : 'requests') as Tab;
   const navigate = useNavigate();
+  const [setOpen, setSetOpen] = useState(false);
   const setTab = (t: Tab) => t === 'referrals' ? navigate('/referrals') : setParams((prev) => { const n = new URLSearchParams(prev); n.set('tab', t); return n; }, { replace: true });
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [queue, setQueue] = useState<Redemption[]>([]);
@@ -575,8 +578,13 @@ export default function Rewards() {
             { key: 'referrals', label: 'Referrals', icon: UserPlus },
             { key: 'history', label: 'History', icon: History },
           ]} />
+          <RdButton icon={Settings2} onClick={() => setSetOpen(true)} data-rewards-settings>Settings</RdButton>
           <RdButton variant="primary" icon={Plus} onClick={() => openForm(emptyForm)}>Add reward</RdButton>
         </>} />
+      {/* Everything that changes this page, in one window (owner, 2026-12-08). */}
+      <FeatureSwitchesWindow open={setOpen} onClose={() => setSetOpen(false)} title="Reward settings" keys={['engagement', 'points', 'referrals']} data-rewards-settings-window>
+        <RewardSettingsExtras open={setOpen} onEarning={() => { setSetOpen(false); setTab('earning'); }} />
+      </FeatureSwitchesWindow>
 
       {/* Owner's layout (2026-12-08): three totals over the open section on the left; on the right, Out of stock with
           This month, then the cheapest and most wanted, then Running low filling the rest. Nothing scrolls the page. */}

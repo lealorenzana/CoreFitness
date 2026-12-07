@@ -51,7 +51,7 @@ async (page) => {
     achievement_metrics: [
       { key: 'training_days', audience: 'member', label: 'Training days', unit: 'days', is_boolean: false, sort_order: 1, challengeable: true },
       { key: 'weekend_days', audience: 'member', label: 'Weekend days', unit: 'days', is_boolean: false, sort_order: 2, challengeable: true }],
-    challenges: [], challenge_participants: [], achievements: [], achievement_unlocks: [],
+    challenges: [], challenge_participants: [], achievements: [{ key: 'early_bird', audience: 'member', title: 'Early bird', description: 'You trained before 7.', requirement: 'Train before 7 once.', icon: 'sunrise', tier: 'bronze', category: 'General', rule_kind: 'manual', metric: null, threshold: null, metric2: null, threshold2: null, active: true, builtin: false, sort_order: 1, created_at: '2026-12-01T00:00:00Z', created_by: null }], achievement_unlocks: [],
     events: [
       { id: 'e1', title: 'Old fun run', description: null, starts_at: iso(-20), duration_minutes: 60, location: null, capacity: 30, cancelled: false, image_url: null, is_featured: false },
       { id: 'e2', title: 'Old yoga', description: null, starts_at: iso(-10), duration_minutes: 60, location: null, capacity: 30, cancelled: false, image_url: null, is_featured: false },
@@ -209,6 +209,21 @@ async (page) => {
   const halves = await page.evaluate(() => { const t = [...document.querySelectorAll('[data-badge-tiles] > *')].map((e) => e.getBoundingClientRect());
     const c = document.querySelector('[data-catalogue]')?.getBoundingClientRect(); const m = document.querySelector('[data-badge-maker]')?.getBoundingClientRect();
     return t.length === 4 && c && m ? [Math.round(t[1].right - c.right), Math.round(t[2].left - m.left)] : null; });
+  await page.locator('[data-badge]').first().click();
+  await page.waitForTimeout(300);
+  const choice = await page.locator('[data-badge-choice]').count();
+  await page.locator('[data-badge-details]').click().catch(() => {});
+  await page.waitForTimeout(400);
+  const details = await page.getByRole('dialog').count();
+  await page.screenshot({ path: 'shots/admin-achievement-details.png' });
+  out.push('a badge click asks Edit or View details, and details opens: ' + (choice === 1 && details > 0 ? 'yes' : 'MISSING ' + choice + '/' + details));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await page.locator('[data-badge]').first().click();
+  await page.locator('[data-badge-edit]').click();
+  await page.waitForTimeout(300);
+  out.push('Edit opens it, and New achievement is in the header: ' + (await page.locator('.a-head [data-new-achievement]').count() === 1 ? 'yes' : 'MISSING'));
+  await page.screenshot({ path: 'shots/admin-achievement-edit.png' });
   out.push('achievements in two equal halves under the totals: ' + (halves && Math.abs(halves[0]) < 2 && Math.abs(halves[1]) < 2 ? 'yes' : 'MISSING ' + JSON.stringify(halves)));
   // One-screen maker beside the catalogue (2026-10-20); the form is already open, so New achievement shows only while editing (2026-11-23).
   if (await page.getByRole('button', { name: /New achievement/ }).count()) await page.getByRole('button', { name: /New achievement/ }).click();

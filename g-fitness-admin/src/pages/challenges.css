@@ -51,3 +51,16 @@
 .att .ch-goal-main { min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; }
 .att .ch-goal-main > .ch-head { margin: 4px 0 0; }
 .att .ch-link { display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--color-primary-300); text-decoration: underline; cursor: pointer; }
+/* More room inside New challenge and the gym goal form (owner, 2026-12-08: too compact). */
+.att .ch-new-h { padding: 20px 22px 16px; }
+.att .ch-new-body { padding: 6px 22px 22px; }
+.att .ch-step { padding: 22px 0; gap: 16px; }
+.att .ch-step-h { margin-bottom: 2px; }
+.att .ch-ideas { gap: 8px; }
+.att .ch-two { gap: 14px; }
+.att .ch-new .a-fld > label, .att .ch-new .ch-lbl { display: block; margin-bottom: 8px; }
+.att .ch-help { margin-top: 8px; line-height: 1.5; }
+.att .ch-repeat { padding: 14px 16px; }
+.att .ch-readback { padding: 14px 16px; }
+.att .ch-new .a-hint { margin-top: 4px; padding: 12px 14px; }
+.att .ch-new-foot { padding: 16px 22px 18px; gap: 10px; }

@@ -1,0 +1,10 @@
+/* The badge maker breathes (owner, 2026-12-08: it was too compact). The !important beats the form's inline margins. */
+.att .ach-maker { padding: 22px 24px; }
+.att .ach-maker > * + * { margin-top: 18px !important; }
+.att .ach-maker > .a-ct { margin-bottom: 4px; }
+.att .ach-maker > [data-preview] + .a-sub { margin-top: 10px !important; }
+.att .ach-maker .a-lbl { margin-bottom: 8px !important; }
+.att .ach-maker .a-in, .att .ach-maker select { min-height: 40px; }
+.att .ach-maker .a-fld > label { display: block; margin-bottom: 8px; }
+.att .ach-maker > .a-grid { gap: 18px 14px !important; }
+.att .ach-maker .a-fld > span.l { display: block; margin-bottom: 8px; }

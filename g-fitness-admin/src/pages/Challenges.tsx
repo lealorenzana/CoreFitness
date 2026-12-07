@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Flag, Building2, Sparkles, Repeat, Eye, EyeOff, BarChart3, Lightbulb, Check, MoreHorizontal, Settings2, Lock } from 'lucide-react';
-import FloatingWindow from '../components/ui/FloatingWindow';
-import { getGymModules, setGymModule, type GymModule } from '../lib/api/gymApp';
-import { refreshGymModules } from '../hooks/useGymModules';
+import { Flag, Building2, Sparkles, Repeat, Eye, EyeOff, BarChart3, Lightbulb, Check, MoreHorizontal, Settings2 } from 'lucide-react';
+import FeatureSwitchesWindow from '../components/FeatureSwitchesWindow';
 import { ChallengeStandingsModal } from '../components/ui/EngagementRules';
 import ImageField from '../components/ui/ImageField';
 import Popover from '../components/ui/Popover';
@@ -61,13 +59,7 @@ export default function Challenges() {
   const view = (['ch', 'gg'].includes(params.get('tab') ?? '') ? params.get('tab') : 'ch') as View;
   /** The switches in Your app → What you run that this page depends on (owner, 2026-12-08), opened here too. */
   const [setOpen, setSetOpen] = useState(false);
-  const [mods, setMods] = useState<GymModule[] | null>(null);
-  const openSettings = async () => { setSetOpen(true); setMods(await getGymModules().catch(() => null)); };
-  const flip = async (m: GymModule) => {
-    if (m.state === 'not_sold' || m.state === 'parent_off') return;
-    try { await setGymModule(m.feature_key, !m.enabled); setMods(await getGymModules()); refreshGymModules(); }
-    catch (e) { showToast(e instanceof Error ? e.message : 'That could not be saved', 'error'); }
-  };
+  const openSettings = () => setSetOpen(true);
   const go = (v: View) => setParams(v === 'ch' ? {} : { tab: v }, { replace: true });
 
   const [metrics, setMetrics] = useState<Metric[]>([]);
@@ -333,26 +325,7 @@ export default function Challenges() {
         )}
       </Popover>
       <ChallengeStandingsModal challenge={standing} onClose={() => setStanding(null)} />
-      <FloatingWindow open={setOpen} onClose={() => setSetOpen(false)} title="Challenge settings" icon={Settings2} width={560} data-challenge-settings-window>
-        <div className="att" style={{ padding: '8px 20px 16px' }}>
-          <p className="a-sub" style={{ margin: '6px 0 10px' }}>The same switches as Your app, What you run. Switching off hides it from members; nothing is deleted.</p>
-          {mods === null ? <SkelRows label="Loading…" /> : (() => {
-            const keep = mods.filter((m) => ['engagement', 'points', 'quests'].includes(m.feature_key));
-            if (!keep.length) return <p className="a-sub">The switches could not be loaded: a connection problem, not an empty list.</p>;
-            return keep.map((m) => {
-              const locked = m.state === 'not_sold'; const held = m.state === 'parent_off';
-              return (
-                <div key={m.feature_key} className="a-setting" style={m.parent_key ? { paddingLeft: 20 } : undefined} data-module={m.feature_key}>
-                  <div className="t"><b>{m.label}</b><small>{locked ? 'Your Core Fitness plan does not include this.' : held ? 'Off because Points, rewards and challenges is off.' : m.description}</small></div>
-                  {locked ? <Lock size={15} style={{ color: 'var(--a-muted)' }} aria-label={`${m.label} is not on your plan`} />
-                    : <button type="button" className={`a-toggle ${m.enabled ? '' : 'off'}`} disabled={held} onClick={() => void flip(m)}
-                        aria-pressed={m.enabled} aria-label={m.enabled ? `Switch off ${m.label}` : `Switch on ${m.label}`} />}
-                </div>
-              );
-            });
-          })()}
-        </div>
-      </FloatingWindow>
+      <FeatureSwitchesWindow open={setOpen} onClose={() => setSetOpen(false)} title="Challenge settings" keys={['engagement', 'points', 'quests']} data-challenge-settings-window />
     </div>
   );
 }
