@@ -94,7 +94,7 @@ export default function MembershipPass({ home, renewalRequest, onFlip, inert }: 
         {home.neverExpires && <span><small>Validity</small><strong>No expiry</strong></span>}
       </div>
 
-      {(home.expiringSoon || home.expired) && !home.frozen && (
+      {(home.expiringSoon || home.expired) && !home.frozen && !renewalRequest && (
         <p className="membership-pass-copy flex items-start" style={{ gap: 8 }}>
           <Warning size={15} weight="fill" className="flex-none" style={{ marginTop: 1 }} aria-hidden />
           {home.expired ? 'Renew at the front desk. Payment is in cash.'

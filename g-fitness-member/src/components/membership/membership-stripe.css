@@ -85,3 +85,17 @@
 .membership-credit-card .membership-card-checkin { background:linear-gradient(135deg,#f1e4b8,#cdb878 55%,#e6d6a1); border:1px solid #b6a064; color:#54431c; box-shadow:inset 0 1px #fff7,0 2px 5px #0002; }
 
 .membership-pass.membership-credit-card .membership-renew, .membership-pass.membership-credit-card[data-opens] .membership-renew { position:absolute; top:103px; right:18px; left:auto; bottom:auto; margin:0; z-index:2; transform:none; }
+
+/* Larger stable card footprint, shared by Today and Account. */
+.membership-pass.membership-credit-card, .mp-flip .membership-pass.mp-back { width:380px; max-width:100%; height:240px; min-height:240px; }
+.mp-flip { width:380px; max-width:100%; }
+.membership-credit-card .membership-pass-main { margin-top:25px; }
+.membership-credit-card .membership-plan-name { font-size:29px; }
+.membership-credit-card .membership-credit-holder { top:163px; }
+.membership-credit-card .membership-credit-holder strong { font-size:12px; }
+.membership-credit-card .membership-pass-copy.flex { top:204px; font-size:9px; }
+.membership-credit-card .membership-renewal-status { bottom:8px; font-size:9px; line-height:1.4; }
+.membership-credit-card .membership-card-checkin { top:55px; }
+.membership-pass.membership-credit-card .membership-renew, .membership-pass.membership-credit-card[data-opens] .membership-renew { top:112px; }
+.mp-back .membership-card-stripe { margin-top:14px; padding-block:10px; }
+.mp-back .mp-back-facts { margin-top:13px; row-gap:11px; }
