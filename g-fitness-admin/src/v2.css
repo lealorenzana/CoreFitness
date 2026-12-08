@@ -1439,3 +1439,7 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 /* The announcement rules show which choice is on (2026-12-08: the subtle .v left Off and On looking the same). */
 .att .a-chip.v[data-announce-rule] { background: var(--a-plight); color: var(--a-p300); border-color: color-mix(in srgb, var(--color-primary) 55%, transparent); font-weight: 600; }
 :root[data-mode="light"] .att .a-chip.v[data-announce-rule] { background: var(--fill-primary, var(--color-primary-700)); color: #fff; border-color: transparent; }
+/* Invitations (owner, 2026-12-08): three figures, one under another across the column, the breakdown under them. */
+.ref-split [data-invite-stats].ref-figs { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); }
+.ref-split [data-invite-stats].ref-figs > [data-stat-tile] { border-right: 0 !important; padding: 14px 16px !important; }
+.ref-split [data-invite-stats].ref-figs > [data-stat-tile] + [data-stat-tile] { border-top: 1px solid var(--color-border) !important; }

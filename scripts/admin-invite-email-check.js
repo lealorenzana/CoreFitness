@@ -80,6 +80,15 @@ async (page) => {
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto('http://localhost:5174/invitations', { waitUntil: 'domcontentloaded' });
   await page.getByText('lea@example.test').first().waitFor({ timeout: 15000 });
+  // The owner's layout (2026-12-08): the three figures one under another, each as wide as the column, none overlapping.
+  const figs = await page.evaluate(() => {
+    const col = document.querySelector('[data-invite-stats]')?.getBoundingClientRect();
+    const t = [...document.querySelectorAll('[data-invite-stats] > [data-stat-tile]')].map((e) => e.getBoundingClientRect());
+    return { n: t.length, full: !!col && t.every((r) => Math.abs(r.width - col.width) <= 4), stacked: t.every((r, i) => i === 0 || r.top >= t[i - 1].bottom - 1),
+      clipped: [...document.querySelectorAll('[data-invite-stats] > [data-stat-tile] *')].some((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') };
+  });
+  await page.screenshot({ path: 'shots/admin-invitations.png' });
+  out.push('invitation figures stacked full width: ' + (figs.n === 3 && figs.full && figs.stacked ? 'yes' : 'WRONG ' + JSON.stringify(figs)));
   out.push('each waiting invitation offers a new login, not a link to copy: ' + ((await page.getByRole('button', { name: 'Send a new login' }).count()) === 1
     && (await page.getByRole('button', { name: /Copy link/ }).count()) === 0 ? 'yes' : 'MISSING'));
 
