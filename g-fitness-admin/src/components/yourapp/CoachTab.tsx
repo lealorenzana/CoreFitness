@@ -88,34 +88,34 @@ export default function CoachTab({ enabled, sold, onToggle }: { enabled: boolean
           : !res.ok ? <p className="a-sub">{res.missing ? 'This needs migration 0147.' : `The coach's usage could not be loaded: ${res.error}`}</p>
           : u && (
           <>
-            <p className="a-sub" style={{ marginBottom: 10 }}>
+            <p className="a-sub" style={{ marginBottom: 16 }}>
               How much your members can talk to the assistant, and how much they have this month. You see totals for the whole gym — never who asked what.
               {!enabled && ' The coach is switched off, so your members do not see it right now.'}
             </p>
             {allow && <Credits a={allow} onRaise={() => { if (allow.plan_monthly) setMonthly(String(allow.plan_monthly)); }} />}
-            <div className="a-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
-              <div className="a-card" style={{ padding: 12 }} data-tip={`of the gym's ${u.monthly_limit.toLocaleString('en-PH')} for the month`}>
+            <div className="a-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 14 }}>
+              <div className="a-card" style={{ padding: 16 }} data-tip={`of the gym's ${u.monthly_limit.toLocaleString('en-PH')} for the month`}>
                 <div className="a-lbl">Messages this month</div><div className="a-num" style={{ fontSize: 22 }}>{u.messages_month.toLocaleString('en-PH')}</div>
                 <div className="a-meter" style={{ marginTop: 6 }}><i style={{ width: `${pct}%` }} /></div>
                 <div className="a-sub" style={{ marginTop: 4 }}>of {u.monthly_limit.toLocaleString('en-PH')}{resets ? ` · resets ${resets}` : ''}</div>
               </div>
-              <div className="a-card" style={{ padding: 12 }} data-tip="how many members asked it anything this month — a count, never who">
+              <div className="a-card" style={{ padding: 16 }} data-tip="how many members asked it anything this month — a count, never who">
                 <div className="a-lbl">Members using it</div><div className="a-num" style={{ fontSize: 22 }}>{u.members_using_month.toLocaleString('en-PH')}</div><div className="a-sub">this month</div>
               </div>
-              <div className="a-card" style={{ padding: 12 }} data-tip="messages since midnight, Manila time">
+              <div className="a-card" style={{ padding: 16 }} data-tip="messages since midnight, Manila time">
                 <div className="a-lbl">Today</div><div className="a-num" style={{ fontSize: 22 }}>{u.messages_today.toLocaleString('en-PH')}</div><div className="a-sub">messages</div>
               </div>
-              <div className="a-card" style={{ padding: 12 }} data-tip="this month, in US dollars — an estimate, not a bill">
+              <div className="a-card" style={{ padding: 16 }} data-tip="this month, in US dollars — an estimate, not a bill">
                 <div className="a-lbl">Estimated cost</div><div className="a-num" style={{ fontSize: 22 }}>{formatUsd(u.est_cost_usd_month)}</div><div className="a-sub">this month</div>
               </div>
             </div>
-            <p className="a-sub" style={{ marginTop: 6 }}>Estimated at Claude Sonnet 5.5's list price. Your real bill is on console.anthropic.com.</p>
+            <p className="a-sub" style={{ marginTop: 14 }}>Estimated at Claude Sonnet 5.5's list price. Your real bill is on console.anthropic.com.</p>
             <DayBars days={u.days} />
 
-            <div className="a-setting" style={{ marginTop: 6 }}>
+            <div className="a-setting" style={{ marginTop: 18 }}>
               <div className="t"><b>Messages per member per day</b><small>keeps one person from using the gym's month{owner ? ` · 1 to ${capD ?? 500}${capD ? ', the most your plan allows' : ''}` : ''}</small></div>
               {owner ? (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   {[10, 20, 40].filter((n) => n <= (capD ?? 500)).map((n) => (
                     <button key={n} type="button" className={`a-chip ${daily === String(n) ? 'on' : ''}`} onClick={() => setDaily(String(n))}>{n}</button>
                   ))}
@@ -179,19 +179,19 @@ function Credits({ a, onRaise }: { a: AiAllowance; onRaise: () => void }) {
   const below = a.plan_monthly != null && a.monthly < a.plan_monthly;
   const pct = a.monthly > 0 ? Math.min(100, Math.round((used / a.monthly) * 100)) : 0;
   return (
-    <div className="a-card glow" style={{ marginBottom: 10 }} data-ai-credits>
+    <div className="a-card glow" style={{ marginBottom: 20, padding: 20 }} data-ai-credits>
       <div className="a-ct"><h3><Coins size={16} />Your AI assistant credits</h3><small>set by Core Fitness, used by your members</small></div>
-      <div className="a-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
+      <div className="a-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 18, marginTop: 6 }}>
         <div><div className="a-lbl">Your plan gives</div><div className="a-num" style={{ fontSize: 22 }}>{a.plan_monthly != null ? a.plan_monthly.toLocaleString('en-PH') : 'No cap'}</div><div className="a-sub">messages a month</div></div>
         <div><div className="a-lbl">Your limit</div><div className="a-num" style={{ fontSize: 22 }}>{a.monthly.toLocaleString('en-PH')}</div><div className="a-sub">{below ? 'below what your plan allows' : 'the month’s allowance'}</div></div>
         <div><div className="a-lbl">Left this month</div><div className="a-num" style={{ fontSize: 22, color: left === 0 ? 'var(--a-a300)' : undefined }}>{left.toLocaleString('en-PH')}</div><div className="a-sub">{used.toLocaleString('en-PH')} used · starts again on the 1st</div></div>
         <div><div className="a-lbl">Top-up credits</div><div className="a-num" style={{ fontSize: 22 }}>{a.credits.toLocaleString('en-PH')}</div><div className="a-sub">used after the month&rsquo;s, never expire</div></div>
       </div>
-      <div className="a-meter" style={{ marginTop: 10 }}><i style={{ width: `${pct}%`, background: pct >= 100 ? 'var(--a-amber)' : undefined }} /></div>
+      <div className="a-meter" style={{ marginTop: 16 }}><i style={{ width: `${pct}%`, background: pct >= 100 ? 'var(--a-amber)' : undefined }} /></div>
       {below && (
-        <div className="a-hint" style={{ marginTop: 10 }}><Coins size={15} />
+        <div className="a-hint" style={{ marginTop: 16 }}><Coins size={15} />
           <span>Your plan allows {a.plan_monthly!.toLocaleString('en-PH')} a month, but your limit is {a.monthly.toLocaleString('en-PH')}.{' '}
-            <button type="button" className="a-link" style={{ color: 'var(--a-p300)' }} onClick={onRaise}>Use all {a.plan_monthly!.toLocaleString('en-PH')}</button> — then Save below.</span>
+            <button type="button" className="a-link" style={{ color: 'var(--a-p300)' }} onClick={onRaise}>Use all {a.plan_monthly!.toLocaleString('en-PH')}</button>, then Save below.</span>
         </div>
       )}
     </div>
@@ -206,9 +206,9 @@ function DayBars({ days }: { days: { day: string; messages: number }[] }) {
   const [yy, mm] = days[0].day.split('-').map(Number);
   const slots = Math.max(days.length, new Date(yy, mm, 0).getDate() || days.length);
   return (
-    <div style={{ marginTop: 10 }}>
-      <div className="a-lbl" style={{ marginBottom: 6 }}>Messages each day this month</div>
-      <div className="grid items-end gap-[3px] h-12" data-days={days.length} style={{ gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` }}>
+    <div style={{ marginTop: 22 }}>
+      <div className="a-lbl" style={{ marginBottom: 10 }}>Messages each day this month</div>
+      <div className="grid items-end gap-[3px] h-16" data-days={days.length} style={{ gridTemplateColumns: `repeat(${slots}, minmax(0, 1fr))` }}>
         {days.map((d) => (
           <div key={d.day} className="min-w-0 h-full flex items-end" tabIndex={0}
             data-tip={`${label(d.day)}: ${d.messages.toLocaleString('en-PH')} message${d.messages === 1 ? '' : 's'}`}>

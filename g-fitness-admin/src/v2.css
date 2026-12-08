@@ -1443,3 +1443,6 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 .ref-split [data-invite-stats].ref-figs { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); }
 .ref-split [data-invite-stats].ref-figs > [data-stat-tile] { border-right: 0 !important; padding: 14px 16px !important; }
 .ref-split [data-invite-stats].ref-figs > [data-stat-tile] + [data-stat-tile] { border-top: 1px solid var(--color-border) !important; }
+/* Your app, AI assistant (owner, 2026-12-08): room between the setting rows and around their controls. */
+.att [data-card="ai-coach"] .a-setting { padding: 18px 0; gap: 20px; }
+.att [data-card="ai-coach"] .a-setting .t small { margin-top: 3px; display: block; }
