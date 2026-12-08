@@ -23,10 +23,10 @@ interface ModalProps {
   cancelLabel?: string;
   confirmDisabled?: boolean;
   hideFooter?: boolean;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
-const SIZE = { sm: 420, md: 560, lg: 720 } as const;
+const SIZE = { sm: 420, md: 560, lg: 720, xl: 980 } as const;
 
 const SURFACE_RAISED = 'var(--color-surface-raised)';
 const BORDER         = 'var(--color-border)';

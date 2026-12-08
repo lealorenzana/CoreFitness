@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  Bell, Send, Users, User, Dumbbell, Plus, Eye, Smartphone, Info, CalendarDays, Megaphone, Banknote, Trophy,
+  Bell, Send, Users, User, Dumbbell, Plus, Smartphone, Info, CalendarDays, Megaphone, Banknote, Trophy,
   Sparkles, CheckSquare, Undo2, UserMinus, CreditCard, Layers, Inbox, MessagesSquare, Clock, Repeat, Pin,
 } from 'lucide-react';
 import WaitingAnnouncements from '../components/announcements/WaitingAnnouncements';
@@ -17,8 +17,8 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import BulkBar from '../components/ui/BulkBar';
 import ImageField from '../components/ui/ImageField';
 import {
-  RdHeader, RdCard, StatTile, SearchField, RdSelect, RdButton, RdTable, Tr, Td, TableFooter, EmptyBlock, FitBody,
-  RailCard, TipCard, IconTile, Initials, RdField,
+  RdHeader, RdCard, HeadStat, SearchField, RdSelect, RdButton, RdTable, Tr, Td, TableFooter, EmptyBlock, FitBody,
+  RailCard, IconTile, Initials, RdField,
 } from '../components/ui/rd';
 import { TONE, RD_INPUT, RD_INPUT_STYLE } from '../components/ui/rdTokens';
 import { usePaged } from '../hooks/usePaged';
@@ -256,6 +256,8 @@ export default function Notifications() {
   const [names, setNames] = useState<Record<string, { name: string; role: string }>>({});
   /** The send whose recipients are open in the list window. */
   const [whoFor, setWhoFor] = useState<BroadcastSummary | null>(null);
+  /** The send shown in the middle; the newest until one is picked. */
+  const [selKey, setSelKey] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -451,6 +453,7 @@ export default function Notifications() {
   /** Rows that fit the list's own box — the page never scrolls (2026-10-12). */
   const fit = useFitRows(8);
   const paged = usePaged(visibleHistory, fit.perPage);
+  const sel = recent.find((b) => b.key === selKey) ?? visibleHistory[0] ?? null;
 
   const filteredPeople = useMemo(() => {
     const q = peopleSearch.trim().toLowerCase();
@@ -563,10 +566,6 @@ export default function Notifications() {
           );
         })}
       </RailCard>
-      <TipCard title="Inbox and phone">
-        The message always lands in each person&rsquo;s inbox in the app. It also buzzes the phones of people who installed the app and left
-        that kind on — a buzz cannot be taken back, so Recall only clears the inbox.
-      </TipCard>
     </>
   );
 
@@ -574,28 +573,34 @@ export default function Notifications() {
     <div className="rd-fit" data-announcements>
       {/* Announcements and Events are one section — what the gym has told its members. The records stay
           in two tables: an announcement is a message with no date, an event is a date with a message. */}
-      <RdHeader title="Announcements" subtitle="Tell your members and coaches what is happening — in their inbox and on their phone."
+      {/* The owner's layout (2026-12-08): the four figures in the header, the sends on the left, the one you
+          picked in the middle (its words, how it landed, who it went to), what waits and quick sends on the right. */}
+      <RdHeader title="Announcements"
+        subtitle={<span className="inline-flex items-center gap-1.5">Tell your members and coaches what is happening, in their inbox and on their phone.
+          <span tabIndex={0} aria-label="Inbox and phone" data-announce-tip className="inline-grid place-items-center cursor-help" style={{ color: MUTED }}
+            data-tip="Inbox and phone: the message always lands in each person's inbox in the app. It also buzzes the phones of people who installed the app and left that kind on. A buzz cannot be taken back, so Recall only clears the inbox.">
+            <Info size={14} /></span></span>}
         tabs={COMMS_TABS}
-        actions={<RdButton variant="primary" icon={Send} onClick={() => openComposer()}>Send announcement</RdButton>} />
-
-      {/* Scoped to the sends listed below — a read rate over "everything ever" is a different number. */}
-      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
-        <StatTile compact icon={Send} label="Recent sends" value={broadcastStats.count} sub="the last 20" />
-        <StatTile compact icon={Users} label="People reached" value={broadcastStats.delivered.toLocaleString('en-PH')} sub="inboxes written" />
-        {/* NULL when nothing has been sent — never 0%, which would read as "nobody opened it". */}
-        <StatTile compact icon={Eye} label="Opened" value={broadcastStats.readRate == null ? '—' : `${broadcastStats.readRate}%`} sub="of everyone reached" />
-        <StatTile compact icon={Trophy} tone="amber" label="Best opened" value={best ? `${Math.round((best.readCount / best.recipients) * 100)}%` : '—'}
-          sub={best ? best.title : 'nothing sent yet'} />
-      </div>
+        actions={<>
+          {/* Scoped to the sends listed below: a read rate over "everything ever" is a different number. */}
+          <HeadStat label="Recent sends" value={broadcastStats.count} sub="The last 20 sends" />
+          <HeadStat label="People reached" value={broadcastStats.delivered.toLocaleString('en-PH')} sub="Inboxes written" />
+          {/* NULL when nothing has been sent, never 0%, which would read as "nobody opened it". */}
+          <HeadStat label="Opened" value={broadcastStats.readRate == null ? '—' : `${broadcastStats.readRate}%`} sub="Of everyone reached" />
+          <HeadStat tone="amber" label="Best opened" value={best ? `${Math.round((best.readCount / best.recipients) * 100)}%` : '—'}
+            sub={best ? best.title : 'Nothing sent yet'} />
+          <RdButton variant="primary" icon={Send} onClick={() => openComposer()}>Send announcement</RdButton>
+        </>} />
 
       <FitBody rail={rail}>
+        <div className="grid gap-4 rd-fit-fill" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', display: 'grid' }} data-annc-halves>
         <RdCard className="overflow-hidden rd-fit-fill" data-sent>
           <div className="flex items-center gap-3 flex-wrap px-4 py-3" style={{ borderBottom: LINE }}>
             <Bell size={18} style={{ color: '#C4B5FD' }} />
             <h2 className="text-[16px] font-semibold text-white">Sent announcements</h2>
             <span className="text-[12.5px]" style={{ color: MUTED }}>last 20 sends</span>
             <span className="flex-1" />
-            <div className="w-[240px]"><SearchField value={historySearch} onChange={setHistorySearch} placeholder="Search sent" label="Search sent announcements" /></div>
+            <div className="w-[200px]"><SearchField value={historySearch} onChange={setHistorySearch} placeholder="Search sent" label="Search sent announcements" /></div>
             {recent.length > 0 && !selecting && <RdButton size="sm" variant="ghost" icon={CheckSquare} onClick={() => setSelecting(true)}>Select</RdButton>}
           </div>
           {selecting && (
@@ -607,7 +612,7 @@ export default function Notifications() {
                 action={() => setBulkRecall(true)} actionLabel={`Recall ${picked.size || ''}`.trim()} />
             </div>
           )}
-          <RdTable boxRef={fit.ref} head={[...(selecting ? [''] : []), 'Announcement', 'Sent to', 'Opened', { label: '', align: 'right' }]}
+          <RdTable boxRef={fit.ref} head={[...(selecting ? [''] : []), 'Announcement', 'Opened', { label: '', align: 'right' }]}
             empty={visibleHistory.length === 0 ? (
               <EmptyBlock icon={Bell} compact
                 title={recent.length === 0 ? 'Nothing sent yet' : 'No announcement matches that'}
@@ -618,7 +623,9 @@ export default function Notifications() {
               const pct = notif.recipients > 0 ? Math.round((notif.readCount / notif.recipients) * 100) : 0;
               const Icon = TYPE_ICON[notif.type] ?? Bell;
               return (
-                <Tr key={notif.key} style={{ height: visibleHistory.length > paged.perPage ? fit.rowHeight : undefined, background: picked.has(notif.key) ? 'rgba(124,58,237,0.08)' : undefined }} data-sent-row>
+                <Tr key={notif.key} onClick={() => setSelKey(notif.key)} aria-selected={sel?.key === notif.key}
+                  style={{ height: visibleHistory.length > paged.perPage ? fit.rowHeight : undefined,
+                    background: picked.has(notif.key) || sel?.key === notif.key ? 'color-mix(in srgb, var(--color-primary) 10%, transparent)' : undefined }} data-sent-row>
                   {selecting && (
                     <Td className="w-10">
                       <input type="checkbox" className="accent-[var(--color-primary)]" checked={picked.has(notif.key)} onChange={() => togglePick(notif.key)} aria-label={`Select ${notif.title}`} />
@@ -629,23 +636,16 @@ export default function Notifications() {
                       {notif.imageUrl
                         ? <img src={notif.imageUrl} alt="" className="w-10 h-10 rounded-xl object-cover flex-none" />
                         : <IconTile icon={Icon} size={40} tone={notif.type === 'payment' || notif.type === 'event' ? 'amber' : 'violet'} />}
-                      <span className="min-w-0 max-w-[420px]">
+                      <span className="min-w-0 flex-1">
                         <span className="block font-semibold text-white truncate">{notif.title}</span>
-                        <span className="block text-[12.5px] truncate" style={{ color: MUTED }}>{notif.message}</span>
+                        {/* Who, not just how many: a name for one or two, the first and a count beyond that. */}
+                        <span className="block text-[12.5px] truncate" style={{ color: MUTED }} data-sent-to>To {whoLine(notif, names)} · {timeAgo(notif.sentAt)}</span>
                       </span>
                     </span>
                   </Td>
                   <Td>
-                    {/* Who, not just how many: a name for one or two, the first and a count beyond that — tap for everyone. */}
-                    <button type="button" onClick={() => setWhoFor(notif)} className="block text-left text-white hover:underline max-w-[220px] truncate"
-                      data-tip="See who it went to" data-sent-to>
-                      {whoLine(notif, names)}
-                    </button>
-                    <span className="block text-[12px] whitespace-nowrap" style={{ color: MUTED }}>{timeAgo(notif.sentAt)} — {notif.type}</span>
-                  </Td>
-                  <Td>
                     {/* The number that says whether it landed. */}
-                    <span className="flex items-center gap-2 w-[150px]">
+                    <span className="flex items-center gap-2 w-[110px]">
                       <span className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.07)' }}>
                         <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: 'var(--color-primary)' }} />
                       </span>
@@ -655,7 +655,7 @@ export default function Notifications() {
                   </Td>
                   <Td align="right">
                     {/* Recall clears it from every inbox; a push that already arrived stays, and the dialog says so. */}
-                    <button type="button" onClick={() => setToRecall(notif)} aria-label={`Recall ${notif.title}`} data-tip="Recall — clears it from every inbox"
+                    <button type="button" onClick={(e) => { e.stopPropagation(); setToRecall(notif); }} aria-label={`Recall ${notif.title}`} data-tip="Recall — clears it from every inbox"
                       className="w-9 h-9 rounded-xl grid place-items-center hover:bg-white/[0.06]" style={{ color: TONE.amber.fg, border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)' }}>
                       <Undo2 size={15} />
                     </button>
@@ -691,10 +691,66 @@ export default function Notifications() {
             )}
           </Modal>
         </RdCard>
+        <RdCard className="overflow-hidden rd-fit-fill" data-sent-detail>
+          {!sel ? (
+            <EmptyBlock icon={Bell} compact title="Nothing picked" body={recent.length === 0 ? 'Your first announcement shows here once it is sent.' : 'Pick an announcement on the left to see how it landed.'} />
+          ) : (() => {
+            const pct = sel.recipients > 0 ? Math.round((sel.readCount / sel.recipients) * 100) : 0;
+            const ids = [...new Set(sel.recipientIds)];
+            const Icon = TYPE_ICON[sel.type] ?? Bell;
+            return (<>
+              <div className="px-5 pt-5 pb-4 flex items-start gap-3" style={{ borderBottom: LINE }}>
+                {sel.imageUrl
+                  ? <img src={sel.imageUrl} alt="" className="w-12 h-12 rounded-xl object-cover flex-none" />
+                  : <IconTile icon={Icon} size={48} tone={sel.type === 'payment' || sel.type === 'event' ? 'amber' : 'violet'} />}
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-[16px] font-semibold text-white">{sel.title}</h2>
+                  <p className="text-[12.5px] mt-0.5" style={{ color: MUTED }}>Sent {timeAgo(sel.sentAt)} · {sel.type}</p>
+                  <p className="text-[13px] mt-2.5 leading-relaxed" style={{ color: SECOND, whiteSpace: 'pre-line' }} data-detail-message>{sel.message}</p>
+                </div>
+              </div>
+              <div className="px-5 py-4 flex items-center gap-4 flex-wrap" style={{ borderBottom: LINE }}>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12.5px]" style={{ color: SECOND }}><b className="text-white tabular-nums text-[18px] mr-1">{sel.readCount}</b> of {sel.recipients} opened it</p>
+                  <span className="block h-1.5 rounded-full overflow-hidden mt-2" style={{ background: 'rgba(255,255,255,0.07)' }}>
+                    <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: 'var(--color-primary)' }} />
+                  </span>
+                </div>
+                <RdButton size="sm" icon={Repeat} data-send-again
+                  onClick={() => openComposer({ label: sel.title, type: (['info', 'event', 'system', 'payment', 'achievement'].includes(sel.type) ? sel.type : 'system') as NotificationType, title: sel.title, message: sel.message, actionUrl: '' })}>Send it again</RdButton>
+                <RdButton size="sm" icon={Undo2} onClick={() => setToRecall(sel)}>Recall</RdButton>
+              </div>
+              <div className="px-5 pt-4 pb-2 flex items-center gap-2">
+                <Users size={15} style={{ color: 'var(--color-primary-300)' }} />
+                <h3 className="text-[13.5px] font-semibold text-white">Who it went to</h3>
+                <span className="text-[12.5px]" style={{ color: MUTED }}>{ids.length}</span>
+                <span className="flex-1" />
+                <RdButton size="sm" variant="ghost" onClick={() => setWhoFor(sel)}>Open in a window</RdButton>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4 flex flex-col gap-2 rd-fit-scroll" data-detail-recipients>
+                {ids.map((id) => {
+                  const p = names[id];
+                  const opened = sel.readIds.includes(id);
+                  return (
+                    <div key={id} className="flex items-center gap-3 rounded-xl px-3 py-2.5" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.07)' }}>
+                      <Initials name={p?.name ?? '?'} size={30} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[13.5px] text-white font-semibold truncate">{p?.name ?? 'Name could not be looked up'}</span>
+                        <span className="block text-[12px]" style={{ color: MUTED }}>{p ? ROLE_WORD[p.role] ?? p.role : ''}</span>
+                      </span>
+                      <span className="text-[12px] font-semibold" style={{ color: opened ? 'var(--color-primary-300)' : MUTED }}>{opened ? 'Opened' : 'Not yet'}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </>);
+          })()}
+        </RdCard>
+        </div>
       </FitBody>
 
       {/* Compose: the steps on the left, the member's phone on the right, live. */}
-      <Modal isOpen={showSendModal} onClose={() => setShowSendModal(false)} size="lg" title={form.editId ? 'Edit a waiting announcement' : 'Send an announcement'}
+      <Modal isOpen={showSendModal} onClose={() => setShowSendModal(false)} size="xl" title={form.editId ? 'Edit a waiting announcement' : 'Send an announcement'}
         subtitle="It lands in each person's inbox, and buzzes the phones of people who left that kind on."
         footer={<>
           <RdButton variant="ghost" onClick={() => (step > 0 ? setStep(step - 1) : setShowSendModal(false))}>{step > 0 ? 'Back' : 'Cancel'}</RdButton>
@@ -707,7 +763,7 @@ export default function Notifications() {
             </RdButton>
           )}
         </>}>
-        <ol className="flex gap-2 mb-4" aria-label="Steps">
+        <ol className="flex gap-3 mb-6" aria-label="Steps">
           {STEPS.map((t, i) => (
             <li key={t} className="flex-1">
               <div className="h-1 rounded-full" style={{ background: i <= step ? '#8B5CF6' : 'rgba(255,255,255,0.1)' }} />
@@ -715,8 +771,8 @@ export default function Notifications() {
             </li>
           ))}
         </ol>
-        <div className="grid gap-5" style={{ gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)' }}>
-          <div className="min-w-0 space-y-4">
+        <div className="grid gap-8 annc-compose" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)' }} data-compose>
+          <div className="min-w-0 space-y-6">
             {step === 0 && (<>
               <div>
                 <span className="block text-[13px] font-semibold text-white mb-1.5">Who gets it</span>

@@ -136,6 +136,19 @@ export function Bar({ value, tone = 'violet' }: { value: number | null; tone?: T
 
 // ─── Stat tiles ──────────────────────────────────────────────────────────────
 
+/** A figure in the page header (owner, 2026-12-08: Announcements and Events): a small box, the label over the
+ *  number; the line that used to sit under it is the tooltip. */
+export function HeadStat({ label, value, sub, tone = 'violet' }: { label: string; value: React.ReactNode; sub?: string; tone?: Tone }) {
+  return (
+    <div className="rounded-xl px-3.5 py-2 min-w-[128px]" style={{ background: CARD_BG, border: CARD_LINE }} data-tip={sub} data-head-stat={label}>
+      <span className="flex items-center gap-1.5 text-[11.5px] font-medium" style={{ color: SECOND }}>
+        {tone === 'amber' && <span className="w-1.5 h-1.5 rounded-full flex-none" style={{ background: 'var(--v2-warn, #F59E0B)' }} />}{label}
+      </span>
+      <span className="block text-[18px] leading-tight font-semibold text-white tabular-nums truncate max-w-[170px]">{value}</span>
+    </div>
+  );
+}
+
 export function StatTile({ icon: _icon, tone = 'violet', label, value, sub, onClick, tip, active, compact }: {
   icon: LucideIcon; tone?: Tone; label: string; value: React.ReactNode; sub?: React.ReactNode;
   onClick?: () => void; tip?: string; active?: boolean; compact?: boolean;

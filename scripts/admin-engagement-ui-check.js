@@ -247,6 +247,15 @@ async (page) => {
   await page.getByText('Sent announcements').waitFor({ timeout: 15000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: 'shots/admin-announcements.png' });
+  // The owner's layout (2026-12-08): four figures in the header, the sends and the picked one side by side, no tip card.
+  const an = await page.evaluate(() => {
+    const L = document.querySelector('[data-sent]')?.getBoundingClientRect(); const D = document.querySelector('[data-sent-detail]')?.getBoundingClientRect();
+    const m = document.querySelector('main');
+    return { stats: document.querySelectorAll('[data-rd-header] [data-head-stat]').length, halves: L && D ? Math.round(L.width - D.width) : null,
+      top: L && D ? Math.round(L.top - D.top) : null, who: !!document.querySelector('[data-detail-recipients]'), tipCard: /Inbox and phone/.test(document.querySelector('aside')?.textContent ?? ''),
+      tip: !!document.querySelector('[data-announce-tip][data-tip*="Inbox and phone"]'), scroll: !!m && m.scrollHeight > m.clientHeight + 1 };
+  });
+  out.push('announcements in the owner layout: ' + (an.stats === 4 && an.halves !== null && Math.abs(an.halves) < 2 && an.top === 0 && an.who && !an.tipCard && an.tip && !an.scroll ? 'yes' : 'WRONG ' + JSON.stringify(an)));
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   await page.getByRole('button', { name: /Select all 2/ }).click();
   await page.getByRole('button', { name: 'Recall 2' }).click();
@@ -267,6 +276,15 @@ async (page) => {
   // ---- Events ----------------------------------------------------------------------------------------------
   await page.goto('http://localhost:5174/events', { waitUntil: 'domcontentloaded' });
   await page.getByText('All events').waitFor({ timeout: 15000 });
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: 'shots/admin-events.png' });
+  const ev = await page.evaluate(() => {
+    const m = document.querySelector('main');
+    return { stats: document.querySelectorAll('[data-rd-header] [data-head-stat]').length, next: !!document.querySelector('[data-next-up]'),
+      fill: !!document.querySelector('[data-filling-up]'), quiet: !!document.querySelector('[data-needs-signups]'),
+      tip: !!document.querySelector('[data-cancel-tip]'), scroll: !!m && m.scrollHeight > m.clientHeight + 1 };
+  });
+  out.push('events in the owner layout: ' + (ev.stats === 4 && ev.next && ev.fill && ev.quiet && ev.tip && !ev.scroll ? 'yes' : 'WRONG ' + JSON.stringify(ev)));
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   await page.getByRole('button', { name: 'Past events' }).click();
   await page.getByRole('button', { name: 'Delete 2' }).click();
@@ -282,5 +300,8 @@ async (page) => {
   await page.getByRole('button', { name: '1 h 30' }).click();
   out.push('quick picks for duration: ' + ((await page.getByLabel('Minutes').inputValue()) === '90' ? 'yes' : 'MISSING'));
   await page.screenshot({ path: 'shots/admin-event-new.png' });
+  await page.locator('[aria-label="Steps"]').getByText('Where and who').click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'shots/admin-event-new-2.png' });
   return out.join('\n');
 }

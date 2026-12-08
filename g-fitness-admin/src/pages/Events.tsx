@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Plus, Edit2, Trash2, Calendar, MapPin, Users, Clock, Bell, Ban, RotateCcw, CheckSquare, CalendarDays, Star,
+  Plus, Edit2, Trash2, Calendar, MapPin, Users, Info, Bell, Ban, RotateCcw, CheckSquare, CalendarDays, Star,
 } from 'lucide-react';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -8,8 +8,8 @@ import ReasonDialog from '../components/ui/ReasonDialog';
 import BulkBar from '../components/ui/BulkBar';
 import ImageField from '../components/ui/ImageField';
 import {
-  RdHeader, RdCard, StatTile, SearchField, RdButton, RdTable, Tr, Td, TableFooter, EmptyBlock, FitBody,
-  RailCard, RailAction, TipCard, IconTile, Initials, Pill, DotMenu, RdField,
+  RdHeader, RdCard, HeadStat, SearchField, RdButton, RdTable, Tr, Td, TableFooter, EmptyBlock,
+  RailAction, IconTile, Initials, Pill, DotMenu, RdField,
 } from '../components/ui/rd';
 import { RD_INPUT, RD_INPUT_STYLE } from '../components/ui/rdTokens';
 import { usePaged } from '../hooks/usePaged';
@@ -280,47 +280,98 @@ export default function Events() {
   const signups = Object.values(counts).reduce((s, n) => s + n, 0);
   const full = events.filter((e) => !e.cancelled && (counts[e.id] ?? 0) >= e.capacity).length;
 
-  const rail = (
-    <>
-      <RailCard icon={CalendarDays} title="Next up" sub={next ? `${fmtDay(next.starts_at)}, ${fmtTime(next.starts_at)}` : 'Nothing coming up'}>
-        {next ? (
-          <button type="button" onClick={() => void openAttendees(next)} className="text-left rounded-xl px-3 py-2.5"
-            style={{ border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)', background: 'rgba(255,255,255,0.015)' }}>
-            <span className="block font-semibold text-white truncate">{next.title}</span>
-            <span className="block text-[12.5px]" style={{ color: MUTED }}>{counts[next.id] ?? 0} of {next.capacity} signed up</span>
-          </button>
-        ) : (
-          <RailAction icon={Plus} label="New event" onClick={openAdd} />
+  const [nowMs] = useState(() => Date.now());
+  const fillOf = (e: EventRow) => (e.capacity > 0 ? (counts[e.id] ?? 0) / e.capacity : 0);
+  const liveUpcoming = upcoming.filter((e) => !e.cancelled);
+  const fillingUp = liveUpcoming.filter((e) => fillOf(e) >= 0.6).sort((a, b) => fillOf(b) - fillOf(a));
+  const quiet = liveUpcoming.filter((e) => fillOf(e) < 0.25 && new Date(e.starts_at).getTime() - nowMs < 14 * 86400000);
+  const miniRow = (e: EventRow, key: string) => {
+    const n = counts[e.id] ?? 0; const full = n >= e.capacity;
+    return (
+      <button key={e.id} type="button" onClick={() => void openAttendees(e)} className="w-full text-left rounded-xl px-3.5 py-3 hover:bg-white/[0.03]"
+        style={{ border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)' }} data-side-event={key}>
+        <span className="flex items-baseline gap-2">
+          <span className="flex-1 min-w-0 font-semibold text-white truncate">{e.title}</span>
+          <span className="text-[12.5px] tabular-nums" style={{ color: full ? 'var(--amber-text, #FBBF24)' : 'var(--color-primary-300)' }}>{n}/{e.capacity}</span>
+        </span>
+        <span className="block text-[12px] mt-0.5" style={{ color: MUTED }}>{fmtDay(e.starts_at)}, {fmtTime(e.starts_at)}</span>
+        <span className="block h-1.5 rounded-full overflow-hidden mt-2" style={{ background: 'rgba(255,255,255,0.07)' }}>
+          <span className="block h-full rounded-full" style={{ width: `${Math.min(100, Math.round(fillOf(e) * 100))}%`, background: full ? 'var(--v2-warn, #F59E0B)' : 'var(--color-primary)' }} />
+        </span>
+      </button>
+    );
+  };
+  const nextCount = next ? counts[next.id] ?? 0 : 0;
+  const side = (
+    <div className="grid gap-4 min-h-0" style={{ gridTemplateRows: 'auto minmax(0, 1fr)' }} data-event-side>
+      <RdCard className="p-5" data-next-up>
+        <div className="flex items-center gap-2"><CalendarDays size={16} style={{ color: 'var(--color-primary-300)' }} /><h3 className="text-[14px] font-semibold text-white">Next up</h3>
+          <span className="text-[12.5px]" style={{ color: MUTED }}>{next ? `${fmtDay(next.starts_at)}, ${fmtTime(next.starts_at)}` : 'Nothing coming up'}</span></div>
+        {next ? (<>
+          <p className="text-[18px] font-semibold text-white mt-3 truncate">{next.title}</p>
+          <p className="flex items-center gap-1 text-[12.5px] mt-0.5" style={{ color: MUTED }}><MapPin size={12} />{next.location || 'At the gym'}</p>
+          <div className="flex items-center gap-3 mt-3">
+            <span className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.07)' }}>
+              <span className="block h-full rounded-full" style={{ width: `${Math.min(100, Math.round(fillOf(next) * 100))}%`, background: 'var(--color-primary)' }} />
+            </span>
+            <span className="text-[12.5px] tabular-nums" style={{ color: SECOND }}>{nextCount} of {next.capacity} signed up</span>
+          </div>
+          <div className="flex gap-2 flex-wrap mt-4">
+            <RdButton size="sm" icon={Users} onClick={() => void openAttendees(next)}>Who signed up</RdButton>
+            <RdButton size="sm" icon={Edit2} onClick={() => openEdit(next)}>Edit</RdButton>
+            {/* An event shows in their app; an announcement reaches their inbox and phone. */}
+            <a href="/notifications" className="v2-btn rounded-lg inline-flex items-center gap-1.5 h-8 px-2.5 text-[12.5px] font-semibold" data-variant="secondary"
+              data-tip="An event shows in their app; an announcement reaches their inbox and phone." data-tell-members><Bell size={14} />Tell members</a>
+          </div>
+        </>) : (
+          <div className="mt-3"><RailAction icon={Plus} label="New event" onClick={openAdd} /></div>
         )}
-      </RailCard>
-      <RailCard icon={Bell} title="Tell members" sub="An event shows in their app; an announcement reaches their inbox and phone.">
-        <RailAction icon={Bell} label="Send an announcement" href="/notifications" />
-      </RailCard>
-      <TipCard title="Cancel or delete">
-        Cancelling keeps the event and everyone&rsquo;s sign-up, and members see it as cancelled. Deleting removes both. Either asks why, and everyone signed up is told, as they are when an event moves.
-      </TipCard>
-    </>
+      </RdCard>
+      <div className="grid gap-4 min-h-0" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
+        <RdCard className="p-4 flex flex-col min-h-0" data-filling-up>
+          <h3 className="text-[14px] font-semibold text-white">Filling up</h3>
+          <p className="text-[12px] mt-0.5 mb-3" style={{ color: MUTED }}>Upcoming, over half full. Tap one for who.</p>
+          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 rd-fit-scroll">
+            {loading ? <SkelRows label="Loading…" /> : fillingUp.length === 0
+              ? <p className="text-[12.5px]" style={{ color: MUTED }}>No upcoming event is close to full.</p>
+              : fillingUp.map((e) => miniRow(e, 'filling'))}
+          </div>
+        </RdCard>
+        <RdCard className="p-4 flex flex-col min-h-0" data-needs-signups>
+          <h3 className="text-[14px] font-semibold text-white">Needs sign-ups</h3>
+          <p className="text-[12px] mt-0.5 mb-3" style={{ color: MUTED }}>In the next 14 days, under a quarter full.</p>
+          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 rd-fit-scroll">
+            {loading ? <SkelRows label="Loading…" /> : quiet.length === 0
+              ? <p className="text-[12.5px]" style={{ color: MUTED }}>Every event in the next two weeks is filling.</p>
+              : quiet.map((e) => miniRow(e, 'quiet'))}
+          </div>
+          {quiet.length > 0 && <div className="pt-3"><RailAction icon={Bell} label="Send an announcement" href="/notifications" /></div>}
+        </RdCard>
+      </div>
+    </div>
   );
 
   return (
     <div className="rd-fit" data-events>
       <RdHeader title="Events" subtitle="Gym events, and who signed up."
         tabs={COMMS_TABS}
-        actions={<RdButton variant="primary" icon={Plus} onClick={openAdd}>New event</RdButton>} />
+        actions={<>
+          <HeadStat label="Events" value={events.length} sub="All of them" />
+          <HeadStat label="Upcoming" value={upcoming.length} sub="Not started yet" />
+          <HeadStat label="Sign-ups" value={signups} sub="Across every event" />
+          <HeadStat tone={full > 0 ? 'amber' : 'violet'} label="Full" value={full} sub="No places left" />
+          <RdButton variant="primary" icon={Plus} onClick={openAdd}>New event</RdButton>
+        </>} />
 
-      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
-        <StatTile compact icon={Calendar} label="Events" value={events.length} sub="all of them" />
-        <StatTile compact icon={Clock} label="Upcoming" value={upcoming.length} sub="not started yet" />
-        <StatTile compact icon={Users} label="Sign-ups" value={signups} sub="across every event" />
-        <StatTile compact icon={Users} tone={full > 0 ? 'amber' : 'violet'} label="Full" value={full} sub="no places left" />
-      </div>
-
-      <FitBody rail={rail}>
+      {/* The owner's layout (2026-12-08): every event on the left, what needs you on the right. */}
+      <div className="grid gap-4 rd-fit-fill" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.75fr) minmax(0, 1fr)' }} data-event-halves>
         <RdCard className="overflow-hidden rd-fit-fill" data-event-list>
           <div className="flex items-center gap-3 flex-wrap px-4 py-3" style={{ borderBottom: LINE }}>
             <Calendar size={18} style={{ color: '#C4B5FD' }} />
             <h2 className="text-[16px] font-semibold text-white">All events</h2>
             <span className="text-[12.5px]" style={{ color: MUTED }}>tap the sign-ups to see who</span>
+            <span tabIndex={0} aria-label="Cancel or delete" className="inline-grid place-items-center cursor-help" style={{ color: MUTED }} data-cancel-tip
+              data-tip="Cancel or delete: cancelling keeps the event and everyone's sign-up, and members see it as cancelled. Deleting removes both. Either asks why, and everyone signed up is told, as they are when an event moves."><Info size={14} /></span>
             <span className="flex-1" />
             <div className="w-[240px]"><SearchField value={search} onChange={setSearch} placeholder="Search events" label="Search events" /></div>
             {events.length > 0 && !selecting && <RdButton size="sm" variant="ghost" icon={CheckSquare} onClick={() => setSelecting(true)}>Select</RdButton>}
@@ -405,7 +456,8 @@ export default function Events() {
           </RdTable>
           <TableFooter page={paged.page} perPage={paged.perPage} total={paged.total} noun="events" onPage={paged.setPage} />
         </RdCard>
-      </FitBody>
+        {side}
+      </div>
 
       <ReasonDialog isOpen={!!toCancel} onClose={() => setToCancel(null)} title="Cancel the event"
         message={<>Cancel <b className="text-white">{toCancel?.title}</b>? It stays in members&rsquo; app as cancelled, everyone who signed up keeps their sign-up and is told. Nothing is deleted.</>}
@@ -441,7 +493,7 @@ export default function Events() {
             <RdButton variant="primary" onClick={() => void handleSave()} disabled={saving}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Create event'}</RdButton>
           )}
         </>}>
-        <ol className="flex gap-2 mb-4" aria-label="Steps">
+        <ol className="flex gap-3 mb-6" aria-label="Steps">
           {EVENT_STEPS.map((t, i) => (
             <li key={t} className="flex-1">
               <button type="button" className="w-full text-left" onClick={() => setStep(i)}>
@@ -451,7 +503,7 @@ export default function Events() {
             </li>
           ))}
         </ol>
-        <div className="flex flex-col gap-4 max-h-[58vh] overflow-y-auto pr-1">
+        <div className="flex flex-col gap-6 max-h-[60vh] overflow-y-auto px-1 pr-3 py-1 ev-form" data-event-form>
           {step === 0 && (<>
             <RdField label="Event title" hint={errors.title && <span style={{ color: '#FBBF24' }}>{errors.title}</span>}>
               <input className={RD_INPUT} style={RD_INPUT_STYLE} value={form.title} placeholder="e.g. Summer Fitness Challenge" aria-label="Event title"
@@ -471,7 +523,7 @@ export default function Events() {
               </RdField>
             </div>
             <RdField group label="How long" hint={endsAt ? `Finishes around ${endsAt}.` : 'How long the event runs.'}>
-              <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
                 {['30', '45', '60', '90', '120'].map((m) => <Pick key={m} on={form.duration === m} onClick={() => setForm({ ...form, duration: m })}>{DURATION_LABEL[m]}</Pick>)}
                 <input className={RD_INPUT} style={{ ...RD_INPUT_STYLE, width: 100 }} type="number" min="15" step="15" value={form.duration} placeholder="60" aria-label="Minutes"
                   onChange={(e) => setForm({ ...form, duration: e.target.value })} />
@@ -484,21 +536,21 @@ export default function Events() {
               <ChoicePicker kind="area" label="Where" none="At the gym" value={form.location} onChange={(v) => setForm({ ...form, location: v })} />
             </RdField>
             <RdField group label="Places" hint="Members can sign up until this is reached.">
-              <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
                 {['10', '20', '30', '50', '100'].map((n) => <Pick key={n} on={form.capacity === n} onClick={() => setForm({ ...form, capacity: n })}>{n}</Pick>)}
                 <input className={RD_INPUT} style={{ ...RD_INPUT_STYLE, width: 100 }} type="number" min="1" value={form.capacity} placeholder="30" aria-label="Capacity"
                   onChange={(e) => setForm({ ...form, capacity: e.target.value })} />
               </div>
             </RdField>
             <RdField group label="Who it is for" hint="The most useful line: saying beginners are welcome brings them in.">
-              <div className="flex gap-1.5 flex-wrap mb-2">
+              <div className="flex gap-2 flex-wrap mb-3">
                 {FOR_WHOM.map((w) => <Pick key={w} on={form.whoIsItFor === w} onClick={() => setForm({ ...form, whoIsItFor: w })}>{w}</Pick>)}
               </div>
               <input className={RD_INPUT} style={RD_INPUT_STYLE} value={form.whoIsItFor} placeholder="e.g. Everyone: half the group will be first-timers" aria-label="Who it is for"
                 onChange={(e) => setForm({ ...form, whoIsItFor: e.target.value })} />
             </RdField>
             <RdField group label="What to bring">
-              <div className="flex gap-1.5 flex-wrap mb-2">
+              <div className="flex gap-2 flex-wrap mb-3">
                 {BRING.map((b) => {
                   const list = form.whatToBring.split(',').map((x) => x.trim()).filter(Boolean);
                   const on = list.some((x) => x.toLowerCase() === b.toLowerCase());
@@ -513,7 +565,7 @@ export default function Events() {
             </RdField>
             <RdField group label="Fee" hint={form.fee.trim() === '' ? 'Blank means free, and the app says "Free".'
               : Number(form.fee) === 0 ? 'Zero shows as "₱0": use blank if you mean free.' : 'Members pay at the desk; the app does not take payments.'}>
-              <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
                 <Pick on={form.fee.trim() === ''} onClick={() => setForm({ ...form, fee: '' })}>Free</Pick>
                 {['50', '100', '200', '500'].map((f) => <Pick key={f} on={form.fee === f} onClick={() => setForm({ ...form, fee: f })}>₱{f}</Pick>)}
                 <input className={RD_INPUT} style={{ ...RD_INPUT_STYLE, width: 120 }} type="number" min="0" step="50" value={form.fee} aria-label="Fee"
