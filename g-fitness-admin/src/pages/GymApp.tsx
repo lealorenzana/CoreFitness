@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import {
-  ArrowUpRight, Bell, Bot, Building2, Calendar, CalendarHeart, Camera, Check, Clapperboard, Coins, Copy, CreditCard, DoorOpen, Dumbbell, Flag, Globe, HeartHandshake,
+  ArrowUpRight, Bell, Bot, Building2, Calendar, CalendarHeart, Camera, Check, Clapperboard, Coins, Copy, DoorOpen, Dumbbell, Flag, Globe, HeartHandshake,
   Lock, MessageSquare, MessagesSquare, PartyPopper, NotebookPen, Palette, Printer, QrCode, RefreshCw, Salad, Share2, ShoppingBag, Smartphone,
   Sparkles, ToggleRight, Tv, Type, UserCheck, UserPlus, Users, type LucideIcon,
 } from 'lucide-react';
@@ -26,7 +26,6 @@ import { uploadMedia } from '../lib/api/media';
 import { refreshGymWords } from '../hooks/useGymWords';
 import JoinPoster from '../components/JoinPoster';
 import CoachTab from '../components/yourapp/CoachTab';
-import PayTab from '../components/yourapp/PayTab';
 import TvTab from '../components/yourapp/TvTab';
 import CelebrationsTab from '../components/yourapp/CelebrationsTab';
 import { YaStage } from '../components/yourapp/stage';
@@ -34,7 +33,7 @@ import { StageCtx, SaveCtx, type SaveEntry } from '../components/yourapp/stageCt
 import { previewGymLook, loadGymLook } from '../lib/gymLook';
 
 /** Sections that hand a preview to the fixed column. */
-const STAGED: string[] = ['look', 'words', 'runs', 'join', 'coach', 'pay', 'tv', 'moments'];
+const STAGED: string[] = ['look', 'words', 'runs', 'join', 'coach', 'tv', 'moments'];
 import PremiumThemes from '../components/yourapp/PremiumThemes';
 import SavedThemes from '../components/yourapp/SavedThemes';
 import { cropPhoto } from '../components/ui/PhotoCropper';
@@ -64,10 +63,10 @@ const MEMBER_APP = 'https://corefitness-gym.vercel.app';
  */
 const APP_TABS: [AppTab, string, LucideIcon][] = [
   ['look', 'Look', Palette], ['words', 'Words', Type], ['runs', 'What you run', ToggleRight],
-  ['join', 'Joining', DoorOpen], ['coach', 'AI assistant', Bot], ['pay', 'Payments', CreditCard], ['tv', 'Lobby TV', Tv],
+  ['join', 'Joining', DoorOpen], ['coach', 'AI assistant', Bot], ['tv', 'Lobby TV', Tv],
   ['moments', 'Celebrations', PartyPopper],
 ];
-type AppTab = 'look' | 'words' | 'runs' | 'coach' | 'join' | 'pay' | 'tv' | 'moments';
+type AppTab = 'look' | 'words' | 'runs' | 'coach' | 'join' | 'tv' | 'moments';
 
 /** A kind of gym fills the six nouns in one tap; nothing is stored until Save. */
 const KINDS: { name: string; v: GymVocabulary }[] = [
@@ -240,6 +239,8 @@ export default function GymApp() {
   useEffect(() => { if (app) previewGymLook({ accent: look.accent, action: look.action || null }); }, [app, look.accent, look.action]);
   useEffect(() => () => previewGymLook(null), []);
 
+  // Payments moved to Settings, Online payments (owner, 2026-12-08); old links and the guide land there.
+  if (params.get('tab') === 'pay') return <Navigate to="/settings?tab=payments" replace />;
   if (!ready) return <div className="att"><SkelRows shape="settings" label="Loading…" /></div>;
   if (!app) {
     return (
@@ -601,7 +602,6 @@ export default function GymApp() {
       )}
 
       {coachSold && coach && <section className="ya-sec ya-full" data-ya-sec="coach" id="ya-coach" hidden={open !== 'coach'}><CoachTab enabled={coach.enabled} sold={coachSold} onToggle={() => void toggle(coach)} /></section>}
-      <section className="ya-sec ya-full" data-ya-sec="pay" id="ya-pay" hidden={open !== 'pay'}><PayTab /></section>
       <section className="ya-sec ya-full" data-ya-sec="tv" id="ya-tv" hidden={open !== 'tv'}><TvTab /></section>
       <section className="ya-sec ya-full" data-ya-sec="moments" id="ya-moments" hidden={open !== 'moments'}><CelebrationsTab /></section>
             </div>

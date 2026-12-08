@@ -38,7 +38,7 @@ export interface Guide {
 
 export const GUIDES: Guide[] = [
   {
-    id: 'online-pay', for: 'owner', where: '/gym-app?tab=pay',
+    id: 'online-pay', for: 'owner', where: '/settings?tab=payments',
     title: { en: 'Online payments (PayMongo)', fil: 'Online na bayad (PayMongo)' },
     blurb: { en: 'Members pay you in the app by GCash, Maya or card: straight to your own PayMongo account.', fil: 'Magbabayad ang members sa app gamit ang GCash, Maya o card: diretso sa sarili mong PayMongo account.' },
     steps: [
@@ -52,7 +52,7 @@ export const GUIDES: Guide[] = [
         title: { en: 'Copy your secret key', fil: 'Kopyahin ang secret key' },
         text: { en: 'Developers → API keys. It starts with sk_test_ (test) or sk_live_ (real money). Never share it.', fil: 'Developers → API keys. Nagsisimula ito sa sk_test_ (test) o sk_live_ (totoong pera). Huwag itong ibigay kahit kanino.' } },
       { scene: { k: 'form', label: 'Secret key', value: 'sk_test_51Pq9xT', cta: 'Connect PayMongo', secret: true },
-        title: { en: 'Paste it in Your app → Payments', fil: 'I-paste sa Your app → Payments' },
+        title: { en: 'Paste it in Settings → Online payments', fil: 'I-paste sa Settings → Online payments' },
         text: { en: 'Paste the key and press Connect PayMongo. Core Fitness checks it with PayMongo and stores it encrypted: it is never shown again.', fil: 'I-paste ang key at pindutin ang Connect PayMongo. Susuriin ito ng Core Fitness sa PayMongo at itatago nang naka-encrypt: hindi na ito ipapakita ulit.' } },
       { scene: { k: 'phone', screen: 'pay' },
         title: { en: 'Try it with no real money', fil: 'Subukan nang walang totoong pera' },

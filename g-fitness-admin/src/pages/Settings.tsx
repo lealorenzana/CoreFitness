@@ -31,6 +31,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import TimePicker from '../components/ui/TimePicker';
 import { Download, ShoppingBag, User, Shield, Building2, UserPlus, Eye, EyeOff, Camera, Trash2, Check, Banknote, FileSignature, ScrollText, Smartphone, CalendarCheck, Handshake, Footprints, Vault, Clock, DoorOpen, Tag, Tags, ArrowUpRight, Flame, ArrowLeftRight, Palette, Phone, ListChecks, Megaphone, UserCheck, CircleCheck, CircleDashed, type LucideIcon } from 'lucide-react';
 import OnlinePaymentsTab from '../components/OnlinePaymentsTab';
+import PayTab from '../components/yourapp/PayTab';
 import DrawerSettings from '../components/DrawerSettings';
 import { showToast } from '../utils/toast';
 import {
@@ -110,7 +111,7 @@ const SECTIONS: Section[] = [
   { id: 'shop', label: 'Shop for members', icon: ShoppingBag, words: ['shop', 'reserve', 'order', 'pick up', 'products', 'recommend'] },
   { id: 'announcements', label: 'Announcements', icon: Megaphone, words: ['announce', 'pin', 'schedule', 'repeat', 'automatic', 'hours changed'] },
   { id: 'streaks', label: 'Streaks', icon: Flame, words: ['streak', 'restore', 'grace', 'weeks'] },
-  { id: 'payments', label: 'Online payments', icon: Smartphone, words: ['gcash', 'maya', 'qr', 'bank', 'pay'] },
+  { id: 'payments', label: 'Online payments', icon: Smartphone, words: ['gcash', 'maya', 'qr', 'bank', 'pay', 'paymongo', 'card'] },
   { href: '/membership-plans', label: 'Plans', icon: Tag, words: ['plan', 'price', 'membership'] },
   { group: 'Team and you', label: '', icon: Building2, words: [] },
   { id: 'staff', label: 'Staff accounts', icon: UserPlus, words: ['desk', 'staff', 'account', 'suspend'] },
@@ -617,7 +618,7 @@ export default function Settings() {
               <section className="st-sec" data-ya-sec="member-hours" id="st-member-hours" hidden={activeTab !== 'member-hours'}><SectionGuard>{<>{head('Members-only hours', 'Times when only certain members come in: by plan, by a group you make, or by gender')}<MemberHoursSettings /></>}</SectionGuard></section>
               <section className="st-sec" data-ya-sec="announcements" id="st-announcements" hidden={activeTab !== 'announcements'}><SectionGuard>{<>{head('Announcements', 'What is announced for you when your schedule changes, and how pins and repeats work')}<AnnouncementSettings /></>}</SectionGuard></section>
               <section className="st-sec" data-ya-sec="streaks" id="st-streaks" hidden={activeTab !== 'streaks'}><SectionGuard>{<>{head('Streaks', 'Weeks in a row a member reaches their own target')}<StreakSettings /></>}</SectionGuard></section>
-              <section className="st-sec" data-ya-sec="payments" id="st-payments" hidden={activeTab !== 'payments'}><SectionGuard>{<>{head('Online payments', 'Manage how members pay your gym online.')}<OnlinePaymentsTab /></>
+              <section className="st-sec" data-ya-sec="payments" id="st-payments" hidden={activeTab !== 'payments'}><SectionGuard>{<>{head('Online payments', 'Every way members pay your gym online, in one place: your own accounts the desk confirms, and PayMongo, which confirms itself.')}<OnlinePaymentsTab /><div style={{ marginTop: 22 }} data-settings-paymongo><PayTab /></div></>
               }</SectionGuard></section>
               <section className="st-sec" data-ya-sec="waiver" id="st-waiver" hidden={activeTab !== 'waiver'}><SectionGuard>{<><div style={{ margin: '0 0 10px' }}><PageGuide id="waiver" /></div><WaiverTab /></>
               }</SectionGuard></section>

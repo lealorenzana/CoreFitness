@@ -163,7 +163,7 @@ async (page) => {
   say('…and deletes it', (R.filter((x) => Array.isArray(x) && x[0] === 'save').pop() ?? [null, [1]])[1].length === 0);
 
   // PayMongo: six steps, from the account to going live.
-  await page.goto('http://localhost:5174/gym-app?tab=pay', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://localhost:5174/settings?tab=payments', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(2500);
   const steps = (await page.locator('[data-paymongo-steps]').innerText().catch(() => '')).replace(/\s+/g, ' ');
   say('Payments explains connecting PayMongo in six steps', ['Make a PayMongo account', 'Activate it with your business details', 'Copy your secret key', 'Paste it below and press Connect', 'Try it in test mode', 'Go live'].every((x) => steps.includes(x)));

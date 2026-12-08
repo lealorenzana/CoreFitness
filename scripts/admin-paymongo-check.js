@@ -194,7 +194,7 @@ async (page) => {
   out.push('…and the address loses its ?paid= mark: ' + (!page.url().includes('paid=') ? 'yes' : 'NO ' + page.url()));
 
   // ---- 0192: the gym connects its own PayMongo account ----
-  await page.goto('http://localhost:5174/gym-app?tab=pay', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://localhost:5174/settings?tab=payments', { waitUntil: 'domcontentloaded' });
   await page.locator('[data-gym-paymongo]').waitFor({ timeout: 10000 });
   const connectBtn = page.getByRole('button', { name: 'Connect PayMongo' });
   // The tab's frame draws before the account's state has loaded; wait for the button itself.

@@ -65,7 +65,7 @@ const PLACES: Place[] = [
   { title: 'What you run', href: '/gym-app?tab=runs', page: '/gym-app', tag: 'Tab', words: 'modules features switches turn on off' },
   { title: 'Joining', href: '/gym-app?tab=join', page: '/gym-app', tag: 'Tab', words: 'join poster qr code sign up' },
   { title: 'AI coach and credits', href: '/gym-app?tab=coach', page: '/gym-app', tag: 'Tab', words: 'assistant ai credits' },
-  { title: 'Online payments (PayMongo)', href: '/gym-app?tab=pay', page: '/gym-app', tag: 'Tab', words: 'paymongo gcash card online connect' },
+  { title: 'Online payments (PayMongo)', href: '/settings?tab=payments', page: '/settings', tag: 'Tab', words: 'paymongo gcash card online connect' },
   { title: 'Lobby TV', href: '/gym-app?tab=tv', page: '/gym-app', tag: 'Tab', words: 'tv screen display' },
   // Settings
   { title: 'Gym information', href: '/settings?tab=gym', page: '/settings', tag: 'Tab', words: 'name address contact logo' },

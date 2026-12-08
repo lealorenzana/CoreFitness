@@ -95,7 +95,7 @@ export default function OnlinePaymentsTab() {
         <h2 className="text-base font-semibold text-white">Online payments</h2>
         <p className="text-xs mt-1" style={muted}>
           Let members pay by GCash, Maya or bank transfer from the app, or keep payments at the front desk only.
-          The money goes straight to your own account — Core Fitness never handles it — and the desk confirms each one.
+          The money goes straight to your own account, Core Fitness never handles it, and the desk confirms each one.
         </p>
       </div>
 
@@ -125,7 +125,7 @@ export default function OnlinePaymentsTab() {
           {!draft && <Button size="sm" onClick={() => setDraft(blank(methods.length))}><Plus size={14} className="mr-1" /> Add a way to pay</Button>}
         </div>
         {methods.length === 0 && !draft && (
-          <p className="text-xs mt-3" style={muted}>None yet. Add your GCash, Maya or bank account — with its QR code if you have one, so members can scan it.</p>
+          <p className="text-xs mt-3" style={muted}>None yet. Add your GCash, Maya or bank account, with its QR code if you have one, so members can scan it.</p>
         )}
         <div className="mt-3 space-y-2">
           {methods.map((m) => (
@@ -206,7 +206,7 @@ export default function OnlinePaymentsTab() {
       <p className="text-xs" style={muted}>
         How it works for the desk: a member who pays online shows up under Payments → To approve with the amount,
         the reference number and their screenshot. Check it reached your account, then Approve payment (it is filled in
-        for you) — or Decline it with a reason, which tells the member and lets them send it again.
+        for you), or Decline it with a reason, which tells the member and lets them send it again.
       </p>
       <ReasonDialog isOpen={!!toRemove} onClose={() => setToRemove(null)} title="Remove the payment account" danger
         message={<>Remove <b className="text-white">{toRemove?.label}</b>? Members stop seeing it. Payments already sent with it are kept.</>}

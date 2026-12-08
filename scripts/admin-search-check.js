@@ -164,7 +164,7 @@ async (page) => {
   say('a setting inside a tab is found ("paymongo" → Online payments)', /Online payments \(PayMongo\)/.test(txt), txt.slice(0, 200));
   await page.keyboard.press('Enter');
   await page.waitForTimeout(1200);
-  say('…and Enter opens that tab', /\/gym-app\?tab=pay/.test(page.url()), page.url());
+  say('…and Enter opens that tab', /\/settings\?tab=payments/.test(page.url()), page.url());
 
   await page.keyboard.press('Control+k');
   await page.waitForTimeout(400);
