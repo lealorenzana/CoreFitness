@@ -8,7 +8,7 @@ import ReasonDialog from '../components/ui/ReasonDialog';
 import BulkBar from '../components/ui/BulkBar';
 import ImageField from '../components/ui/ImageField';
 import {
-  RdHeader, RdCard, HeadStat, SearchField, RdButton, RdTable, Tr, Td, TableFooter, EmptyBlock,
+  RdHeader, RdCard, HeadStat, SearchField, RdButton, RdTable, Tr, Td, TableFooter, EmptyBlock, FitBody,
   RailAction, IconTile, Initials, Pill, DotMenu, RdField,
 } from '../components/ui/rd';
 import { RD_INPUT, RD_INPUT_STYLE } from '../components/ui/rdTokens';
@@ -281,6 +281,24 @@ export default function Events() {
   const full = events.filter((e) => !e.cancelled && (counts[e.id] ?? 0) >= e.capacity).length;
 
   const [nowMs] = useState(() => Date.now());
+  // The owner's layout (2026-12-08), the same as Announcements: the list, the picked one in the middle, what needs you on the right.
+  const [selId, setSelId] = useState<string | null>(null);
+  const sel = events.find((e) => e.id === selId) ?? next ?? visible[0] ?? null;
+  const [selRegs, setSelRegs] = useState<{ forId: string; rows: { id: string; memberId: string; at: string }[] | 'failed' } | null>(null);
+  const selKey = sel?.id ?? null;
+  const selCount = sel ? counts[sel.id] ?? 0 : 0;
+  useEffect(() => {
+    if (!selKey) return;
+    let live = true;
+    void (async () => {
+      try {
+        const regs = await listEventRegistrations(selKey);
+        if (live) setSelRegs({ forId: selKey, rows: regs.map((r) => { const d = new Date(r.registered_at); return { id: r.id, memberId: r.member_id, at: Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-PH') }; }) });
+      } catch { if (live) setSelRegs({ forId: selKey, rows: 'failed' }); }
+    })();
+    return () => { live = false; };
+  }, [selKey, selCount]);
+  const selRows = selRegs && selRegs.forId === selKey ? selRegs.rows : null;
   const fillOf = (e: EventRow) => (e.capacity > 0 ? (counts[e.id] ?? 0) / e.capacity : 0);
   const liveUpcoming = upcoming.filter((e) => !e.cancelled);
   const fillingUp = liveUpcoming.filter((e) => fillOf(e) >= 0.6).sort((a, b) => fillOf(b) - fillOf(a));
@@ -288,67 +306,139 @@ export default function Events() {
   const miniRow = (e: EventRow, key: string) => {
     const n = counts[e.id] ?? 0; const full = n >= e.capacity;
     return (
-      <button key={e.id} type="button" onClick={() => void openAttendees(e)} className="w-full text-left rounded-xl px-3.5 py-3 hover:bg-white/[0.03]"
+      <button key={e.id} type="button" onClick={() => setSelId(e.id)} className="w-full text-left rounded-xl px-3.5 py-3 hover:bg-white/[0.03]"
         style={{ border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)' }} data-side-event={key}>
         <span className="flex items-baseline gap-2">
           <span className="flex-1 min-w-0 font-semibold text-white truncate">{e.title}</span>
           <span className="text-[12.5px] tabular-nums" style={{ color: full ? 'var(--amber-text, #FBBF24)' : 'var(--color-primary-300)' }}>{n}/{e.capacity}</span>
         </span>
         <span className="block text-[12px] mt-0.5" style={{ color: MUTED }}>{fmtDay(e.starts_at)}, {fmtTime(e.starts_at)}</span>
-        <span className="block h-1.5 rounded-full overflow-hidden mt-2" style={{ background: 'rgba(255,255,255,0.07)' }}>
+        <span className="block h-1.5 rounded-full overflow-hidden mt-2" style={{ background: 'rgb(var(--hair-rgb, 255 255 255) / 0.1)' }}>
           <span className="block h-full rounded-full" style={{ width: `${Math.min(100, Math.round(fillOf(e) * 100))}%`, background: full ? 'var(--v2-warn, #F59E0B)' : 'var(--color-primary)' }} />
         </span>
       </button>
     );
   };
   const nextCount = next ? counts[next.id] ?? 0 : 0;
-  const side = (
-    <div className="grid gap-4 min-h-0" style={{ gridTemplateRows: 'auto minmax(0, 1fr)' }} data-event-side>
-      <RdCard className="p-5" data-next-up>
-        <div className="flex items-center gap-2"><CalendarDays size={16} style={{ color: 'var(--color-primary-300)' }} /><h3 className="text-[14px] font-semibold text-white">Next up</h3>
-          <span className="text-[12.5px]" style={{ color: MUTED }}>{next ? `${fmtDay(next.starts_at)}, ${fmtTime(next.starts_at)}` : 'Nothing coming up'}</span></div>
-        {next ? (<>
-          <p className="text-[18px] font-semibold text-white mt-3 truncate">{next.title}</p>
-          <p className="flex items-center gap-1 text-[12.5px] mt-0.5" style={{ color: MUTED }}><MapPin size={12} />{next.location || 'At the gym'}</p>
-          <div className="flex items-center gap-3 mt-3">
-            <span className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.07)' }}>
+  // The right column: Next up, then Filling up and Needs sign-ups, stacked like Announcements' rail.
+  const rail = (<>
+    <RdCard className="p-4" data-next-up>
+      <div className="flex items-center gap-2"><CalendarDays size={16} style={{ color: 'var(--color-primary-300)' }} /><h3 className="text-[14px] font-semibold text-white">Next up</h3></div>
+      <p className="text-[12.5px] mt-0.5" style={{ color: MUTED }}>{next ? `${fmtDay(next.starts_at)}, ${fmtTime(next.starts_at)}` : 'Nothing coming up'}</p>
+      {next ? (<>
+        <button type="button" onClick={() => setSelId(next.id)} className="block text-left w-full mt-3 rounded-xl px-3.5 py-3 hover:bg-white/[0.03]"
+          style={{ border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)' }} data-next-pick>
+          <span className="block font-semibold text-white truncate">{next.title}</span>
+          <span className="flex items-center gap-1 text-[12px] mt-0.5" style={{ color: MUTED }}><MapPin size={12} />{next.location || 'At the gym'}</span>
+          <span className="flex items-center gap-2 mt-2">
+            <span className="block flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'rgb(var(--hair-rgb, 255 255 255) / 0.1)' }}>
               <span className="block h-full rounded-full" style={{ width: `${Math.min(100, Math.round(fillOf(next) * 100))}%`, background: 'var(--color-primary)' }} />
             </span>
-            <span className="text-[12.5px] tabular-nums" style={{ color: SECOND }}>{nextCount} of {next.capacity} signed up</span>
-          </div>
-          <div className="flex gap-2 flex-wrap mt-4">
-            <RdButton size="sm" icon={Users} onClick={() => void openAttendees(next)}>Who signed up</RdButton>
-            <RdButton size="sm" icon={Edit2} onClick={() => openEdit(next)}>Edit</RdButton>
-            {/* An event shows in their app; an announcement reaches their inbox and phone. */}
-            <a href="/notifications" className="v2-btn rounded-lg inline-flex items-center gap-1.5 h-8 px-2.5 text-[12.5px] font-semibold" data-variant="secondary"
-              data-tip="An event shows in their app; an announcement reaches their inbox and phone." data-tell-members><Bell size={14} />Tell members</a>
-          </div>
-        </>) : (
-          <div className="mt-3"><RailAction icon={Plus} label="New event" onClick={openAdd} /></div>
-        )}
-      </RdCard>
-      <div className="grid gap-4 min-h-0" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
-        <RdCard className="p-4 flex flex-col min-h-0" data-filling-up>
-          <h3 className="text-[14px] font-semibold text-white">Filling up</h3>
-          <p className="text-[12px] mt-0.5 mb-3" style={{ color: MUTED }}>Upcoming, over half full. Tap one for who.</p>
-          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 rd-fit-scroll">
-            {loading ? <SkelRows label="Loading…" /> : fillingUp.length === 0
-              ? <p className="text-[12.5px]" style={{ color: MUTED }}>No upcoming event is close to full.</p>
-              : fillingUp.map((e) => miniRow(e, 'filling'))}
-          </div>
-        </RdCard>
-        <RdCard className="p-4 flex flex-col min-h-0" data-needs-signups>
-          <h3 className="text-[14px] font-semibold text-white">Needs sign-ups</h3>
-          <p className="text-[12px] mt-0.5 mb-3" style={{ color: MUTED }}>In the next 14 days, under a quarter full.</p>
-          <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 rd-fit-scroll">
-            {loading ? <SkelRows label="Loading…" /> : quiet.length === 0
-              ? <p className="text-[12.5px]" style={{ color: MUTED }}>Every event in the next two weeks is filling.</p>
-              : quiet.map((e) => miniRow(e, 'quiet'))}
-          </div>
-          {quiet.length > 0 && <div className="pt-3"><RailAction icon={Bell} label="Send an announcement" href="/notifications" /></div>}
-        </RdCard>
+            <span className="text-[12px] tabular-nums" style={{ color: SECOND }}>{nextCount}/{next.capacity}</span>
+          </span>
+        </button>
+        <div className="flex gap-2 flex-wrap mt-3">
+          <RdButton size="sm" icon={Users} onClick={() => void openAttendees(next)}>Who signed up</RdButton>
+          {/* An event shows in their app; an announcement reaches their inbox and phone. */}
+          <a href="/notifications" className="v2-btn rounded-lg inline-flex items-center gap-1.5 h-8 px-2.5 text-[12.5px] font-semibold" data-variant="secondary"
+            data-tip="An event shows in their app; an announcement reaches their inbox and phone." data-tell-members><Bell size={14} />Tell members</a>
+        </div>
+      </>) : (
+        <div className="mt-3"><RailAction icon={Plus} label="New event" onClick={openAdd} /></div>
+      )}
+    </RdCard>
+    <RdCard className="p-4" data-filling-up>
+      <h3 className="text-[14px] font-semibold text-white">Filling up</h3>
+      <p className="text-[12px] mt-0.5 mb-3" style={{ color: MUTED }}>Upcoming, over half full. Tap one to see it.</p>
+      <div className="flex flex-col gap-2">
+        {loading ? <SkelRows label="Loading…" /> : fillingUp.length === 0
+          ? <p className="text-[12.5px]" style={{ color: MUTED }}>No upcoming event is close to full.</p>
+          : fillingUp.slice(0, 3).map((e) => miniRow(e, 'filling'))}
       </div>
-    </div>
+    </RdCard>
+    <RdCard className="p-4" data-needs-signups>
+      <h3 className="text-[14px] font-semibold text-white">Needs sign-ups</h3>
+      <p className="text-[12px] mt-0.5 mb-3" style={{ color: MUTED }}>In the next 14 days, under a quarter full.</p>
+      <div className="flex flex-col gap-2">
+        {loading ? <SkelRows label="Loading…" /> : quiet.length === 0
+          ? <p className="text-[12.5px]" style={{ color: MUTED }}>Every event in the next two weeks is filling.</p>
+          : quiet.slice(0, 3).map((e) => miniRow(e, 'quiet'))}
+      </div>
+      {quiet.length > 0 && <div className="pt-3"><RailAction icon={Bell} label="Send an announcement" href="/notifications" /></div>}
+    </RdCard>
+  </>);
+
+  // The middle column: the picked event in full, its actions, and who signed up.
+  const detailLine = (label: string, value: string | null | undefined) => value ? (
+    <div className="flex gap-3 text-[12.5px]"><span className="w-[92px] flex-none" style={{ color: MUTED }}>{label}</span><span className="min-w-0" style={{ color: SECOND }}>{value}</span></div>
+  ) : null;
+  const detail = (
+    <RdCard className="overflow-hidden rd-fit-fill" data-event-detail>
+      {loading ? <div className="p-5"><SkelRows label="Loading…" /></div> : !sel ? (
+        <EmptyBlock icon={Calendar} compact title="Nothing picked" body={events.length === 0 ? 'Your first event shows here once you make it.' : 'Pick an event on the left to see it here.'} />
+      ) : (() => {
+        const status = eventStatus(sel);
+        const end = endTimeLabel(splitTimestamp(sel.starts_at).time, String(sel.duration_minutes));
+        const share = sel.capacity > 0 ? Math.min(100, Math.round((selCount / sel.capacity) * 100)) : 0;
+        const isFull = selCount >= sel.capacity;
+        return (<>
+          <div className="px-5 pt-5 pb-4 flex items-start gap-3" style={{ borderBottom: LINE }}>
+            {/* Only when the gym chose one: never a stock image. */}
+            {sel.image_url
+              ? <img src={sel.image_url} alt="" className="w-12 h-12 rounded-xl object-cover flex-none" />
+              : <IconTile icon={Calendar} size={48} tone={isFull && !sel.cancelled ? 'amber' : 'violet'} />}
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[16px] font-semibold text-white flex items-center gap-1.5">
+                {sel.is_featured && <Star size={14} style={{ color: 'var(--amber-text, #FBBF24)', flex: 'none' }} aria-label="Featured" />}{sel.title}</h2>
+              <p className="text-[12.5px] mt-0.5" style={{ color: MUTED }} data-detail-when>{fmtDay(sel.starts_at)}, {fmtTime(sel.starts_at)}{end ? ` to ${end}` : ''} · {sel.location || 'At the gym'}</p>
+              <div className="mt-2"><Pill tone={STATUS_TONE[status]} solidDot>{status}</Pill></div>
+              {sel.description && <p className="text-[13px] mt-2.5 leading-relaxed" style={{ color: SECOND, whiteSpace: 'pre-line' }} data-detail-description>{sel.description}</p>}
+              <div className="flex flex-col gap-1.5 mt-3">
+                {detailLine('Who it is for', sel.who_is_it_for)}
+                {detailLine('What to bring', sel.what_to_bring)}
+                {detailLine('Fee', sel.fee == null ? 'Free' : `₱${sel.fee.toLocaleString('en-PH')}`)}
+                {detailLine('Ask', sel.contact)}
+              </div>
+            </div>
+          </div>
+          <div className="px-5 py-4 flex items-center gap-3 flex-wrap" style={{ borderBottom: LINE }}>
+            <div className="min-w-0 flex-1" style={{ minWidth: 150 }}>
+              <p className="text-[12.5px]" style={{ color: SECOND }}><b className="text-white tabular-nums text-[18px] mr-1">{selCount}</b> of {sel.capacity} signed up{isFull ? ', full' : ''}</p>
+              <span className="block h-1.5 rounded-full overflow-hidden mt-2" style={{ background: 'rgb(var(--hair-rgb, 255 255 255) / 0.1)' }}>
+                <span className="block h-full rounded-full" style={{ width: `${share}%`, background: isFull ? 'var(--color-secondary)' : 'var(--color-primary)' }} />
+              </span>
+            </div>
+            <RdButton size="sm" icon={Edit2} onClick={() => openEdit(sel)} data-detail-edit>Edit</RdButton>
+            {sel.cancelled
+              ? <RdButton size="sm" icon={RotateCcw} onClick={() => setToReinstate(sel)}>Put it back on</RdButton>
+              : <RdButton size="sm" icon={Ban} onClick={() => setToCancel(sel)} data-detail-cancel>Cancel</RdButton>}
+            <RdButton size="sm" icon={Trash2} onClick={() => setToDelete(sel)} aria-label={`Delete ${sel.title}`} data-tip="Delete" />
+          </div>
+          <div className="px-5 pt-4 pb-2 flex items-center gap-2">
+            <Users size={15} style={{ color: 'var(--color-primary-300)' }} />
+            <h3 className="text-[13.5px] font-semibold text-white">Who signed up</h3>
+            <span className="text-[12.5px]" style={{ color: MUTED }}>{selCount}</span>
+            <span className="flex-1" />
+            <RdButton size="sm" variant="ghost" onClick={() => void openAttendees(sel)}>Open in a window</RdButton>
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4 flex flex-col gap-2 rd-fit-scroll" data-detail-signups>
+            {selRows === null ? <SkelRows label="Loading sign-ups…" />
+              : selRows === 'failed' ? <p className="text-[12.5px]" style={{ color: MUTED }}>The sign-ups could not be loaded. This is not an empty list.</p>
+              : selRows.length === 0 ? <p className="text-[12.5px]" style={{ color: MUTED }}>Nobody has signed up yet.</p>
+              : selRows.map((r) => {
+                const name = names[r.memberId] ?? 'Name could not be looked up';
+                return (
+                  <div key={r.id} className="flex items-center gap-3 rounded-xl px-3 py-2.5" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.07)' }} data-detail-signup>
+                    <Initials name={name} size={30} />
+                    <span className="min-w-0 flex-1 text-[13.5px] text-white font-semibold truncate">{name}</span>
+                    {r.at && <span className="text-[12px]" style={{ color: MUTED }}>Signed up {r.at}</span>}
+                  </div>
+                );
+              })}
+          </div>
+        </>);
+      })()}
+    </RdCard>
   );
 
   return (
@@ -363,18 +453,18 @@ export default function Events() {
           <RdButton variant="primary" icon={Plus} onClick={openAdd}>New event</RdButton>
         </>} />
 
-      {/* The owner's layout (2026-12-08): every event on the left, what needs you on the right. */}
-      <div className="grid gap-4 rd-fit-fill" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.75fr) minmax(0, 1fr)' }} data-event-halves>
+      <FitBody rail={rail}>
+      <div className="grid gap-4 rd-fit-fill" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }} data-event-halves>
         <RdCard className="overflow-hidden rd-fit-fill" data-event-list>
-          <div className="flex items-center gap-3 flex-wrap px-4 py-3" style={{ borderBottom: LINE }}>
+          <div className="flex items-center gap-2 flex-wrap px-4 py-3" style={{ borderBottom: LINE }}>
             <Calendar size={18} style={{ color: '#C4B5FD' }} />
             <h2 className="text-[16px] font-semibold text-white">All events</h2>
-            <span className="text-[12.5px]" style={{ color: MUTED }}>tap the sign-ups to see who</span>
+            <span className="text-[12.5px]" style={{ color: MUTED }}>{events.length}</span>
             <span tabIndex={0} aria-label="Cancel or delete" className="inline-grid place-items-center cursor-help" style={{ color: MUTED }} data-cancel-tip
               data-tip="Cancel or delete: cancelling keeps the event and everyone's sign-up, and members see it as cancelled. Deleting removes both. Either asks why, and everyone signed up is told, as they are when an event moves."><Info size={14} /></span>
             <span className="flex-1" />
-            <div className="w-[240px]"><SearchField value={search} onChange={setSearch} placeholder="Search events" label="Search events" /></div>
             {events.length > 0 && !selecting && <RdButton size="sm" variant="ghost" icon={CheckSquare} onClick={() => setSelecting(true)}>Select</RdButton>}
+            <div className="w-full"><SearchField value={search} onChange={setSearch} placeholder="Search events" label="Search events" /></div>
           </div>
           {selecting && (
             <div className="px-4 pt-3">
@@ -387,7 +477,7 @@ export default function Events() {
                 action={() => setBulkDelete(true)} actionLabel={`Delete ${picked.size || ''}`.trim()} />
             </div>
           )}
-          <RdTable boxRef={fit.ref} head={[...(selecting ? [''] : []), 'Event', 'When', 'Signed up', 'Status', { label: '', align: 'right' }]}
+          <RdTable boxRef={fit.ref} head={[...(selecting ? [''] : []), 'Event', 'Signed up', { label: '', align: 'right' }]}
             empty={loading ? <SkelRows label="Loading events…" /> : visible.length === 0 ? (
               <EmptyBlock icon={Calendar} compact
                 title={events.length === 0 ? 'No events yet' : 'No event matches that'}
@@ -400,11 +490,12 @@ export default function Events() {
               const isFull = registered >= evt.capacity;
               const share = evt.capacity > 0 ? Math.min(100, Math.round((registered / evt.capacity) * 100)) : 0;
               return (
-                <Tr key={evt.id} data-event-row style={{ height: visible.length > paged.perPage ? fit.rowHeight : undefined,
-                  opacity: evt.cancelled ? 0.6 : 1, background: picked.has(evt.id) ? 'rgba(124,58,237,0.08)' : undefined }}>
+                <Tr key={evt.id} data-event-row onClick={() => setSelId(evt.id)} aria-selected={sel?.id === evt.id}
+                  style={{ height: visible.length > paged.perPage ? fit.rowHeight : undefined, cursor: 'pointer',
+                  opacity: evt.cancelled ? 0.6 : 1, background: picked.has(evt.id) || sel?.id === evt.id ? 'color-mix(in srgb, var(--color-primary) 10%, transparent)' : undefined }}>
                   {selecting && (
                     <Td className="w-10">
-                      <input type="checkbox" className="accent-[var(--color-primary)]" checked={picked.has(evt.id)} onChange={() => togglePick(evt.id)} aria-label={`Select ${evt.title}`} />
+                      <input type="checkbox" className="accent-[var(--color-primary)]" checked={picked.has(evt.id)} onClick={(e) => e.stopPropagation()} onChange={() => togglePick(evt.id)} aria-label={`Select ${evt.title}`} />
                     </Td>
                   )}
                   <Td>
@@ -413,36 +504,32 @@ export default function Events() {
                       {evt.image_url
                         ? <img src={evt.image_url} alt="" className="w-10 h-10 rounded-xl object-cover flex-none" />
                         : <IconTile icon={Calendar} size={40} tone={isFull && !evt.cancelled ? 'amber' : 'violet'} />}
-                      <span className="min-w-0 max-w-[380px]">
-                        <span className="flex items-center gap-1.5 font-semibold text-white truncate">
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5 font-semibold text-white whitespace-normal">
                           {evt.is_featured && <Star size={13} style={{ color: '#FBBF24', flex: 'none' }} aria-label="Featured" />}{evt.title}
                         </span>
-                        <span className="flex items-center gap-1 text-[12.5px] truncate" style={{ color: MUTED }}>
-                          <MapPin size={12} /> {evt.location || 'At the gym'}
+                        <span className="flex items-center flex-wrap gap-x-1.5 text-[12.5px] whitespace-normal" style={{ color: MUTED }} data-event-when>
+                          {fmtDay(evt.starts_at)}, {fmtTime(evt.starts_at)} · {evt.location || 'At the gym'}
+                          {status !== 'Upcoming' && <Pill tone={STATUS_TONE[status]} solidDot>{status}</Pill>}
                         </span>
                       </span>
                     </span>
                   </Td>
                   <Td>
-                    <span className="block text-white whitespace-nowrap">{fmtDay(evt.starts_at)}</span>
-                    <span className="block text-[12.5px] whitespace-nowrap" style={{ color: MUTED }}>{fmtTime(evt.starts_at)}{endTimeLabel(splitTimestamp(evt.starts_at).time, String(evt.duration_minutes)) ? ` – ${endTimeLabel(splitTimestamp(evt.starts_at).time, String(evt.duration_minutes))}` : ''}</span>
-                  </Td>
-                  <Td>
                     {/* Real headcount from event_registrations; the bar is the same two numbers. */}
-                    <button type="button" onClick={() => void openAttendees(evt)} className="block text-left w-[150px]" data-signups aria-label={`See who signed up for ${evt.title}`}>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); void openAttendees(evt); }} className="block text-left w-[84px]" data-signups aria-label={`See who signed up for ${evt.title}`}>
                       <span className="flex items-center gap-2">
-                        <span className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.07)' }}>
+                        <span className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background: 'rgb(var(--hair-rgb, 255 255 255) / 0.1)' }}>
                           <span className="block h-full rounded-full" style={{ width: `${share}%`, background: isFull ? 'var(--v2-warn, #F59E0B)' : 'var(--color-primary)' }} />
                         </span>
                         <span className="text-[12.5px] tabular-nums" style={{ color: isFull ? '#FBBF24' : '#C4B5FD' }}>{registered}/{evt.capacity}</span>
                       </span>
-                      <span className="block text-[12px] mt-0.5" style={{ color: MUTED }}>{isFull ? 'Full' : `${evt.capacity - registered} places left`}</span>
+                      <span className="block text-[12px] mt-0.5" style={{ color: MUTED }}>{isFull ? 'Full' : `${evt.capacity - registered} left`}</span>
                     </button>
                   </Td>
-                  <Td><Pill tone={STATUS_TONE[status]} solidDot>{status}</Pill></Td>
                   <Td align="right">
-                    <span className="inline-flex items-center gap-2">
-                      <RdButton size="sm" variant="secondary" icon={Edit2} onClick={() => openEdit(evt)}>Edit</RdButton>
+                    <span className="inline-flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                      <RdButton size="sm" variant="secondary" icon={Edit2} onClick={() => openEdit(evt)} aria-label={`Edit ${evt.title}`} data-tip="Edit" />
                       <DotMenu label={`More for ${evt.title}`} items={[
                         { label: 'Cancel the event', icon: Ban, tone: 'warn', onClick: () => setToCancel(evt), hidden: evt.cancelled },
                         { label: 'Put it back on', icon: RotateCcw, onClick: () => setToReinstate(evt), hidden: !evt.cancelled },
@@ -456,8 +543,9 @@ export default function Events() {
           </RdTable>
           <TableFooter page={paged.page} perPage={paged.perPage} total={paged.total} noun="events" onPage={paged.setPage} />
         </RdCard>
-        {side}
+        {detail}
       </div>
+      </FitBody>
 
       <ReasonDialog isOpen={!!toCancel} onClose={() => setToCancel(null)} title="Cancel the event"
         message={<>Cancel <b className="text-white">{toCancel?.title}</b>? It stays in members&rsquo; app as cancelled, everyone who signed up keeps their sign-up and is told. Nothing is deleted.</>}

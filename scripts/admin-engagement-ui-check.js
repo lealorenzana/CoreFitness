@@ -284,8 +284,9 @@ async (page) => {
   await page.screenshot({ path: 'shots/admin-announce-step2.png' });
 
   // ---- Events ----------------------------------------------------------------------------------------------
+  page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   await page.goto('http://localhost:5174/events', { waitUntil: 'domcontentloaded' });
-  await page.getByText('All events').waitFor({ timeout: 15000 });
+  await page.getByText('All events').waitFor({ timeout: 15000 }).catch(async (e) => { await page.screenshot({ path: 'shots/admin-events-fail.png' }); console.log('BODY', (await page.locator('body').innerText()).slice(0, 600)); throw e; });
   await page.waitForTimeout(600);
   await page.screenshot({ path: 'shots/admin-events.png' });
   const ev = await page.evaluate(() => {
@@ -295,6 +296,18 @@ async (page) => {
       tip: !!document.querySelector('[data-cancel-tip]'), scroll: !!m && m.scrollHeight > m.clientHeight + 1 };
   });
   out.push('events in the owner layout: ' + (ev.stats === 4 && ev.next && ev.fill && ev.quiet && ev.tip && !ev.scroll ? 'yes' : 'WRONG ' + JSON.stringify(ev)));
+  // The Announcements layout (owner, 2026-12-08): the list, the picked event in the middle, the cards on the right.
+  const cols = await page.evaluate(() => {
+    const r = (q) => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; };
+    const l = r('[data-event-list]'), d = r('[data-event-detail]'), n = r('[data-next-up]');
+    return { ok: !!(l && d && n && l.right <= d.left && d.right <= n.left), title: document.querySelector('[data-event-detail] h2')?.textContent ?? '' };
+  });
+  out.push('events: list, picked event, then the side cards, left to right: ' + (cols.ok ? 'yes' : 'WRONG ' + JSON.stringify(cols)));
+  out.push('the middle starts on the next event: ' + (/Next week boxing/.test(cols.title) ? 'yes' : 'WRONG ' + cols.title));
+  await page.locator('[data-event-row]', { hasText: 'Old fun run' }).click();
+  await page.waitForTimeout(300);
+  out.push('a row click shows that event in the middle: ' + (/Old fun run/.test(await page.locator('[data-event-detail] h2').innerText()) ? 'yes' : 'WRONG'));
+  await page.screenshot({ path: 'shots/admin-events-picked.png' });
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   await page.getByRole('button', { name: 'Past events' }).click();
   await page.getByRole('button', { name: 'Delete 2' }).click();
