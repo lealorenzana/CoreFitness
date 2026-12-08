@@ -2,7 +2,7 @@
 
 **The gym's share of single sessions, 0321 (2026-12-09, owner: how G Fitness runs).** A member pays the coach for a
 one day 1-on-1 session and the coach gives the gym a set amount, the same day. `0321_single_session_share.sql` is
-**not pasted yet**. `gym_settings.single_cut_*`: off everywhere until the owner says; a peso amount; a small group
+**live** (checked 2026-12-09: four columns and their check, the table with RLS and no policy, in the tenancy list, seven functions, none for anon, the internal one not for signed-in users). `gym_settings.single_cut_*`: off everywhere until the owner says; a peso amount; a small group
 (0296) owes it once, or once for each person (`per_member`); counted from the day it is switched on. What counts:
 approved, not cancelled, ended, not a no show, `payment_id` null (paid at the desk, the gym holds it) and not inside
 an active/ended package with that coach (the coach app's Package/Single rule). Each session is marked on its own
