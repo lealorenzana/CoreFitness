@@ -354,7 +354,7 @@ export default function Events() {
   return (
     <div className="rd-fit" data-events>
       <RdHeader title="Events" subtitle="Gym events, and who signed up."
-        tabs={COMMS_TABS}
+        tabs={COMMS_TABS} tabsAtEnd
         actions={<>
           <HeadStat label="Events" value={events.length} sub="All of them" />
           <HeadStat label="Upcoming" value={upcoming.length} sub="Not started yet" />

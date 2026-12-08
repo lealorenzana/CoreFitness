@@ -583,7 +583,7 @@ export default function Notifications() {
           <span tabIndex={0} aria-label="Inbox and phone" data-announce-tip className="inline-grid place-items-center cursor-help" style={{ color: MUTED }}
             data-tip="Inbox and phone: the message always lands in each person's inbox in the app. It also buzzes the phones of people who installed the app and left that kind on. A buzz cannot be taken back, so Recall only clears the inbox.">
             <Info size={14} /></span></span>}
-        tabs={COMMS_TABS}
+        tabs={COMMS_TABS} tabsAtEnd
         actions={<>
           {/* Scoped to the sends listed below: a read rate over "everything ever" is a different number. */}
           <HeadStat label="Recent sends" value={broadcastStats.count} sub="The last 20 sends" />

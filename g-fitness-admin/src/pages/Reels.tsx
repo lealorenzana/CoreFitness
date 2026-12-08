@@ -9,9 +9,9 @@ import { showToast } from '../utils/toast';
 import { moduleOn, useGymModules } from '../hooks/useGymModules';
 import {
   listReels, gymStorage, storageWords, fetchReelCover, changeReelCover, postLinkReel, postUploadedReel, editReel, removeReel, reelFileProblem, REEL_VIDEO_TYPES,
-  type Reel,
+  type Reel, type GymStorage,
 } from '../lib/api/reels';
-import { INSTAGRAM_CROP, reelLinkSource, reelEmbedUrl, reelOutsideWhy, REEL_SOURCE_WORDS, REEL_LINK_HINT } from '../lib/reelEmbed';
+import { INSTAGRAM_CROP, reelLinkCover, reelLinkSource, reelEmbedUrl, reelOutsideWhy, REEL_SOURCE_WORDS, REEL_LINK_HINT } from '../lib/reelEmbed';
 import SkelRows from '../components/ui/SkelRows';
 import { getGymSettings, updateGymSettings } from '../lib/api/settings';
 import { getGymContext } from '../lib/gymContext';
@@ -31,8 +31,8 @@ import { getGymContext } from '../lib/gymContext';
 
 type Filter = 'all' | 'links' | 'uploads' | 'hidden';
 type Mode = 'link' | 'upload';
-interface AddForm { mode: Mode; url: string; title: string; caption: string; cover: File | null; file: File | null }
-const emptyAdd: AddForm = { mode: 'link', url: '', title: '', caption: '', cover: null, file: null };
+interface AddForm { mode: Mode; url: string; title: string; caption: string; cover: File | null; file: File | null; hidden: boolean }
+const emptyAdd: AddForm = { mode: 'link', url: '', title: '', caption: '', cover: null, file: null, hidden: false };
 
 const day = (iso: string) => {
   const d = new Date(iso);
@@ -40,17 +40,48 @@ const day = (iso: string) => {
 };
 const megabytes = (bytes: number) => `${(bytes / 1048576).toFixed(1)} MB`;
 
-/** The picture before it plays. No cover (or one that will not load): a solid tile naming the source — never a broken image. */
-function Cover({ r, height }: { r: Reel; height?: number }) {
+/**
+ * The picture before it plays. No cover (or one that will not load): an uploaded video shows its own first frame,
+ * a link a solid tile naming the source; never a broken image.
+ * Width is set on purpose: the tile lines its children up at the start, which left this box 0 wide (owner, 2026-12-08).
+ */
+function Cover({ r, height }: { r: Pick<Reel, 'cover' | 'source' | 'url'>; height?: number }) {
   const [broken, setBroken] = useState(false);
   const shown = !!r.cover && !broken;
+  const frame = !shown && r.source === 'upload' && !!r.url;
   return (
-    <div className="on-fill" data-reel-cover={shown ? 'image' : 'plain'}
-      style={{ ...(height ? { height } : { aspectRatio: '9 / 14' }), borderRadius: 12, position: 'relative', overflow: 'hidden', display: 'grid', placeItems: 'center',
-        background: 'var(--fill-primary, var(--color-primary))', color: '#FFFFFF' }}>
+    <div className="on-fill" data-reel-cover={shown ? 'image' : frame ? 'frame' : 'plain'}
+      style={{ ...(height ? { height } : { aspectRatio: '9 / 14' }), width: '100%', alignSelf: 'stretch', flex: 'none', borderRadius: 12, position: 'relative', overflow: 'hidden',
+        display: 'grid', placeItems: 'center', background: 'var(--fill-primary, var(--color-primary))', color: '#FFFFFF' }}>
       {shown
         ? <img src={r.cover as string} alt="" loading="lazy" onError={() => setBroken(true)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-        : <span style={{ display: 'grid', justifyItems: 'center', gap: 6, fontSize: 12, fontWeight: 700 }}><Play size={30} />{REEL_SOURCE_WORDS[r.source]}</span>}
+        : frame
+          ? <video src={`${r.url}#t=0.5`} preload="metadata" muted playsInline aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+          : <span style={{ display: 'grid', justifyItems: 'center', gap: 6, fontSize: 12, fontWeight: 700 }}><Play size={30} />{REEL_SOURCE_WORDS[r.source]}</span>}
+      {(shown || frame) && <span aria-hidden style={{ position: 'absolute', width: 38, height: 38, borderRadius: 999, display: 'grid', placeItems: 'center',
+        background: 'rgb(0 0 0 / 0.45)', backdropFilter: 'blur(4px)' }}><Play size={17} fill="#fff" /></span>}
+    </div>
+  );
+}
+
+/** Used against the plan as a bar (owner, 2026-12-08). A plan with no limit shows the words alone: there is no fraction to draw. */
+function StorageBar({ s }: { s: GymStorage }) {
+  const frac = s.limitBytes ? Math.min(1, s.usedBytes / s.limitBytes) : null;
+  const high = frac !== null && frac >= 0.85;
+  return (
+    <div data-reel-storage data-tip="Videos, covers and photos your gym has uploaded, against what your Core Fitness plan includes. Links use none."
+      style={{ display: 'grid', gap: 5, minWidth: 190, padding: '7px 12px', border: '1px solid var(--a-border)', borderRadius: 10 }}>
+      <span style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 12 }}>
+        <b style={{ fontWeight: 600 }}>Storage</b>
+        <span style={{ marginLeft: 'auto', color: 'var(--a-text2)' }} className="tabular-nums">{storageWords(s)}{frac !== null ? ` · ${frac < 0.01 && s.usedBytes > 0 ? 'under 1' : Math.round(frac * 100)}%` : ''}</span>
+      </span>
+      {frac !== null && (
+        <span style={{ height: 6, borderRadius: 999, background: 'rgb(var(--hair-rgb, 255 255 255) / 0.1)', overflow: 'hidden' }} role="meter"
+          aria-label="Storage used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(frac * 100)} data-reel-storage-bar>
+          <span style={{ display: 'block', height: '100%', borderRadius: 999, width: `${Math.max(frac * 100, s.usedBytes > 0 ? 2 : 0)}%`,
+            background: high ? 'var(--color-secondary)' : 'var(--color-primary)' }} />
+        </span>
+      )}
     </div>
   );
 }
@@ -59,7 +90,8 @@ export default function Reels() {
   const on = moduleOn(useGymModules(), 'reels');
   const [rows, setRows] = useState<Reel[]>([]);
   /** "120 MB of 2 GB" — the gym's uploads against its plan (0247). Null until read, or unreadable. */
-  const [storage, setStorage] = useState<string | null>(null);
+  const [store, setStore] = useState<GymStorage | null>(null);
+  const storage = store ? storageWords(store) : null;
   const triedCovers = useRef(false);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState<string | null>(null);
@@ -98,7 +130,7 @@ export default function Reels() {
     try {
       // The storage is a label: failing to read it must not hide the reels.
       const [list, store] = await Promise.all([listReels(), gymStorage().catch(() => null)]);
-      setRows(list); setStorage(store ? storageWords(store) : null); setFailed(null);
+      setRows(list); setStore(store); setFailed(null);
       // Link reels posted without a picture get the link's own, once a visit, quietly (0247).
       if (!triedCovers.current && list.some((r) => r.canManage && !r.cover && r.source !== 'upload' && r.source !== 'youtube')) {
         triedCovers.current = true;
@@ -135,6 +167,15 @@ export default function Reels() {
   };
   const setAdd = (p: Partial<AddForm>) => setAdding((a) => (a ? { ...a, ...p } : a));
   const fileProblem = adding?.file ? reelFileProblem(adding.file) : null;
+  // The Add window's preview: the chosen picture, else the link's own (YouTube), else the uploaded video's first frame.
+  const addCoverFile = adding?.cover ?? null;
+  const addVideoFile = adding?.mode === 'upload' ? adding.file : null;
+  const addCoverUrl = useMemo(() => (addCoverFile ? URL.createObjectURL(addCoverFile) : null), [addCoverFile]);
+  const addVideo = useMemo(() => (addVideoFile ? URL.createObjectURL(addVideoFile) : null), [addVideoFile]);
+  useEffect(() => () => { if (addCoverUrl) URL.revokeObjectURL(addCoverUrl); }, [addCoverUrl]);
+  useEffect(() => () => { if (addVideo) URL.revokeObjectURL(addVideo); }, [addVideo]);
+  const addSource = !adding ? null : adding.mode === 'upload' ? (adding.file ? 'upload' as const : null) : reelLinkSource(adding.url);
+  const addCover = addCoverUrl ?? (adding?.mode === 'link' && addSource ? reelLinkCover(adding.url) : null);
 
   const post = async () => {
     if (!adding) return;
@@ -147,9 +188,12 @@ export default function Reels() {
     if (!title) { showToast('Give the reel a title', 'error'); return; }
     setBusy(true);
     try {
-      if (adding.mode === 'link') await postLinkReel({ title, caption, url: adding.url.trim(), cover: adding.cover });
-      else await postUploadedReel({ title, caption, file: adding.file as File });
-      showToast('Posted: members see it on Today and in More', 'success');
+      const id = adding.mode === 'link'
+        ? await postLinkReel({ title, caption, url: adding.url.trim(), cover: adding.cover })
+        : await postUploadedReel({ title, caption, file: adding.file as File, cover: adding.cover });
+      // Posted hidden: the database takes every reel shown, so it is hidden straight after, before any member reads the feed again.
+      if (adding.hidden) await editReel(id, { title, caption, hidden: true });
+      showToast(adding.hidden ? 'Saved hidden: show it when it is ready' : 'Posted: members see it on Today and in More', 'success');
       setAdding(null);
       await load();
     } catch (err) {
@@ -224,7 +268,7 @@ export default function Reels() {
             data-tip="Off: only you and the front desk post. Coaches still edit or remove reels they already posted.">
             Coaches post reels <em>{coachesPost ? 'On' : 'Off'}</em></button>
         )}
-        {storage && <span className="a-pill" data-reel-storage data-tip="Videos, covers and photos your gym has uploaded, against what your Core Fitness plan includes. Links use none.">Storage {storage}</span>}
+        {store && <StorageBar s={store} />}
         <label className="a-input" style={{ padding: '7px 11px', fontSize: 12, width: 190, marginLeft: 'auto' }}><Search size={14} />
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title or who posted…" aria-label="Search reels" /></label>
       </div>
@@ -283,66 +327,68 @@ export default function Reels() {
         </div>
       </div>
 
-      {/* Add */}
+      {/* Add (owner, 2026-12-08): the form on the left, what members will see on the right, the cover for uploads too, and post hidden. */}
       <Modal isOpen={!!adding} onClose={() => { if (!busy) setAdding(null); }} title="Add a reel"
-        subtitle="Members see it on Today and in More." size="md"
+        subtitle="Members see it on Today and in More." size="lg"
         footer={<>
           <button type="button" className="px-4 py-2 rounded-lg text-[13px] disabled:opacity-50" style={lbl} disabled={busy} onClick={() => setAdding(null)}>Cancel</button>
           <button type="button" className="px-4 py-2 rounded-lg text-[13px] font-semibold text-white on-fill disabled:opacity-50" style={{ background: 'var(--fill-primary, var(--color-primary))' }}
             disabled={busy} onClick={() => void post()} data-post-reel>
-            {busy ? (adding?.mode === 'upload' ? 'Uploading…' : 'Posting…') : 'Post the reel'}</button>
+            {busy ? (adding?.mode === 'upload' ? 'Uploading…' : 'Posting…') : adding?.hidden ? 'Save it hidden' : 'Post the reel'}</button>
         </>}>
         {adding && (
-          <div className="space-y-3">
-            <div role="tablist" aria-label="Kind of reel" style={{ display: 'flex', gap: 6 }}>
-              {([['link', 'Paste a link', Link2], ['upload', 'Upload a video', Upload]] as const).map(([k, words, Icon]) => {
-                const chosen = adding.mode === k;
-                return (
-                  <button key={k} type="button" role="tab" aria-selected={chosen} disabled={busy} onClick={() => { setLinkError(false); setAdd({ mode: k }); }} data-reel-mode={k}
-                    className={`px-3 py-2 rounded-lg text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 ${chosen ? 'text-white on-fill' : ''}`}
-                    style={chosen ? { background: 'var(--fill-primary, var(--color-primary))', border: '1px solid transparent' } : { ...lbl, background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}>
-                    <Icon size={14} />{words}</button>
-                );
-              })}
-            </div>
-
-            {adding.mode === 'link' ? (
-              <>
-                <label className="block text-[12px]" style={lbl}>Link
-                  <input className={fld} style={fldStyle} type="url" value={adding.url} placeholder="https://…" aria-label="Link" aria-invalid={linkError}
-                    onChange={(e) => { setLinkError(false); setAdd({ url: e.target.value }); }} /></label>
-                {linkError && <p role="alert" data-reel-link-error className="text-[12px]" style={{ color: 'var(--a-a300, var(--color-warning))' }}>That link cannot be a reel. {REEL_LINK_HINT} (it starts with https://).</p>}
-                {!linkError && adding.url.trim() && reelLinkSource(adding.url) && !reelEmbedUrl(adding.url) && (
-                  <p className="text-[12px] flex gap-1.5" style={muted} data-reel-outside-hint><Info size={13} className="flex-none mt-0.5" />{reelOutsideWhy(adding.url) === 'photo'
-                    ? 'This is a photo post, not a video, so members see its first picture and swipe through the rest in TikTok.'
-                    : reelLinkSource(adding.url) === 'facebook'
-                      ? 'Facebook keeps share links in its own app. To play it here, open the reel on Facebook, tap ⋯ → Copy link on the reel itself (facebook.com/reel/…) and paste that. Add a cover picture below either way: Facebook gives none.'
-                      : `This is a short share link, so it opens in ${REEL_SOURCE_WORDS[reelLinkSource(adding.url)!]} instead of playing inside the app. The full link from the video's own page plays inside.`}</p>
-                )}
-              </>
-            ) : (
-              <div>
-                <input ref={videoInput} type="file" accept={REEL_VIDEO_TYPES.join(',')} hidden aria-label="Video file" data-reel-file
-                  onChange={(e) => { setAdd({ file: e.target.files?.[0] ?? null }); e.target.value = ''; }} />
-                <button type="button" disabled={busy} onClick={() => videoInput.current?.click()} className="px-3 py-2 rounded-lg text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
-                  style={{ ...lbl, background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}><Upload size={14} />{adding.file ? 'Choose another video' : 'Choose a video'}</button>
-                {adding.file && <p className="text-[12px] mt-2" style={lbl} data-reel-file-name>{adding.file.name} · {megabytes(adding.file.size)}</p>}
-                {fileProblem && <p role="alert" data-reel-file-problem className="text-[12px] mt-1" style={{ color: 'var(--a-a300, var(--color-warning))' }}>{fileProblem}</p>}
-                <p className="text-[12px] mt-2 flex gap-1.5" style={muted}><Info size={13} className="flex-none mt-0.5" />MP4, MOV or WebM, up to 15 MB{storage ? `: your gym has used ${storage} of storage` : ''}. Its cover is taken from the start of the video.</p>
+          <div className="grid gap-7" style={{ gridTemplateColumns: 'minmax(0, 1fr) 230px' }} data-add-reel-form>
+            <div className="space-y-5">
+              <div role="tablist" aria-label="Kind of reel" style={{ display: 'flex', gap: 6 }}>
+                {([['link', 'Paste a link', Link2], ['upload', 'Upload a video', Upload]] as const).map(([k, words, Icon]) => {
+                  const chosen = adding.mode === k;
+                  return (
+                    <button key={k} type="button" role="tab" aria-selected={chosen} disabled={busy} onClick={() => { setLinkError(false); setAdd({ mode: k }); }} data-reel-mode={k}
+                      className={`px-3 py-2 rounded-lg text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 ${chosen ? 'text-white on-fill' : ''}`}
+                      style={chosen ? { background: 'var(--fill-primary, var(--color-primary))', border: '1px solid transparent' } : { ...lbl, background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}>
+                      <Icon size={14} />{words}</button>
+                  );
+                })}
               </div>
-            )}
 
-            <label className="block text-[12px]" style={lbl}>Title <span style={muted}>· what members read</span>
-              <input className={fld} style={fldStyle} value={adding.title} maxLength={80} placeholder="e.g. Three stretches before you lift" aria-label="Title" onChange={(e) => setAdd({ title: e.target.value })} /></label>
-            <label className="block text-[12px]" style={lbl}>Caption <span style={muted}>· optional</span>
-              <textarea className={fld} style={fldStyle} rows={2} value={adding.caption} maxLength={300} placeholder="A line or two under the title" aria-label="Caption" onChange={(e) => setAdd({ caption: e.target.value })} /></label>
+              {adding.mode === 'link' ? (
+                <div>
+                  <label className="block text-[12px]" style={lbl}>Link
+                    <input className={`${fld} mt-1.5`} style={fldStyle} type="url" value={adding.url} placeholder="https://…" aria-label="Link" aria-invalid={linkError}
+                      onChange={(e) => { setLinkError(false); setAdd({ url: e.target.value }); }} /></label>
+                  {linkError && <p role="alert" data-reel-link-error className="text-[12px] mt-2" style={{ color: 'var(--a-a300, var(--color-warning))' }}>That link cannot be a reel. {REEL_LINK_HINT} (it starts with https://).</p>}
+                  {!linkError && adding.url.trim() && reelLinkSource(adding.url) && !reelEmbedUrl(adding.url) && (
+                    <p className="text-[12px] flex gap-1.5 mt-2" style={muted} data-reel-outside-hint><Info size={13} className="flex-none mt-0.5" />{reelOutsideWhy(adding.url) === 'photo'
+                      ? 'This is a photo post, not a video, so members see its first picture and swipe through the rest in TikTok.'
+                      : reelLinkSource(adding.url) === 'facebook'
+                        ? 'Facebook keeps share links in its own app. To play it here, open the reel on Facebook, tap ⋯ → Copy link on the reel itself (facebook.com/reel/…) and paste that. Add a cover picture below either way: Facebook gives none.'
+                        : `This is a short share link, so it opens in ${REEL_SOURCE_WORDS[reelLinkSource(adding.url)!]} instead of playing inside the app. The full link from the video's own page plays inside.`}</p>
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <input ref={videoInput} type="file" accept={REEL_VIDEO_TYPES.join(',')} hidden aria-label="Video file" data-reel-file
+                    onChange={(e) => { setAdd({ file: e.target.files?.[0] ?? null }); e.target.value = ''; }} />
+                  <button type="button" disabled={busy} onClick={() => videoInput.current?.click()} className="px-3 py-2 rounded-lg text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+                    style={{ ...lbl, background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}><Upload size={14} />{adding.file ? 'Choose another video' : 'Choose a video'}</button>
+                  {adding.file && <p className="text-[12px] mt-2" style={lbl} data-reel-file-name>{adding.file.name} · {megabytes(adding.file.size)}</p>}
+                  {fileProblem && <p role="alert" data-reel-file-problem className="text-[12px] mt-1" style={{ color: 'var(--a-a300, var(--color-warning))' }}>{fileProblem}</p>}
+                  <p className="text-[12px] mt-2 flex gap-1.5" style={muted}><Info size={13} className="flex-none mt-0.5" />MP4, MOV or WebM, up to 15 MB{storage ? `: your gym has used ${storage} of storage` : ''}. Without a cover picture, the start of the video is the cover.</p>
+                </div>
+              )}
 
-            {adding.mode === 'link' && (
-              <div>
+              <label className="block text-[12px]" style={lbl}>
+                <span className="flex items-baseline">Title <span style={muted}>&nbsp;· what members read</span><span className="ml-auto tabular-nums" style={muted} data-title-count>{adding.title.length}/80</span></span>
+                <input className={`${fld} mt-1.5`} style={fldStyle} value={adding.title} maxLength={80} placeholder="e.g. Three stretches before you lift" aria-label="Title" onChange={(e) => setAdd({ title: e.target.value })} /></label>
+              <label className="block text-[12px]" style={lbl}>
+                <span className="flex items-baseline">Caption <span style={muted}>&nbsp;· optional</span><span className="ml-auto tabular-nums" style={muted}>{adding.caption.length}/300</span></span>
+                <textarea className={`${fld} mt-1.5`} style={fldStyle} rows={3} value={adding.caption} maxLength={300} placeholder="A line or two under the title" aria-label="Caption" onChange={(e) => setAdd({ caption: e.target.value })} /></label>
+
+              <div data-add-cover>
                 <span className="block text-[12px]" style={lbl}>Cover picture <span style={muted}>· optional</span></span>
                 <input ref={coverInput} type="file" accept="image/*" hidden aria-label="Cover picture"
                   onChange={(e) => { setAdd({ cover: e.target.files?.[0] ?? null }); e.target.value = ''; }} />
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6, flexWrap: 'wrap' }}>
                   <button type="button" disabled={busy} onClick={() => coverInput.current?.click()} className="px-3 py-2 rounded-lg text-[12.5px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
                     style={{ ...lbl, background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}><ImagePlus size={14} />{adding.cover ? 'Choose another picture' : 'Choose a picture'}</button>
                   {adding.cover && <>
@@ -350,9 +396,30 @@ export default function Reels() {
                     <button type="button" disabled={busy} className="text-[12px] underline disabled:opacity-50" style={muted} onClick={() => setAdd({ cover: null })}>Take it off</button>
                   </>}
                 </div>
-                <p className="text-[12px] mt-2 flex gap-1.5" style={muted}><Info size={13} className="flex-none mt-0.5" />YouTube gives its own cover. For other sites add one, or the reel shows a plain tile.</p>
+                <p className="text-[12px] mt-2 flex gap-1.5" style={muted}><Info size={13} className="flex-none mt-0.5" />{adding.mode === 'upload'
+                  ? 'Pick a picture if the first moment of the video is not a good one.'
+                  : 'YouTube gives its own cover, and TikTok, Instagram and most Facebook reels are looked up. Add one if the preview stays plain.'}</p>
               </div>
-            )}
+
+              <label className="flex items-start gap-2.5 text-[13px] cursor-pointer" style={lbl} data-add-hidden>
+                <input type="checkbox" checked={adding.hidden} disabled={busy} onChange={(e) => setAdd({ hidden: e.target.checked })} style={{ marginTop: 3 }} />
+                <span>Keep it hidden for now<br /><span className="text-[12px]" style={muted}>It stays here, out of the member app, until you show it with the eye button.</span></span>
+              </label>
+            </div>
+
+            {/* What members will see: the same cover the tile uses, title and caption under it. */}
+            <aside className="space-y-2" data-add-preview>
+              <span className="block text-[12px] font-semibold" style={lbl}>What members see</span>
+              <div style={{ width: '100%', opacity: adding.hidden ? 0.55 : 1 }}>
+                {addSource
+                  ? <Cover key={`${addSource}|${addCover ?? ''}|${addVideo ?? ''}`} r={{ source: addSource, cover: addCover, url: addVideo ?? '' }} />
+                  : <div className="grid place-items-center text-center text-[12px] px-4" style={{ aspectRatio: '9 / 14', borderRadius: 12, border: '1px dashed var(--color-border)', ...muted }}>
+                      {adding.mode === 'link' ? 'Paste a link to see its cover here' : 'Choose a video to see it here'}</div>}
+              </div>
+              <b className="block text-[13px] text-white" style={{ overflowWrap: 'anywhere' }}>{adding.title.trim() || 'Your title'}</b>
+              {adding.caption.trim() && <p className="text-[12px]" style={{ ...muted, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{adding.caption}</p>}
+              <p className="text-[12px]" style={muted}>{adding.hidden ? 'Hidden: members do not see it yet' : 'On Today and in More, with a heart'}</p>
+            </aside>
           </div>
         )}
       </Modal>

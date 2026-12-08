@@ -49,22 +49,26 @@ export function RdTabs({ tabs }: { tabs: RdTab[] }) {
   );
 }
 
-export function RdHeader({ title, subtitle, tabs, actions, art }: {
+export function RdHeader({ title, subtitle, tabs, actions, art, tabsAtEnd }: {
   title: string; subtitle?: React.ReactNode; tabs?: RdTab[]; actions?: React.ReactNode;
+  /** The tabs at the far right of the actions row instead of beside the title (owner, Announcements and Events, 2026-12-08). */
+  tabsAtEnd?: boolean;
   /** A header tile image (Design V3): the title sits on its dark left, the picture shows on the right. */
   art?: string;
 }) {
   return (
-    <header className="flex items-start justify-between gap-4 flex-wrap" data-rd-header>
+    <header className={tabsAtEnd ? 'flex flex-col gap-4' : 'flex items-start justify-between gap-4 flex-wrap'} data-rd-header>
       <div className="flex items-center gap-8 flex-wrap min-w-0">
         <div className={art ? 'min-w-0 v3-banner' : 'min-w-0'} style={art ? { ['--art' as string]: `url(${art})` } : undefined}>
           {/* One type scale across the app (Design V2): 22px titles, 13px subtitles. */}
           <h1 className="text-[22px] leading-tight font-semibold text-white tracking-tight">{title}</h1>
           {subtitle && <p className="text-[13px] mt-0.5" style={{ color: SECOND }}>{subtitle}</p>}
         </div>
-        {tabs && <RdTabs tabs={tabs} />}
+        {tabs && !tabsAtEnd && <RdTabs tabs={tabs} />}
       </div>
-      {actions && <div className="flex items-center gap-3 flex-wrap">{actions}</div>}
+      {tabsAtEnd
+        ? <div className="flex items-center gap-3 flex-wrap w-full min-w-0" data-rd-actions>{actions}<div className="ml-auto" data-rd-tabs-end>{tabs && <RdTabs tabs={tabs} />}</div></div>
+        : actions && <div className="flex items-center gap-3 flex-wrap">{actions}</div>}
     </header>
   );
 }

@@ -102,7 +102,11 @@ async (page) => {
   const up = (await page.locator('[data-chip="uploads"]').innerText()).replace(/\s+/g, ' ');
   say('the Uploads chip counts the one upload', /Uploads 1$/.test(up), `(${up})`);
   const store = await page.locator('[data-reel-storage]').innerText().catch(() => '');
-  say("the gym's storage is shown against its plan", /Storage 62 MB of 2 GB/.test(store), `(${store})`);
+  say("the gym's storage is shown against its plan", /Storage\s*62 MB of 2 GB/.test(store), `(${store})`);
+  const meter = await page.locator('[data-reel-storage-bar]').getAttribute('aria-valuenow').catch(() => null);
+  say('storage is a bar, filled to the share used (62 MB of 2 GB is 3%)', meter === '3', `(${meter})`);
+  const coverWidths = await page.locator('[data-reel-cover]').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  say('every cover fills its tile (it was 0 wide, so no thumbnail showed)', coverWidths.length === 3 && coverWidths.every((w) => w > 120), JSON.stringify(coverWidths));
   // How each site's link plays — the module itself, through the dev server.
   const emb = await page.evaluate(async () => {
     const m = await import('/src/lib/reelEmbed.ts');
@@ -143,6 +147,20 @@ async (page) => {
   // Add a reel with a link no site we take.
   await page.locator('[data-add-reel]').click();
   await page.waitForTimeout(400);
+  say('Add a reel has a preview, a cover picture and post hidden',
+    (await page.locator('[data-add-preview]').count()) === 1 && (await page.locator('[data-add-cover]').count()) === 1 && (await page.locator('[data-add-hidden]').count()) === 1);
+  // A picture that loads, for this one id (the others are refused above, on purpose).
+  await page.route('**://i.ytimg.com/vi/PrevTest123/**', (route) => route.fulfill({ contentType: 'image/png',
+    body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64') }));
+  await page.getByRole('dialog').getByLabel('Link').fill('https://youtube.com/shorts/PrevTest123');
+  await page.getByRole('dialog').getByLabel('Title').fill('Three stretches');
+  await page.waitForTimeout(300);
+  say("a YouTube link shows its own cover in the preview", /ytimg\.com\/vi\/PrevTest123/.test(await page.locator('[data-add-preview] img').getAttribute('src').catch(() => '') ?? ''));
+  say('the title count follows the typing', /15\/80/.test(await page.locator('[data-title-count]').innerText()));
+  await page.locator('[data-add-hidden] input').check();
+  say('post hidden changes the button', /Save it hidden/.test(await page.locator('[data-post-reel]').innerText()));
+  await page.screenshot({ path: 'shots/admin-reels-add.png' });
+  await page.locator('[data-add-hidden] input').uncheck();
   await page.getByRole('dialog').getByLabel('Link').fill('https://example.com/video/1');
   await page.getByRole('dialog').getByLabel('Title').fill('A bad link');
   await page.locator('[data-post-reel]').click();
