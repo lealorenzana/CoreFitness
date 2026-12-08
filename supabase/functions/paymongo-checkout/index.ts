@@ -121,10 +121,19 @@ Deno.serve(async (req) => {
     // then everything but QRPh (test mode), before giving up. A refused POST opens nothing.
     let res = await open(wanted);
     for (const alt of [["qrph"], wanted.filter((m) => m !== "qrph")]) {
-      if (res.ok || res.status >= 500) break;
+      // 401 is the key, not the methods: retrying cannot help.
+      if (res.ok || res.status >= 500 || res.status === 401) break;
       if (alt.length && alt.join() !== wanted.join()) res = await open(alt);
     }
     const out = await res.json().catch(() => null);
+    // A key PayMongo no longer knows (regenerated or deleted in its dashboard) answers 401 with the odd
+    // detail "Received non-200 response: 404" (checked 2026-12-08). Say what to do instead.
+    if (res.status === 401) {
+      return json({ error: row.account === "platform"
+        ? "Online payment is not available right now: Core Fitness's PayMongo key is no longer accepted. Send the reference and a screenshot instead."
+        : "This gym's PayMongo key is no longer accepted by PayMongo, so paying in the app is paused. Pay at the desk; the gym can reconnect PayMongo in Settings, Online payments.",
+        key_invalid: true }, 502);
+    }
     if (!res.ok || !out?.data?.id) {
       const detail = out?.errors?.[0]?.detail ?? `PayMongo answered ${res.status}`;
       return json({ error: `PayMongo could not open the payment: ${detail}` }, 502);
