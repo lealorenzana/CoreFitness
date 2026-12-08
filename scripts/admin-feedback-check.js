@@ -148,6 +148,7 @@ async (page) => {
   out.push('an idea is sent and listed: ' + (CALLS.some(([f, b]) => f === 'submit_feature_request' && b.p_title === 'Export members to Excel')
     && /Export members to Excel/.test(await text()) ? 'yes' : 'MISSING'));
 
+  await page.screenshot({ path: 'shots/admin-help-ideas.png' });
   await page.getByRole('tab', { name: /Rate us/ }).click();
   await page.locator('[data-feedback="rate"]').waitFor({ timeout: 10000 });
   t = await text();

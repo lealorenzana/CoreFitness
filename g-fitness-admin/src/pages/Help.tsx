@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { BookOpen, Bug, CheckCircle2, Lightbulb, MessageCircle, MessageSquareQuote, Paperclip, PlayCircle, Plus, Search, Send, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { BookOpen, Bug, CheckCircle2, Lightbulb, MessageCircle, MessageSquare, MessageSquareQuote, Paperclip, PlayCircle, Plus, Search, Send, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import './attendance/att.css';
 import { showToast } from '../utils/toast';
 import {
@@ -145,8 +145,8 @@ export default function Help() {
       {tab === 'questions' && (
         <Questions tickets={tickets} extras={extras} owner={owner} gymId={gymId} composing={composing} setComposing={setComposing}
           reload={loadTickets} side={(
-            <div className="a-grid a-scroll" style={{ alignContent: 'start' }}>
-              <div className="a-card">
+            <div className="flex flex-col min-h-0" style={{ gap: 12 }} data-help-side>
+              <div className="a-card" style={{ flex: 'none' }}>
                 <div className="a-ct"><h3><ShieldCheck size={16} />Let Core Fitness look</h3>
                   <span className={`a-toggle ${grant ? '' : 'off'}`} aria-hidden /></div>
                 {grant ? (
@@ -160,7 +160,7 @@ export default function Help() {
                 )}
               </div>
               {owner && (
-                <div className="a-card">
+                <div className="a-card" style={{ flex: 'none' }}>
                   <div className="a-ct"><h3><Star size={16} />Your rating</h3></div>
                   {rating ? (
                     <>
@@ -170,7 +170,7 @@ export default function Help() {
                   ) : <div className="a-sub">Not rated yet. <button type="button" className="a-link" style={{ color: 'var(--a-p300)' }} onClick={() => setTab('rate')}>Rate Core Fitness</button></div>}
                 </div>
               )}
-              <div className="a-card">
+              <div className="a-card a-scroll" style={{ flex: 1, minHeight: 0 }} data-help-side-ideas>
                 <div className="a-ct"><h3><Lightbulb size={16} />Your ideas</h3>{ideas.length > 3 && <button type="button" className="a-link" onClick={() => setTab('ideas')}>See all</button>}</div>
                 {ideas.length === 0 ? <div className="a-sub">None yet. <button type="button" className="a-link" style={{ color: 'var(--a-p300)' }} onClick={() => setTab('ideas')}>Ask for a feature</button></div>
                   : ideas.slice(0, 3).map((i) => (
@@ -185,9 +185,11 @@ export default function Help() {
       )}
 
       {tab === 'ideas' && (
-        <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 380px', flex: 1 }}>
-          <div className="a-card a-scroll">
-            <div className="a-ct"><h3><Lightbulb size={16} />Ideas from your gym</h3><small>Core Fitness marks each one Planned, Done or Not now, and tells whoever asked</small></div>
+        // Owner's layout (2026-12-08): the gym's ideas on the left, Ask for a feature taking the rest.
+        <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2.3fr)', flex: 1 }} data-help-ideas>
+          <div className="a-card a-scroll" data-help-ideas-list>
+            <div className="a-ct" style={{ marginBottom: 4 }}><h3><Lightbulb size={16} />Ideas from your gym</h3></div>
+            <p className="a-sub" style={{ marginBottom: 6, lineHeight: 1.5 }}>Core Fitness marks each one Planned, Done or Not now, and tells whoever asked</p>
             {feedbackFailed && <p className="a-sub">{feedbackFailed}</p>}
             {!feedbackFailed && ideas.length === 0 && <p className="a-sub">No ideas sent yet.</p>}
             {ideas.map((i) => (
@@ -195,7 +197,7 @@ export default function Help() {
                 <div className="t">
                   <b>{i.title}</b>
                   <small>{i.author_name ?? 'Someone'} · {day(i.created_at)}</small>
-                  {i.platform_note && <small style={{ whiteSpace: 'normal', color: '#fff' }}>Core Fitness: {i.platform_note}</small>}
+                  {i.platform_note && <small style={{ whiteSpace: 'normal', color: 'var(--a-ink)' }}>Core Fitness: {i.platform_note}</small>}
                 </div>
                 <span className={`a-pill ${i.status === 'open' ? '' : 'v'}`}>{IDEA_STATUS[i.status]}</span>
               </div>
@@ -206,12 +208,41 @@ export default function Help() {
       )}
 
       {tab === 'rate' && (
-        <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', flex: 1, alignContent: 'start' }}>
+        // Owner's layout (2026-12-08): Rate on the left, the full height; the website words on the right,
+        // with what you said last (your rating and its comment) and every quote you sent under it.
+        <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', flex: 1, minHeight: 0 }} data-help-rate>
           {feedbackFailed && <div className="a-card" style={{ gridColumn: '1 / -1' }}><p className="a-sub">{feedbackFailed}</p></div>}
           {owner ? (
             <>
               <RateCard rating={rating} onSaved={loadFeedback} />
-              <QuoteCard quotes={quotes} onSaved={loadFeedback} />
+              <div className="flex flex-col min-h-0" style={{ gap: 12 }}>
+                <QuoteCard quotes={quotes} onSaved={loadFeedback} />
+                <div className="a-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', flex: 1, minHeight: 0 }}>
+                  <div className="a-card a-scroll" data-rate-current>
+                    <div className="a-ct"><h3><Star size={16} />Your current rating</h3></div>
+                    {rating ? (
+                      <>
+                        <div aria-label={`${rating.stars} of 5`} style={{ color: 'var(--a-amber)', fontSize: 24, letterSpacing: 2 }}>{'★'.repeat(rating.stars)}<span style={{ color: 'var(--a-high)' }}>{'★'.repeat(5 - rating.stars)}</span></div>
+                        <div className="a-sub" style={{ marginTop: 4 }}>{rating.stars} of 5 · {day(rating.created_at)}</div>
+                        {rating.comment
+                          ? <p style={{ marginTop: 12, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>“{rating.comment}”</p>
+                          : <p className="a-sub" style={{ marginTop: 12 }}>You did not add a comment.</p>}
+                        <p className="a-sub" style={{ marginTop: 'auto', paddingTop: 12 }}>The newest rating counts. Rate again on the left any time.</p>
+                      </>
+                    ) : <p className="a-sub">Not rated yet. Pick the stars on the left.</p>}
+                  </div>
+                  <div className="a-card a-scroll" data-rate-quotes>
+                    <div className="a-ct"><h3><MessageSquareQuote size={16} />Your words over time</h3></div>
+                    {quotes.length === 0 ? <p className="a-sub">None sent yet. Anything you send waits for Core Fitness before it shows.</p>
+                      : quotes.map((x) => (
+                        <div key={x.id} className="a-row" data-quote-row={x.status} style={{ alignItems: 'flex-start' }}>
+                          <div className="t"><b style={{ whiteSpace: 'normal' }}>“{x.quote}”</b><small>{x.shown_name}{x.shown_role ? `, ${x.shown_role}` : ''} · {day(x.created_at)}</small></div>
+                          <span className={`a-pill ${x.status === 'approved' ? 'v' : x.status === 'declined' ? 'a' : ''}`}>{QUOTE_STATUS[x.status]}</span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              </div>
             </>
           ) : <div className="a-card"><p className="a-sub">The gym's owner rates Core Fitness and offers words for its website. You can still ask questions and send ideas.</p></div>}
         </div>
@@ -241,6 +272,8 @@ function Questions({ tickets, extras, owner, gymId, composing, setComposing, rel
   const [fileKey, setFileKey] = useState(0);
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
+  // Ask a question (the header button) puts the cursor in the form, which is always on screen now.
+  useEffect(() => { if (composing) document.getElementById('h-subject')?.focus(); }, [composing]);
 
   const show = async (t: Ticket) => {
     setComposing(false); setOpen(t); setAccess(null);
@@ -268,10 +301,9 @@ function Questions({ tickets, extras, owner, gymId, composing, setComposing, rel
   if (tickets === null) return <SkelRows shape="split" label="Loading…" />;
   if (tickets === undefined) return <div className="a-card"><p className="a-sub">Questions are not switched on yet: paste migration 0137.</p></div>;
   const shown = tickets.filter((t) => !q.trim() || t.subject.toLowerCase().includes(q.trim().toLowerCase()));
-  const writing = composing || !open;
 
   return (
-    <div className="a-grid" style={{ gridTemplateColumns: '320px minmax(0, 1fr) 300px', flex: 1 }}>
+    <div className="a-grid" style={{ gridTemplateColumns: '300px minmax(0, 1.9fr) minmax(0, 1fr) 300px', flex: 1 }} data-help-questions>
       <div className="a-card a-scroll">
         <label className="a-input sm" style={{ marginBottom: 8 }}><Search size={14} />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your questions…" aria-label="Search your questions" /></label>
@@ -298,11 +330,9 @@ function Questions({ tickets, extras, owner, gymId, composing, setComposing, rel
         ))}
       </div>
 
-      <div className="a-card a-scroll">
-        {writing ? (
-          <>
-            <div className="a-ct"><div><h3>Ask Core Fitness</h3><div className="a-sub">A problem, a question, an idea: we reply here and you get a notification</div></div>
-              {composing && open && <button type="button" className="a-btn ghost sm" onClick={() => setComposing(false)}>Back to “{open.subject}”</button>}</div>
+      {/* Owner's layout (2026-12-08): messages | the form, always open | the question you picked | the cards. */}
+      <div className="a-card a-scroll" data-help-ask>
+            <div className="a-ct"><div><h3>Ask Core Fitness</h3><div className="a-sub">A problem, a question, an idea: we reply here and you get a notification</div></div></div>
             <div className="a-fld"><label htmlFor="h-subject">Subject</label>
               <input id="h-subject" className="a-in" value={subject} maxLength={120} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. Receipts will not print" aria-label="Subject" /></div>
             <div className="a-fld" style={{ marginTop: 10 }}><label htmlFor="h-message">Message</label>
@@ -316,7 +346,15 @@ function Questions({ tickets, extras, owner, gymId, composing, setComposing, rel
             <button type="button" className="a-btn violet" style={{ marginTop: 12, alignSelf: 'flex-end' }} disabled={busy || !subject.trim() || !body.trim()} onClick={() => void send()}>
               <Send size={14} />{busy ? 'Sending…' : 'Send'}
             </button>
-          </>
+      </div>
+
+      <div className="a-card a-scroll" data-help-open>
+        {!open ? (
+          <div className="flex flex-1 flex-col items-center justify-center text-center gap-2" style={{ padding: 20 }} data-help-open-empty>
+            <span className="a-ic" style={{ width: 40, height: 40, borderRadius: 12 }}><MessageSquare size={18} /></span>
+            <b style={{ fontSize: 14 }}>{tickets.length ? 'Pick a message to read it here' : 'No messages yet'}</b>
+            <span className="a-sub" style={{ maxWidth: 240, lineHeight: 1.5 }}>{tickets.length ? 'Core Fitness’s replies and your answers open in this column.' : 'Send a question with the form and the conversation opens here.'}</span>
+          </div>
         ) : (
           <>
             <div className="a-ct">
@@ -400,7 +438,7 @@ function IdeaForm({ onSaved }: { onSaved: () => Promise<void> }) {
       <div className="a-fld"><label htmlFor="i-title">What should it do?</label>
         <input id="i-title" className="a-in" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="e.g. Export members to Excel" aria-label="Idea" /></div>
       <div className="a-fld" style={{ marginTop: 10 }}><label htmlFor="i-body">Why it would help <span style={{ fontWeight: 500 }}>· optional</span></label>
-        <textarea id="i-body" className="a-in" rows={4} value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} aria-label="More detail" /></div>
+        <textarea id="i-body" className="a-in" rows={8} value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} aria-label="More detail" /></div>
       <button type="button" className="a-btn amber" style={{ marginTop: 12, alignSelf: 'flex-end' }} disabled={busy || title.trim().length < 3} onClick={() => void save()}>
         {busy ? 'Sending…' : 'Send idea'}
       </button>
@@ -460,7 +498,7 @@ function QuoteCard({ quotes, onSaved }: { quotes: Testimonial[]; onSaved: () => 
     finally { setBusy(false); }
   };
   return (
-    <div className="a-card" data-feedback="testimonial">
+    <div className="a-card" data-feedback="testimonial" style={{ flex: 'none' }}>
       <div className="a-ct"><h3><MessageSquareQuote size={16} />A few words for the website</h3></div>
       <p className="a-sub">Optional. Core Fitness shows it on its website only after approving it, with the name you give: and you can take it down here at any time.</p>
       {live && (
