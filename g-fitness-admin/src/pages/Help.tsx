@@ -18,6 +18,7 @@ import { TOURS } from '../lib/tours';
 import { GuideList, type Lang as GuideLang } from '../components/guides/GuidePlayer';
 import SkelRows from '../components/ui/SkelRows';
 import AskHelp from '../components/help/AskHelp';
+import Modal from '../components/ui/Modal';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-PH', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -62,6 +63,8 @@ export default function Help() {
   const [extras, setExtras] = useState<Map<string, { kind: string; screenshot: string | null }>>(new Map());
   const [rating, setRating] = useState<MyRating | null>(null);
   const [ideas, setIdeas] = useState<Idea[]>([]);
+  const [idea, setIdea] = useState<Idea | null>(null);
+  const [quote, setQuote] = useState<Testimonial | null>(null);
   const [quotes, setQuotes] = useState<Testimonial[]>([]);
   const [grant, setGrant] = useState<SupportGrant | null>(null);
   const [feedbackFailed, setFeedbackFailed] = useState<string | null>(null);
@@ -174,10 +177,10 @@ export default function Help() {
                 <div className="a-ct"><h3><Lightbulb size={16} />Your ideas</h3>{ideas.length > 3 && <button type="button" className="a-link" onClick={() => setTab('ideas')}>See all</button>}</div>
                 {ideas.length === 0 ? <div className="a-sub">None yet. <button type="button" className="a-link" style={{ color: 'var(--a-p300)' }} onClick={() => setTab('ideas')}>Ask for a feature</button></div>
                   : ideas.slice(0, 3).map((i) => (
-                    <div key={i.id} className="a-row">
+                    <button type="button" key={i.id} className="a-row" onClick={() => setIdea(i)} style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}>
                       <div className="t"><b>{i.title}</b><small>{i.platform_note ? `“${i.platform_note}”` : day(i.created_at)}</small></div>
                       <span className={`a-pill ${i.status === 'open' ? '' : 'v'}`}>{IDEA_STATUS[i.status]}</span>
-                    </div>
+                    </button>
                   ))}
               </div>
             </div>
@@ -193,14 +196,14 @@ export default function Help() {
             {feedbackFailed && <p className="a-sub">{feedbackFailed}</p>}
             {!feedbackFailed && ideas.length === 0 && <p className="a-sub">No ideas sent yet.</p>}
             {ideas.map((i) => (
-              <div key={i.id} className="a-row" data-idea={i.status}>
+              <button type="button" key={i.id} className="a-row" data-idea={i.status} onClick={() => setIdea(i)} style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}>
                 <div className="t">
                   <b>{i.title}</b>
                   <small>{i.author_name ?? 'Someone'} · {day(i.created_at)}</small>
                   {i.platform_note && <small style={{ whiteSpace: 'normal', color: 'var(--a-ink)' }}>Core Fitness: {i.platform_note}</small>}
                 </div>
                 <span className={`a-pill ${i.status === 'open' ? '' : 'v'}`}>{IDEA_STATUS[i.status]}</span>
-              </div>
+              </button>
             ))}
           </div>
           <IdeaForm onSaved={loadFeedback} />
@@ -235,10 +238,10 @@ export default function Help() {
                     <div className="a-ct"><h3><MessageSquareQuote size={16} />Your words over time</h3></div>
                     {quotes.length === 0 ? <p className="a-sub">None sent yet. Anything you send waits for Core Fitness before it shows.</p>
                       : quotes.map((x) => (
-                        <div key={x.id} className="a-row" data-quote-row={x.status} style={{ alignItems: 'flex-start' }}>
+                        <button type="button" key={x.id} className="a-row" data-quote-row={x.status} onClick={() => setQuote(x)} style={{ alignItems: 'flex-start', width: '100%', textAlign: 'left', cursor: 'pointer' }}>
                           <div className="t"><b style={{ whiteSpace: 'normal' }}>“{x.quote}”</b><small>{x.shown_name}{x.shown_role ? `, ${x.shown_role}` : ''} · {day(x.created_at)}</small></div>
                           <span className={`a-pill ${x.status === 'approved' ? 'v' : x.status === 'declined' ? 'a' : ''}`}>{QUOTE_STATUS[x.status]}</span>
-                        </div>
+                        </button>
                       ))}
                   </div>
                 </div>
@@ -247,6 +250,28 @@ export default function Help() {
           ) : <div className="a-card"><p className="a-sub">The gym's owner rates Core Fitness and offers words for its website. You can still ask questions and send ideas.</p></div>}
         </div>
       )}
+
+      <Modal isOpen={!!idea} onClose={() => setIdea(null)} title={idea?.title ?? 'Idea'} subtitle={idea ? `${idea.author_name ?? 'Someone'} · ${day(idea.created_at)}` : undefined} hideFooter size="sm">
+        {idea && (
+          <div className="flex flex-col" style={{ gap: 12 }} data-idea-window>
+            <span className={`a-pill ${idea.status === 'open' ? '' : 'v'}`} style={{ alignSelf: 'flex-start' }}>{IDEA_STATUS[idea.status]}{idea.decided_at ? ` · ${day(idea.decided_at)}` : ''}</span>
+            <div><div className="a-lbl">What it should do</div><p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>{idea.body || 'No details were added.'}</p></div>
+            <div><div className="a-lbl">Core Fitness</div><p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>{idea.platform_note || 'No reply yet. You get a notification when Core Fitness marks it.'}</p></div>
+          </div>
+        )}
+      </Modal>
+      <Modal isOpen={!!quote} onClose={() => setQuote(null)} title="Your words" subtitle={quote ? `${quote.shown_name}${quote.shown_role ? `, ${quote.shown_role}` : ''} · ${day(quote.created_at)}` : undefined} hideFooter size="sm">
+        {quote && (
+          <div className="flex flex-col" style={{ gap: 12 }} data-quote-window>
+            <span className={`a-pill ${quote.status === 'approved' ? 'v' : quote.status === 'declined' ? 'a' : ''}`} style={{ alignSelf: 'flex-start' }}>{QUOTE_STATUS[quote.status]}{quote.decided_at ? ` · ${day(quote.decided_at)}` : ''}</span>
+            <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, fontSize: 15 }}>“{quote.quote}”</p>
+            {(quote.status === 'pending' || quote.status === 'approved') && (
+              <button type="button" className="a-btn ghost sm" style={{ alignSelf: 'flex-start' }}
+                onClick={async () => { try { await withdrawTestimonial(quote.id); showToast('Taken down', 'success'); setQuote(null); await loadFeedback(); } catch (e) { showToast(e instanceof Error ? e.message : 'Could not take it down', 'error'); } }}>Take it down</button>
+            )}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
@@ -303,7 +328,7 @@ function Questions({ tickets, extras, owner, gymId, composing, setComposing, rel
   const shown = tickets.filter((t) => !q.trim() || t.subject.toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
-    <div className="a-grid" style={{ gridTemplateColumns: '300px minmax(0, 1.9fr) minmax(0, 1fr) 300px', flex: 1 }} data-help-questions>
+    <div className="a-grid" style={{ gridTemplateColumns: '300px minmax(0, 1.25fr) minmax(0, 1fr) 300px', flex: 1 }} data-help-questions>
       <div className="a-card a-scroll">
         <label className="a-input sm" style={{ marginBottom: 8 }}><Search size={14} />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your questions…" aria-label="Search your questions" /></label>
@@ -402,17 +427,25 @@ function Questions({ tickets, extras, owner, gymId, composing, setComposing, rel
             {/* A chat, not a stack of full-width bars (owner, 2026-11-23): bubbles sized to their words, yours on the
                 right; the thread scrolls in its own box and opens at the newest message; the reply stays at the foot. */}
             <div className="help-thread" key={msgs.length} ref={(el) => { if (el) el.scrollTop = el.scrollHeight; }} data-help-thread>
-              {msgs.map((m) => (
-                <div key={m.id} className={`a-msg ${m.fromPlatform ? '' : 'me'}`}>
-                  <b style={{ color: m.fromPlatform ? 'var(--a-p300)' : undefined }}>{m.authorName}</b> <span className="a-sub">· {when(m.createdAt)}</span>{'\n'}{m.body}
-                </div>
-              ))}
+              {msgs.map((m, i) => {
+                // Chat style: consecutive messages from one person group under one name and avatar.
+                const first = i === 0 || msgs[i - 1].authorName !== m.authorName || msgs[i - 1].fromPlatform !== m.fromPlatform;
+                return (
+                  <div key={m.id} className={`hc-row ${m.fromPlatform ? '' : 'me'} ${first ? 'first' : ''}`}>
+                    {m.fromPlatform && <span className="hc-av" aria-hidden>{first ? m.authorName.trim().charAt(0).toUpperCase() : ''}</span>}
+                    <div className="hc-col">
+                      {first && <div className="hc-meta"><b>{m.authorName}</b> · {when(m.createdAt)}</div>}
+                      <div className={`a-msg ${m.fromPlatform ? '' : 'me'}`} title={when(m.createdAt)}>{m.body}</div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-            <div className="flex gap-2 items-end" style={{ marginTop: 'auto', paddingTop: 12 }}>
-              <textarea className="a-in" rows={2} value={reply} maxLength={4000} onChange={(e) => setReply(e.target.value)} placeholder="Reply…" aria-label="Reply" />
-              <button type="button" className="a-btn violet" disabled={busy || !reply.trim()}
-                onClick={() => void run(async () => { await replyTicket(open.id, reply); setReply(''); }, 'Reply sent')}><Send size={14} />Reply</button>
-            </div>
+            <form className="hc-compose" onSubmit={(e) => { e.preventDefault(); if (!busy && reply.trim()) void run(async () => { await replyTicket(open.id, reply); setReply(''); }, 'Reply sent'); }}>
+              <textarea rows={1} value={reply} maxLength={4000} onChange={(e) => setReply(e.target.value)} placeholder="Write a message…" aria-label="Reply"
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+              <button type="submit" className="hc-send" disabled={busy || !reply.trim()} aria-label="Send reply"><Send size={16} /></button>
+            </form>
           </>
         )}
       </div>

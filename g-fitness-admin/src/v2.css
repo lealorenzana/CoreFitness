@@ -791,9 +791,26 @@ button.v2-railrow:hover, .v2-railbtn:hover { background: rgb(var(--hair-rgb, 255
 
 /* Help's conversation (owner, 2026-11-23: "too long when there's a conversation"): a chat that scrolls in place. */
 .att .help-thread { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 2px 4px 2px 0; }
-.att .help-thread .a-msg { width: fit-content; max-width: min(72%, 640px); margin: 0; }
-.att .help-thread .a-msg.me { align-self: flex-end; }
-.att .help-thread .a-msg:not(.me) { align-self: flex-start; }
+.att .help-thread { gap: 3px; }
+.att .help-thread .hc-row { display: flex; align-items: flex-end; gap: 8px; max-width: 82%; align-self: flex-start; }
+.att .help-thread .hc-row.first { margin-top: 10px; }
+.att .help-thread .hc-row.first:first-child { margin-top: 0; }
+.att .help-thread .hc-row.me { align-self: flex-end; flex-direction: row-reverse; }
+.att .help-thread .hc-av { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: var(--fill-primary, var(--color-primary)); align-self: flex-start; margin-top: 18px; }
+.att .help-thread .hc-av:empty { background: transparent; margin-top: 0; height: 0; }
+.att .help-thread .hc-col { display: flex; flex-direction: column; min-width: 0; }
+.att .help-thread .hc-row.me .hc-col { align-items: flex-end; }
+.att .help-thread .hc-meta { font-size: 12px; color: var(--a-muted, #9a9a9a); margin: 0 6px 4px; }
+.att .help-thread .hc-meta b { color: var(--a-text, inherit); font-weight: 600; }
+.att .help-thread .a-msg { width: fit-content; max-width: 100%; margin: 0; font-size: 13px; border-radius: 18px; padding: 9px 14px; }
+.att .help-thread .hc-row:not(.me) .a-msg { border-top-left-radius: 6px; }
+.att .help-thread .hc-row.me .a-msg { border-top-right-radius: 6px; }
+.att .hc-compose { display: flex; align-items: flex-end; gap: 8px; margin-top: auto; padding: 6px 6px 6px 16px; border-radius: 24px; background: var(--a-raised); border: 1px solid rgb(var(--hair-rgb, 255 255 255) / .08); }
+.att .hc-compose textarea { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; line-height: 1.5; padding: 7px 0; max-height: 120px; field-sizing: content; }
+.att .hc-compose .hc-send { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--fill-primary, var(--color-primary)); }
+.att .hc-compose .hc-send:disabled { opacity: .4; cursor: default; }
+.att .hc-compose:focus-within { border-color: color-mix(in srgb, var(--color-primary) 60%, transparent); }
+.att .help-thread + .hc-compose { margin-top: 12px; }
 .att .a-card.a-scroll:has(> .help-thread) { overflow: hidden; display: flex; flex-direction: column; }
 
 /* `?focus=` links (Spotlight.tsx): the setting a button pointed at is outlined in the gym's colour, then fades. */

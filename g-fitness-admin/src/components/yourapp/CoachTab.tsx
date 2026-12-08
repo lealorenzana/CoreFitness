@@ -12,6 +12,7 @@ import { payOptions, type PayOption } from '../../lib/api/subscription';
 import { payOnline, paymongoReady, waitForPayment } from '../../lib/api/paymongo';
 import { getGymContext } from '../../lib/gymContext';
 import SkelRows from '../ui/SkelRows';
+import Modal from '../ui/Modal';
 
 const peso = (n: string | number) => '₱' + Number(n).toLocaleString('en-PH', { maximumFractionDigits: 2 });
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-PH', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -228,6 +229,7 @@ function DayBars({ days }: { days: { day: string; messages: number }[] }) {
 export function TopUps({ returnPath = '/gym-app?tab=coach' }: { returnPath?: string }) {
   const [a, setA] = useState<AiAllowance | null | undefined>(undefined);
   const [opts, setOpts] = useState<PayOption[]>([]);
+  const [acct, setAcct] = useState<PayOption | null>(null);
   const [packs, setPacks] = useState(1);
   const [reference, setReference] = useState('');
   const [proof, setProof] = useState<string | null>(null);
@@ -331,10 +333,10 @@ export function TopUps({ returnPath = '/gym-app?tab=coach' }: { returnPath?: str
           {opts.length > 0 ? (
             <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 8 }} data-topup-accounts>
               {opts.map((o) => (
-                <div key={o.id} style={{ padding: '8px 12px', borderRadius: 8, background: 'rgb(var(--hair-rgb, 255 255 255) / 0.05)' }}>
+                <button type="button" key={o.id} onClick={() => setAcct(o)} className="text-left" style={{ padding: '8px 12px', borderRadius: 8, background: 'rgb(var(--hair-rgb, 255 255 255) / 0.05)', cursor: 'pointer' }}>
                   <div className="a-lbl">{o.label}</div><b style={{ fontSize: 13 }}>{o.account_number ?? o.account_name ?? 'QR code'}</b>
-                  <span className="sr-only">{o.label} {o.account_number ?? ''}</span>
-                </div>
+                  <span className="sr-only">{o.label} {o.account_number ?? ''}, open</span>
+                </button>
               ))}
             </div>
           ) : <p className="a-sub">Core Fitness has not published how to pay yet. Ask in Help.</p>}
@@ -364,6 +366,22 @@ export function TopUps({ returnPath = '/gym-app?tab=coach' }: { returnPath?: str
           ))}
         </div>
       )}
+
+      <Modal isOpen={!!acct} onClose={() => setAcct(null)} title={acct?.label ?? 'Account'} subtitle={`Send ${total} here, then type the reference`} hideFooter size="sm">
+        {acct && (
+          <div className="flex flex-col" style={{ gap: 12 }} data-topup-account-window>
+            {acct.account_name && <div><div className="a-lbl">Account name</div><b>{acct.account_name}</b></div>}
+            {acct.account_number && (
+              <div className="flex items-center justify-between gap-3">
+                <div><div className="a-lbl">Account number</div><b style={{ fontSize: 18, letterSpacing: 0.5 }}>{acct.account_number}</b></div>
+                <button type="button" className="a-btn ghost sm" onClick={() => void navigator.clipboard.writeText(acct.account_number!).then(() => showToast('Number copied', 'success'), () => showToast('Could not copy: select the number instead', 'error'))}>Copy number</button>
+              </div>
+            )}
+            {acct.qr_image && <img src={acct.qr_image} alt={`${acct.label} QR code`} style={{ width: 220, maxWidth: '100%', borderRadius: 12, background: '#fff', padding: 8, alignSelf: 'center' }} />}
+            {acct.instructions && <p className="a-sub" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>{acct.instructions}</p>}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

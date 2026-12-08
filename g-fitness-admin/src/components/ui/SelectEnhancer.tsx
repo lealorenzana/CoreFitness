@@ -66,9 +66,16 @@ export default function SelectEnhancer() {
     return term ? options.filter((o) => o.label.toLowerCase().includes(term)) : options;
   }, [options, q]);
 
+  // Only when the list opens: this used to sit in the effect below, which re-runs on every hover, so scrolling
+  // with the mouse over the list snapped back to the chosen option.
   useEffect(() => {
     if (!sel) return;
     const t = window.setTimeout(() => listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }), 30);
+    return () => window.clearTimeout(t);
+  }, [sel]);
+
+  useEffect(() => {
+    if (!sel) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); close(); return; }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -89,7 +96,7 @@ export default function SelectEnhancer() {
     window.addEventListener('keydown', onKey);
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', close);
-    return () => { window.clearTimeout(t); window.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll, true); window.removeEventListener('resize', close); };
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll, true); window.removeEventListener('resize', close); };
   }, [sel, shown, active, close]);
 
   if (!sel) return null;

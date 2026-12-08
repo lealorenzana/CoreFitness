@@ -132,6 +132,7 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
   const atBottom = useRef(true);
   const keepFrom = useRef<{ height: number; top: number } | null>(null);
   const [fresh, setFresh] = useState(0);
+  const [away, setAway] = useState(false);
   const [text, setText] = useState('');
   const [file, setFile] = useState<{ file: File; preview: string } | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -231,6 +232,7 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
     const el = listRef.current;
     if (!el) return;
     atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (away === atBottom.current) setAway(!atBottom.current);
     if (atBottom.current && fresh) setFresh(0);
     if (el.scrollTop < 60 && chat.hasOlder && !chat.loadingOlder && messages.length) {
       keepFrom.current = { height: el.scrollHeight, top: el.scrollTop };
@@ -239,7 +241,8 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
   };
   const toBottom = () => {
     const el = listRef.current;
-    if (el) { el.scrollTop = el.scrollHeight; atBottom.current = true; }
+    if (el) { el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); atBottom.current = true; }
+    setAway(false);
     setFresh(0);
   };
   const jumpTo = (id: string) => {
@@ -469,6 +472,9 @@ export default function GymChatView({ chat, toast, title, lead, t = same, startO
 
       {fresh > 0 && (
         <button type="button" className="gc-new on-fill" onClick={toBottom}><ArrowDown size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> {t('New messages')}</button>
+      )}
+      {away && fresh === 0 && (
+        <button type="button" className="gc-down on-fill" onClick={toBottom} aria-label={t('Go to the latest message')} data-chat-latest><ArrowDown size={18} /></button>
       )}
       <div className="gc-typing" aria-live="polite" data-chat-typing>{typingLine}</div>
 
