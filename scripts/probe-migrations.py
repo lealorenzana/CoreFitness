@@ -322,6 +322,7 @@ CHECKS = [
     ('0317', 'rpc migration_0317_applied',     lambda: rpc('migration_0317_applied')),
     ('0318', 'rpc migration_0318_applied',     lambda: rpc('migration_0318_applied')),
     ('0319', 'rpc migration_0319_applied',     lambda: rpc('migration_0319_applied')),
+    ('0320', 'rpc migration_0320_applied',     lambda: rpc('migration_0320_applied')),
 ]
 
 # The platform home's Migrations card checks 0074..LAST (it was admin's System page until 2026-10-04). It read 117 while 0118 and 0119

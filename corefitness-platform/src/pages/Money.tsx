@@ -6,6 +6,7 @@ import { downloadCsv } from '../lib/csv';
 import ReceiptSheet from '../components/ReceiptSheet';
 import PaymentClaims from '../components/PaymentClaims';
 import AiTopupClaims from '../components/AiTopupClaims';
+import PlanRequests from '../components/PlanRequests';
 import OnlinePayments from '../components/OnlinePayments';
 import BillGym from '../components/BillGym';
 import Modal from '../components/Modal';
@@ -93,6 +94,8 @@ export default function Money() {
       <PaymentClaims onChanged={() => void load()} />
       {/* 0189: AI coach messages gyms paid for, to verify like any payment. */}
       <AiTopupClaims />
+      {/* 0320: owners asking to change plans. */}
+      <PlanRequests />
       {/* 0191: what gyms paid through PayMongo — recorded by the signed webhook. */}
       <OnlinePayments />
 

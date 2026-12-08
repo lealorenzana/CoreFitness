@@ -11,6 +11,7 @@ import './subscription.css';
 import GymReceiptSheet from '../components/GymReceiptSheet';
 import PayOnline from '../components/PayOnline';
 import PlanDiscount from '../components/PlanDiscount';
+import PlanChange from '../components/PlanChange';
 import ApplicationDocuments from '../components/ApplicationDocuments';
 import { myGymApplication, type GymApplication } from '../lib/api/applications';
 import { showToast } from '../utils/toast';
@@ -200,6 +201,9 @@ export default function Subscription() {
           </div>
         </section>
 
+        {/* 0320: the owner asks Core Fitness to change plans (owner, 2026-12-08). */}
+        <PlanChange currentName={sub.plan_name} members={sub.members} staff={sub.staff} onChanged={reloadAfterPay} />
+
         <section className="sp-meters">
           {meter('Active members', sub.members, sub.max_members, 'member', 'members')}
           {meter('Owners and front desk', sub.staff, sub.max_staff, 'seat', 'staff')}
@@ -239,7 +243,7 @@ export default function Subscription() {
                 <div role="cell" className="sp-cmp-col"><Check size={16} aria-label="included" /></div></div>
             ))}
             {notIncluded.map((f) => (
-              <div key={f.feature_key} className="sp-cmp-row off" role="row"><div role="cell"><b>{f.label}</b><small>Not on this plan: ask Core Fitness to change plans.</small></div>
+              <div key={f.feature_key} className="sp-cmp-row off" role="row"><div role="cell"><b>{f.label}</b><small>Not on this plan: use Change plan above to ask for one that has it.</small></div>
                 <div role="cell" className="sp-cmp-col"><Lock size={15} aria-label="not included" /></div></div>
             ))}
           </div>

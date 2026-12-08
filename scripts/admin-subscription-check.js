@@ -28,6 +28,13 @@ async (page) => {
   const g = { gym_id: 'gym-a', gym_name: 'Ana Gymanigga', slug: 'ana-gym', short_name: 'anafitness', accent: 'violet' };
   const ymd = (d) => new Date(Date.now() + 8 * 3600000 - d * 86400000).toISOString().slice(0, 10);
   const SWEEPS = { n: 0 };
+  // 0320: the owner asks Core Fitness to change plans.
+  const PLAN = { req: null, sent: null, withdrawn: null };
+  const PRICE_LIST = [
+    { key: 'starter', name: 'Starter', blurb: null, price_monthly: 999, price_yearly: null, max_members: 100, max_staff: 3, includes: [], sort_order: 1, ai_monthly_cap: 300 },
+    { key: 'growth', name: 'Growth', blurb: null, price_monthly: 2999, price_yearly: null, max_members: 300, max_staff: 6, includes: [], sort_order: 2, ai_monthly_cap: 1500 },
+    { key: 'mini', name: 'Mini', blurb: null, price_monthly: 499, price_yearly: null, max_members: 20, max_staff: 1, includes: [], sort_order: 0, ai_monthly_cap: 100 },
+  ];
   // Flipped halfway: the same gym, never paid, five days before its free trial ends (0139).
   const STATE = { trial: false };
   const PAYMENTS = [{ id: 'gp1', receipt_no: 'CF-2026-00012', amount: '999', paid_on: ymd(32), covers_from: ymd(32), covers_until: ymd(2), method: 'GCash', plan_name: 'Starter' }];
@@ -53,6 +60,15 @@ async (page) => {
       if (fn === 'my_gym_subscription') return json([{ plan_name: 'Starter', price_monthly: '999', paid_until: STATE.trial ? ymd(-5) : ymd(2), days_left: STATE.trial ? 5 : -2, grace_days: 10,
         read_only_on: STATE.trial ? ymd(-16) : ymd(-9), lock_reason: null, max_members: 100, members: 38, max_staff: 3, staff: 2, on_trial: STATE.trial }]);
       if (fn === 'my_gym_payments') return json(PAYMENTS);
+      if (fn === 'platform_price_list') return json(PRICE_LIST);
+      if (fn === 'my_plan_request') return json(PLAN.req ? [PLAN.req] : []);
+      if (fn === 'request_plan_change') {
+        PLAN.sent = JSON.parse(req.postData() || '{}');
+        const to = PRICE_LIST.find((x) => x.key === PLAN.sent.p_plan);
+        PLAN.req = { id: 'pr1', from_plan: 'starter', from_name: 'Starter', to_plan: to.key, to_name: to.name, note: PLAN.sent.p_note, status: 'pending', reason: null, created_at: new Date().toISOString(), decided_at: null };
+        return json(null);
+      }
+      if (fn === 'withdraw_plan_request') { PLAN.withdrawn = JSON.parse(req.postData() || '{}').p_id; PLAN.req = { ...PLAN.req, status: 'withdrawn' }; return json(null); }
       if (fn === 'billing_reminders_sweep') { SWEEPS.n++; return json(0); }
       if (fn === 'gym_payment_receipt') return json([{ ...PAYMENTS[0], reference: 'GC-8812', gym_name: g.gym_name, gym_address: 'Brgy Bunot',
         business_name: 'Core Fitness', business_address: 'San Jose, Occidental Mindoro', business_email: 'billing@corefitness.test',
@@ -98,6 +114,26 @@ async (page) => {
   const hidden = await page.evaluate(() => document.body.classList.contains('receipt-open'));
   out.push('printing hides the dashboard: ' + (hidden ? 'yes' : 'MISSING'));
   await page.screenshot({ path: 'shots/admin-receipt.png' });
+
+  // ---- 0320: Change plan ----
+  await page.goto('http://localhost:5174/subscription', { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-open-plan-change]').waitFor({ timeout: 15000 });
+  await page.locator('[data-open-plan-change]').click();
+  await page.locator('[data-plan-options]').waitFor({ timeout: 5000 });
+  out.push('the current plan cannot be picked: ' + (await page.locator('[data-plan-option="starter"]').isDisabled() ? 'yes' : 'MISSING'));
+  await page.locator('[data-plan-option="mini"]').click();
+  out.push('a plan too small for the gym warns: ' + ((await page.locator('[data-plan-option="mini"] [data-plan-too-small]').count()) === 1 ? 'yes' : 'MISSING'));
+  await page.locator('[data-plan-option="growth"]').click();
+  await page.locator('#plan-note').fill('We passed 80 members');
+  await page.screenshot({ path: 'shots/admin-plan-change.png' });
+  await page.getByRole('button', { name: 'Ask for Growth' }).click();
+  await page.locator('[data-plan-request="pending"]').waitFor({ timeout: 5000 });
+  out.push('the request is sent with the plan and note: ' + (PLAN.sent?.p_plan === 'growth' && PLAN.sent?.p_note === 'We passed 80 members' ? 'yes' : 'MISSING ' + JSON.stringify(PLAN.sent)));
+  out.push('…and shows as waiting: ' + (/Waiting for Core Fitness: Starter to Growth/.test(await text()) ? 'yes' : 'MISSING'));
+  await page.locator('[data-plan-change]').screenshot({ path: 'shots/admin-plan-change-waiting.png' });
+  await page.locator('[data-withdraw-plan]').click();
+  await page.locator('[data-open-plan-change]').waitFor({ timeout: 5000 });
+  out.push('withdrawing sends its id: ' + (PLAN.withdrawn === 'pr1' ? 'yes' : 'MISSING'));
 
   STATE.trial = true;
   await page.goto('http://localhost:5174/subscription', { waitUntil: 'domcontentloaded' });

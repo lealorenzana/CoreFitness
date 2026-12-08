@@ -1,5 +1,20 @@
 # Roadmap and migration history
 
+**Owners ask to change plans, 0320 (2026-12-08, owner: "Ask Core Fitness").** `0320_plan_change_requests.sql` is
+**not yet pasted**. Your plan has a Change plan row under the hero: the public price list (never typed in) in a window,
+the current plan disabled, a warning when the gym has more members or staff than a plan allows, an optional note.
+One open request per gym (a partial unique index); the owner can withdraw it. The platform's Money page lists **Plan
+changes**: Approve moves the gym at once (`gyms.plan`; `paid_until` untouched, so the next bill is the new price),
+Decline needs a reason; every owner of the gym is told either way. The table has RLS on and no policy; only definer
+functions read or write it. Before an approved gym's owner had no way to change plans at all (only applicants, 0228).
+Harness `scripts/sql/plan-change-requests.mjs` (25 checks, in CI); screen `admin-subscription-check.js`.
+
+**PayMongo keys (2026-12-08).** "Received non-200 response: 404" from PayMongo is a **401: a key PayMongo no longer
+knows** (regenerated in its dashboard), not a route or a method. Checked from SQL with `pg_net` and the Vault key (never
+printed). `paymongo-checkout` now says so and does not retry methods on a 401 (committed, deploy pending). Two keys:
+a gym's own (Settings, Online payments) and Core Fitness's `PAYMONGO_SECRET_KEY` (Supabase secrets, used by Your plan,
+Colour code and AI top-ups).
+
 **Retention in the owner's layout (2026-12-08).** Who to win back: six totals over the list (Still coming, **High risk**,
 Come every week, **Plan ending**, Slipping, **Not contacted yet**, the new three counted from the radar already loaded);
 Came back after a message tops a right column of the message and the still coming chart, which fills the rest; nothing

@@ -221,3 +221,8 @@
   .sp-hero-price span { display: inline; margin-left: 6px; }
 }
 :root[data-mode="light"] .sp-hero.warn .sp-state { background: var(--amber-solid, #b45309); }
+
+/* 0320: Change plan, a single row under the hero (owner, 2026-12-08). */
+.sp-plan-change-row { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border: 1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1); border-radius: 14px; background: var(--a-surface, transparent); }
+.sp-plan-change-row b { display: block; font-size: 14px; color: var(--a-ink); }
+.sp-plan-change-row small { display: block; margin-top: 3px; line-height: 1.45; }

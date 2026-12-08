@@ -1019,3 +1019,13 @@ export const demoGymStep = (n: number, step: number, password: string) =>
   call<string>('demo_gym_step', { p_n: n, p_step: step, p_password: password });
 /** One removal step (1 the gym's rows, 2 its people and sign-ins). */
 export const demoRemoveStep = (n: number, step: number) => call<string>('demo_remove_step', { p_n: n, p_step: step });
+
+// ---- 0320: owners ask to change plans -----------------------------------------------------------
+export interface PlanRequestRow {
+  id: string; gym_id: string; gym_name: string; from_name: string | null; to_plan: string; to_name: string; note: string | null;
+  status: 'pending' | 'approved' | 'declined' | 'withdrawn'; reason: string | null; created_at: string; decided_at: string | null;
+  members: number; max_members: number | null; price_monthly: number | string | null;
+}
+export const planRequests = () => call<PlanRequestRow[]>('platform_plan_requests');
+export const decidePlanRequest = (id: string, approve: boolean, reason: string | null) =>
+  call<void>('platform_decide_plan_request', { p_id: id, p_approve: approve, p_reason: reason });

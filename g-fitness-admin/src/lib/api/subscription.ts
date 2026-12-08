@@ -182,3 +182,28 @@ export async function redeemPromoCode(code: string): Promise<GymPrice> {
   if (error) throw new Error(error.message, { cause: error });
   return data as GymPrice;
 }
+
+// ---- 0320: the owner asks Core Fitness to change plans ----------------------------------------------------------
+export interface PricePlan { key: string; name: string; blurb: string | null; price_monthly: number | string | null; price_yearly: number | string | null; max_members: number | null; max_staff: number | null; includes: string[] | null; ai_monthly_cap: number | null }
+export interface PlanRequest { id: string; from_plan: string | null; from_name: string | null; to_plan: string; to_name: string; note: string | null; status: 'pending' | 'approved' | 'declined' | 'withdrawn'; reason: string | null; created_at: string; decided_at: string | null }
+
+/** The public price list (never typed in). */
+export async function priceList(): Promise<PricePlan[]> {
+  const { data, error } = await supabase.rpc('platform_price_list');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as PricePlan[];
+}
+/** The latest request, open first; undefined before 0320. */
+export async function myPlanRequest(): Promise<PlanRequest | null | undefined> {
+  const { data, error } = await supabase.rpc('my_plan_request');
+  if (error) return undefined;
+  return ((data ?? []) as PlanRequest[])[0] ?? null;
+}
+export async function requestPlanChange(plan: string, note: string): Promise<void> {
+  const { error } = await supabase.rpc('request_plan_change', { p_plan: plan, p_note: note.trim() || null });
+  if (error) throw new Error(error.message);
+}
+export async function withdrawPlanRequest(id: string): Promise<void> {
+  const { error } = await supabase.rpc('withdraw_plan_request', { p_id: id });
+  if (error) throw new Error(error.message);
+}
