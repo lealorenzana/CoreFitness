@@ -159,6 +159,7 @@ async (page) => {
   const tt = async () => (await page.locator(TOP).innerText()).replace(/\s+/g, ' ');
   out.push('the month’s allowance and what is used: ' + (/240 of 300 used/.test(await tt()) && /0 top-up messages left/.test(await tt()) ? 'yes' : 'MISSING'));
   out.push('the price of more is the platform’s: ' + (/500 messages for ₱699/.test(await tt()) && /GCash 0917 555 0101/.test(await tt()) ? 'yes' : 'MISSING'));
+  await page.locator(TOP).screenshot({ path: 'shots/admin-ai-topups.png' });
   await page.locator(TOP).getByLabel('Packs').selectOption('2');
   await page.locator(TOP).getByLabel('Reference number').fill('GC 7777 1234');
   await page.locator(TOP).getByRole('button', { name: 'Send' }).click();

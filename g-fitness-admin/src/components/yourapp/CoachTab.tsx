@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CameraButton } from '../ui/CameraCapture';
-import { Bolt, Bot, Coins, Smartphone } from 'lucide-react';
+import { Bolt, Bot, Coins, Paperclip, Smartphone } from 'lucide-react';
 import { YaStage } from './stage';
 import { useYaSave } from './stageCtx';
 import { Link } from 'react-router-dom';
@@ -261,53 +261,103 @@ export function TopUps({ returnPath = '/gym-app?tab=coach' }: { returnPath?: str
     finally { setBusy(false); }
   };
 
+  const left = Math.max(0, a.monthly - used);
+  const pct = a.monthly > 0 ? Math.min(100, (used / a.monthly) * 100) : 0;
+  const total = peso(packs * price);
+  const panel = { border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)', borderRadius: 12, padding: 18, display: 'flex', flexDirection: 'column' as const, gap: 12, minWidth: 0 };
+  const stat = (label: string, value: string, note: string, key: string) => (
+    <div style={{ padding: '14px 16px', minWidth: 0 }} data-topup-stat={key}>
+      <div className="a-lbl">{label}</div>
+      <div className="a-num" style={{ fontSize: 22, marginTop: 4 }}>{value}</div>
+      <div className="a-sub" style={{ marginTop: 2 }}>{note}</div>
+    </div>
+  );
+
+  // Laid out 2026-12-08 (owner: "fix the alignment and spacing"): usage first, then the pack, then the two ways to pay side by side.
   return (
-    <div data-ai-topups style={{ marginTop: 16 }}>
-      <div className="a-ct"><h3><Bolt size={16} />Need more this month?</h3></div>
-      <p className="a-sub" data-ai-used style={{ color: 'var(--a-ink)' }}>
-        {used.toLocaleString('en-PH')} of {a.monthly.toLocaleString('en-PH')} used{a.plan_monthly != null ? ` (your plan includes ${a.plan_monthly.toLocaleString('en-PH')})` : ''}
-        {' · '}<b>{a.credits.toLocaleString('en-PH')}</b> top-up message{a.credits === 1 ? '' : 's'} left
-      </p>
-      <p className="a-sub" style={{ marginTop: 2 }}>You are told at 80% and when they run out. Top-ups are used only after the month's messages and never expire. It starts again on the 1st.</p>
-      {confirming && <p className="a-sub" data-topup-confirming style={{ marginTop: 6 }}>{confirming === 'waiting' ? 'Confirming your payment with PayMongo…' : 'PayMongo has not confirmed it yet. The messages appear here once it does.'}</p>}
-      <p className="a-lbl" style={{ margin: '10px 0 6px' }}>Buy more: {a.topup_messages.toLocaleString('en-PH')} messages for {peso(price)}</p>
-      <div className="a-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-        {CARDS.map((n) => (
-          <button key={n} type="button" className={`a-opt ${packs === n ? 'on' : ''}`} onClick={() => setPacks(n)} aria-pressed={packs === n}>
-            <b>+{(n * a.topup_messages).toLocaleString('en-PH')} messages</b><div className="price">{peso(n * price)}</div>
-          </button>
-        ))}
+    <div data-ai-topups style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div>
+        <div className="a-ct" style={{ marginBottom: 6 }}><h3><Bolt size={16} />Need more this month?</h3></div>
+        <p className="a-sub" style={{ lineHeight: 1.5 }}>You are told at 80% and when they run out. Top-ups are used only after the month's messages and never expire. It starts again on the 1st.</p>
       </div>
-      {online && (
-        <div className="flex flex-wrap items-center gap-2" style={{ marginTop: 10 }} data-topup-online>
-          <button type="button" className="a-btn amber" disabled={busy} onClick={() => void payNow()}>
-            {busy ? 'Opening PayMongo…' : `Pay ${peso(packs * price)} online, added at once`}
-          </button>
-          <span className="a-sub">or pay by transfer and send the reference:</span>
+
+      <div style={{ border: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)', borderRadius: 12 }}>
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+          {stat('Used this month', `${used.toLocaleString('en-PH')} of ${a.monthly.toLocaleString('en-PH')}`, a.plan_monthly != null ? `your plan includes ${a.plan_monthly.toLocaleString('en-PH')}` : 'set by your limits', 'used')}
+          <div style={{ borderLeft: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)' }}>{stat('Left this month', left.toLocaleString('en-PH'), 'starts again on the 1st', 'left')}</div>
+          <div style={{ borderLeft: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.1)' }}>{stat('Top-up messages', a.credits.toLocaleString('en-PH'), 'used after the month, never expire', 'credits')}</div>
         </div>
-      )}
-      <p className="a-sub" style={{ marginTop: 8 }}>
-        {opts.length > 0
-          ? `Pay ${peso(price * packs)} to ${opts.map((o) => `${o.label}${o.account_number ? ` ${o.account_number}` : ''}`).join(' or ')}, then send the reference.`
-          : 'Core Fitness has not published how to pay yet. Ask in Help.'}
-      </p>
-      <div className="flex flex-wrap items-center gap-2" style={{ marginTop: 6 }}>
-        <select className="a-in" style={{ width: 'auto' }} value={packs} onChange={(e) => setPacks(Number(e.target.value))} aria-label="Packs">
-          {PACKS.map((n) => <option key={n} value={n}>{(n * a.topup_messages).toLocaleString('en-PH')} messages · {peso(n * price)}</option>)}
-        </select>
-        <input className="a-in" style={{ flex: 1, minWidth: 140, width: 'auto' }} value={reference} onChange={(e) => setReference(e.target.value)} maxLength={60}
-          placeholder="Reference number" aria-label="Reference number" />
-        <input type="file" accept="image/*" aria-label="Receipt screenshot" className="a-sub" style={{ maxWidth: 190 }}
-          onChange={(e) => { const f = e.target.files?.[0]; if (f) void shrinkImage(f).then(setProof).catch((err) => showToast(err.message, 'error')); }} />
-        <CameraButton title="Receipt screenshot" className="a-btn ghost sm" label={proof ? 'Retake receipt' : 'Use camera'}
-          onFile={(f) => void shrinkImage(f).then(setProof).catch((err) => showToast(err.message, 'error'))} />
-        <button type="button" className="a-btn" disabled={busy || reference.trim().length < 4 || opts.length === 0} onClick={() => void send()}>{busy ? 'Sending…' : 'Send'}</button>
+        <div style={{ padding: '0 16px 14px' }}>
+          <span className="sr-only" data-ai-used>{used.toLocaleString('en-PH')} of {a.monthly.toLocaleString('en-PH')} used · {a.credits.toLocaleString('en-PH')} top-up message{a.credits === 1 ? '' : 's'} left</span>
+          <div style={{ height: 6, borderRadius: 99, background: 'rgb(var(--hair-rgb, 255 255 255) / 0.1)', overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${pct}%`, borderRadius: 99, background: pct >= 80 ? 'var(--color-secondary, var(--a-amber))' : 'var(--color-primary)' }} />
+          </div>
+        </div>
       </div>
-      <p className="a-sub" style={{ marginTop: 6 }}>Top-ups are paid to Core Fitness.</p>
+
+      <div>
+        <div className="flex flex-wrap items-end gap-3" style={{ marginBottom: 10 }}>
+          <div className="min-w-0 flex-1"><div className="a-lbl">Choose a top-up</div>
+            <div className="a-sub" style={{ marginTop: 2 }}>Buy more: {a.topup_messages.toLocaleString('en-PH')} messages for {peso(price)}</div></div>
+          <label className="flex items-center gap-2 a-sub">Other sizes
+            <select className="a-in" style={{ width: 'auto', height: 36 }} value={packs} onChange={(e) => setPacks(Number(e.target.value))} aria-label="Packs">
+              {PACKS.map((n) => <option key={n} value={n}>{(n * a.topup_messages).toLocaleString('en-PH')} messages · {peso(n * price)}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="a-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+          {CARDS.map((n) => (
+            <button key={n} type="button" className={`a-opt ${packs === n ? 'on' : ''}`} style={{ padding: '16px 18px', gap: 6 }} onClick={() => setPacks(n)} aria-pressed={packs === n}>
+              <b>+{(n * a.topup_messages).toLocaleString('en-PH')} messages</b><div className="price">{peso(n * price)}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {confirming && <p className="a-sub" data-topup-confirming>{confirming === 'waiting' ? 'Confirming your payment with PayMongo…' : 'PayMongo has not confirmed it yet. The messages appear here once it does.'}</p>}
+
+      <div className="a-grid" style={{ gridTemplateColumns: online ? 'minmax(0, 2fr) minmax(0, 3fr)' : 'minmax(0, 1fr)', gap: 12 }}>
+        {online && (
+          <div style={panel} data-topup-online>
+            <div><b style={{ fontSize: 14 }}>Pay online</b><div className="a-sub" style={{ marginTop: 3, lineHeight: 1.5 }}>GCash, Maya, card or QR Ph through PayMongo. The messages are added the moment it clears.</div></div>
+            <button type="button" className="a-btn amber" style={{ marginTop: 'auto', alignSelf: 'flex-start' }} disabled={busy} onClick={() => void payNow()}>
+              {busy ? 'Opening PayMongo…' : `Pay ${total} online, added at once`}
+            </button>
+          </div>
+        )}
+        <div style={panel}>
+          <div><b style={{ fontSize: 14 }}>{online ? 'Or pay by transfer' : 'Pay by transfer'}</b>
+            <div className="a-sub" style={{ marginTop: 3 }}>Send {total} to Core Fitness, then the reference. Added once Core Fitness sees it.</div></div>
+          {opts.length > 0 ? (
+            <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 8 }} data-topup-accounts>
+              {opts.map((o) => (
+                <div key={o.id} style={{ padding: '8px 12px', borderRadius: 8, background: 'rgb(var(--hair-rgb, 255 255 255) / 0.05)' }}>
+                  <div className="a-lbl">{o.label}</div><b style={{ fontSize: 13 }}>{o.account_number ?? o.account_name ?? 'QR code'}</b>
+                  <span className="sr-only">{o.label} {o.account_number ?? ''}</span>
+                </div>
+              ))}
+            </div>
+          ) : <p className="a-sub">Core Fitness has not published how to pay yet. Ask in Help.</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <input className="a-in" style={{ flex: 1, minWidth: 160, width: 'auto', height: 38 }} value={reference} onChange={(e) => setReference(e.target.value)} maxLength={60}
+              placeholder="Reference number" aria-label="Reference number" />
+            <label className="a-btn ghost sm" style={{ cursor: 'pointer', height: 38 }}>
+              <Paperclip size={13} />{proof ? 'Receipt attached' : 'Attach receipt'}
+              <input type="file" accept="image/*" aria-label="Receipt screenshot" className="sr-only"
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) void shrinkImage(f).then(setProof).catch((err) => showToast(err.message, 'error')); }} />
+            </label>
+            <CameraButton title="Receipt screenshot" className="a-btn ghost sm" label={proof ? 'Retake receipt' : 'Use camera'}
+              onFile={(f) => void shrinkImage(f).then(setProof).catch((err) => showToast(err.message, 'error'))} />
+            <button type="button" className="a-btn" style={{ height: 38 }} disabled={busy || reference.trim().length < 4 || opts.length === 0} onClick={() => void send()}>{busy ? 'Sending…' : 'Send'}</button>
+          </div>
+        </div>
+      </div>
+
       {a.topups.length > 0 && (
-        <div style={{ marginTop: 8 }}>
+        <div>
+          <div className="a-lbl" style={{ marginBottom: 4 }}>Your top-ups</div>
           {a.topups.slice(0, 5).map((t) => (
-            <div key={t.id} className="a-row" data-topup={t.status}>
+            <div key={t.id} className="a-row" data-topup={t.status} style={{ padding: '10px 0' }}>
               <div className="t"><b>{t.messages.toLocaleString('en-PH')} messages · {peso(t.amount)}</b><small>ref {t.reference} · {day(t.created_at)}</small></div>
               <span className={`a-pill ${t.status === 'paid' ? 'v' : t.status === 'rejected' ? 'a' : ''}`}>{STATUS[t.status]}{t.reason ? `: ${t.reason}` : ''}</span>
             </div>
