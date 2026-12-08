@@ -133,5 +133,20 @@ async (page) => {
   c = CALLS.find(([f]) => f === 'insert:equipment_exercises');
   out.push('…and links the exercise that uses it: ' + (c && JSON.stringify(c[1]).includes('"exercise_id":"e1"') && JSON.stringify(c[1]).includes('"equipment_id":"new1"') ? 'yes' : 'MISSING'));
   await page.screenshot({ path: 'shots/admin-equipment.png' });
+  // List, Tiles and Details (owner, 2026-12-08), and any item opens in its own window.
+  const firstName = await page.locator('[data-equipment-row]').first().getAttribute('data-equipment-row');
+  await page.locator('[data-equipment-row]').first().click();
+  await page.locator('[data-equipment-view]').waitFor({ timeout: 5000 });
+  out.push('a details row opens the item: ' + ((await page.getByRole('dialog').innerText()).includes(firstName) ? 'yes' : 'MISSING'));
+  await page.screenshot({ path: 'shots/admin-equipment-view.png' });
+  await page.keyboard.press('Escape');
+  await page.locator('[data-equipment-view]').waitFor({ state: 'detached', timeout: 5000 });
+  await page.locator('[data-view="tiles"]').click();
+  out.push('tiles view: ' + ((await page.locator('[data-equipment-tiles-view] [data-equipment-row]').count()) > 0 ? 'yes' : 'MISSING'));
+  await page.screenshot({ path: 'shots/admin-equipment-tiles.png' });
+  await page.locator('[data-view="list"]').click();
+  out.push('list view: ' + ((await page.locator('[data-equipment-list-view] [data-equipment-row]').count()) > 0 ? 'yes' : 'MISSING'));
+  await page.locator('[data-equipment-list-view] [data-equipment-row]').first().click();
+  out.push('a list row opens the item too: ' + ((await page.locator('[data-equipment-view]').count()) === 1 ? 'yes' : 'MISSING'));
   return out.join('\n');
 }
