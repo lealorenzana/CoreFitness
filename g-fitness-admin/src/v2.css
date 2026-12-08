@@ -1436,3 +1436,6 @@ button.dv2-sidebtn:hover b { text-decoration: underline; text-underline-offset: 
 /* A settings window shows what is chosen (2026-12-08): the global neutral chip (att.css) hid the pick. */
 .att.pts .a-chip.v { background: var(--a-plight); color: var(--a-p300); border-color: color-mix(in srgb, var(--color-primary) 55%, transparent); font-weight: 600; }
 :root[data-mode="light"] .att.pts .a-chip.v { background: var(--fill-primary, var(--color-primary-700)); color: #fff; border-color: transparent; }
+/* The announcement rules show which choice is on (2026-12-08: the subtle .v left Off and On looking the same). */
+.att .a-chip.v[data-announce-rule] { background: var(--a-plight); color: var(--a-p300); border-color: color-mix(in srgb, var(--color-primary) 55%, transparent); font-weight: 600; }
+:root[data-mode="light"] .att .a-chip.v[data-announce-rule] { background: var(--fill-primary, var(--color-primary-700)); color: #fff; border-color: transparent; }

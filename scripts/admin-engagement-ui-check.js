@@ -85,8 +85,11 @@ async (page) => {
         { feature_key: 'engagement', label: 'Points, rewards and challenges', description: 'Points, badges, rewards and challenges.', state: 'on', enabled: true, sort_order: 1, parent_key: null },
         { feature_key: 'points', label: 'Points', description: 'Members earn points.', state: 'on', enabled: true, sort_order: 2, parent_key: 'engagement' },
         { feature_key: 'quests', label: 'Weekly quests', description: 'Small repeating challenges.', state: 'not_sold', enabled: false, sort_order: 3, parent_key: 'engagement' },
+        { feature_key: 'events', label: 'Events', description: 'One-off events members sign up for.', state: 'on', enabled: true, sort_order: 4, parent_key: null },
+        { feature_key: 'gym_chat', label: 'Gym chat', description: 'One chat for the whole gym.', state: 'on', enabled: true, sort_order: 5, parent_key: null },
       ]);
       if (fn === 'set_gym_module') return json(null);
+      if (fn === 'announcement_settings') return json({ auto_hours: false, auto_classes: true, auto_coach_hours: false, auto_slots: false, auto_mode: 'ask', auto_audience: 'all_members', pin_hideable: true, desk_repeat: false });
       return json(fn === 'my_support_grant' ? [] : null);
     }
     if (path.startsWith('/rest/v1/')) {
@@ -256,6 +259,13 @@ async (page) => {
       tip: !!document.querySelector('[data-announce-tip][data-tip*="Inbox and phone"]'), scroll: !!m && m.scrollHeight > m.clientHeight + 1 };
   });
   out.push('announcements in the owner layout: ' + (an.stats === 4 && an.halves !== null && Math.abs(an.halves) < 2 && an.top === 0 && an.who && !an.tipCard && an.tip && !an.scroll ? 'yes' : 'WRONG ' + JSON.stringify(an)));
+  await page.locator('[data-announce-settings]').click();
+  await page.waitForTimeout(600);
+  out.push('announcement settings: the Events and gym chat switches and the announcement rules: ' + (await page.locator('[data-announce-settings-window] [data-module]').count() === 2
+    && await page.locator('[data-announce-settings-window] [data-announce-rule]').count() > 4 ? 'yes' : 'MISSING'));
+  await page.screenshot({ path: 'shots/admin-announce-settings.png' });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   await page.getByRole('button', { name: /Select all 2/ }).click();
   await page.getByRole('button', { name: 'Recall 2' }).click();

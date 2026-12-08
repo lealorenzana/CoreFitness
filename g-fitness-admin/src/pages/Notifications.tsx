@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Bell, Send, Users, User, Dumbbell, Plus, Smartphone, Info, CalendarDays, Megaphone, Banknote, Trophy,
-  Sparkles, CheckSquare, Undo2, UserMinus, CreditCard, Layers, Inbox, MessagesSquare, Clock, Repeat, Pin,
+  Sparkles, CheckSquare, Undo2, Settings2, UserMinus, CreditCard, Layers, Inbox, MessagesSquare, Clock, Repeat, Pin,
 } from 'lucide-react';
 import WaitingAnnouncements from '../components/announcements/WaitingAnnouncements';
+import FeatureSwitchesWindow from '../components/FeatureSwitchesWindow';
+import AnnouncementSettings from '../components/AnnouncementSettings';
 import {
   announcementsReady, listWaiting, saveAnnouncement, announcementAction, announcementSettings, type WaitingAnnouncement,
 } from '../lib/api/announcements';
@@ -258,6 +260,7 @@ export default function Notifications() {
   const [whoFor, setWhoFor] = useState<BroadcastSummary | null>(null);
   /** The send shown in the middle; the newest until one is picked. */
   const [selKey, setSelKey] = useState<string | null>(null);
+  const [setOpen, setSetOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -589,8 +592,18 @@ export default function Notifications() {
           <HeadStat label="Opened" value={broadcastStats.readRate == null ? '—' : `${broadcastStats.readRate}%`} sub="Of everyone reached" />
           <HeadStat tone="amber" label="Best opened" value={best ? `${Math.round((best.readCount / best.recipients) * 100)}%` : '—'}
             sub={best ? best.title : 'Nothing sent yet'} />
+          <RdButton icon={Settings2} onClick={() => setSetOpen(true)} data-announce-settings>Settings</RdButton>
           <RdButton variant="primary" icon={Send} onClick={() => openComposer()}>Send announcement</RdButton>
         </>} />
+      {/* Everything that changes this page in one window (owner, 2026-12-08): the switches for Events and the gym chat
+          (where an announcement can go), then Settings, Announcements: what is announced for you, pins and repeats. */}
+      <FeatureSwitchesWindow open={setOpen} onClose={() => setSetOpen(false)} title="Announcement settings" keys={['events', 'gym_chat']} data-announce-settings-window>
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--a-border)' }}>
+          <b style={{ fontSize: 13 }}>Announcements</b>
+          <p className="a-sub" style={{ margin: '2px 0 6px' }}>What is announced for you when your schedule changes, and how pins and repeats work. The same as Settings, Announcements.</p>
+          {setOpen && <AnnouncementSettings />}
+        </div>
+      </FeatureSwitchesWindow>
 
       <FitBody rail={rail}>
         <div className="grid gap-4 rd-fit-fill" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', display: 'grid' }} data-annc-halves>
