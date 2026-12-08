@@ -80,6 +80,22 @@ export default function MemberHoursSettings() {
 
   return (
     <div data-member-hours-settings>
+      {/* Optional, and says so (owner, 2026-12-08): nothing changes at the door until a window is on. */}
+      {(() => {
+        const live = windows.filter((w) => w.active);
+        const paused = windows.length - live.length;
+        return (
+          <div className="a-setting" style={{ marginBottom: 18 }} data-member-hours-state={live.length ? 'on' : 'off'}>
+            <div className="t"><b>Members-only hours: {live.length ? 'On' : 'Off'}</b>
+              <small>{live.length ? `${live.length} window${live.length === 1 ? '' : 's'} on${paused ? `, ${paused} paused` : ''}. Pause them all and everyone comes in whenever you are open.`
+                : windows.length ? `Every window is paused, so everyone comes in whenever you are open.` : 'Optional. Everyone comes in whenever you are open until you add a window below.'}</small></div>
+            {live.length > 0 && <button type="button" className="a-chip" disabled={busy} data-pause-all
+              onClick={() => void run(async () => { for (const w of live) await saveWindow({ ...w, active: false }); }, 'All paused: everyone comes in whenever you are open.')}>Pause all</button>}
+            {live.length === 0 && paused > 0 && <button type="button" className="a-chip" disabled={busy}
+              onClick={() => void run(async () => { for (const w of windows) await saveWindow({ ...w, active: true }); }, 'All on again.')}>Turn all on</button>}
+          </div>
+        );
+      })()}
       <SettingRow title="At the door" hint="someone comes in during a window that is not for them">
         {chip('member_hours_door', 'refuse', 'Refuse and say why', 'The door refuses and says why')}
         {chip('member_hours_door', 'firm', 'Always refuse', 'The door always refuses, the desk too')}

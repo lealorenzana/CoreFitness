@@ -52,6 +52,7 @@ async (page) => {
         lock_reason: null, short_name: null, logo_url: null, accent: 'violet', gym_count: 1, onboarded: true, onboarding_step: null, gym_state: 'live' }]);
       if (fn === 'gym_slot_settings') return json(RULES);
       if (fn === 'slot_template_list') return json(SLOTS);
+      if (fn === 'set_gym_module') { const b = req.postDataJSON(); CALLS.push({ fn, body: b }); return json(null); }
       if (fn === 'set_slot_settings') { const b = req.postDataJSON(); CALLS.push({ fn, body: b });
         Object.assign(RULES, { door: b.p_door, ahead_days: b.p_ahead_days, per_day: b.p_per_day, cancel_minutes: b.p_cancel_minutes, desk_override: b.p_desk_override }); return json(null); }
       if (fn === 'fill_slots_from_hours') { const b = req.postDataJSON(); CALLS.push({ fn, body: b });
@@ -79,8 +80,14 @@ async (page) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await go('/settings?tab=slots');
   say('Settings has Time slots', (await page.locator('[data-time-slots-settings]').count()) === 1);
-  say('…off until switched on, and says where', /Time slots are off/.test(await page.locator('[data-slots-off]').innerText().catch(() => ''))
-    && (await page.locator('[data-slots-off] a[href="/gym-app?tab=runs"]').count()) === 1);
+  say('…off until switched on, with the switch right here and a link to every switch',
+    /no cap on how many train at once/.test(await page.locator('[data-slots-off]').innerText().catch(() => ''))
+    && (await page.locator('[data-slots-switch] [role="switch"][aria-checked="false"]').count()) === 1
+    && (await page.locator('[data-slots-switch] a[href="/gym-app?tab=runs"]').count()) === 1);
+  await page.locator('[data-slots-switch] [role="switch"]').click();
+  await page.waitForTimeout(500);
+  const sw = CALLS.filter((x) => x.fn === 'set_gym_module').pop();
+  say('the switch turns the slots module on', !!sw && sw.body.p_feature === 'slots' && sw.body.p_enabled === true, JSON.stringify(sw));
   say('…a booking keeps a place, by default', (await page.locator('[data-door="reserve"][aria-checked="true"]').count()) === 1);
   await page.locator('[data-door="required"]').click();
   await page.waitForTimeout(700);

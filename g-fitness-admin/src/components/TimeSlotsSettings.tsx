@@ -4,6 +4,7 @@ import { Check, Pencil, Plus, Trash2, Wand2 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { showToast } from '../utils/toast';
 import { refreshGymModules } from '../hooks/useGymModules';
+import { setGymModule } from '../lib/api/gymApp';
 
 type Door = 'reserve' | 'required';
 interface Rules { on: boolean; door: Door; ahead_days: number; per_day: number; cancel_minutes: number; desk_override: boolean;
@@ -62,12 +63,23 @@ export default function TimeSlotsSettings() {
 
   return (
     <div className="space-y-6" data-time-slots-settings>
-      {!rules.on && (
-        <p className="text-sm rounded-lg border px-3.5 py-3" style={{ borderColor: 'var(--color-border)', ...muted }} data-slots-off>
-          Time slots are off: members book nothing and the door ignores them. Set them up here, then switch on <b>Time slots and crowd limit</b> in{' '}
-          <Link to="/gym-app?tab=runs" style={{ color: 'var(--color-primary)', textDecoration: 'underline' }} onClick={() => refreshGymModules()}>Your app → What you run</Link>.
-        </p>
-      )}
+      {/* The on/off lives here too (owner, 2026-12-08): many gyms want no cap on how many train at once. Same switch as Your app → What you run. */}
+      <div className="flex items-start gap-3 rounded-lg border px-4 py-3.5" style={{ borderColor: 'var(--color-border)' }} data-slots-switch>
+        <button type="button" className={`a-toggle ${rules.on ? '' : 'off'}`} role="switch" aria-checked={rules.on} aria-label="Time slots and crowd limit" disabled={busy}
+          onClick={() => void (async () => {
+            setBusy(true);
+            try { await setGymModule('slots', !rules.on); refreshGymModules(); showToast(rules.on ? 'Time slots are off: no cap on how many train at once' : 'Time slots are on', 'success'); await load(); }
+            catch (e) { showToast(e instanceof Error ? e.message : 'That could not be saved', 'error'); }
+            finally { setBusy(false); }
+          })()} />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>Time slots and crowd limit: {rules.on ? 'On' : 'Off'}</p>
+          <p className="text-[13px] mt-0.5" style={muted} data-slots-off={rules.on ? undefined : ''}>
+            {rules.on ? 'Members book a time and each slot caps how many train at once. Switch it off and anyone comes in any time, with no cap.'
+              : 'Off: members book nothing, the door ignores slots, and there is no cap on how many train at once. You can still set the slots up below before switching it on.'}</p>
+          <Link to="/gym-app?tab=runs" className="text-[12.5px]" style={{ color: 'var(--color-primary-300)', textDecoration: 'underline' }} onClick={() => refreshGymModules()}>Every switch: Your app → What you run</Link>
+        </div>
+      </div>
 
       <div>
         <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>At the door</p>
