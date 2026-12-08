@@ -513,6 +513,16 @@ export default function Dashboard() {
         detail={`${d.names.join(', ')}${rest > 0 ? `, +${rest}` : ''}`}
         action="View" onClick={() => navigate('/trainers?view=pay')} />) });
   }
+  // Single sessions (0321): a day before today a coach has not yet paid the gym its share; the same rows as Trainers → Coach pay.
+  if (needs?.singleShares && needs.singleShares.count > 0) {
+    const g = needs.singleShares;
+    const rest = g.count - g.names.length;
+    tasks.push({ key: 'singleshares', count: g.count, node: (
+      <TaskRow key="singleshares" testId="singleshares" icon={HandCoins}
+        title={`${plural(g.count, 'coach', 'coaches')} ${g.count === 1 ? 'owes' : 'owe'} for single sessions`}
+        detail={`${g.names.join(', ')}${rest > 0 ? `, +${rest}` : ''} · ₱${g.total.toLocaleString('en-PH')}`}
+        action="View" onClick={() => navigate('/trainers?view=pay')} />) });
+  }
   // Gym chat (0246): messages members reported — the same list the chat's Reports button opens.
   if (needs?.chatReports && needs.chatReports.count > 0) {
     const c = needs.chatReports;

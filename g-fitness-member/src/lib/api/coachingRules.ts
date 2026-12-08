@@ -98,3 +98,25 @@ export async function myDues(months = 12): Promise<DuesMonth[]> {
   return ((data ?? []) as { month: string; due: number; paid: number | null; method: string | null }[])
     .map((r) => ({ month: r.month, due: Number(r.due), paid: r.paid == null ? null : Number(r.paid), method: r.method }));
 }
+
+// ---- the gym's share of single sessions (0321) --------------------------------
+export interface SingleShare { on: boolean; amount: number | null; perMember: boolean }
+
+/** Null before 0321. A member gets `on` only (their Terms say a share exists); a coach also gets the amount. */
+export async function getSingleShare(): Promise<SingleShare | null> {
+  const { data, error } = await supabase.rpc('single_session_share');
+  if (error) return null;
+  const r = (Array.isArray(data) ? data[0] : data) as { share_on: boolean; amount: number | null; group_mode: string | null } | undefined;
+  if (!r) return null;
+  return { on: !!r.share_on, amount: r.amount == null ? null : Number(r.amount), perMember: r.group_mode === 'per_member' };
+}
+
+export interface SingleShareDay { day: string; sessions: number; owed: number; paid: number }
+
+/** The signed-in coach's days between two Manila dates (newest first). Empty when the share is off. */
+export async function mySingleShares(from: string, to: string): Promise<SingleShareDay[]> {
+  const { data, error } = await supabase.rpc('single_session_shares', { p_from: from, p_to: to });
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { day: string; sessions: number; owed: number; paid: number }[])
+    .map((r) => ({ day: r.day, sessions: r.sessions, owed: Number(r.owed), paid: Number(r.paid) }));
+}

@@ -193,6 +193,11 @@ export default function NeedsYou({ inboxLine, onChanged }: { inboxLine: string; 
         line: x.coachDues.names.join(', ') + (x.coachDues.count > x.coachDues.names.length ? `, +${x.coachDues.count - x.coachDues.names.length}` : ''),
         acts: [{ label: 'Record dues', to: '/trainers?view=pay' }],
       }] : []),
+      ...(x?.singleShares && x.singleShares.count > 0 ? [{
+        key: 'single:all', icon: Wallet, title: `${plural(x.singleShares.count, 'coach', 'coaches')} ${x.singleShares.count === 1 ? 'owes' : 'owe'} for single sessions`,
+        line: x.singleShares.names.join(', ') + (x.singleShares.count > x.singleShares.names.length ? `, +${x.singleShares.count - x.singleShares.names.length}` : '') + ` · ₱${x.singleShares.total.toLocaleString('en-PH')}`,
+        acts: [{ label: 'Mark paid', to: '/trainers?view=pay' }],
+      }] : []),
       ...(x?.expiring && x.expiring.length > 0 ? [{
         key: 'exp:all', icon: AlertTriangle, title: `${plural(x.expiring.length, 'membership')} end${x.expiring.length === 1 ? 's' : ''} this week`,
         line: x.expiring.slice(0, 3).map((e) => e.fullName).join(', ') + (x.expiring.length > 3 ? `, +${x.expiring.length - 3}` : ''),

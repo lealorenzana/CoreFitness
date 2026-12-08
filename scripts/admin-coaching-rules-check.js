@@ -230,6 +230,23 @@ async (page) => {
     return { trainer_id: t, trainer_name: COACH_NAMES[t], month: m, due: rules.dues_amount, paid: p?.amount ?? null, method: p?.method ?? null, recorded_at: p ? new Date().toISOString() : null };
   })) : []));
   await page.route('**/rest/v1/rpc/record_coach_dues', (r) => { const a = argsOf(r); calls.push(['dues', a]); duesPaid.set(`${a.p_trainer}|${a.p_month}`, { amount: a.p_amount, method: a.p_method }); ok(r, null); });
+  // 0321: the gym's share of single sessions. Bianca held two yesterday; Dante's yesterday is already given.
+  const single = { share_on: false, amount: 0, group_mode: 'per_session', since: null };
+  const dayKey = (back) => new Date(manila.getTime() - back * 86400000).toISOString().slice(0, 10);
+  const singleGiven = new Set();
+  await page.route('**/rest/v1/rpc/single_session_share', (r) => ok(r, [single]));
+  await page.route('**/rest/v1/rpc/set_single_session_share', (r) => {
+    const a = argsOf(r); calls.push(['single', a]);
+    if (a.p_on && !single.share_on) single.since = dayKey(10);
+    single.share_on = a.p_on; if (a.p_on) single.amount = a.p_amount; single.group_mode = a.p_group;
+    ok(r, null);
+  });
+  await page.route('**/rest/v1/rpc/single_session_shares', (r) => ok(r, single.share_on ? [
+    { trainer_id: 't0', trainer_name: COACH_NAMES.t0, day: dayKey(1), sessions: 2, open_sessions: singleGiven.has('t0') ? 0 : 2,
+      owed: singleGiven.has('t0') ? 0 : 2 * single.amount, paid: singleGiven.has('t0') ? 2 * single.amount : 0, paid_at: null },
+    { trainer_id: 't1', trainer_name: COACH_NAMES.t1, day: dayKey(1), sessions: 1, open_sessions: 0, owed: 0, paid: single.amount, paid_at: new Date().toISOString() },
+  ] : []));
+  await page.route('**/rest/v1/rpc/settle_single_shares', (r) => { const a = argsOf(r); calls.push(['settleSingle', a]); singleGiven.add(a.p_trainer); ok(r, 200); });
   await page.route('**/rest/v1/rpc/my_color_mode', (r) => ok(r, 'system'));
 
   await page.setViewportSize({ width: 1600, height: 1000 });
@@ -265,9 +282,31 @@ async (page) => {
   await box.locator('[data-dues-amount]').blur();
   await page.waitForTimeout(500);
   say('typing 500 saves dues of 500 a month, keeping the share', lastRules()?.p_dues_on === true && lastRules()?.p_dues_amount === 500 && lastRules()?.p_cut_on === true, JSON.stringify(lastRules()));
+  const lastSingle = () => [...calls].reverse().find((c) => c[0] === 'single')?.[1];
+  const sBox = box.locator('[data-single-rule]');
+  say('Settings asks about single sessions too', (await sBox.count()) === 1);
+  const sBefore = calls.length;
+  await sBox.locator('[role="radio"]').nth(1).click();
+  await page.waitForTimeout(400);
+  say('"Yes" alone saves no single session amount', calls.length === sBefore && (await sBox.locator('[data-single-amount]').count()) === 1);
+  await sBox.locator('[data-single-amount]').fill('100');
+  await sBox.locator('[data-single-amount]').blur();
+  await page.waitForTimeout(500);
+  say('typing 100 saves ₱100 a session, once per session', lastSingle()?.p_on === true && lastSingle()?.p_amount === 100 && lastSingle()?.p_group === 'per_session', JSON.stringify(lastSingle()));
+  await sBox.locator('[data-single-group="per_member"]').click();
+  await page.waitForTimeout(500);
+  say('choosing once for each person saves that, keeping ₱100', lastSingle()?.p_group === 'per_member' && lastSingle()?.p_amount === 100 && lastSingle()?.p_on === true, JSON.stringify(lastSingle()));
+  await sBox.locator('[data-single-group="per_session"]').click();
+  await page.waitForTimeout(500);
   let f = await faint();
   say('the questions are right in light (words, fills, lines)', f.length === 0, f.join(' | '));
   await box.screenshot({ path: 'shots/coaching-rules-light.png' });
+
+  // ---- Dashboard → Needs you, before the desk marks anything ----
+  await go('/dashboard');
+  await page.waitForTimeout(800);
+  const needs0 = await page.locator('body').innerText();
+  say('Needs you lists Bianca owing ₱200 for single sessions', /1 coach owes for single sessions/.test(needs0) && /Bianca · ₱200/.test(needs0), (needs0.match(/.{0,40}single sessions.{0,40}/) ?? ['(not shown)'])[0]);
 
   // ---- Trainers → Coach pay ----
   await go('/trainers?view=pay');
@@ -281,6 +320,15 @@ async (page) => {
   }
   say("the desk marks Bianca's share paid, for this month", calls.some((c) => c[0] === 'settle' && c[1].p_trainer === 't0' && c[1].p_month === THIS)
     && (await share.locator('[data-share-row="t0"]').count()) === 1 && /Paid to the gym/.test(await share.locator('[data-share-row="t0"]').innerText()));
+  const sg = page.locator('[data-single-share]');
+  const sRow = sg.locator(`[data-single-row="t0${dayKey(1)}"]`);
+  const sText = (await sRow.count()) ? await sRow.innerText() : '(no row)';
+  say("Single sessions shows Bianca's yesterday: 2 sessions, ₱200 owed", /₱200/.test(sText) && /	2	/.test(sText), sText);
+  say("…and Dante's yesterday reads given", /Paid to the gym/.test(await sg.locator(`[data-single-row="t1${dayKey(1)}"]`).innerText().catch(() => '')));
+  if (await sRow.count()) { await sRow.getByRole('button', { name: 'Mark paid' }).click(); await page.waitForTimeout(800); }
+  const ss = calls.find((c) => c[0] === 'settleSingle');
+  say("the desk marks Bianca's yesterday paid", ss?.[1]?.p_trainer === 't0' && ss?.[1]?.p_day === dayKey(1)
+    && /Paid to the gym/.test(await sg.locator(`[data-single-row="t0${dayKey(1)}"]`).innerText().catch(() => '')), JSON.stringify(ss));
   const dues = page.locator('[data-coach-dues]');
   const t0row = dues.locator('[data-dues-row="t0"]');
   say('Bianca is flagged behind on dues (2 months); Dante is not',
@@ -302,13 +350,15 @@ async (page) => {
   await go('/dashboard');
   await page.waitForTimeout(800);
   const needs = await page.locator('body').innerText();
+  say('Needs you no longer lists single sessions once Bianca has given', !/for single sessions/.test(needs));
   say('Needs you counts the coach still behind on dues', /1 coach behind on dues/.test(needs), (needs.match(/.{0,30}behind on dues.{0,30}/) ?? ['(not shown)'])[0]);
 
   // ---- Personal training → To decide: a frozen member's coaching waits on the coach; the owner may answer ----
   await go('/personal-training');
   const pz = await page.locator('[data-coaching-pauses]').innerText().catch(() => '');
   say('To decide lists the coaching pause still waiting, and only that one', /Rina Cruz/.test(pz) && /waiting for Rae Santos/.test(pz) && !/Old Answer/.test(pz), pz.replace(/\s+/g, ' ').slice(0, 200));
-  await page.locator('[data-pause-yes]').click();
+  // The page's first-visit tour covers it; the click itself is what is tested.
+  await page.locator('[data-pause-yes]').dispatchEvent('click');
   await page.waitForTimeout(600);
   const dp = RPC_CALLS.find(([f]) => f === 'decide_coaching_pause');
   say('the owner answers for the coach: pause too', dp?.[1]?.p_id === 'zp1' && dp?.[1]?.p_pause === true, JSON.stringify(dp));

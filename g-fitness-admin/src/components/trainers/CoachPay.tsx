@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Banknote, Check, ChevronLeft, ChevronRight, HandCoins, Lock, Undo2 } from 'lucide-react';
+import { Banknote, CalendarCheck, Check, ChevronLeft, ChevronRight, HandCoins, Lock, Undo2 } from 'lucide-react';
 import { showToast } from '../../utils/toast';
-import { todayKey } from '../../utils/dates';
+import { addDays, todayKey } from '../../utils/dates';
 import { getGymContext } from '../../lib/gymContext';
 import {
-  behindOnDues, coachDues, coachDuesMonth, coachEarnings, coachEarningsMonth, coachPayFirstMonths, DUES_METHODS, getHouseRules, recordDues, settleCut, undoDues, unsettleCut,
-  type DuesMethod, type DuesMonth, type EarningsMonth, type HouseRules,
+  behindOnDues, coachDues, coachDuesMonth, coachEarnings, coachEarningsMonth, coachPayFirstMonths, DUES_METHODS, getHouseRules, getSingleShare, recordDues, settleCut,
+  settleSingle, singleSessionShares, undoDues, unsettleCut, unsettleSingle,
+  type DuesMethod, type DuesMonth, type EarningsMonth, type HouseRules, type SingleShare, type SingleShareDay,
 } from '../../lib/api/coachingRules';
 import SkelRows from '../ui/SkelRows';
 import FigBreakdown from '../ui/FigBreakdown';
 
 const peso = (n: number) => `₱${n.toLocaleString('en-PH', { maximumFractionDigits: 2 })}`;
+const dayLabel = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric' });
 const monthLabel = (m: string) => new Date(`${m}T00:00:00`).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
 
 /** Every month from the first one the gym has (0316) to this month, newest first; before 0316, the months loaded. */
@@ -37,6 +39,9 @@ export default function CoachPay() {
   const [earn, setEarn] = useState<EarningsMonth[] | null>(null);
   const [dues, setDues] = useState<DuesMonth[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // 0321: the gym's share of single sessions, settled per coach per day (null before 0321).
+  const [single, setSingle] = useState<SingleShare | null>(null);
+  const [singleDays, setSingleDays] = useState<SingleShareDay[] | null>(null);
   const [isOwner, setIsOwner] = useState(false);
   const [earnMonth, setEarnMonth] = useState<string | null>(null);
   const [duesMonth, setDuesMonth] = useState<string | null>(null);
@@ -49,13 +54,16 @@ export default function CoachPay() {
 
   const load = useCallback(async () => {
     setFailed(null);
-    const [r, ctx] = await Promise.all([getHouseRules(), getGymContext()]);
+    const [r, ctx, s] = await Promise.all([getHouseRules(), getGymContext(), getSingleShare()]);
     setRules(r);
+    setSingle(s);
     setIsOwner(ctx?.role === 'admin');
     if (!r) return;
     try {
-      const [e, d, f] = await Promise.all([r.cutOn ? coachEarnings(24) : Promise.resolve([]), r.duesOn ? coachDues(36) : Promise.resolve([]), coachPayFirstMonths()]);
-      setEarn(e); setDues(d); setFirst(f);
+      const today = todayKey();
+      const [e, d, f, sd] = await Promise.all([r.cutOn ? coachEarnings(24) : Promise.resolve([]), r.duesOn ? coachDues(36) : Promise.resolve([]), coachPayFirstMonths(),
+        s?.on ? singleSessionShares(addDays(today, -30), today) : Promise.resolve([])]);
+      setEarn(e); setDues(d); setFirst(f); setSingleDays(sd);
     } catch (err) {
       setFailed(err instanceof Error ? err.message : 'Coach pay could not be loaded.');
     }
@@ -197,10 +205,55 @@ export default function CoachPay() {
                 {earnRows.length === 0 && <tr><td colSpan={5}><span className="a-sub">No active coaches.</span></td></tr>}
               </tbody>
             </table>
-            <p className="a-sub" style={{ marginTop: 10 }}>Counted from coaching packages your coaches marked Received. Single 1-on-1 sessions record no price, so they are not counted.</p>
+            <p className="a-sub" style={{ marginTop: 10 }}>Counted from coaching packages your coaches marked Received. Single 1-on-1 sessions are counted apart, below.</p>
           </>
         )}
       </section>
+
+      {single && (
+        <section className="a-card" data-single-share>
+          <div className="a-ct">
+            <h3><CalendarCheck size={15} />Single sessions</h3>
+            {single.on && <small>{peso(single.amount)} {single.group === 'per_member' ? 'for each person in a session' : 'a session'}, paid the same day</small>}
+          </div>
+          {!single.on ? off('a share of single sessions', 'Off. Coaches keep all they are paid for single 1-on-1 sessions.', 'single') : (
+            <>
+              <table className="a-table" style={{ marginTop: 4 }}>
+                <thead><tr><th>Day</th><th>Coach</th><th>Sessions</th><th>Owed</th><th>Paid</th><th /></tr></thead>
+                <tbody>
+                  {(singleDays ?? []).map((r) => {
+                    const key = `${r.trainerId}${r.day}`;
+                    return (
+                      <tr key={key} data-single-row={key}>
+                        <td>{dayLabel(r.day)}</td>
+                        <td>{r.trainerName}</td>
+                        <td>{r.sessions}</td>
+                        <td>{r.owed > 0 ? <b>{peso(r.owed)}</b> : <span className="a-sub">none</span>}</td>
+                        <td>{r.paid > 0 ? peso(r.paid) : <span className="a-sub">not yet</span>}</td>
+                        <td style={{ textAlign: 'right' }}>
+                          <span className="inline-flex items-center gap-2">
+                            {r.owed > 0 && (
+                              <button type="button" className="a-btn sm violet" disabled={busy === `g${key}`}
+                                onClick={() => void act(`g${key}`, () => settleSingle(r.trainerId, r.day), `${r.trainerName.split(' ')[0]}'s ${dayLabel(r.day)} marked paid`)}>Mark paid</button>
+                            )}
+                            {r.paid > 0 && r.owed === 0 && <span className="a-pill v"><Check size={11} />Paid to the gym</span>}
+                            {r.paid > 0 && isOwner && (
+                              <button type="button" className="a-btn sm" disabled={busy === `h${key}`} aria-label={`Undo ${r.trainerName}'s single sessions for ${dayLabel(r.day)}`}
+                                onClick={() => void act(`h${key}`, () => unsettleSingle(r.trainerId, r.day), 'Marked not paid')}><Undo2 size={13} /></button>
+                            )}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {(singleDays ?? []).length === 0 && <tr><td colSpan={6}><span className="a-sub">No single sessions finished in the last 30 days.</span></td></tr>}
+                </tbody>
+              </table>
+              <p className="a-sub" style={{ marginTop: 10 }}>Counts single 1-on-1 sessions that were held: not cancelled, not a no show, not paid at the desk and not part of a package. A session that ends after a day is marked paid shows as owed again.</p>
+            </>
+          )}
+        </section>
+      )}
 
       <section className="a-card" data-coach-dues>
         <div className="a-ct">

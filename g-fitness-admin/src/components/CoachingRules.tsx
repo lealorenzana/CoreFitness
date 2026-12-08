@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Lock } from 'lucide-react';
 import { showToast } from '../utils/toast';
-import { getHouseRules, PAUSE_WORDS, saveHouseRules, type HouseRules, type PauseRule } from '../lib/api/coachingRules';
+import { getHouseRules, getSingleShare, PAUSE_WORDS, saveHouseRules, saveSingleShare, type HouseRules, type PauseRule, type SingleGroup, type SingleShare } from '../lib/api/coachingRules';
 import type { FeeMode } from '../lib/api/coaching';
 
 const PAUSES: PauseRule[] = ['never', 'with_membership', 'coach_decides'];
@@ -11,7 +11,8 @@ const PAUSES: PauseRule[] = ['never', 'with_membership', 'coach_decides'];
  * in Setup → How coaching works and Settings → Personal training:
  *   does coaching pause when a membership freezes;
  *   does the gym take a share of what members pay coaches directly;
- *   do coaches pay the gym dues.
+ *   do coaches pay the gym dues;
+ *   does a coach give the gym a set amount for each single 1-on-1 session (0321).
  * Each defaults to "no" (what the system always did). Switching the share or
  * dues on asks for the number; nothing is saved until a real one is typed —
  * the app never invents a gym's percent or price. Renders nothing before 0235.
@@ -24,6 +25,9 @@ export default function CoachingRules({ feeMode }: { feeMode: FeeMode }) {
   const [duesWanted, setDuesWanted] = useState(false);
   const [percent, setPercent] = useState('');
   const [amount, setAmount] = useState('');
+  const [single, setSingle] = useState<SingleShare | null>(null);
+  const [singleWanted, setSingleWanted] = useState(false);
+  const [singleAmt, setSingleAmt] = useState('');
 
   useEffect(() => {
     void (async () => {
@@ -34,6 +38,9 @@ export default function CoachingRules({ feeMode }: { feeMode: FeeMode }) {
         setPercent(got.cutOn ? String(got.cutPercent) : '');
         setAmount(got.duesOn ? String(got.duesAmount) : '');
       }
+      const s = await getSingleShare();
+      setSingle(s);
+      if (s) { setSingleWanted(s.on); setSingleAmt(s.on ? String(s.amount) : ''); }
     })();
   }, []);
   if (!r) return null;
@@ -46,6 +53,16 @@ export default function CoachingRules({ feeMode }: { feeMode: FeeMode }) {
     catch (e) { setR(before); showToast(e instanceof Error ? e.message : 'That could not be saved', 'error'); }
     finally { setSaving(false); }
   };
+  const saveSingle = async (next: SingleShare) => {
+    const before = single;
+    setSingle(next);
+    setSaving(true);
+    try { await saveSingleShare(next); showToast('Saved', 'success'); }
+    catch (e) { setSingle(before); showToast(e instanceof Error ? e.message : 'That could not be saved', 'error'); }
+    finally { setSaving(false); }
+  };
+  const sAmt = Number(singleAmt);
+  const sAmtOk = singleAmt.trim() !== '' && sAmt > 0 && sAmt <= 100000;
   const pct = Number(percent);
   const pctOk = percent.trim() !== '' && pct > 0 && pct <= 50;
   const amt = Number(amount);
@@ -99,7 +116,7 @@ export default function CoachingRules({ feeMode }: { feeMode: FeeMode }) {
       <div data-cut-rule data-focus="share">
         <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>Do coaches give the gym a share of what members pay them?</p>
         {direct ? (
-          <p className="text-xs mt-0.5" style={muted}>Counted from coaching packages your coaches mark Received. Single 1-on-1 sessions record no price, so they are not counted.</p>
+          <p className="text-xs mt-0.5" style={muted}>Counted from coaching packages your coaches mark Received. Single 1-on-1 sessions have their own rule, below.</p>
         ) : (
           <p className="text-xs mt-0.5 inline-flex items-start gap-1.5" style={muted} data-cut-locked>
             <Lock size={12} className="mt-0.5 flex-none" />
@@ -120,6 +137,46 @@ export default function CoachingRules({ feeMode }: { feeMode: FeeMode }) {
           </label>
         )}
       </div>
+
+      {single && (
+        <div data-single-rule data-focus="single">
+          <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>Do coaches give the gym a set amount for each single session?</p>
+          <p className="text-xs mt-0.5" style={muted}>A member pays the coach for a one day 1-on-1 session, and the coach gives the gym this amount the same day. Counted from sessions that were held, from the day you switch it on. Members are told the gym takes a share, never how much.</p>
+          {yesNo(singleWanted, () => { setSingleWanted(false); if (single.on) void saveSingle({ ...single, on: false }); },
+            () => { setSingleWanted(true); if (sAmtOk) void saveSingle({ ...single, on: true, amount: sAmt }); }, 'Single session share')}
+          {singleWanted && (
+            <>
+              <label className="mt-3 flex items-center gap-2 text-sm" style={{ color: 'var(--color-text-primary)' }}>
+                ₱
+                <input aria-label="The gym's share of a single session, pesos" inputMode="decimal" value={singleAmt} data-single-amount
+                  onChange={(e) => setSingleAmt(e.target.value.replace(/[^0-9.]/g, ''))}
+                  onBlur={() => { if (sAmtOk && (!single.on || sAmt !== single.amount)) void saveSingle({ ...single, on: true, amount: sAmt }); }}
+                  className={field} style={fieldStyle} placeholder="e.g. 100" />
+                a session
+                {!sAmtOk && <span className="text-xs" style={{ color: 'var(--color-secondary)' }}>Type the amount to switch it on.</span>}
+              </label>
+              <p className="text-xs mt-3" style={muted}>A small group session</p>
+              <div className="mt-2 grid gap-2" role="radiogroup" aria-label="A small group session">
+                {([['per_session', 'Once for the session', 'However many people join, the coach gives the amount once.'],
+                   ['per_member', 'Once for each person in it', 'Three people in one session means three times the amount.']] as [SingleGroup, string, string][]).map(([g, title, blurb]) => {
+                  const on = single.group === g;
+                  return (
+                    <button key={g} type="button" role="radio" aria-checked={on} disabled={saving} data-single-group={g}
+                      onClick={() => { if (!on) { if (single.on || sAmtOk) void saveSingle({ ...single, on: single.on || sAmtOk, amount: single.on ? single.amount : sAmt, group: g }); else setSingle({ ...single, group: g }); } }}
+                      className="flex items-start gap-3 rounded-lg border px-3.5 py-3 text-left" style={box(on)}>
+                      <span className="mt-0.5 shrink-0">{dot(on)}</span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm font-medium" style={{ color: 'var(--color-text-primary)' }}>{title}</span>
+                        <span className="block text-xs mt-0.5" style={muted}>{blurb}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       <div data-dues-rule data-focus="dues">
         <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>Do coaches pay the gym to train here?</p>

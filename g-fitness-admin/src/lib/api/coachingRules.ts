@@ -76,6 +76,41 @@ function mapEarnings(data: unknown): EarningsMonth[] {
 export const settleCut = (trainerId: string, month: string) => rpc('settle_coach_cut', { p_trainer: trainerId, p_month: month });
 export const unsettleCut = (trainerId: string, month: string) => rpc('unsettle_coach_cut', { p_trainer: trainerId, p_month: month });
 
+// ---- the gym's share of single sessions (0321) --------------------------------
+export type SingleGroup = 'per_session' | 'per_member';
+export interface SingleShare { on: boolean; amount: number; group: SingleGroup; since: string | null }
+
+/** Null before 0321 is pasted, so the screens offer nothing. */
+export async function getSingleShare(): Promise<SingleShare | null> {
+  const { data, error } = await supabase.rpc('single_session_share');
+  if (error) return null;
+  const r = (Array.isArray(data) ? data[0] : data) as
+    { share_on: boolean; amount: number | null; group_mode: SingleGroup | null; since: string | null } | undefined;
+  if (!r) return null;
+  return { on: !!r.share_on, amount: Number(r.amount ?? 0), group: r.group_mode ?? 'per_session', since: r.since };
+}
+export const saveSingleShare = (s: SingleShare) =>
+  rpc('set_single_session_share', { p_on: s.on, p_amount: s.amount, p_group: s.group });
+
+export interface SingleShareDay {
+  trainerId: string; trainerName: string; day: string; sessions: number; openSessions: number;
+  owed: number; paid: number; paidAt: string | null;
+}
+/** Each coach's days between two Manila dates (newest first). Empty when the share is off. */
+export async function singleSessionShares(from: string, to: string): Promise<SingleShareDay[]> {
+  const { data, error } = await supabase.rpc('single_session_shares', { p_from: from, p_to: to });
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as {
+    trainer_id: string; trainer_name: string; day: string; sessions: number; open_sessions: number;
+    owed: number; paid: number; paid_at: string | null;
+  }[]).map((r) => ({
+    trainerId: r.trainer_id, trainerName: r.trainer_name, day: r.day, sessions: r.sessions, openSessions: r.open_sessions,
+    owed: Number(r.owed), paid: Number(r.paid), paidAt: r.paid_at,
+  }));
+}
+export const settleSingle = (trainerId: string, day: string) => rpc('settle_single_shares', { p_trainer: trainerId, p_day: day });
+export const unsettleSingle = (trainerId: string, day: string) => rpc('unsettle_single_shares', { p_trainer: trainerId, p_day: day });
+
 // ---- coach dues --------------------------------------------------------------
 export type DuesMethod = 'cash' | 'gcash' | 'maya' | 'bank' | 'other';
 export const DUES_METHODS: { key: DuesMethod; label: string }[] = [

@@ -7,7 +7,7 @@ import { listOpenMembershipRequests } from '../lib/api/membershipRequests';
 import { cashDay } from '../lib/api/cash';
 import { retentionRadar, type AtRisk } from '../lib/api/retention';
 import { dashboardService, type ExpiringMember } from './dashboardService';
-import { behindOnDues, coachDues, coachingPauses, getHouseRules } from '../lib/api/coachingRules';
+import { behindOnDues, coachDues, coachingPauses, getHouseRules, getSingleShare, singleSessionShares } from '../lib/api/coachingRules';
 import { cancelRequests, listCoachings } from '../lib/api/coaching';
 import { openChatReports } from '../lib/api/gymChat';
 import { openTransfers } from '../lib/api/membershipTransfer';
@@ -48,6 +48,8 @@ export interface NeedsYou {
   expiring: ExpiringMember[] | null;
   /** Coaches with an unpaid month before this one (0235) — null when the gym charges no dues, or the read failed. */
   coachDues: { count: number; names: string[] } | null;
+  /** Coaches with single sessions held before today and not yet paid to the gym (0321); null when the share is off or the read failed. */
+  singleShares: { count: number; names: string[]; total: number } | null;
   /** Messages members reported in the gym chat (0246) — null when the chat is off, or the read failed. */
   chatReports: { count: number } | null;
   /** Members asking to transfer their days (0291) — null before 0291, or when the read failed. */
@@ -111,6 +113,16 @@ export async function loadNeedsYou(): Promise<NeedsYou> {
     return { count: late.length, names: late.slice(0, 2).map((x) => x.trainerName.split(' ')[0]) };
   })().catch(() => null);
 
+  // The same rows Trainers → Coach pay → Single sessions shows: a day before today still owed (it is settled the same day).
+  const singleShares = (async () => {
+    const s = await getSingleShare();
+    if (!s?.on) return null;
+    const today = todayKey();
+    const late = (await singleSessionShares(addDays(today, -30), today)).filter((r) => r.day < today && r.owed > 0);
+    const names = [...new Set(late.map((r) => r.trainerName.split(' ')[0]))];
+    return { count: names.length, names: names.slice(0, 2), total: late.reduce((a, r) => a + r.owed, 0) };
+  })().catch(() => null);
+
   // The same list the chat's Reports button opens. Empty (not an error) while the chat is off.
   const chatReports = (async () => {
     const open = await openChatReports();
@@ -151,9 +163,9 @@ export async function loadNeedsYou(): Promise<NeedsYou> {
     return { count: Array.isArray(data) ? data.length : 0 };
   })().catch(() => null);
 
-  const [b, s, p, r, e, d, c, t, o, pp, pc, pz, er] = await Promise.all([bookings, signups, payments, requests, expiring, coachDuesBehind,
-    chatReports, transfers, shopOrders, packagePayments, packageCancels, packagePauses, equipmentReports]);
-  return { bookings: b, signups: s, payments: p, requests: r, expiring: e, coachDues: d, chatReports: c, transfers: t, shopOrders: o,
+  const [b, s, p, r, e, d, c, t, o, pp, pc, pz, er, ss] = await Promise.all([bookings, signups, payments, requests, expiring, coachDuesBehind,
+    chatReports, transfers, shopOrders, packagePayments, packageCancels, packagePauses, equipmentReports, singleShares]);
+  return { bookings: b, signups: s, payments: p, requests: r, expiring: e, coachDues: d, singleShares: ss, chatReports: c, transfers: t, shopOrders: o,
     packagePayments: pp, packageCancels: pc, packagePauses: pz, equipmentReports: er };
 }
 

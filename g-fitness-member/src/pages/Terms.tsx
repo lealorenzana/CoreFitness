@@ -117,6 +117,14 @@ function coachingPauseLine(state: RefundTermsState): string {
 }
 
 /** Transferring (0291): the signed-in member's gym's own rules; a reader with no session is told each gym sets its own. */
+// 0321: whether a coach gives the gym a share of each single session. Never the amount: that is between the gym and its coaches.
+function singleShareLine(state: RefundTermsState): string {
+  const on = state.kind === 'ready' ? state.terms.singleShare : null;
+  if (on === true) return 'At your gym, you pay your coach directly for a single 1-on-1 session, and your coach gives the gym a share of it. That share comes out of what your coach is paid: it never adds to your price.';
+  if (on === false) return 'At your gym, what you pay your coach for a single 1-on-1 session is the coach’s; the gym takes no share of it.';
+  return 'Whether a coach gives the gym a share of a single 1-on-1 session is each gym’s own rule. It never adds to what you pay.';
+}
+
 function transferLine(t: TransferRules | null): string {
   const base = 'You can give the days left on your membership to another person only where your gym allows it, and only by asking in the app. The front desk or the owner decides, as your gym chooses. Approving ends your membership that day and gives them the same plan for exactly the days that were left. Nothing is refunded, because the days move instead.';
   if (!t) return `${base} Whether transfers are allowed, and the rules for them, are each gym’s own; signed in, your gym’s appear here.`;
@@ -175,6 +183,7 @@ const buildSections = (state: RefundTermsState, booking: BookingRules | null, tr
       'You cannot be booked into two things at once. A class that overlaps a session you already have is refused, and the app says which booking it clashes with.',
       'Some classes may be drop-in: there is nothing to book, and your check-in near the class counts for it. Your gym may set members-only hours, for certain plans, a group or a gender; during one that is not for you, the door can turn you away and says why.',
       'If your gym runs small-group coaching (2 to 4 people in one session), what you owe for a group session is shown on it before you join, under your gym’s own rule: the price split between everyone, each person paying the full price, or the person who booked paying for all. If the person who booked cancels, the session is cancelled for everyone in it and each of you is told.',
+      singleShareLine(state),
       'If your gym offers meal plans, only the coach you have a coaching package with can write you one. It is your coach\u2019s guidance, not medical advice: check with a doctor or a dietitian first if you have a health condition, an allergy or an injury.',
       'Coaches accept or decline their own requests, oldest request first. An admin can reverse a decision.',
       'If a request sits unanswered, the system chases it: your coach after a day, you after two, and an admin after three, so a request cannot quietly expire.',

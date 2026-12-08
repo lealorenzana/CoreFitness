@@ -1,5 +1,21 @@
 # Roadmap and migration history
 
+**The gym's share of single sessions, 0321 (2026-12-09, owner: how G Fitness runs).** A member pays the coach for a
+one day 1-on-1 session and the coach gives the gym a set amount, the same day. `0321_single_session_share.sql` is
+**not pasted yet**. `gym_settings.single_cut_*`: off everywhere until the owner says; a peso amount; a small group
+(0296) owes it once, or once for each person (`per_member`); counted from the day it is switched on. What counts:
+approved, not cancelled, ended, not a no show, `payment_id` null (paid at the desk, the gym holds it) and not inside
+an active/ended package with that coach (the coach app's Package/Single rule). Each session is marked on its own
+(`single_share_paid`, RLS on, no policy), so a session that ends after the desk marked the day is owed again, never
+lost; marked rows keep what was paid even if a no show is recorded later. The desk marks a coach's day
+(`settle_single_shares`), only the owner undoes. A member reads `share_on` only, never the amount; Terms §5 says it
+never adds to their price (TERMS_VERSION 2026-12-09). Screens: Settings → Personal training and Setup's coaching
+step (`CoachingRules`), Trainers → Coach pay → Single sessions (last 30 days), Needs you (a day before today still
+owed), the coach's Packages → Money (last 14 days, also shown when the gym has no packages). Harness
+`scripts/sql/single-session-share.mjs` (42 checks, in CI; proven to fail when the desk paid rule is removed);
+screen `admin-coaching-rules-check.js` (25 checks). Trap: the amount is today's, applied when the day is marked; a
+day already marked keeps what was paid.
+
 **Run setup again (2026-12-08, owner).** Settings has *Run setup again* (`/admin/setup?again=1`): an open gym walks the build studio again, every step filled from what it saved, every step reachable, nothing stamped (`set_onboarding_step` and `finish_gym_setup` are skipped) and *Done* returns to Settings. The studio caught up with Your app: *Your words* asks the members' Today hero (0277, the same four boxes and limits as Your app, saved with `save_today_words`), and a *Big moments* step hosts the Celebrations switches. Every Settings tab already had a studio step. The Lobby TV stays on Your app only (a screen to design, not a rule).
 
 **Owners ask to change plans, 0320 (2026-12-08, owner: "Ask Core Fitness").** `0320_plan_change_requests.sql` is

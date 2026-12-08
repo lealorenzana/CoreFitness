@@ -1,5 +1,5 @@
 import { supabase } from '../supabaseClient';
-import { getHouseRules, type PauseRule } from './coachingRules';
+import { getHouseRules, getSingleShare, type PauseRule } from './coachingRules';
 
 /**
  * What the Terms page needs to state the signed-in member's own gym's refund
@@ -36,6 +36,8 @@ export interface RefundTerms {
   maxFreezeDaysPerYear: number | null;
   /** Does coaching pause when the membership freezes, at this gym (0235). Null before 0235 or unread. */
   coachingPause: PauseRule | null;
+  /** Does a coach give the gym a share of each single session (0321). Null before 0321 or unread; never the amount. */
+  singleShare: boolean | null;
 }
 
 export type RefundTermsState =
@@ -48,7 +50,7 @@ export async function getRefundTerms(): Promise<RefundTermsState> {
   const { data: session } = await supabase.auth.getSession();
   if (!session.session) return { kind: 'guest' };
 
-  const [rules, settings, house] = await Promise.all([
+  const [rules, settings, house, single] = await Promise.all([
     supabase.from('refund_rules')
       .select('priority, min_days, max_days, requires_visits, percent')
       .eq('is_active', true)
@@ -58,6 +60,7 @@ export async function getRefundTerms(): Promise<RefundTermsState> {
       .eq('id', true)
       .maybeSingle(),
     getHouseRules().catch(() => null),
+    getSingleShare().catch(() => null),
   ]);
   if (rules.error || settings.error || !settings.data) return { kind: 'failed' };
 
@@ -75,6 +78,7 @@ export async function getRefundTerms(): Promise<RefundTermsState> {
       feeReason: s.refund_fee_reason?.trim() || null,
       maxFreezeDaysPerYear: s.max_freeze_days_per_year,
       coachingPause: house?.pause ?? null,
+      singleShare: single ? single.on : null,
     },
   };
 }

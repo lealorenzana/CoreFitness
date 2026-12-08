@@ -17,7 +17,7 @@ import {
   type Coaching, type CoachingSettings, type TrainerPaymentMethod,
 } from '../../lib/api/coaching';
 import { getCurrentTrainerId } from '../../services/trainerService';
-import { getHouseRules, type HouseRules } from '../../lib/api/coachingRules';
+import { getHouseRules, getSingleShare, type HouseRules, type SingleShare } from '../../lib/api/coachingRules';
 import CoachMoney from '../../components/coaching/CoachMoney';
 import CoachingReceipt from '../../components/coaching/CoachingReceipt';
 import { shrinkImage } from '../../lib/image';
@@ -44,6 +44,8 @@ export default function TrainerPackages() {
   const [settings, setSettings] = useState<CoachingSettings | null | undefined>(undefined);
   /** The gym's coaching money rules (0235) — the "Your pay" tab shows only when one is on. */
   const [houseRules, setHouseRules] = useState<HouseRules | null>(null);
+  /** The gym's share of single sessions (0321), shown on Money too. */
+  const [single, setSingle] = useState<SingleShare | null>(null);
   const [list, setList] = useState<Coaching[] | null>(null);
   /** Cancel asks on this coach's packages (0308): pending ones to know about, approved refunds they owe. */
   const [asks, setAsks] = useState<CancelRequest[]>([]);
@@ -61,7 +63,8 @@ export default function TrainerPackages() {
 
   const load = useCallback(async () => {
     await coachingSweep();
-    const [s, l, id, hr, ap, rq] = await Promise.all([getCoachingSettings(), myCoachings(), getCurrentTrainerId(), getHouseRules(), coachingApproval(), cancelRequests()]);
+    const [s, l, id, hr, ap, rq, sg] = await Promise.all([getCoachingSettings(), myCoachings(), getCurrentTrainerId(), getHouseRules(), coachingApproval(), cancelRequests(), getSingleShare()]);
+    setSingle(sg);
     setAsks(rq);
     setApproval(ap);
     setSettings(s);
@@ -79,7 +82,8 @@ export default function TrainerPackages() {
 
   if (settings === undefined) return <Page><PageTitle back fallback="/trainer/home" title="Packages" /><SkeletonList count={4} /></Page>;
   if (settings === null) {
-    return <Page><PageTitle back fallback="/trainer/home" title="Packages" /><Panel><p style={{ fontSize: 13.5, color: 'var(--color-text-secondary)' }}>Your gym has not set up packages yet. You can still take single sessions.</p></Panel></Page>;
+    return <Page><PageTitle back fallback="/trainer/home" title="Packages" /><Panel><p style={{ fontSize: 13.5, color: 'var(--color-text-secondary)' }}>Your gym has not set up packages yet. You can still take single sessions.</p></Panel>
+      {single?.on && <div style={{ marginTop: 22 }}><CoachMoney rules={null} single={single} /></div>}</Page>;
   }
 
   const mine = (list ?? []).filter((c) => c.iAm === 'coach');
@@ -100,7 +104,7 @@ export default function TrainerPackages() {
   // Paid to the coach and approved for a refund: the coach hands it back and says so.
   const toReturn = asks.filter((r) => r.status === 'approved' && r.refundBy === 'coach' && !r.refundReturnedAt && (r.refundAmount ?? 0) > 0 && r.trainerId === me);
   const needs = requests.length + toConfirm.length + toReturn.length;
-  const moneyRules = houseRules && (houseRules.cutOn || houseRules.duesOn) ? houseRules : null;
+  const moneyRules = (houseRules && (houseRules.cutOn || houseRules.duesOn)) || single?.on;
   const tabs: { id: Tab; label: string }[] = [
     { id: 'needs', label: needs ? `Needs you · ${needs}` : 'Needs you' },
     { id: 'training', label: active.length ? `Training · ${active.length}` : 'Training' },
@@ -271,7 +275,7 @@ export default function TrainerPackages() {
         </div>
       )}
 
-      {tab === 'payments' && moneyRules && <CoachMoney rules={moneyRules} />}
+      {tab === 'payments' && moneyRules && <CoachMoney rules={houseRules} single={single} />}
       {tab === 'payments' && moneyRules && direct && me && <div aria-hidden style={{ height: 22 }} />}
 
       {/* 0192: paid directly, a coach may take payments online into their own PayMongo account. */}
