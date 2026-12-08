@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowLeftRight, ArrowRight, Banknote, Building2, CalendarDays, Check, Clock, DoorOpen, Dumbbell, FileSignature, Gift, Globe, KeyRound,
-  LayoutGrid, LogOut, Palette, Rocket, ScanLine, ScrollText, ShieldCheck, Sparkles, Tags, Trash2, Type, UserPlus, Users, Volume2, VolumeX, Wallet, Workflow, Flame, Megaphone, ShoppingBag, UserCheck,
+  LayoutGrid, LogOut, Palette, Rocket, ScanLine, ScrollText, ShieldCheck, Sparkles, Tags, Trash2, Type, UserPlus, Users, Volume2, VolumeX, Wallet, PartyPopper, Workflow, Flame, Megaphone, ShoppingBag, UserCheck,
 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { showToast } from '../utils/toast';
@@ -32,7 +32,7 @@ import {
 import { createPlan, listPlans, retirePlan, updatePlan } from '../lib/api/membershipPlans';
 import {
   getGymApp, getGymModules, saveGymLook, saveGymVocabulary, saveGymWords, setGymModule, setGymSlug, setJoinPolicy,
-  getJoinSettings, setJoinSettings,
+  getJoinSettings, setJoinSettings, saveTodayWords,
   setOnboardingStep, type GymModule, type GymVocabulary, type JoinPolicy, type JoinSettings,
 } from '../lib/api/gymApp';
 import JoinApproval from '../components/JoinApproval';
@@ -53,6 +53,7 @@ import { EquipmentStep, MembersStep, RewardsStep, TeamStep } from './setup/Studi
 import { fanfare, levelUp, saved, setSoundOn, soundOn, tick, whoosh } from './setup/sounds';
 import './setup/setup.css';
 import GymStyles from '../components/GymStyles';
+import CelebrationsTab from '../components/yourapp/CelebrationsTab';
 
 
 /**
@@ -78,7 +79,7 @@ type Step = 'gym' | 'hours' | 'look' | 'words'
   | 'style' | 'runs' | 'bookings' | 'slots' | 'coaching' | 'checkin' | 'memberhours' | 'coach'
   | 'plans' | 'walkins' | 'refunds' | 'transfers' | 'shop' | 'payments'
   | 'waiver' | 'rules'
-  | 'team' | 'equipment' | 'rewards' | 'streaks' | 'announcements'
+  | 'team' | 'equipment' | 'rewards' | 'streaks' | 'moments' | 'announcements'
   | 'door' | 'members' | 'password' | 'ready';
 type Chapter = 'identity' | 'run' | 'money' | 'safety' | 'team' | 'open';
 
@@ -95,7 +96,7 @@ const STEPS: { key: Step; chapter: Chapter; title: string; blurb: string; icon: 
   { key: 'gym', chapter: 'identity', title: 'Name your gym', blurb: 'What your members, your receipts and your sign will say, and where you are.', icon: Building2 },
   { key: 'hours', chapter: 'identity', title: 'When you are open', blurb: 'Your hours, and the days you close.', icon: Clock, optional: true },
   { key: 'look', chapter: 'identity', title: 'Your colours', blurb: 'Two colours, and watch your app and this dashboard change on the right.', icon: Palette },
-  { key: 'words', chapter: 'identity', title: 'Your words', blurb: 'What you call your coaches, your members and your classes, and a line for your members’ home screen.', icon: Type, optional: true },
+  { key: 'words', chapter: 'identity', title: 'Your words', blurb: 'What you call your coaches, your members and your classes, and the words on your members’ home screen.', icon: Type, optional: true },
   { key: 'style', chapter: 'run', title: 'How your gym works', blurb: 'Open floor, classes, appointments or coaching packages. Tick yours, and the booking and coaching settings follow.', icon: Workflow, optional: true },
   { key: 'runs', chapter: 'run', title: 'What you run', blurb: 'A few questions. Each answer switches that part of the app on or off. Nothing is deleted.', icon: LayoutGrid, optional: true },
   { key: 'bookings', chapter: 'run', title: 'Who approves bookings', blurb: 'Instant, your coaches, your desk, or not in the app at all.', icon: CalendarDays, optional: true },
@@ -116,6 +117,7 @@ const STEPS: { key: Step; chapter: Chapter; title: string; blurb: string; icon: 
   { key: 'equipment', chapter: 'team', title: 'Your floor', blurb: 'What you have, so members know where each machine is, and can say when one breaks.', icon: Dumbbell, optional: true },
   { key: 'rewards', chapter: 'team', title: 'Points and rewards', blurb: 'What members earn for showing up, and what they can spend it on.', icon: Gift, optional: true },
   { key: 'streaks', chapter: 'team', title: 'Streaks', blurb: 'Weeks in a row a member reaches their own target, and how a missed week is restored.', icon: Flame, optional: true },
+  { key: 'moments', chapter: 'team', title: 'Big moments', blurb: 'Whether a badge, a level or a record fills your members’ screen or shows as a small card, and its sound.', icon: PartyPopper, optional: true },
   { key: 'announcements', chapter: 'team', title: 'Announcements', blurb: 'What is announced for you when your schedule changes, and how pins and repeats work.', icon: Megaphone, optional: true },
   { key: 'door', chapter: 'open', title: 'How members join', blurb: 'Who can ask to join you, and how they find you.', icon: DoorOpen },
   { key: 'members', chapter: 'open', title: 'Your members', blurb: 'Your join link to hand out, and the members you already have.', icon: Users, optional: true },
@@ -146,6 +148,10 @@ export default function Setup() {
   /** 0153's closed days; null before that migration, when the row has no such column. */
   const [closedDays, setClosedDays] = useState<number[] | null>(null);
   const [vocab, setVocab] = useState<GymVocabulary | null>(null);
+  /** The members' Today hero (0277); null before 0277, and nothing is asked. */
+  const [hero, setHero] = useState<{ kicker: string; lead: string; accent: string; line: string } | null>(null);
+  /** Settings → Run setup again: an already open gym walks the studio again, every step filled from what it saved. */
+  const again = new URLSearchParams(window.location.search).has('again');
   const [slug, setSlug] = useState('');
   const [savedSlug, setSavedSlug] = useState('');
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -172,7 +178,7 @@ export default function Setup() {
         getGymContext(true), getGymSettings(), listPlans(), mustChangePassword(), getGymApp(),
         getGymModules().catch(() => [] as GymModule[]), myGymApplication(),
       ]);
-      if (ctx?.onboarded) { window.location.assign('/dashboard'); return; }
+      if (ctx?.onboarded && !again) { window.location.assign('/dashboard'); return; }
       setGym({
         gym_name: settings?.gym_name ?? ctx?.gymName ?? '',
         short_name: settings?.short_name ?? '',
@@ -191,6 +197,7 @@ export default function Setup() {
       setClosedDays(Array.isArray(settings?.closed_days) ? settings.closed_days : null);
       setAction(app?.accent_action ?? '');
       setVocab(app?.vocabulary ?? null);
+      if (app && 'today_lead' in app) setHero({ kicker: app.today_kicker ?? '', lead: app.today_lead ?? '', accent: app.today_accent ?? '', line: app.today_line ?? '' });
       setSlug(app?.slug ?? '');
       setSavedSlug(app?.slug ?? '');
       setLogoUrl(settings?.logo_url ?? null);
@@ -206,7 +213,10 @@ export default function Setup() {
       setNeedsPassword(temp);
       // Pick up where they left off (0111): every earlier step saved before it advanced.
       const at = STEPS.findIndex((x) => x.key === ctx?.onboardingStep);
-      if (at > 0) {
+      if (ctx?.onboarded) {
+        // Running it again: every step is open, nothing is ticked until it is saved this time.
+        setDone([]);
+      } else if (at > 0) {
         setStep(STEPS[at].key);
         setDone(STEPS.slice(0, at).map((x) => x.key));
       }
@@ -215,7 +225,7 @@ export default function Setup() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [again]);
 
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
 
@@ -265,6 +275,7 @@ export default function Setup() {
     });
     // Sent whole: the server keeps only what differs from the English word (0114).
     if (vocab) await saveGymVocabulary(vocab);
+    if (hero) await saveTodayWords({ kicker: hero.kicker.trim(), lead: hero.lead.trim(), accent: hero.accent.trim(), line: hero.line.trim() });
   };
 
   /** Sets a switch to an answer (guides G2) — the same call the switch list makes. */
@@ -356,7 +367,7 @@ export default function Setup() {
 
   // Any step up to the furthest one reached: going back to step 3 must not lock you out of step 9.
   const furthest = Math.max(index, ...done.map((k) => steps.findIndex((x) => x.key === k) + 1));
-  const reachable = (to: Step) => steps.findIndex((x) => x.key === to) <= furthest;
+  const reachable = (to: Step) => again || steps.findIndex((x) => x.key === to) <= furthest;
   const move = (to: Step, how?: 'back') => {
     if (!reachable(to)) return;
     setDir(how ?? (steps.findIndex((x) => x.key === to) < index ? 'back' : 'fwd'));
@@ -395,7 +406,7 @@ export default function Setup() {
       if (!skip) setDone(nowDone);
       if (!isLast) {
         const to = steps[index + 1].key;
-        await setOnboardingStep(to);
+        if (!again) await setOnboardingStep(to);
         // The chapter just finished? Celebrate it.
         const ch = current.chapter;
         const inCh = steps.filter((x) => x.chapter === ch);
@@ -408,7 +419,8 @@ export default function Setup() {
         setStep(to);
       } else {
         fanfare();
-        await openGym('/dashboard');
+        if (again) { showToast('Setup saved', 'success'); window.location.assign('/settings'); }
+        else await openGym('/dashboard');
       }
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'That could not be saved', 'error');
@@ -457,7 +469,7 @@ export default function Setup() {
 
   const monogram = (gym.short_name || gym.gym_name || '?').slice(0, 2).toUpperCase();
   const selfSaving: Step[] = ['style', 'runs', 'bookings', 'coaching', 'walkins', 'checkin', 'coach', 'refunds', 'transfers', 'payments', 'waiver', 'rules', 'team', 'equipment', 'members',
-    'slots', 'memberhours', 'shop', 'streaks', 'announcements'];
+    'slots', 'memberhours', 'shop', 'streaks', 'moments', 'announcements'];
   const chapters = CHAPTERS.map((ch) => {
     const list = steps.filter((s) => s.chapter === ch.key);
     return { ...ch, list, done: list.filter((s) => done.includes(s.key)).length };
@@ -504,7 +516,9 @@ export default function Setup() {
             onClick={() => { setSoundOn(!sound); setSound(!sound); if (!sound) tick(); }}>
             {sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
           </button>
-          <button type="button" className="ob-iconbtn" onClick={() => void signOut()}><LogOut size={15} />Save and leave</button>
+          {again
+            ? <button type="button" className="ob-iconbtn" onClick={() => window.location.assign('/settings')}><LogOut size={15} />Back to Settings</button>
+            : <button type="button" className="ob-iconbtn" onClick={() => void signOut()}><LogOut size={15} />Save and leave</button>}
         </div>
       </header>
 
@@ -643,6 +657,18 @@ export default function Setup() {
                       <input className="ob-in" maxLength={280} value={gym.welcome_message} placeholder="Open 5am–10pm. Ask the desk about the new racks."
                         onChange={(e) => setGym({ ...gym, welcome_message: e.target.value })} /></label>
                   </div>
+                  {hero && (
+                    <div>
+                      <p className="ob-field"><span>The top of your members&rsquo; Today screen: leave a box empty for the standard words</span></p>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {([['kicker', 'Small line on top', 40, 'One step at a time'], ['lead', 'Big line', 22, 'Make today'], ['accent', 'Big line, in your colour', 22, 'your day.'], ['line', 'The sentence under it', 120, 'Show up. Find your rhythm. Keep going.']] as const).map(([key, title, max, fallback]) => (
+                          <label key={key} className="ob-field"><span>{title}</span>
+                            <input className="ob-in" maxLength={max} value={hero[key]} placeholder={fallback}
+                              onChange={(e) => { const v = e.target.value; setHero((old) => old && { ...old, [key]: v }); }} /></label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   {vocab && (
                     <div>
                       <p className="ob-field"><span>What you call your people: leave a box empty for the standard word</span></p>
@@ -683,6 +709,7 @@ export default function Setup() {
                 {step === 'transfers' && <div className="ob-hosted att"><TransferSettings /></div>}
                 {step === 'shop' && <div className="ob-hosted att"><ShopMemberSettings /></div>}
                 {step === 'streaks' && <div className="ob-hosted att"><StreakSettings /></div>}
+                {step === 'moments' && <div className="ob-hosted att"><CelebrationsTab /></div>}
                 {step === 'announcements' && <div className="ob-hosted att"><AnnouncementSettings /></div>}
                 {step === 'payments' && <div className="ob-hosted att"><OnlinePaymentsTab /><div style={{ height: 22 }} /><DrawerSettings /></div>}
                 {step === 'waiver' && <div className="ob-hosted att"><WaiverTab /></div>}
@@ -785,7 +812,7 @@ export default function Setup() {
                       <p className="font-extrabold" style={{ color: 'var(--ob-ink)' }}>{pct >= 100 ? 'Fully built.' : 'Built enough to open.'}</p>
                       <p className="ob-hint" style={{ marginTop: 2 }}>Everything you skipped works on the standard rules until you change it. Each one is in the menu.</p>
                     </div>
-                    <button type="button" className="ob-btn open" disabled={saving} onClick={() => void next()} data-open-gym><Rocket size={18} />{saving ? 'Opening…' : 'Open my gym'}</button>
+                    <button type="button" className="ob-btn open" disabled={saving} onClick={() => void next()} data-open-gym><Rocket size={18} />{saving ? 'Saving…' : again ? 'Done' : 'Open my gym'}</button>
                   </div>
                 </>)}
               </div>

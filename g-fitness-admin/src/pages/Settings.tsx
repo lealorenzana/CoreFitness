@@ -29,7 +29,7 @@ import { getGymContext } from '../lib/gymContext';
 import Avatar from '../components/ui/Avatar';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import TimePicker from '../components/ui/TimePicker';
-import { Download, ShoppingBag, User, Shield, Building2, UserPlus, Eye, EyeOff, Camera, Trash2, Check, Banknote, FileSignature, ScrollText, Smartphone, CalendarCheck, Handshake, Footprints, Vault, Clock, DoorOpen, Tag, Tags, ArrowUpRight, Flame, ArrowLeftRight, Palette, Phone, ListChecks, Megaphone, UserCheck, CircleCheck, CircleDashed, type LucideIcon } from 'lucide-react';
+import { Download, ShoppingBag, User, Shield, Building2, UserPlus, Eye, EyeOff, Camera, Trash2, Check, Banknote, FileSignature, ScrollText, Smartphone, CalendarCheck, Handshake, Footprints, Vault, Clock, DoorOpen, Tag, Tags, ArrowUpRight, Flame, ArrowLeftRight, Palette, Phone, ListChecks, Megaphone, UserCheck, CircleCheck, CircleDashed, RotateCcw, type LucideIcon } from 'lucide-react';
 import OnlinePaymentsTab from '../components/OnlinePaymentsTab';
 import PayTab from '../components/yourapp/PayTab';
 import DrawerSettings from '../components/DrawerSettings';
@@ -451,7 +451,11 @@ export default function Settings() {
     <div className="att preferences" data-settings>
       <header className="preferences-header">
         <div><h1>Settings</h1><p>Your gym, your team, and the way things work.</p></div>
-        <Link to="/gym-app" className="preferences-header-link"><Palette size={14} />Customize your app<ArrowUpRight size={13} /></Link>
+        <div className="flex items-center" style={{ gap: 18 }}>
+          {/* Walks the build studio again, every step filled from what the gym saved; nothing changes until a step is saved. */}
+          <a href="/admin/setup?again=1" className="preferences-header-link" data-setup-again><RotateCcw size={14} />Run setup again</a>
+          <Link to="/gym-app" className="preferences-header-link"><Palette size={14} />Customize your app<ArrowUpRight size={13} /></Link>
+        </div>
       </header>
       <div className="preferences-layout">
         <PreferencesNav items={SETTINGS_ITEMS} active={activeTab} onSelect={(id) => go(id as TabId)} label="Settings sections"
