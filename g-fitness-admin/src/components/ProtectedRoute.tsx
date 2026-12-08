@@ -99,7 +99,9 @@ export default function ProtectedRoute({ children, adminOnly = false }: Protecte
     checkAccess();
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => checkAccess());
+      // Outside the callback: supabase-js awaits it while holding its auth lock, and checkAccess's
+      // getSession() waits for that lock, so a token renewal mid sign in hung on Loading (2026-12-08).
+    } = supabase.auth.onAuthStateChange(() => { setTimeout(() => void checkAccess(), 0); });
     return () => {
       active = false;
       subscription.unsubscribe();
