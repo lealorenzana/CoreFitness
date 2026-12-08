@@ -3,7 +3,7 @@
 **Run setup again (2026-12-08, owner).** Settings has *Run setup again* (`/admin/setup?again=1`): an open gym walks the build studio again, every step filled from what it saved, every step reachable, nothing stamped (`set_onboarding_step` and `finish_gym_setup` are skipped) and *Done* returns to Settings. The studio caught up with Your app: *Your words* asks the members' Today hero (0277, the same four boxes and limits as Your app, saved with `save_today_words`), and a *Big moments* step hosts the Celebrations switches. Every Settings tab already had a studio step. The Lobby TV stays on Your app only (a screen to design, not a rule).
 
 **Owners ask to change plans, 0320 (2026-12-08, owner: "Ask Core Fitness").** `0320_plan_change_requests.sql` is
-**not yet pasted**. Your plan has a Change plan row under the hero: the public price list (never typed in) in a window,
+**live** (checked 2026-12-08: table, RLS with no policy, the one-open index, five functions, none for anon). Your plan has a Change plan row under the hero: the public price list (never typed in) in a window,
 the current plan disabled, a warning when the gym has more members or staff than a plan allows, an optional note.
 One open request per gym (a partial unique index); the owner can withdraw it. The platform's Money page lists **Plan
 changes**: Approve moves the gym at once (`gyms.plan`; `paid_until` untouched, so the next bill is the new price),
