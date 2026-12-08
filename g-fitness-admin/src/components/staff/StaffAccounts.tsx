@@ -194,19 +194,21 @@ function AddStaffWizard({ onClose, onCreated, permsLive }: { onClose: () => void
       }
       setDone({ name: `${f.firstName.trim()} ${f.lastName.trim()}`, email: created.email ?? null, username: created.username ?? null, password: created.password ?? null });
       setSlipOpen(true);
-      await onCreated();
+      // The list refreshes when this window closes: Settings shows a loading screen while it reloads, which
+      // unmounted this window and threw the one-time password away before anyone saw it (2026-12-09).
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Could not add them');
     } finally { setBusy(false); }
   };
 
   if (done) {
+    const finish = () => { onClose(); void onCreated(); };
     return (
       <StepModal title={`${done.name} can sign in`} steps={STEPS} step={0} onStep={() => undefined} canNext={false} onNext={() => undefined}
-        onBack={() => undefined} onClose={onClose} finishLabel="" hideNav>
+        onBack={() => undefined} onClose={finish} finishLabel="" hideNav>
         <p className="text-xs" style={{ color: MUTED }}>A one-time password was made for them. At their first sign-in they choose their own.</p>
         <Button size="sm" variant="ghost" onClick={() => setSlipOpen(true)} data-show-slip><KeyRound size={13} /> Show the login slip</Button>
-        <Button variant="secondary" className="w-full" onClick={onClose}>Done</Button>
+        <Button variant="secondary" className="w-full" onClick={finish}>Done</Button>
         {slipOpen && (
           <LoginSlip name={done.name} role="staff" username={done.username} email={done.email} password={done.password}
             emailed={null} onClose={() => setSlipOpen(false)} />

@@ -215,5 +215,21 @@ async (page) => {
   const sp = CALLS.find((c) => c[1] === 'set_staff_permissions');
   out.push('changing it goes to the database: ' + (sp && sp[2].p_user === 's1' && sp[2].p_areas.includes('payments') && sp[2].p_areas.includes('shop') ? 'yes' : 'MISSING ' + JSON.stringify(sp?.[2])));
   await page.screenshot({ path: 'shots/admin-staff.png', fullPage: true });
+
+  // Adding staff ends on the login slip with the one-time password. The list's reload once unmounted the
+  // window and threw the password away before anyone saw it (2026-12-09).
+  await page.getByRole('button', { name: /Add staff/ }).first().click();
+  const dlg = page.getByRole('dialog').last();
+  await dlg.getByLabel('First name').fill('Nina');
+  await dlg.getByLabel('Last name').fill('Desk');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await dlg.getByLabel('Email').fill('nina@gym.test');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: 'Add staff' }).last().click();
+  await page.locator('[data-slip-line="slip-password"]').first().waitFor({ timeout: 6000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  const staffSlip = await text();
+  out.push('adding staff shows the one-time password, and it stays: ' + (CALLS.some((c) => c[1] === 'create-staff') && /ONETM-pass9/.test(staffSlip) ? "yes" : "MISSING " + staffSlip.slice(0, 200)));
   return out.join('\n');
 }
