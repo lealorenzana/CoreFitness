@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import ViewSwitch, { type LibraryView } from '../components/ui/ViewSwitch';
+import './library-views.css';
 import { Plus, Dumbbell, EyeOff, Eye, Info, Search, Trash2, Pencil, ListChecks, Users, Play, Timer, X } from 'lucide-react';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import ExerciseGuideEditor from '../components/ExerciseGuideEditor';
@@ -50,6 +52,7 @@ export default function Exercises() {
   const [equip, setEquip] = useState('all');
   const [tab, setTab] = useState<Tab>('all');
   const [confirmDelete, setConfirmDelete] = useState<ExerciseRow | null>(null);
+  const [view, setView] = useState<LibraryView>('tiles');
 
   const load = async () => {
     // 0121's columns first; before it is pasted the page falls back to the old list.
@@ -174,6 +177,7 @@ export default function Exercises() {
           <button type="button" className={tab === 'own' ? 'on' : ''} onClick={() => setTab('own')}>Your own <em>{own.length}</em></button>
           <button type="button" className={tab === 'hidden' ? 'on' : ''} onClick={() => setTab('hidden')} data-tab="hidden">Hidden <em>{hidden.length}</em></button>
         </nav>
+        <ViewSwitch value={view} onChange={setView} />
         <button type="button" className="a-btn violet" onClick={() => { setPanel('add'); setForm(emptyForm); }}><Plus size={15} />Add exercise</button>
       </div>
 
@@ -191,30 +195,72 @@ export default function Exercises() {
         <div className="a-card" data-exercise-grid>
           <div className="a-scroll grow">
             {list.length === 0 ? <p className="a-sub" style={{ padding: '10px 0' }}>{rows.length ? 'No exercise matches that.' : 'No exercises yet.'}</p> : (
+              view === 'list' ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-exercise-list>
+                  {list.map((r) => {
+                    const mm = media.get(r.id);
+                    return (
+                      <button key={r.id} type="button" className={`ex-row ${pickId === r.id ? 'on' : ''}`} style={{ opacity: shown(r) ? 1 : 0.55 }}
+                        onClick={() => { setPickId(r.id); setPanel('detail'); }} data-exercise={r.name} aria-label={r.name}>
+                        <span className="ex-ico">{mm?.photoUrl ? <img src={mm.photoUrl} alt="" /> : !shown(r) ? <EyeOff size={16} /> : r.is_timed ? <Timer size={16} /> : <Dumbbell size={16} />}</span>
+                        <span style={{ minWidth: 0, flex: 1 }}>
+                          <b>{r.name}</b>
+                          <small>{shown(r) ? `${word(r.muscle_group)} · ${r.is_timed ? 'timed' : word(r.equipment)}` : 'hidden from your members'}</small>
+                        </span>
+                        {isOwn(r) && <span className="a-pill v">yours</span>}
+                        {mm?.videoUrl && <span className="a-pill"><Play size={10} />video</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : view === 'details' ? (
+                <table className="ex-table" data-exercise-details>
+                  <thead><tr><th>Exercise</th><th>Muscles</th><th>Equipment</th><th>Kind</th><th>Your media</th><th>In routines</th><th>Members</th><th>Shown</th></tr></thead>
+                  <tbody>
+                    {list.map((r) => {
+                      const mm = media.get(r.id);
+                      const u = usage?.get(r.id);
+                      return (
+                        <tr key={r.id} className={pickId === r.id ? 'on' : ''} onClick={() => { setPickId(r.id); setPanel('detail'); }} data-exercise={r.name} style={{ opacity: shown(r) ? 1 : 0.55 }}>
+                          <td><span style={{ display: 'flex', gap: 8, alignItems: 'center' }}><b>{r.name}</b>{isOwn(r) && <span className="a-pill v">yours</span>}</span></td>
+                          <td>{word(r.muscle_group)}</td>
+                          <td>{word(r.equipment)}</td>
+                          <td>{r.is_timed ? 'Timed' : 'Reps'}</td>
+                          <td>{[mm?.photoUrl ? 'photo' : null, mm?.videoUrl ? 'video' : null].filter(Boolean).join(', ') || 'None'}</td>
+                          <td className="tabular-nums">{usage ? u?.routines ?? 0 : '…'}</td>
+                          <td className="tabular-nums">{usage ? u?.members ?? 0 : '…'}</td>
+                          <td>{shown(r) ? 'Yes' : 'Hidden'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : (
               <div className="a-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
-                {list.map((r) => (
-                  <button key={r.id} type="button" className={`rv ${media.get(r.id)?.photoUrl ? '' : 'rv-flat'} ${pickId === r.id ? 'on' : ''}`} style={{ height: 168, opacity: shown(r) ? 1 : 0.55 }}
-                    onClick={() => { setPickId(r.id); setPanel('detail'); }} data-exercise={r.name} aria-label={r.name}>
-                    {/* A reveal tile (2026-11-23): the photo, or the exercise's mark, fills it; the details rise under the pointer. */}
-                    <span className="rv-art" style={{ paddingBottom: 46 }}>
-                      {media.get(r.id)?.photoUrl ? <img src={media.get(r.id)!.photoUrl!} alt="" /> : !shown(r) ? <EyeOff size={30} /> : r.is_timed ? <Timer size={30} /> : <Dumbbell size={30} />}
-                    </span>
-                    {(media.get(r.id)?.videoUrl || isOwn(r)) && (
-                      <span className="rv-corner">
-                        {isOwn(r) ? <span className="rv-tag">yours</span> : <span />}
-                        {media.get(r.id)?.videoUrl && <span className="rv-tag"><Play size={10} />video</span>}
+                  {list.map((r) => (
+                    <button key={r.id} type="button" className={`rv ${media.get(r.id)?.photoUrl ? '' : 'rv-flat'} ${pickId === r.id ? 'on' : ''}`} style={{ height: 168, opacity: shown(r) ? 1 : 0.55 }}
+                      onClick={() => { setPickId(r.id); setPanel('detail'); }} data-exercise={r.name} aria-label={r.name}>
+                      {/* A reveal tile (2026-11-23): the photo, or the exercise's mark, fills it; the details rise under the pointer. */}
+                      <span className="rv-art" style={{ paddingBottom: 46 }}>
+                        {media.get(r.id)?.photoUrl ? <img src={media.get(r.id)!.photoUrl!} alt="" /> : !shown(r) ? <EyeOff size={30} /> : r.is_timed ? <Timer size={30} /> : <Dumbbell size={30} />}
                       </span>
-                    )}
-                    <span className="rv-body">
-                      <span className="rv-title">{r.name}</span>
-                      <span className="rv-more"><span style={{ minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        <span className="rv-sub">{shown(r) ? `${word(r.muscle_group)} · ${r.is_timed ? 'timed' : r.equipment}` : 'hidden from your members'}</span>
-                        <span className="rv-acts"><span className="rv-act go">See steps</span></span>
-                      </span></span>
-                    </span>
-                  </button>
-                ))}
-              </div>
+                      {(media.get(r.id)?.videoUrl || isOwn(r)) && (
+                        <span className="rv-corner">
+                          {isOwn(r) ? <span className="rv-tag">yours</span> : <span />}
+                          {media.get(r.id)?.videoUrl && <span className="rv-tag"><Play size={10} />video</span>}
+                        </span>
+                      )}
+                      <span className="rv-body">
+                        <span className="rv-title">{r.name}</span>
+                        <span className="rv-more"><span style={{ minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          <span className="rv-sub">{shown(r) ? `${word(r.muscle_group)} · ${r.is_timed ? 'timed' : r.equipment}` : 'hidden from your members'}</span>
+                          <span className="rv-acts"><span className="rv-act go">See steps</span></span>
+                        </span></span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )
             )}
           </div>
         </div>

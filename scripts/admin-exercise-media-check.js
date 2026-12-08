@@ -92,6 +92,18 @@ async (page) => {
 
   out.push('photo counter: ' + (/42 of 100 photos/.test(t) ? 'shown' : 'MISSING'));
   out.push('own label: ' + (/\byours\b/i.test(t) ? 'shown' : 'MISSING'));
+  // List, Tiles and Details (owner, 2026-12-08): the same exercises, three ways, each opening the same panel.
+  await page.locator('[data-view="list"]').click();
+  out.push('list view: ' + ((await page.locator('[data-exercise-list] [data-exercise]').count()) > 0 ? 'shown' : 'MISSING'));
+  await page.screenshot({ path: 'shots/admin-exercises-list.png' });
+  await page.locator('[data-view="details"]').click();
+  const sideways = await page.locator('[data-exercise-grid] .a-scroll').evaluate((e) => e.scrollWidth - e.clientWidth);
+  out.push('details view: ' + ((await page.locator('[data-exercise-details] tbody tr').count()) > 0 ? 'shown' : 'MISSING'));
+  out.push('details fit without sideways scroll: ' + (sideways <= 1 ? 'yes' : 'WRONG ' + sideways + 'px'));
+  await page.waitForTimeout(500); await page.screenshot({ path: 'shots/admin-exercises-details.png' });
+  await page.locator('[data-exercise-details] [data-exercise="Back Squat"]').click();
+  out.push('a details row opens the exercise: ' + (/Core Fitness library/.test(await text()) ? 'yes' : 'MISSING'));
+  await page.locator('[data-view="tiles"]').click();
   // An exercise opens beside the tiles (2026-10-20): its label, Hide and Edit guide live there.
   await page.locator('[data-exercise="Back Squat"]').click();
   await page.waitForTimeout(300);
