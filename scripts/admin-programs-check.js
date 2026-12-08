@@ -73,10 +73,13 @@ async (page) => {
         return json(p.id);
       }
       if (fn === 'gym_photo_usage') return json([{ used: 3, cap: 100 }]);
-      return json(fn === 'my_gym_modules' || fn === 'my_support_grant' ? [] : null);
+      if (fn === 'my_gym_modules') return json([{ feature_key: 'programs', label: 'Programs', description: 'Multi-week programs members follow, built by the gym.', state: 'on', enabled: true, sort_order: 1, parent_key: null }]);
+      return json(fn === 'my_support_grant' ? [] : null);
     }
     if (!path.startsWith('/rest/v1/')) return json([]);
     const t = path.split('/rest/v1/')[1];
+    if (t.startsWith('program_enrolments')) return json(PROGRAMS[0] ? [{ program_id: PROGRAMS[0].id, member_id: 'm-ana', status: 'active', started_at: '2026-12-01T00:00:00Z' }] : []);
+    if (t.startsWith('gym_people')) return json([{ id: 'm-ana', first_name: 'Ana', last_name: 'Reyes' }]);
     const m = req.method();
     if (t === 'exercises') return json(EXERCISES);
     if (t === 'gym_programs') {
@@ -159,6 +162,24 @@ async (page) => {
   await page.waitForTimeout(900);
   out.push('publish sent: ' + (SENT.programPatches.some((p) => p.published === true) ? 'yes' : 'MISSING'));
   await page.screenshot({ path: 'shots/admin-programs.png', fullPage: true });
+  // The owner's layout (2026-12-08): the editor on the left, the list on the right, no pictures, the grid in the gym's colours.
+  const lay = async () => page.evaluate(() => {
+    const ed = document.querySelector('[data-program-editor]')?.getBoundingClientRect(); const li = document.querySelector('[data-program-list]')?.getBoundingClientRect();
+    const blue = [...document.querySelectorAll('[data-week-grid] .d')].some((d) => ['rgb(29, 42, 69)', 'rgb(20, 50, 58)'].includes(getComputedStyle(d).backgroundColor));
+    return { order: !!ed && !!li && ed.left < li.left && Math.abs(ed.top - li.top) < 2, pics: document.querySelectorAll('[data-programs] .v3-banner, [data-programs] .v3-emptyart').length, blue };
+  });
+  const L1 = await lay();
+  out.push('programs: editor left, list right, no pictures, no fixed blue: ' + (L1.order && L1.pics === 0 && !L1.blue ? 'yes' : 'WRONG ' + JSON.stringify(L1)));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-program-who]').waitFor({ timeout: 15000 });
+  out.push('who is on it: ' + (/Ana Reyes/.test(await page.locator('[data-program-who]').innerText()) && /1 on it/.test(await page.locator('[data-program-list]').innerText()) ? 'yes' : 'MISSING'));
+  await page.locator('[data-programs-settings]').click();
+  await page.waitForTimeout(500);
+  out.push('program settings: the switch and the links: ' + (await page.locator('[data-programs-settings-window] [data-module="programs"]').count() === 1 && await page.locator('[data-programs-settings-window] [data-programs-go]').count() === 2 ? 'yes' : 'MISSING'));
+  await page.screenshot({ path: 'shots/admin-programs-settings.png' });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'shots/admin-programs-view.png' });
 
   // A workout from scratch.
   await page.locator('[data-tab="workouts"]').click();
@@ -182,6 +203,8 @@ async (page) => {
   t = await text();
   out.push('the saved workout lists its exercise: ' + (/Core Finisher 1 exercise/.test(t) ? '1 exercise' : 'MISSING ' + (t.match(/Core Finisher.{0,60}/) || ['(not listed)'])[0]));
   await page.screenshot({ path: 'shots/admin-workouts.png', fullPage: true });
+  const L2 = await lay();
+  out.push('workouts: the editor left, the list right: ' + (L2.order && L2.pics === 0 ? 'yes' : 'WRONG ' + JSON.stringify(L2)));
 
   return out.join('\n');
 }

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Crown, ImagePlus, Plus, Sparkles, Trash2, CalendarRange, Dumbbell, Eye, EyeOff, Check } from 'lucide-react';
-import Card from '../components/ui/Card';
+import { AlertTriangle, Crown, ImagePlus, Plus, Sparkles, Trash2, CalendarRange, Dumbbell, Eye, EyeOff, Check, Settings2, Users, ChevronRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import FeatureSwitchesWindow from '../components/FeatureSwitchesWindow';
 import Button from '../components/ui/Button';
 import Popover from '../components/ui/Popover';
 import ReasonDialog from '../components/ui/ReasonDialog';
 import './attendance/att.css';
+import './programs.css';
 import { showToast } from '../utils/toast';
 import { supabase } from '../lib/supabaseClient';
 import { removeContentPhoto, uploadContentPhoto } from '../lib/api/exerciseMedia';
@@ -29,7 +31,6 @@ import SkelRows from '../components/ui/SkelRows';
  */
 
 const MUTED = 'var(--color-text-muted)';
-const FIELD = { background: 'var(--color-surface-high)', border: '1px solid var(--color-border)' };
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const LEVELS: { value: Level; label: string }[] = [
   { value: 'all_levels', label: 'All levels' }, { value: 'beginner', label: 'Beginner' },
@@ -42,6 +43,7 @@ const STARTERS: { key: StarterKey; label: string; blurb: string }[] = [
 const levelWord = (l: Level) => LEVELS.find((x) => x.value === l)?.label ?? l;
 
 interface Ex { id: string; name: string; is_timed: boolean }
+interface Enrolment { programId: string; memberId: string; status: string; startedAt: string; name: string | null }
 
 export default function Programs() {
   const [tab, setTab] = useState<'programs' | 'workouts'>('programs');
@@ -51,6 +53,10 @@ export default function Programs() {
   const [editingProgram, setEditingProgram] = useState<string | 'new' | null>(null);
   const [editingWorkout, setEditingWorkout] = useState<string | 'new' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [setOpen, setSetOpen] = useState(false);
+  const navigate = useNavigate();
+  /** Who follows each program (owner, 2026-12-08: what was missing): null when it could not be read. */
+  const [enrol, setEnrol] = useState<Enrolment[] | null>([]);
 
   const load = useCallback(async () => {
     const [p, w, ex] = await Promise.all([
@@ -60,6 +66,14 @@ export default function Programs() {
     setPrograms(p);
     setWorkouts(w ?? []);
     setExercises((ex.data ?? []) as Ex[]);
+    const { data: en, error: enErr } = await supabase.from('program_enrolments').select('program_id, member_id, status, started_at').order('started_at', { ascending: false });
+    if (enErr) { setEnrol(null); } else {
+      const rows = (en ?? []) as { program_id: string; member_id: string; status: string; started_at: string }[];
+      const ids = [...new Set(rows.map((r) => r.member_id))];
+      const { data: who } = ids.length ? await supabase.from('gym_people').select('id, first_name, last_name').in('id', ids) : { data: [] };
+      const nm = new Map(((who ?? []) as { id: string; first_name: string | null; last_name: string | null }[]).map((w) => [w.id, `${w.first_name ?? ''} ${w.last_name ?? ''}`.trim()]));
+      setEnrol(rows.map((r) => ({ programId: r.program_id, memberId: r.member_id, status: r.status, startedAt: r.started_at, name: nm.get(r.member_id) || null })));
+    }
     // Open the first program when nothing is open yet, so the right side is never empty for no reason.
     setEditingProgram((cur) => cur ?? p?.[0]?.id ?? null);
   }, []);
@@ -92,17 +106,34 @@ export default function Programs() {
   return (
     <div className="att" data-programs>
       <div className="a-head">
-        <div className="min-w-0 v3-banner" style={{ ['--art' as string]: 'url(/art/tile-programs.webp)' }}><h1>Programs</h1><p>Multi-week plans members follow: a workout for each training day · {published} published</p></div>
+        <div className="min-w-0"><h1>Programs</h1><p>Multi-week plans members follow: a workout for each training day · {published} published</p></div>
         <nav className="a-tabs" aria-label="Programs or workouts" data-rd-tabs style={{ marginLeft: 'auto' }}>
           <button type="button" className={tab === 'programs' ? 'on' : ''} onClick={() => setTab('programs')}><CalendarRange size={14} />Programs <em>{programs.length}</em></button>
           <button type="button" className={tab === 'workouts' ? 'on' : ''} onClick={() => setTab('workouts')} data-tab="workouts"><Dumbbell size={14} />Workouts <em>{workouts.length}</em></button>
         </nav>
+        <button type="button" className="a-btn sm" onClick={() => setSetOpen(true)} data-programs-settings><Settings2 size={14} />Settings</button>
       </div>
       {programs.length > 0 && published === 0 && (
         <div className="a-hint" style={{ flex: 'none' }}><AlertTriangle size={14} /><span>Members cannot see any of your programs yet: open one and press Publish.</span></div>
       )}
 
-      <div className="a-grid" style={{ gridTemplateColumns: '300px minmax(0, 1fr)', flex: 1 }}>
+      <div className="a-grid pg-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 320px', flex: 1 }}>
+        <div className="a-card glow" style={{ overflowY: 'auto' }} data-program-editor>
+          {tab === 'programs' ? (editingProgram ? (
+            <ProgramEditor key={editingProgram} program={program} workouts={workouts} exercises={exercises} enrolled={enrol === null ? null : enrol.filter((e) => e.programId === program?.id)}
+              onEditWorkout={(id) => { setTab('workouts'); setEditingWorkout(id); }}
+              onSaved={async (id) => { await load(); setEditingProgram(id); }} onClose={() => setEditingProgram(programs[0]?.id ?? null)}
+              onRemoved={async () => { await load(); setEditingProgram(null); }} />
+          ) : (
+            <div className="pg-empty"><b>How members get a program</b>
+              <div className="a-sub" style={{ marginTop: 6, maxWidth: 460 }}>Build workouts, put one on each training day of each week, then Publish. Members find it under Train → Programs; Today shows their next day with a Start button, and each finished day counts for points, streaks and badges.</div></div>
+          )) : (openWorkout ? (
+            <WorkoutEditor key={openWorkout} workout={workout} exercises={exercises}
+              onSaved={async () => { await load(); setEditingWorkout(null); }} onClose={() => setEditingWorkout(null)} />
+          ) : (
+            <div className="pg-empty"><b>No workouts yet</b><div className="a-sub" style={{ marginTop: 6 }}>Press New workout on the right. Coaches build workouts in their app too; theirs show here.</div></div>
+          ))}
+        </div>
         <div className="a-card" data-program-list>
           {tab === 'programs' ? (<>
             <div className="a-ct"><h3><CalendarRange size={16} />Your programs</h3><small>{programs.length}</small></div>
@@ -118,7 +149,8 @@ export default function Programs() {
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <b className="truncate" style={{ display: 'block' }}>{p.name} {p.premium && <Crown size={11} style={{ display: 'inline', color: 'var(--a-a300)' }} aria-label="Premium" />}</b>
                     <small style={{ display: 'block' }}>{p.weeks} week{p.weeks === 1 ? '' : 's'} · {levelWord(p.level).toLowerCase()} · {p.days.length} training days</small>
-                    <small style={{ color: p.published ? 'var(--a-p300)' : 'var(--a-a300)' }}>{p.published ? 'published: members see it' : 'draft: members cannot see it'}</small>
+                    <small style={{ color: p.published ? 'var(--a-p300)' : 'var(--a-a300)' }}>{p.published ? 'published: members see it' : 'draft: members cannot see it'}
+                      {enrol && enrol.some((e) => e.programId === p.id && e.status === 'active') ? <span style={{ color: 'var(--a-text2)' }}> · {enrol.filter((e) => e.programId === p.id && e.status === 'active').length} on it</span> : null}</small>
                   </span>
                 </button>
               ))}
@@ -146,31 +178,26 @@ export default function Programs() {
           </>)}
         </div>
 
-        <div className="a-card glow" style={{ overflowY: 'auto' }} data-program-editor>
-          {tab === 'programs' ? (editingProgram ? (
-            <ProgramEditor key={editingProgram} program={program} workouts={workouts} exercises={exercises}
-              onEditWorkout={(id) => { setTab('workouts'); setEditingWorkout(id); }}
-              onSaved={async (id) => { await load(); setEditingProgram(id); }} onClose={() => setEditingProgram(programs[0]?.id ?? null)}
-              onRemoved={async () => { await load(); setEditingProgram(null); }} />
-          ) : (
-            <div className="v3-emptyart"><img src="/art/empty-kettlebell.webp" alt="" />
-              <b>How members get a program</b>
-              <div className="a-sub" style={{ marginTop: 6, maxWidth: 460 }}>Build workouts, put one on each training day of each week, then Publish. Members find it under Train → Programs; Today shows their next day with a Start button, and each finished day counts for points, streaks and badges.</div></div>
-          )) : (openWorkout ? (
-            <WorkoutEditor key={openWorkout} workout={workout} exercises={exercises}
-              onSaved={async () => { await load(); setEditingWorkout(null); }} onClose={() => setEditingWorkout(null)} />
-          ) : (
-            <div className="v3-emptyart"><img src="/art/empty-kettlebell.webp" alt="" />
-              <b>No workouts yet</b><div className="a-sub" style={{ marginTop: 6 }}>Press New workout on the left. Coaches build workouts in their app too; theirs show here.</div></div>
-          ))}
-        </div>
       </div>
+      {/* The settings this page depends on (owner, 2026-12-08): the Programs switch, and what decides who may follow a Premium one. */}
+      <FeatureSwitchesWindow open={setOpen} onClose={() => setSetOpen(false)} title="Program settings" keys={['programs']} data-programs-settings-window>
+        <div style={{ marginTop: 14 }}>
+          <button type="button" className="a-setting pg-go" onClick={() => navigate('/membership-plans')} data-programs-go="plans">
+            <div className="t"><b>Who may follow a Premium program</b><small>Plans that include Premium programs, on Plans. Everyone else sees it with a lock and the reason.</small></div><ChevronRight size={16} />
+          </button>
+          <button type="button" className="a-setting pg-go" onClick={() => navigate('/exercises')} data-programs-go="exercises">
+            <div className="t"><b>The exercises workouts are made of</b><small>Add or change them on Exercises; workouts pick from that list.</small></div><ChevronRight size={16} />
+          </button>
+        </div>
+      </FeatureSwitchesWindow>
     </div>
   );
 }
 
-function ProgramEditor({ program, workouts, exercises, onSaved, onClose, onEditWorkout, onRemoved }: {
+function ProgramEditor({ program, workouts, exercises, enrolled, onSaved, onClose, onEditWorkout, onRemoved }: {
   program: GymProgram | null;
+  /** Who follows it; null when the list could not be read. */
+  enrolled: Enrolment[] | null;
   workouts: GymWorkout[];
   exercises: Ex[];
   onSaved: (id: string) => Promise<void>;
@@ -340,6 +367,24 @@ function ProgramEditor({ program, workouts, exercises, onSaved, onClose, onEditW
         </div>
       )}
       {deloadEvery && <div className="a-sub" style={{ marginTop: 8 }}>Every {deloadEvery === 3 ? '3rd' : `${deloadEvery}th`} week is lighter: it goes back to week 1's load.</div>}
+      {/* Who follows it (owner, 2026-12-08). Members start a program themselves in the app; a coach can put a trainee on one. */}
+      <div className="pg-who" data-program-who>
+        <div className="a-lbl" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Users size={14} />Who is on it
+          {enrolled && <span style={{ fontWeight: 500 }}>· {enrolled.filter((e) => e.status === 'active').length} following now, {enrolled.filter((e) => e.status === 'finished').length} finished</span>}</div>
+        {enrolled === null ? <p className="a-sub">The list could not be loaded: a connection problem, not nobody.</p>
+          : enrolled.length === 0 ? <p className="a-sub">Nobody yet. Members start it under Train, Programs once it is published.</p>
+          : (
+            <div className="pg-who-list">
+              {enrolled.slice(0, 24).map((e) => (
+                <div key={`${e.memberId}-${e.startedAt}`} className="pg-who-row">
+                  <b className="truncate">{e.name ?? 'Name could not be looked up'}</b>
+                  <small>{e.status === 'active' ? 'following' : e.status === 'finished' ? 'finished' : 'left'} · since {new Date(e.startedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })}</small>
+                </div>
+              ))}
+              {enrolled.length > 24 && <p className="a-sub">and {enrolled.length - 24} more</p>}
+            </div>
+          )}
+      </div>
     </>)}
   </>);
 }
@@ -382,66 +427,70 @@ function WorkoutEditor({ workout, exercises, onSaved, onClose }: {
   };
 
   return (
-    <Card className="!p-4">
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="text-sm font-bold text-white">{workout ? workout.name : 'New workout'}</h2>
-        <Button size="sm" variant="ghost" onClick={onClose}>Close</Button>
+    <div data-workout-editor>
+      <div className="a-ct">
+        <div className="min-w-0"><h3 style={{ fontSize: 17 }}>{workout ? workout.name : 'New workout'}</h3>
+          <div className="a-sub">One session: exercises with sets, reps or time, and rest. Programs put it on days.</div></div>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button type="button" className="a-btn violet sm" disabled={busy} onClick={() => void save()} data-save-workout><Check size={13} />Save workout</button>
+          <button type="button" className="a-btn ghost sm" onClick={onClose}>Close</button>
+        </div>
       </div>
       <div className="flex flex-wrap gap-2 mt-3">
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} aria-label="Workout name"
-          placeholder="e.g. Leg Day A" className="h-10 px-3 rounded-lg text-xs text-white flex-1 min-w-0" style={FIELD} />
+          placeholder="e.g. Leg Day A" className="a-in flex-1 min-w-0" />
         <select value={level} onChange={(e) => setLevel(e.target.value as Level)} aria-label="Workout level"
-          className="h-10 px-2 rounded-lg text-xs text-white" style={FIELD}>
+          className="a-in" style={{ width: 170 }}>
           {LEVELS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
         </select>
       </div>
       <input value={notes ?? ''} onChange={(e) => setNotes(e.target.value)} maxLength={500} aria-label="Workout notes"
         placeholder="Notes for members (optional): warm up first, etc."
-        className="w-full h-9 px-3 rounded-lg text-xs text-white mt-2" style={FIELD} />
+        className="a-in w-full mt-3" />
 
-      <div className="space-y-1.5 mt-3">
+      <div className="pg-ex-head" aria-hidden><span>Exercise</span><span>Sets</span><span>Reps or seconds</span><span>Rest, seconds</span><span /></div>
+      <div className="pg-ex-list">
         {items.map((it, i) => {
           const n = i + 1;
           const isTimed = timed(it.exerciseId);
           return (
-            <div key={i} className="grid items-center gap-2"
-              style={{ gridTemplateColumns: 'minmax(0, 3fr) repeat(3, minmax(0, 1fr)) auto' }}>
+            <div key={i} className="pg-ex-row" data-exercise-row={n}>
               <select value={it.exerciseId} aria-label={`Exercise ${n}`} onChange={(e) => patch(i, { exerciseId: e.target.value })}
-                className="h-9 px-2 rounded-lg text-xs text-white" style={FIELD}>
+                className="a-in">
                 <option value="">Choose an exercise…</option>
                 {exercises.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
               </select>
               <input type="number" min={1} max={20} value={it.targetSets} aria-label={`Sets ${n}`}
                 onChange={(e) => patch(i, { targetSets: num(e.target.value) ?? 1 })}
-                className="h-9 px-2 rounded-lg text-xs text-white" style={FIELD} title="Sets" />
+                className="a-in" title="Sets" />
               {isTimed ? (
                 <input type="number" min={1} value={it.targetSeconds ?? ''} aria-label={`Seconds ${n}`} placeholder="sec"
                   onChange={(e) => patch(i, { targetSeconds: num(e.target.value) })}
-                  className="h-9 px-2 rounded-lg text-xs text-white" style={FIELD} />
+                  className="a-in" />
               ) : (
                 <input type="number" min={1} value={it.targetReps ?? ''} aria-label={`Reps ${n}`} placeholder="reps"
                   onChange={(e) => patch(i, { targetReps: num(e.target.value) })}
-                  className="h-9 px-2 rounded-lg text-xs text-white" style={FIELD} />
+                  className="a-in" />
               )}
               <input type="number" min={0} max={600} value={it.restSeconds} aria-label={`Rest ${n}`}
                 onChange={(e) => patch(i, { restSeconds: num(e.target.value) ?? 0 })}
-                className="h-9 px-2 rounded-lg text-xs text-white" style={FIELD} title="Rest, seconds" />
+                className="a-in" title="Rest, seconds" />
               <button onClick={() => setItems((prev) => prev.filter((_, k) => k !== i))} aria-label={`Remove row ${n}`}
-                className="p-1.5 rounded-lg" style={{ color: MUTED }}><Trash2 size={12} /></button>
+                className="a-btn ghost sm" style={{ padding: 6 }}><Trash2 size={14} /></button>
               {/* Progressive overload (0173): the starting load, and how much more each week. */}
-              <div className="flex flex-wrap items-center gap-2 text-[11px]" style={{ gridColumn: '1 / -1', color: MUTED }} data-progression={n}>
+              <div className="pg-ex-prog" data-progression={n}>
                 {!isTimed && (
                   <label className="flex items-center gap-1">Start at
                     <input type="number" min={0} step={0.5} value={it.targetWeightKg ?? ''} aria-label={`Starting weight ${n}`} placeholder="kg"
                       onChange={(e) => patch(i, { targetWeightKg: e.target.value === '' ? null : Number(e.target.value) })}
-                      className="h-8 w-16 px-2 rounded-lg text-xs text-white" style={FIELD} /> kg
+                      className="a-in pg-small" /> kg
                   </label>
                 )}
                 <label className="flex items-center gap-1">Each week
                   <select value={it.progressKind} aria-label={`Each week ${n}`}
                     onChange={(e) => patch(i, { progressKind: e.target.value as ProgressKind,
                       progressStep: it.progressStep || (e.target.value === 'weight' ? 2.5 : e.target.value === 'seconds' ? 5 : 1) })}
-                    className="h-8 px-2 rounded-lg text-xs text-white" style={FIELD}>
+                    className="a-in pg-mid">
                     <option value="none">stays the same</option>
                     {!isTimed && <option value="weight">add weight</option>}
                     {!isTimed && <option value="reps">add reps</option>}
@@ -453,7 +502,7 @@ function WorkoutEditor({ workout, exercises, onSaved, onClose }: {
                   <label className="flex items-center gap-1">+
                     <input type="number" min={0} step={it.progressKind === 'weight' ? 0.5 : 1} value={it.progressStep} aria-label={`Step ${n}`}
                       onChange={(e) => patch(i, { progressStep: Number(e.target.value) || 0 })}
-                      className="h-8 w-16 px-2 rounded-lg text-xs text-white" style={FIELD} />
+                      className="a-in pg-small" />
                     {it.progressKind === 'weight' ? 'kg' : it.progressKind === 'seconds' ? 's' : it.progressKind}
                   </label>
                 )}
@@ -462,18 +511,17 @@ function WorkoutEditor({ workout, exercises, onSaved, onClose }: {
           );
         })}
         {items.length > 0 && (
-          <p className="text-[10px]" style={{ color: MUTED }}>Sets · reps (or seconds) · rest in seconds. In a program, "each week" makes every week build on the last.</p>
+          <p className="a-sub" style={{ marginTop: 4 }}>Sets · reps (or seconds) · rest in seconds. In a program, "each week" makes every week build on the last.</p>
         )}
       </div>
 
-      <div className="flex gap-2 mt-3">
+      <div className="flex gap-2 mt-4">
         <Button size="sm" variant="outline"
           onClick={() => setItems((prev) => [...prev, { exerciseId: '', targetSets: 3, targetReps: 10, targetSeconds: null, restSeconds: 90,
             targetWeightKg: null, progressKind: 'none', progressStep: 0 }])}>
           <Plus size={12} /> Add an exercise
         </Button>
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => void save()}>Save workout</Button>
       </div>
-    </Card>
+    </div>
   );
 }
