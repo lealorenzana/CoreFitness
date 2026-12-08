@@ -8,7 +8,7 @@ import './attendance/att.css';
 import { showToast } from '../utils/toast';
 import { moduleOn, useGymModules } from '../hooks/useGymModules';
 import {
-  listReels, gymStorage, storageWords, fetchReelCover, changeReelCover, postLinkReel, postUploadedReel, editReel, removeReel, reelFileProblem, REEL_VIDEO_TYPES,
+  listReels, gymStorage, storageWords, bytesWords, REEL_MAX_BYTES, fetchReelCover, changeReelCover, postLinkReel, postUploadedReel, editReel, removeReel, reelFileProblem, REEL_VIDEO_TYPES,
   type Reel, type GymStorage,
 } from '../lib/api/reels';
 import { INSTAGRAM_CROP, reelLinkCover, reelLinkSource, reelEmbedUrl, reelOutsideWhy, REEL_SOURCE_WORDS, REEL_LINK_HINT } from '../lib/reelEmbed';
@@ -65,14 +65,15 @@ function Cover({ r, height }: { r: Pick<Reel, 'cover' | 'source' | 'url'>; heigh
 }
 
 /** Used against the plan as a bar (owner, 2026-12-08). A plan with no limit shows the words alone: there is no fraction to draw. */
-function StorageBar({ s }: { s: GymStorage }) {
+function StorageBar({ s, onOpen }: { s: GymStorage; onOpen: () => void }) {
   const frac = s.limitBytes ? Math.min(1, s.usedBytes / s.limitBytes) : null;
   const high = frac !== null && frac >= 0.85;
   return (
-    <div data-reel-storage data-tip="Videos, covers and photos your gym has uploaded, against what your Core Fitness plan includes. Links use none."
-      style={{ display: 'grid', gap: 5, minWidth: 190, padding: '7px 12px', border: '1px solid var(--a-border)', borderRadius: 10 }}>
+    <button type="button" onClick={onOpen} data-reel-storage data-tip="Your plan's storage. Click for the details."
+      style={{ display: 'grid', gap: 5, minWidth: 210, padding: '7px 12px', border: '1px solid var(--a-border)', borderRadius: 10, textAlign: 'left', cursor: 'pointer', background: 'transparent', color: 'inherit' }}>
       <span style={{ display: 'flex', gap: 8, alignItems: 'baseline', fontSize: 12 }}>
-        <b style={{ fontWeight: 600 }}>Storage</b>
+        {/* Named by the plan, so the number reads as that plan's, never a fixed figure (owner, 2026-12-08). */}
+        <b style={{ fontWeight: 600 }} data-reel-storage-plan>{s.planName ? `${s.planName} storage` : 'Storage'}</b>
         <span style={{ marginLeft: 'auto', color: 'var(--a-text2)' }} className="tabular-nums">{storageWords(s)}{frac !== null ? ` · ${frac < 0.01 && s.usedBytes > 0 ? 'under 1' : Math.round(frac * 100)}%` : ''}</span>
       </span>
       {frac !== null && (
@@ -82,6 +83,37 @@ function StorageBar({ s }: { s: GymStorage }) {
             background: high ? 'var(--color-secondary)' : 'var(--color-primary)' }} />
         </span>
       )}
+    </button>
+  );
+}
+
+/** What the bar stands for, from the same three numbers: the plan, what is used, what is left, and what counts. */
+function StorageDetails({ s }: { s: GymStorage }) {
+  const left = s.limitBytes === null ? null : Math.max(0, s.limitBytes - s.usedBytes);
+  const frac = s.limitBytes ? Math.min(1, s.usedBytes / s.limitBytes) : null;
+  const row = (k: string, v: string) => (
+    <div className="flex justify-between gap-4 py-2.5 text-[13px]" style={{ borderBottom: '1px solid rgb(var(--hair-rgb, 255 255 255) / 0.08)' }}>
+      <span style={{ color: 'var(--color-text-secondary)' }}>{k}</span><b className="tabular-nums text-white" style={{ fontWeight: 600 }}>{v}</b></div>
+  );
+  return (
+    <div data-reel-storage-details>
+      {frac !== null && (
+        <div className="mb-4">
+          <div className="flex justify-between text-[12.5px] mb-2" style={{ color: 'var(--color-text-secondary)' }}><span>{storageWords(s)}</span><span>{Math.round(frac * 100)}%</span></div>
+          <span className="block h-2 rounded-full overflow-hidden" style={{ background: 'rgb(var(--hair-rgb, 255 255 255) / 0.1)' }}>
+            <span className="block h-full rounded-full" style={{ width: `${Math.max(frac * 100, s.usedBytes > 0 ? 1 : 0)}%`, background: frac >= 0.85 ? 'var(--color-secondary)' : 'var(--color-primary)' }} /></span>
+        </div>
+      )}
+      {row('Your Core Fitness plan', s.planName ?? 'Not set')}
+      {row('Included storage', s.limitBytes === null ? 'No limit' : bytesWords(s.limitBytes))}
+      {row('Used', bytesWords(s.usedBytes))}
+      {left !== null && row('Left', bytesWords(left))}
+      {left !== null && row('Room for, at most', `${Math.floor(left / REEL_MAX_BYTES).toLocaleString('en-PH')} more videos of 15 MB`)}
+      <p className="text-[12.5px] mt-4 leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
+        It counts every file your gym uploads: reel videos and their covers, photos sent in chat, and pictures for the app. Links to YouTube, TikTok, Facebook or Instagram use none.
+        Removing a reel you uploaded frees its space. Hiding it does not.</p>
+      <Link to="/subscription" className="inline-flex items-center gap-1.5 mt-3 text-[13px] font-semibold" style={{ color: 'var(--a-p300, var(--color-primary-300))' }} data-reel-storage-plan-link>
+        More storage comes with a bigger plan: Your plan<ExternalLink size={13} /></Link>
     </div>
   );
 }
@@ -92,6 +124,7 @@ export default function Reels() {
   /** "120 MB of 2 GB" — the gym's uploads against its plan (0247). Null until read, or unreadable. */
   const [store, setStore] = useState<GymStorage | null>(null);
   const storage = store ? storageWords(store) : null;
+  const [storageOpen, setStorageOpen] = useState(false);
   const triedCovers = useRef(false);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState<string | null>(null);
@@ -268,7 +301,7 @@ export default function Reels() {
             data-tip="Off: only you and the front desk post. Coaches still edit or remove reels they already posted.">
             Coaches post reels <em>{coachesPost ? 'On' : 'Off'}</em></button>
         )}
-        {store && <StorageBar s={store} />}
+        {store && <StorageBar s={store} onOpen={() => setStorageOpen(true)} />}
         <label className="a-input" style={{ padding: '7px 11px', fontSize: 12, width: 190, marginLeft: 'auto' }}><Search size={14} />
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title or who posted…" aria-label="Search reels" /></label>
       </div>
@@ -488,6 +521,10 @@ export default function Reels() {
             )}
           </div>
         )}
+      </Modal>
+
+      <Modal isOpen={storageOpen && !!store} onClose={() => setStorageOpen(false)} title="Storage" subtitle={store?.planName ? `What your ${store.planName} plan includes` : 'What your plan includes'} size="sm" hideFooter>
+        {store && <StorageDetails s={store} />}
       </Modal>
 
       <ConfirmDialog isOpen={!!toDelete} onClose={() => setToDelete(null)} onConfirm={() => void handleDelete()} title="Remove reel"

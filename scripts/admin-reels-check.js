@@ -102,9 +102,15 @@ async (page) => {
   const up = (await page.locator('[data-chip="uploads"]').innerText()).replace(/\s+/g, ' ');
   say('the Uploads chip counts the one upload', /Uploads 1$/.test(up), `(${up})`);
   const store = await page.locator('[data-reel-storage]').innerText().catch(() => '');
-  say("the gym's storage is shown against its plan", /Storage\s*62 MB of 2 GB/.test(store), `(${store})`);
+  say("the gym's storage is shown against its plan, named by the plan", /storage\s*62 MB of 2 GB/i.test(store), `(${store})`);
   const meter = await page.locator('[data-reel-storage-bar]').getAttribute('aria-valuenow').catch(() => null);
   say('storage is a bar, filled to the share used (62 MB of 2 GB is 3%)', meter === '3', `(${meter})`);
+  await page.locator('[data-reel-storage]').click();
+  const det = await page.locator('[data-reel-storage-details]').innerText().catch(() => '');
+  say('the storage opens its details: the plan, used, left, and where more comes from', /Included storage\s*2 GB/.test(det) && /Used\s*62 MB/.test(det) && /Left/.test(det) && (await page.locator('[data-reel-storage-plan-link]').count()) === 1, JSON.stringify(det.slice(0, 200)));
+  await page.screenshot({ path: 'shots/admin-reels-storage.png' });
+  await page.keyboard.press('Escape');
+  await page.locator('[data-reel-storage-details]').waitFor({ state: 'detached', timeout: 5000 });
   const coverWidths = await page.locator('[data-reel-cover]').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
   say('every cover fills its tile (it was 0 wide, so no thumbnail showed)', coverWidths.length === 3 && coverWidths.every((w) => w > 120), JSON.stringify(coverWidths));
   // How each site's link plays — the module itself, through the dev server.
