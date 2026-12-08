@@ -202,7 +202,12 @@ function RoleProtectedRoute({
       data: { subscription },
       // Outside the callback: supabase-js awaits it while holding its auth lock, and checkAccess's
       // getSession() waits for that lock, so a token renewal mid sign in hung on Loading (2026-12-08).
-    } = supabase.auth.onAuthStateChange(() => { setTimeout(() => void checkAccess(), 0); });
+      // A renewal changes nobody's access, and re-checking on it fed a renew/check loop until Auth
+      // answered 429 and signed the owner out; INITIAL_SESSION is the check already run above.
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') return;
+      setTimeout(() => void checkAccess(), 0);
+    });
     return () => {
       active = false;
       subscription.unsubscribe();
